@@ -37,7 +37,7 @@ Works when: the log's first line is "TAPIR OK <version>" and Archicad's Navigato
 """
 import os, re, json, math, time, glob
 
-VERSION = "v2.16am"   # v2.16am (28 Nov 2026; Aras 14:40 UTC "Update the model accordingly to that svg", masterplan_Latest.svg): _hardscape/bina_etrafi (key bina_cerceve) is paving like the rest of _hardscape: a pavement cover piece (COVER_LAYERS), no longer a 15 cm slab of its own (COVER_SOLID, MP_CLIP); MP_UNSURE keeps only "yeni": the new file names araba_yolu (ev-yol = road), circulation and bina_etrafi (_hardscape = paving), kesin_yesil and begum_yesil (yesil_alan = green), so they leave the "BGA ? unsure" layers. TERRACES (Aras 16:41 UTC "Egim yonu i dont think that you need to draw even you can ignore it and apply accordingly to the real soil height"): teras is a timber ground cover (COVER_LAYERS "timber", Mesh) whose top follows the surveyed soil, 5 cm over it like the hard covers (COVER_UP "timber" 0.05, ASSUMED); before it was one LEVEL slab at the ground of its middle, filled down to the lowest ground on its outline (COVER_SOLID, MP_CLIP); teras/egim_yonu stays unread. v2.16al v2.16al (27 Nov 2026; own fix from the v2.16aj build log on the Desktop: the KIOSK was not built, "Not found library part with name 'food_kiosk'"): _lib_sym looked for his objects by words in ALL library names and took the shortest; the kiosk's texture picture food_kiosk is as long as the part Food Kiosk, and the names come as a set, so which one won was chance (v2.16ai happened to get the part). His own objects are now taken by the kind objects.json gives them (OBJ_KIND); the word search is left only for kinds not listed there, never takes a picture file and breaks a tie by name. The rest is v2.16ak.
+VERSION = "v2.16am"   # v2.16am (28 Nov 2026; Aras 14:40 UTC "Update the model accordingly to that svg", masterplan_Latest.svg): _hardscape/bina_etrafi (key bina_cerceve) is paving like the rest of _hardscape: a pavement cover piece (COVER_LAYERS), no longer a 15 cm slab of its own (COVER_SOLID, MP_CLIP); MP_UNSURE keeps only "yeni": the new file names araba_yolu (ev-yol = road), circulation and bina_etrafi (_hardscape = paving), kesin_yesil and begum_yesil (yesil_alan = green), so they leave the "BGA ? unsure" layers. TERRACES (Aras 16:41 UTC "Egim yonu i dont think that you need to draw even you can ignore it and apply accordingly to the real soil height"): teras is a timber ground cover (COVER_LAYERS "timber", Mesh) whose top follows the surveyed soil, 5 cm over it like the hard covers (COVER_UP "timber" 0.05, ASSUMED); before it was one LEVEL slab at the ground of its middle, filled down to the lowest ground on its outline (COVER_SOLID, MP_CLIP); teras/egim_yonu stays unread. OBJECTS ON THE BUILT GROUND (Desktop check of v2.16al, logs\check_v2_16al_causes_2026-11-28.txt; Aras "solve the problems on the root cause"): build_objects took the SURVEYED ground (tin.z) for every object on bare ground, but the built ground is lower in two places: inside his river outline the river bed (_seat_ground / SEAT_GZ, within -0.05..+0.10 m of the built mesh; 6 benches, 1 lounger, 6 people stood 0.03-1.43 m over it) and up to REED_BLEND_M round the reed beds (_reed_dig_pts lowers the ground up to 0.59 m; 13 benches / loungers and a person floated). Now gz0 = reed_dig_z(SEAT_GZ or survey), the same ground the Terrain tiles and river bed are built from; on a ground cover or his slab the object still stands on its top (survey + COVER_UP, slab top), trees too; _cover_up returns None where no cover lies. sym_objects: no spot whose 9 footprint points touch a house or a node building (_bld_clash; a bench stood half on a 1.10 m node plinth). Park furniture goes in by its part origin: the middle on the planned point (PART_OFF from SYM_LIB / SYM_OFF; Outdoor Bench 0.90, -0.325). v2.16al v2.16al (27 Nov 2026; own fix from the v2.16aj build log on the Desktop: the KIOSK was not built, "Not found library part with name 'food_kiosk'"): _lib_sym looked for his objects by words in ALL library names and took the shortest; the kiosk's texture picture food_kiosk is as long as the part Food Kiosk, and the names come as a set, so which one won was chance (v2.16ai happened to get the part). His own objects are now taken by the kind objects.json gives them (OBJ_KIND); the word search is left only for kinds not listed there, never takes a picture file and breaks a tie by name. The rest is v2.16ak.
 # v2.16ak (27 Nov 2026; Aras 18:24 UTC chose "Keep all, set into the ground" on the card "Choose how furniture stands where your ground slopes steeply"; lettered: he has not seen the 3D yet): NO object is left out for the slope any more: every object stands on the lowest surface under what it stands on, its uphill side in the ground; SYM_FALL_M (0.20 m) now only counts in the log how many sit deeper than that and the deepest per kind. The rest is v2.16aj.
 # v2.16aj (27 Nov 2026; own fixes from the Desktop checks of the v2.16ai build, logs\check_v2_16ai_ground_2026-11-27.txt + check_v2_16ai_slope_2026-11-27.txt; lettered: he has not seen the 3D yet). (1) HEIGHT OF EVERY PLACED OBJECT: an object took ONE height, the surveyed ground at its middle, so on sloping ground it stood level with corners in the air and in the ground (stalls up to 0.63 m up and 0.50 m down, 100 of his 132 objects over 5 cm; benches, tables, loungers the same since v2.16af): the height is now the LOWEST surface under what the object stands on (_stand: its footprint, a parasol its foot), so nothing floats; where the surface falls more than SYM_FALL_M (0.20 m, ASSUMED) under it a level object cannot stand: left out and counted per kind (a stall's parasol with it). The surface is the built one: a hard ground cover stands COVER_UP (5 cm) over the surveyed ground, the objects stood that much in it (_cover_up, on_slab). (2) THE 4 BENCHES beside the 4 single parasols were refused: the free-spot test (_Spread.free) registers the parasol first and its bench stands 0.67 m from it: a bench is now tested against everything but its own parasol. (3) Where the middle of a library part's box lies from its origin, measured in the built v2.16ai file: Metal Garden Table 0.27, 0.27, Bicycle Holder 01 0, -0.07, Pick-up 1.96, 0 (they stood that far off their spot); the parts' own sizes (SYM_BOX) from the same measure.
 # v2.16ai (27 Nov 2026; own fixes for what the v2.16ah check left open, each cause measured on the Desktop first, logs\check_v2_16ah_2026-11-27.txt M1-M7, R1-R2; lettered: he has not seen the 3D yet). (1) CANOPY BASE PLATES (20 of 28 plates lay over two decks, 16 of them 3 cm and more into the higher one: the column lines are the deck cut lines; 19 reached past the deck edge: the column stood 1.20 m from a corner of 24 to 32 degrees of his outline, 0.06 to 0.33 m from its edge): the decks, rooms and planters stay as they are and each COLUMN takes the nearest place where its whole plate stands on one deck inside the outline: CAN_PLATE_CLR beside its cut line, the lower deck first, or the nearest place clear of the outline at a sharp corner (three earlier v2.16ai tries, never built, moved the deck cuts instead: their dry runs lost the one glazed room); a Y arm keeps its reach past the column: its end lies CAN_Y_ARM_M - CAN_COL_IN beyond the column's foot on the edge (4 columns moved in along a sharp corner stood level with their arm ends and had no arm). (2) BOULDERS (two refused as drawn in v2.16ah: one whose spike tip lies on another side, one that crosses itself and came back from the 4 cm simplify with a part folded flat): _spikes_out sends an outline that neither crosses nor touches itself as drawn (_ring_touch, ROCK_TOUCH_M) and any other without its parts and notches under 1 cm, then 2, 4, 10 cm, the finest that leaves it clear (shrunk, grown, shrunk back with sharp corners; no simplify), every piece of ROCK_PIECE_M2 and more kept; the 4 cm versions of the two were accepted in a scratch test. Of two pairs of the same stone drawing with a corner ON another side Archicad accepted one and refused the other, so such an outline is made or not by chance: all 81 that touch or cross themselves as drawn are sent clean. (3) HOUSE OUTLINES: "still changing after 4 rounds" was one 6.7 m2 wedge: growing a shrunk outline back cuts corners sharper than about 23 degrees flat, the join put the 5 to 13 cm back; _house_thin does not make a cut shallower than the snap distance where growing back with sharp corners whole (HOUSE_MITRE) returns the whole outline. (4) PARK FURNITURE LOG: an item built in the other file is no longer counted as refused (8 / 35 / 43 "refused" were 0). (5) ARAS'S OWN OBJECTS (27 Nov 2026 12:35 UTC "please also apply those items directly into the archicad file", 11:52 "only in proposal file", 14:42 "mix and match the file types to maximise the quality"; files kit/objects on main, read from <Project Files>\\objects): _setup_objects puts them into the proposal file's embedded library: his planter .gsm as it is (AddFilesToEmbeddedLibrary), his parasol (.fbx), market stall (the solids of the 3D .dwg) and kiosk (.glb, thinned from 232,187 to 30,855 triangles) as GDL mesh parts (CreateLibraryParts) at their true size, the parasol and the kiosk with their texture picture (a Pict file in the same library folder, per-triangle texture coordinates); _lib_sym finds them by name. sym_objects places them at their real size: the grid of a picture is at least the object + SYM_GAP_M, a stall stands with its parasol BESIDE it (v2.16af put both on one spot, 63 pairs), a bench beside the foot of its parasol, and none of his objects stands closer than SYM_GAP_M / 2 to another. KNOWN, NOT FIXED: _house_thin does not cut a narrow strip or tooth when the shrunk outline keeps a sliver at its mouth (the sliver grows back over it): rings 206, 892, 1603 of the v2.16ah dry run; 10 of the 11 double wall rows are sharp corners of ONE surveyed outline (15 to 43 degrees), not faults.
@@ -6766,7 +6766,9 @@ def build_objects(ac, miss, log, xy, z0, tin, ox, oy, survey):
                    % (N_NOTREE[0], (u"; first reason: " + GDL_ERR[0]) if GDL_ERR[0] else u""))
     if not LIBN or "CreateObjects" in miss:
         return made
-    gz0 = lambda p: tin.z(p[0] - ox, p[1] - oy)
+    gz_s = lambda p: tin.z(p[0] - ox, p[1] - oy)        # the surveyed ground
+    gz_r = SEAT_GZ[0] or gz_s                           # v2.16am: the built bare ground: the river bed inside his river
+    gz0 = lambda p: reed_dig_z(p, gz_r(p))              # outline (_seat_ground), dug round the reed beds (reed_dig_z)
     n_on = set()
 
     def on_slab(p, g):
@@ -6776,22 +6778,26 @@ def build_objects(ac, miss, log, xy, z0, tin, ox, oy, survey):
         ground is cut away under the slab, else where its top is above the surveyed ground g there"""
         if g is None:
             return g
+        s_ = gz_s(p)                                      # v2.16am: slabs and covers are set on the survey, the bare
+        s_ = g if s_ is None else s_                      # ground (g) is dug (Desktop check of v2.16al, 28 Nov 2026)
         best = None
         for x0, y0, x1, y1, R_, top_, cut_ in SITE_TOP:
             if not (x0 <= p[0] <= x1 and y0 <= p[1] <= y1) or not _inpoly(p, R_):
                 continue
-            if (cut_ and COVER_ON[0]) or top_ > g:
+            if (cut_ and COVER_ON[0]) or top_ > s_:
                 best = top_ if best is None else max(best, top_)
         if best is None:
-            return g + _cover_up(p)                       # v2.16aj: on a hard ground cover: its top, not the ground
-        if abs(best - g) < 0.005:
-            return g
+            up_ = _cover_up(p)                            # v2.16aj: on a ground cover: its top (survey + COVER_UP)
+            return g if up_ is None else s_ + up_         # v2.16am: on bare ground: the built (dug) ground
+        if abs(best - s_) < 0.005:
+            return s_
         n_on.add((round(p[0], 2), round(p[1], 2)))
         return best
     gz = lambda p: on_slab(p, gz0(p))
     ins = (lambda p: _inpoly(p, SITE_POLY)) if SITE_POLY else (lambda p: True)
     sym = survey.get("_sym") or {}
-    trees = [(t_[0], t_[1], t_[2] if t_[0] == "reed" else on_slab(t_[1], t_[2]), t_[3], t_[4]) for t_ in TREE_OBJ]
+    trees = [(t_[0], t_[1], t_[2] if t_[0] == "reed" else on_slab(t_[1], t_[2] if gz0(t_[1]) is None else gz0(t_[1])),
+              t_[3], t_[4]) for t_ in TREE_OBJ]           # v2.16am: on the built ground, not the survey
     for x, y, a in (sym.get("SEMBOL_ZEYTINLIK") or []):  # every survey olive symbol: one olive tree
         if ins((x, y)) and gz((x, y)) is not None:
             if MPW["tree"] is not None and mp_in_work((x, y)) and not mp_tree_at((x, y)):   # v2.13
@@ -6911,16 +6917,20 @@ def build_objects(ac, miss, log, xy, z0, tin, ox, oy, survey):
             continue
         if fall_ > SYM_FALL_M:                            # v2.16ak: kept (Aras 27 Nov 2026), counted for the log
             n_pfx.setdefault(kind, [0, 0, 0])[2] += 1
-        o_ = dict(coordinates=dict(xy(c), z=round(zc_ - z0, 3)), angle=round(ang, 4))
+        f_off = PART_OFF.get(lib_, (0.0, 0.0))           # v2.16am: a library part goes in by its origin: its middle
+        oc_ = (c[0] - (f_off[0] * math.cos(ang) - f_off[1] * math.sin(ang)),   # on c (Outdoor Bench: 0.90, -0.325)
+               c[1] - (f_off[0] * math.sin(ang) + f_off[1] * math.cos(ang)))
+        o_ = dict(coordinates=dict(xy(oc_), z=round(zc_ - z0, 3)), angle=round(ang, 4))
+        o0_ = dict(coordinates=dict(xy(c), z=round(zc_ - z0, 3)), angle=round(ang, 4))   # own GDL parts: origin = middle
         own_d = dict(x=BENCH_SIZE[0], y=BENCH_SIZE[1], z=BENCH_SIZE[2]) if kind == "bench" else \
             dict(x=FURN_LAMP[0], y=FURN_LAMP[1], z=FURN_LAMP[2])
         if kind == "lamp" and use_cl and lib_:             # v2.16af: park lamps through the Lamp tool too
             fl.append(dict(o_, libraryPartName=lib_, dimensions=own_d))
-            fl_own.append(dict(o_, libraryPartName=LAMP_OWN[0], dimensions=own_d))
+            fl_own.append(dict(o0_, libraryPartName=LAMP_OWN[0], dimensions=own_d))
             n_pf[kind] = n_pf.get(kind, 0) + 1
             continue
-        pf_obj.append(dict(o_, libraryPartName=lib_) if lib_ else dict(o_, libraryPartName=own_, dimensions=own_d))
-        pf_own.append(dict(o_, libraryPartName=own_, dimensions=own_d) if (lib_ and own_) else None)
+        pf_obj.append(dict(o_, libraryPartName=lib_) if lib_ else dict(o0_, libraryPartName=own_, dimensions=own_d))
+        pf_own.append(dict(o0_, libraryPartName=own_, dimensions=own_d) if (lib_ and own_) else None)
         n_pf[kind] = n_pf.get(kind, 0) + 1
     if pf_:
         log.append(u"%spark furniture (v2.16ah): %d place(s) planned (%s); left out: %s" % (
@@ -8695,14 +8705,16 @@ def _cover_stations(a, b):
 def _cover_up(p):
     """v2.16aj: how far the built surface at p stands over the surveyed ground: COVER_UP of the hard ground cover
     lying there (0 on green covers, on bare ground and where his slab is the surface). Desktop check of v2.16ai,
-    27 Nov 2026: a planter's bottom 4.8 cm under the top of the cover it stands on"""
+    27 Nov 2026: a planter's bottom 4.8 cm under the top of the cover it stands on. v2.16am: None where no ground cover
+    lies (there the built ground is the bare, dug ground, not the survey)"""
     if not COVER_ON[0] or not COVER_PIECES or COVER_IDX[0] is None:
-        return 0.0
+        return None
     try:
         js_ = list(COVER_IDX[0].query(_shp()[1].Point(p[0], p[1]), predicate="intersects"))
     except Exception:
-        return 0.0
-    return max([COVER_UP.get(COVER_PIECES[int(j)]["mat"], 0.0) for j in js_ if not COVER_PIECES[int(j)]["solid"]] or [0.0])
+        return None
+    ups_ = [COVER_UP.get(COVER_PIECES[int(j)]["mat"], 0.0) for j in js_ if not COVER_PIECES[int(j)]["solid"]]
+    return max(ups_) if ups_ else None
 
 
 def _stand(gz, c, ang, hx, hy):
@@ -10840,6 +10852,7 @@ SYM_LIB = {"bench": (u"Outdoor Bench", (0.90, -0.325)), "picnic": (u"Table with 
            "lounger": (u"Deck Lounger 01", (0.30, 1.00)), "bikerack": (u"Bicycle Holder 01", (0.0, -0.07)),
            "table": (u"Metal Garden Table", (0.27, 0.27))}
 SYM_OFF = {u"Pick-up": (1.96, 0.0)}   # v2.16aj: the same for a part found by its name (SYM_MISSING), measured there too
+PART_OFF = dict(list(SYM_LIB.values()) + list(SYM_OFF.items()))   # v2.16am: part name -> its middle from its origin
 # v2.16aj: library part -> its own size along its x and y, m (same measure: the placed part's size and its plan box;
 # Table with Benches and Bicycle Holder 01 CALCULATED from the plan box and the angle, 3.45 x 3.15 at 152.7 deg and
 # 2.60 x 0.28 at 0.7 deg): what the part stands on (_stand)
@@ -11138,7 +11151,7 @@ def _sym_spots(g, sa, sb):
 def sym_objects(xy, z0, gz, ins, free, log):
     """v2.16af: (furniture items, people items) of his symbol layers for CreateObjects: per picture real-size library
     objects on a grid inside its footprint (SYM_KIND); people as standing figures beside the picture's middle"""
-    fur, ppl, n_k, n_miss, n_out = [], [], {}, {}, 0
+    fur, ppl, n_k, n_miss, n_out, n_bld = [], [], {}, {}, 0, 0
     placed, n_over, S_ = [], {}, _shp()                   # v2.16ai: footprints of his own objects placed so far
     n_fall = {}                                           # v2.16ak: kind -> [count deeper than SYM_FALL_M in the ground, deepest m]
     for g in SYM_PLAN:
@@ -11194,6 +11207,11 @@ def sym_objects(xy, z0, gz, ins, free, log):
                 if z is None or not ins(p):
                     n_out += 1
                     continue
+                hb_ = (hx_, hy_) if bx_ else (0.0, 0.0)          # v2.16am (Desktop check of v2.16al: a bench half on a
+                if any(_bld_clash((p[0] + x_ * ca - y_ * sn, p[1] + x_ * sn + y_ * ca), 0.0)   # node plinth): its
+                       for x_ in (-hb_[0], 0.0, hb_[0]) for y_ in (-hb_[1], 0.0, hb_[1])):       # 9 points clear of
+                    n_bld += 1                                   # every house and node building
+                    continue
                 fp_ = None
                 if part in OBJ_SIZE and S_:               # v2.16ai: never on another of his objects (real footprints)
                     hx_, hy_ = OBJ_SIZE[part][0] / 2.0, OBJ_SIZE[part][1] / 2.0
@@ -11234,6 +11252,8 @@ def sym_objects(xy, z0, gz, ins, free, log):
         if nppl and not SYMLIB.get("people"):
             n_miss["people"] = n_miss.get("people", 0) + nppl
     SYM_N.update(objects=len(fur), people=len(ppl))
+    log.append(u"symbol layers (v2.16am): %d spot(s) left out: the object would stand on a house or a node building"
+               % n_bld)
     log.append(u"symbol layers (v2.16af): %d library object(s) at real size (%s) and %d people (on the layer shown only in "
                u"sections and elevations) from %d of his pictures; %d spot(s) left out (off the ground, outside "
                u"site_alan or on another object); spacing ASSUMED" % (
