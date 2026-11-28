@@ -37,7 +37,7 @@ Works when: the log's first line is "TAPIR OK <version>" and Archicad's Navigato
 """
 import os, re, json, math, time, glob
 
-VERSION = "v2.16am"   # v2.16am (28 Nov 2026; Aras 14:40 UTC "Update the model accordingly to that svg", masterplan_Latest.svg): _hardscape/bina_etrafi (key bina_cerceve) is paving like the rest of _hardscape: a pavement cover piece (COVER_LAYERS), no longer a 15 cm slab of its own (COVER_SOLID, MP_CLIP); MP_UNSURE keeps only "yeni": the new file names araba_yolu (ev-yol = road), circulation and bina_etrafi (_hardscape = paving), kesin_yesil and begum_yesil (yesil_alan = green), so they leave the "BGA ? unsure" layers. TERRACES (Aras 16:41 UTC "Egim yonu i dont think that you need to draw even you can ignore it and apply accordingly to the real soil height"): teras is a timber ground cover (COVER_LAYERS "timber", Mesh) whose top follows the surveyed soil, 5 cm over it like the hard covers (COVER_UP "timber" 0.05, ASSUMED); before it was one LEVEL slab at the ground of its middle, filled down to the lowest ground on its outline (COVER_SOLID, MP_CLIP); teras/egim_yonu stays unread. OBJECTS ON THE BUILT GROUND (Desktop check of v2.16al, logs\check_v2_16al_causes_2026-11-28.txt; Aras "solve the problems on the root cause"): build_objects took the SURVEYED ground (tin.z) for every object on bare ground, but the built ground is lower in two places: inside his river outline the river bed (_seat_ground / SEAT_GZ, within -0.05..+0.10 m of the built mesh; 6 benches, 1 lounger, 6 people stood 0.03-1.43 m over it) and up to REED_BLEND_M round the reed beds (_reed_dig_pts lowers the ground up to 0.59 m; 13 benches / loungers and a person floated). Now gz0 = reed_dig_z(SEAT_GZ or survey), the same ground the Terrain tiles and river bed are built from; on a ground cover or his slab the object still stands on its top (survey + COVER_UP, slab top), trees too; _cover_up returns None where no cover lies. sym_objects: no spot whose 9 footprint points touch a house or a node building (_bld_clash; a bench stood half on a 1.10 m node plinth). Park furniture goes in by its part origin: the middle on the planned point (PART_OFF from SYM_LIB / SYM_OFF; Outdoor Bench 0.90, -0.325). v2.16al v2.16al (27 Nov 2026; own fix from the v2.16aj build log on the Desktop: the KIOSK was not built, "Not found library part with name 'food_kiosk'"): _lib_sym looked for his objects by words in ALL library names and took the shortest; the kiosk's texture picture food_kiosk is as long as the part Food Kiosk, and the names come as a set, so which one won was chance (v2.16ai happened to get the part). His own objects are now taken by the kind objects.json gives them (OBJ_KIND); the word search is left only for kinds not listed there, never takes a picture file and breaks a tie by name. The rest is v2.16ak.
+VERSION = "v2.16am"   # v2.16am (28 Nov 2026; Aras 14:40 UTC "Update the model accordingly to that svg", masterplan_Latest.svg): _hardscape/bina_etrafi (key bina_cerceve) is paving like the rest of _hardscape: a pavement cover piece (COVER_LAYERS), no longer a 15 cm slab of its own (COVER_SOLID, MP_CLIP); MP_UNSURE keeps only "yeni": the new file names araba_yolu (ev-yol = road), circulation and bina_etrafi (_hardscape = paving), kesin_yesil and begum_yesil (yesil_alan = green), so they leave the "BGA ? unsure" layers. TERRACES (Aras 16:41 UTC "Egim yonu i dont think that you need to draw even you can ignore it and apply accordingly to the real soil height"): teras is a timber ground cover (COVER_LAYERS "timber", Mesh) whose top follows the surveyed soil, 5 cm over it like the hard covers (COVER_UP "timber" 0.05, ASSUMED); before it was one LEVEL slab at the ground of its middle, filled down to the lowest ground on its outline (COVER_SOLID, MP_CLIP); teras/egim_yonu stays unread. OBJECTS ON THE BUILT GROUND (Desktop check of v2.16al, logs\check_v2_16al_causes_2026-11-28.txt; Aras "solve the problems on the root cause"): build_objects took the SURVEYED ground (tin.z) for every object on bare ground, but the built ground is lower in two places: inside his river outline the river bed (_seat_ground / SEAT_GZ, within -0.05..+0.10 m of the built mesh; 6 benches, 1 lounger, 6 people stood 0.03-1.43 m over it) and up to REED_BLEND_M round the reed beds (_reed_dig_pts lowers the ground up to 0.59 m; 13 benches / loungers and a person floated). Now gz0 = reed_dig_z(SEAT_GZ or survey), the same ground the Terrain tiles and river bed are built from; on a ground cover or his slab the object still stands on its top (survey + COVER_UP, slab top), trees too; _cover_up returns None where no cover lies. sym_objects: no spot whose 9 footprint points touch a house or a node building (_bld_clash; a bench stood half on a 1.10 m node plinth). Park furniture goes in by its part origin: the middle on the planned point (PART_OFF from SYM_LIB / SYM_OFF; Outdoor Bench 0.90, -0.325). OTHER TREES (masterplan_Latest.svg agaclar/diger_agaclar, a traced picture: 186,392 rings; Desktop check logs\check_diger_agaclar_2026-11-28.txt: 228 patches of touching rings in the working area, median 21.6 m2, none holding a planting-plan or survey tree): build_selinos joins the rings into patches and adds GDL trees (OTHER_TREE deciduous 8 m as the survey single tree): one per patch up to OTHER_ONE_D 10 m across (crown = the patch's equal-area circle, at least OTHER_MIN_D 3 m), a OTHER_GRID_M 6 m grid inside a larger patch (tree rows); slivers under OTHER_MIN_M2 3 m2 left out; all sizes ASSUMED; build_objects then keeps them clear of canopies, buildings and other trees as every tree. v2.16al v2.16al (27 Nov 2026; own fix from the v2.16aj build log on the Desktop: the KIOSK was not built, "Not found library part with name 'food_kiosk'"): _lib_sym looked for his objects by words in ALL library names and took the shortest; the kiosk's texture picture food_kiosk is as long as the part Food Kiosk, and the names come as a set, so which one won was chance (v2.16ai happened to get the part). His own objects are now taken by the kind objects.json gives them (OBJ_KIND); the word search is left only for kinds not listed there, never takes a picture file and breaks a tie by name. The rest is v2.16ak.
 # v2.16ak (27 Nov 2026; Aras 18:24 UTC chose "Keep all, set into the ground" on the card "Choose how furniture stands where your ground slopes steeply"; lettered: he has not seen the 3D yet): NO object is left out for the slope any more: every object stands on the lowest surface under what it stands on, its uphill side in the ground; SYM_FALL_M (0.20 m) now only counts in the log how many sit deeper than that and the deepest per kind. The rest is v2.16aj.
 # v2.16aj (27 Nov 2026; own fixes from the Desktop checks of the v2.16ai build, logs\check_v2_16ai_ground_2026-11-27.txt + check_v2_16ai_slope_2026-11-27.txt; lettered: he has not seen the 3D yet). (1) HEIGHT OF EVERY PLACED OBJECT: an object took ONE height, the surveyed ground at its middle, so on sloping ground it stood level with corners in the air and in the ground (stalls up to 0.63 m up and 0.50 m down, 100 of his 132 objects over 5 cm; benches, tables, loungers the same since v2.16af): the height is now the LOWEST surface under what the object stands on (_stand: its footprint, a parasol its foot), so nothing floats; where the surface falls more than SYM_FALL_M (0.20 m, ASSUMED) under it a level object cannot stand: left out and counted per kind (a stall's parasol with it). The surface is the built one: a hard ground cover stands COVER_UP (5 cm) over the surveyed ground, the objects stood that much in it (_cover_up, on_slab). (2) THE 4 BENCHES beside the 4 single parasols were refused: the free-spot test (_Spread.free) registers the parasol first and its bench stands 0.67 m from it: a bench is now tested against everything but its own parasol. (3) Where the middle of a library part's box lies from its origin, measured in the built v2.16ai file: Metal Garden Table 0.27, 0.27, Bicycle Holder 01 0, -0.07, Pick-up 1.96, 0 (they stood that far off their spot); the parts' own sizes (SYM_BOX) from the same measure.
 # v2.16ai (27 Nov 2026; own fixes for what the v2.16ah check left open, each cause measured on the Desktop first, logs\check_v2_16ah_2026-11-27.txt M1-M7, R1-R2; lettered: he has not seen the 3D yet). (1) CANOPY BASE PLATES (20 of 28 plates lay over two decks, 16 of them 3 cm and more into the higher one: the column lines are the deck cut lines; 19 reached past the deck edge: the column stood 1.20 m from a corner of 24 to 32 degrees of his outline, 0.06 to 0.33 m from its edge): the decks, rooms and planters stay as they are and each COLUMN takes the nearest place where its whole plate stands on one deck inside the outline: CAN_PLATE_CLR beside its cut line, the lower deck first, or the nearest place clear of the outline at a sharp corner (three earlier v2.16ai tries, never built, moved the deck cuts instead: their dry runs lost the one glazed room); a Y arm keeps its reach past the column: its end lies CAN_Y_ARM_M - CAN_COL_IN beyond the column's foot on the edge (4 columns moved in along a sharp corner stood level with their arm ends and had no arm). (2) BOULDERS (two refused as drawn in v2.16ah: one whose spike tip lies on another side, one that crosses itself and came back from the 4 cm simplify with a part folded flat): _spikes_out sends an outline that neither crosses nor touches itself as drawn (_ring_touch, ROCK_TOUCH_M) and any other without its parts and notches under 1 cm, then 2, 4, 10 cm, the finest that leaves it clear (shrunk, grown, shrunk back with sharp corners; no simplify), every piece of ROCK_PIECE_M2 and more kept; the 4 cm versions of the two were accepted in a scratch test. Of two pairs of the same stone drawing with a corner ON another side Archicad accepted one and refused the other, so such an outline is made or not by chance: all 81 that touch or cross themselves as drawn are sent clean. (3) HOUSE OUTLINES: "still changing after 4 rounds" was one 6.7 m2 wedge: growing a shrunk outline back cuts corners sharper than about 23 degrees flat, the join put the 5 to 13 cm back; _house_thin does not make a cut shallower than the snap distance where growing back with sharp corners whole (HOUSE_MITRE) returns the whole outline. (4) PARK FURNITURE LOG: an item built in the other file is no longer counted as refused (8 / 35 / 43 "refused" were 0). (5) ARAS'S OWN OBJECTS (27 Nov 2026 12:35 UTC "please also apply those items directly into the archicad file", 11:52 "only in proposal file", 14:42 "mix and match the file types to maximise the quality"; files kit/objects on main, read from <Project Files>\\objects): _setup_objects puts them into the proposal file's embedded library: his planter .gsm as it is (AddFilesToEmbeddedLibrary), his parasol (.fbx), market stall (the solids of the 3D .dwg) and kiosk (.glb, thinned from 232,187 to 30,855 triangles) as GDL mesh parts (CreateLibraryParts) at their true size, the parasol and the kiosk with their texture picture (a Pict file in the same library folder, per-triangle texture coordinates); _lib_sym finds them by name. sym_objects places them at their real size: the grid of a picture is at least the object + SYM_GAP_M, a stall stands with its parasol BESIDE it (v2.16af put both on one spot, 63 pairs), a bench beside the foot of its parasol, and none of his objects stands closer than SYM_GAP_M / 2 to another. KNOWN, NOT FIXED: _house_thin does not cut a narrow strip or tooth when the shrunk outline keeps a sliver at its mouth (the sliver grows back over it): rings 206, 892, 1603 of the v2.16ah dry run; 10 of the 11 double wall rows are sharp corners of ONE surveyed outline (15 to 43 degrees), not faults.
@@ -2382,6 +2382,10 @@ def _zup(q, tin, ox, oy):
 
 TOWN_TWIST_MAX_M = 1.0                            # v1.83: m, cap on that raise (a square twisted more is a wall, FLAG-free)
 TREE_GAP_M = 1.0                                  # v1.76: m, two tree trunks never closer (ASSUMED)
+OTHER_TREE = ("deciduous", 8.0)                   # v2.16am: his other trees: kind + height m, as the survey single tree
+OTHER_MIN_M2, OTHER_MIN_D = 3.0, 3.0              # v2.16am: patches under this area are slivers; smallest crown m (ASSUMED)
+OTHER_ONE_D, OTHER_GRID_M = 10.0, 6.0             # v2.16am: m, a patch up to this across is one tree; tree spacing in a
+#                                                   larger patch (a row of trees): ASSUMED
 SNAP_M = 0.30                                     # v1.76: m, kerb / wall ends this close become one point (ASSUMED)
 BLD_IX = {}                                       # v1.76: 20 m cell -> house rings (survey m) for the clash checks
 BLD_SNAP = [0]                                    # v1.76: house corners moved out of a neighbour
@@ -4866,6 +4870,7 @@ def _audit_status(key):
                               u"half-round as seating rows (v2.16af)"),
                  (u"assets", u"not built: people, cars and pictures for the plan"),
                  (u"PLANTING_v13_1", u"built: trees (trunk + crown)"),
+                 (u"diger_agaclar", u"built: one deciduous tree per drawn patch, a grid of trees in a large one (v2.16am)"),
                  (u"agaclar-2", u"not built: drawn tree texture (the trees come from PLANTING_v13_1)"),
                  (u"Doldurma_renk", u"built: green (v2.08, drawing-fix fills)"),
                  (u"existing_roads", u"not built: roads come from the survey (MapBase)"),
@@ -5606,6 +5611,44 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                 top = zb + (g + H_ - zb) * f1
                 crowns.append(dict(level=round(top - z0, 3), thickness=round(max(0.2, (g + H_ - zb) * (f1 - f0)), 3),
                                    polygonCoordinates=[xy(q) for q in oc], _mat="foliage"))
+    # ---- v2.16am (Aras 28 Nov 2026 "Update the model accordingly to that svg"; Desktop check logs\check_diger_agaclar_
+    # 2026-11-28.txt: 228 patches of touching rings in the working area, none holding a planting-plan or survey tree):
+    # his other trees (agaclar/diger_agaclar) as GDL trees: a patch up to OTHER_ONE_D across = one tree of its size, a
+    # larger one (a tree row) = trees on an OTHER_GRID_M grid inside it; slivers under OTHER_MIN_M2 left out
+    S_ot, n_ot = _shp(), [0, 0, 0]
+    if SEL.get("other_trees") and S_ot and LIBN.get(OTHER_TREE[0]):
+        try:
+            U_ot = S_ot[2].unary_union([S_ot[1].Polygon(R).buffer(0.02) for R in SEL["other_trees"]])
+        except Exception as ex:
+            U_ot = None
+            log.append(u"FLAG other trees (v2.16am) not built: patches not joined (%s: %s)" % (type(ex).__name__, ex))
+        for P_ in (getattr(U_ot, "geoms", [U_ot]) if U_ot is not None and not U_ot.is_empty else []):
+            n_ot[0] += 1
+            if P_.area < OTHER_MIN_M2:
+                n_ot[2] += 1
+                continue
+            D_ = 2.0 * math.sqrt(P_.area / math.pi)
+            q_ = P_.centroid if P_.contains(P_.centroid) else P_.representative_point()
+            cs_ = [((q_.x, q_.y), max(OTHER_MIN_D, D_))]
+            if D_ > OTHER_ONE_D:
+                In_, (x0_, y0_, x1_, y1_) = P_.buffer(-OTHER_GRID_M / 2.0), P_.bounds
+                gx_, gy_ = math.floor(x0_ / OTHER_GRID_M) * OTHER_GRID_M, math.floor(y0_ / OTHER_GRID_M) * OTHER_GRID_M
+                gs_ = [((gx_ + i_ * OTHER_GRID_M, gy_ + j_ * OTHER_GRID_M), OTHER_GRID_M)
+                       for i_ in range(int((x1_ - gx_) / OTHER_GRID_M) + 1)
+                       for j_ in range(int((y1_ - gy_) / OTHER_GRID_M) + 1)
+                       if In_.contains(S_ot[1].Point(gx_ + i_ * OTHER_GRID_M, gy_ + j_ * OTHER_GRID_M))]
+                cs_ = gs_ or [((q_.x, q_.y), OTHER_GRID_M)]
+            for c, D in cs_:
+                g = gz(c)
+                if g is None or (SITE_POLY and not _inpoly(c, SITE_POLY)):
+                    continue
+                TREE_OBJ.append((OTHER_TREE[0], c, g, OTHER_TREE[1], min(D, OTHER_ONE_D)))
+                n_ot[1] += 1
+    if SEL.get("other_trees"):
+        log.append(u"%sother trees (v2.16am, agaclar/diger_agaclar): %d ring(s) -> %d patch(es) -> %d tree(s) (%s %.0f m "
+                   u"high, crown from the patch, %.0f-%.0f m, grid %.0f m: ASSUMED); %d sliver(s) under %.0f m2 left out" % (
+                       u"" if n_ot[1] else u"FLAG ", len(SEL["other_trees"]), n_ot[0], n_ot[1], OTHER_TREE[0],
+                       OTHER_TREE[1], OTHER_MIN_D, OTHER_ONE_D, OTHER_GRID_M, n_ot[2], OTHER_MIN_M2))
     if trunks and "CreateColumns" not in miss:
         g_ = ac.create("CreateColumns", "columnsData", trunks, u"tree trunks (Column tool)")
         made += [g for g in g_ if g]
@@ -10273,7 +10316,7 @@ def site_pieces(log):
     out, n_out, n_skip = [], 0, {}
     del RIVER_PTS[:]
     SEL.clear()
-    SEL.update(river=[], trees={}, istinaat=[], bridges=[])
+    SEL.update(river=[], trees={}, istinaat=[], bridges=[], other_trees=[])
     AUDIT.clear()
     seen = set()                                           # v1.29: his file repeats some bridge pieces 4-7 times
     in_wa = lambda R_: not wa or any(_inpoly((sum(q[0] for q in R_) / len(R_), sum(q[1] for q in R_) / len(R_)), W)
@@ -10285,6 +10328,10 @@ def site_pieces(log):
             SEL["river"] += [[tuple(v[:2]) for v in p[4]] for p in pieces if p[0] == "r" and len(p[4]) >= 3 and
                              in_wa(p[4])]
             AUDIT[key][1] = len(SEL["river"])
+        if "diger_agaclar" in parts:                       # v2.16am: his other trees (a traced picture of rings)
+            SEL["other_trees"] += [[tuple(v[:2]) for v in p[4]] for p in pieces if len(p[4]) >= 3 and in_wa(p[4])]
+            AUDIT[key][1] = len(SEL["other_trees"])
+            continue
         if "PLANTING_v13_1" in parts and parts[-1] in TREE_SP:   # v1.29: trees (picture boxes)
             SEL["trees"][parts[-1]] = [[tuple(v[:2]) for v in p[4]] for p in pieces if len(p[4]) >= 4 and in_wa(p[4])]
             AUDIT[key][1] = len(SEL["trees"][parts[-1]])
