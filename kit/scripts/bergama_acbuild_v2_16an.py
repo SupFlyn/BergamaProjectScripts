@@ -37,7 +37,7 @@ Works when: the log's first line is "TAPIR OK <version>" and Archicad's Navigato
 """
 import os, re, json, math, time, glob
 
-VERSION = "v2.16an"   # v2.16an (28 Nov 2026; Aras 17:48 UTC "Add paths and such everything you are missing manythings from the masterplan"; Desktop coverage check of the v2.16am build, logs\check_v2_16am_masterplan_coverage_2026-11-28.txt; lettered: he has not seen the 3D yet): (1) his green layers (COVER_LAYERS park: master/yesil_alanlar, belki_yesil, doldrurma ...) drawn as picture clips or rings with NO fill colour were dropped by site_pieces (about 26,000 m2 in the working area); they now count like an outline layer. (2) a surface piece clipped to the working area (his one cycle path ring) kept only each part's outer ring, so the blocks it runs round were built as cycle path (35,685 m2 built for 8,177 m2 drawn); a part with holes is now cut through each hole (shapely split, up to 3 passes) into parts without one, FLAG for any hole left. v2.16am v2.16am (28 Nov 2026; Aras 14:40 UTC "Update the model accordingly to that svg", masterplan_Latest.svg): _hardscape/bina_etrafi (key bina_cerceve) is paving like the rest of _hardscape: a pavement cover piece (COVER_LAYERS), no longer a 15 cm slab of its own (COVER_SOLID, MP_CLIP); MP_UNSURE keeps only "yeni": the new file names araba_yolu (ev-yol = road), circulation and bina_etrafi (_hardscape = paving), kesin_yesil and begum_yesil (yesil_alan = green), so they leave the "BGA ? unsure" layers. TERRACES (Aras 16:41 UTC "Egim yonu i dont think that you need to draw even you can ignore it and apply accordingly to the real soil height"): teras is a timber ground cover (COVER_LAYERS "timber", Mesh) whose top follows the surveyed soil, 5 cm over it like the hard covers (COVER_UP "timber" 0.05, ASSUMED); before it was one LEVEL slab at the ground of its middle, filled down to the lowest ground on its outline (COVER_SOLID, MP_CLIP); teras/egim_yonu stays unread. OBJECTS ON THE BUILT GROUND (Desktop check of v2.16al, logs\check_v2_16al_causes_2026-11-28.txt; Aras "solve the problems on the root cause"): build_objects took the SURVEYED ground (tin.z) for every object on bare ground, but the built ground is lower in two places: inside his river outline the river bed (_seat_ground / SEAT_GZ, within -0.05..+0.10 m of the built mesh; 6 benches, 1 lounger, 6 people stood 0.03-1.43 m over it) and up to REED_BLEND_M round the reed beds (_reed_dig_pts lowers the ground up to 0.59 m; 13 benches / loungers and a person floated). Now gz0 = reed_dig_z(SEAT_GZ or survey), the same ground the Terrain tiles and river bed are built from; on a ground cover or his slab the object still stands on its top (survey + COVER_UP, slab top), trees too; _cover_up returns None where no cover lies. sym_objects: no spot whose 9 footprint points touch a house or a node building (_bld_clash; a bench stood half on a 1.10 m node plinth). Park furniture goes in by its part origin: the middle on the planned point (PART_OFF from SYM_LIB / SYM_OFF; Outdoor Bench 0.90, -0.325). OTHER TREES (masterplan_Latest.svg agaclar/diger_agaclar, a traced picture: 186,392 rings; Desktop check logs\check_diger_agaclar_2026-11-28.txt: 228 patches of touching rings in the working area, median 21.6 m2, none holding a planting-plan or survey tree): build_selinos joins the rings into patches and adds GDL trees (OTHER_TREE deciduous 8 m as the survey single tree): one per patch up to OTHER_ONE_D 10 m across (crown = the patch's equal-area circle, at least OTHER_MIN_D 3 m), a OTHER_GRID_M 6 m grid inside a larger patch (tree rows); slivers under OTHER_MIN_M2 3 m2 left out; all sizes ASSUMED; build_objects then keeps them clear of canopies, buildings and other trees as every tree. v2.16al v2.16al (27 Nov 2026; own fix from the v2.16aj build log on the Desktop: the KIOSK was not built, "Not found library part with name 'food_kiosk'"): _lib_sym looked for his objects by words in ALL library names and took the shortest; the kiosk's texture picture food_kiosk is as long as the part Food Kiosk, and the names come as a set, so which one won was chance (v2.16ai happened to get the part). His own objects are now taken by the kind objects.json gives them (OBJ_KIND); the word search is left only for kinds not listed there, never takes a picture file and breaks a tie by name. The rest is v2.16ak.
+VERSION = "v2.16an"   # v2.16an (28 Nov 2026; Aras 17:48 UTC "Add paths and such everything you are missing manythings from the masterplan"; Desktop coverage check of the v2.16am build, logs\check_v2_16am_masterplan_coverage_2026-11-28.txt; lettered: he has not seen the 3D yet): (1) his green layers (COVER_LAYERS park: master/yesil_alanlar, belki_yesil, doldrurma ...) drawn as picture clips or rings with NO fill colour were dropped by site_pieces (about 26,000 m2 in the working area); they now count like an outline layer. (2) a surface piece clipped to the working area (his one cycle path ring) kept only each part's outer ring, so the blocks it runs round were built as cycle path (35,685 m2 built for 8,177 m2 drawn); a part with holes is now cut through each hole (shapely split, up to 3 passes) into parts without one, FLAG for any hole left. PART 2 (Aras 18:20-18:45 UTC, card 18:26 UTC: all defaults accepted; Desktop checks logs\check_v2_16an_prep_2026-11-28.txt, check_n2_n4_outlines_2026-11-28.txt): (3) NODE BOXES OUT (NB_DRAWN_ONLY): only the buildings he drew (N1, N1b, N5, N5b, N6, _proposed_buildings) are built; the boxes the script placed at N2, N3, N4 (nothing of his drawn there; the red buildings near them are his heritage layer, existing, Aras 18:45 "Red buildings are most likely heritage layer") are not built, their cut / elevation views deleted. (4) GREENHOUSES (GH_*, build_greenhouses): his 2 picture stamps in alanlar/aras_alan (type s, 29.98 x 43.80 m) = 2 glass gable greenhouses on their own rectangles: concrete base, glass walls, glass gable roof (eave 3.0, ridge 4.5 m, ridge along the long side), gables trimmed by the roof (SubtractionUpwards), steel frame every 1.2 m, doors in both gables, 14 soil beds each with vegetable plants; houses, trees, covers and furniture keep off them (NB_RINGS). (5) CROPLANDS: the beds drawn in his third aras_alan stamp (the garden-bed picture, 138.22 x 62.62 m) are soil beds (sym_crop, 0.30 m) with vegetable plants every CROP_STEP_M, not park beds with shrubs. (6) CLOSURE of his buildings (Desktop check: open strips between the level eave member and the roof, 0.17 m under every glass facet at the outline, 0.02-0.26 m under skin facets near corners): each eave member is cut where the facets above it change and runs on the underside of each (raised pieces deeper, bottom on the wall top); the glazing bar that stood half outside the wall face on outline glass edges is no longer made. v2.16am v2.16am (28 Nov 2026; Aras 14:40 UTC "Update the model accordingly to that svg", masterplan_Latest.svg): _hardscape/bina_etrafi (key bina_cerceve) is paving like the rest of _hardscape: a pavement cover piece (COVER_LAYERS), no longer a 15 cm slab of its own (COVER_SOLID, MP_CLIP); MP_UNSURE keeps only "yeni": the new file names araba_yolu (ev-yol = road), circulation and bina_etrafi (_hardscape = paving), kesin_yesil and begum_yesil (yesil_alan = green), so they leave the "BGA ? unsure" layers. TERRACES (Aras 16:41 UTC "Egim yonu i dont think that you need to draw even you can ignore it and apply accordingly to the real soil height"): teras is a timber ground cover (COVER_LAYERS "timber", Mesh) whose top follows the surveyed soil, 5 cm over it like the hard covers (COVER_UP "timber" 0.05, ASSUMED); before it was one LEVEL slab at the ground of its middle, filled down to the lowest ground on its outline (COVER_SOLID, MP_CLIP); teras/egim_yonu stays unread. OBJECTS ON THE BUILT GROUND (Desktop check of v2.16al, logs\check_v2_16al_causes_2026-11-28.txt; Aras "solve the problems on the root cause"): build_objects took the SURVEYED ground (tin.z) for every object on bare ground, but the built ground is lower in two places: inside his river outline the river bed (_seat_ground / SEAT_GZ, within -0.05..+0.10 m of the built mesh; 6 benches, 1 lounger, 6 people stood 0.03-1.43 m over it) and up to REED_BLEND_M round the reed beds (_reed_dig_pts lowers the ground up to 0.59 m; 13 benches / loungers and a person floated). Now gz0 = reed_dig_z(SEAT_GZ or survey), the same ground the Terrain tiles and river bed are built from; on a ground cover or his slab the object still stands on its top (survey + COVER_UP, slab top), trees too; _cover_up returns None where no cover lies. sym_objects: no spot whose 9 footprint points touch a house or a node building (_bld_clash; a bench stood half on a 1.10 m node plinth). Park furniture goes in by its part origin: the middle on the planned point (PART_OFF from SYM_LIB / SYM_OFF; Outdoor Bench 0.90, -0.325). OTHER TREES (masterplan_Latest.svg agaclar/diger_agaclar, a traced picture: 186,392 rings; Desktop check logs\check_diger_agaclar_2026-11-28.txt: 228 patches of touching rings in the working area, median 21.6 m2, none holding a planting-plan or survey tree): build_selinos joins the rings into patches and adds GDL trees (OTHER_TREE deciduous 8 m as the survey single tree): one per patch up to OTHER_ONE_D 10 m across (crown = the patch's equal-area circle, at least OTHER_MIN_D 3 m), a OTHER_GRID_M 6 m grid inside a larger patch (tree rows); slivers under OTHER_MIN_M2 3 m2 left out; all sizes ASSUMED; build_objects then keeps them clear of canopies, buildings and other trees as every tree. v2.16al v2.16al (27 Nov 2026; own fix from the v2.16aj build log on the Desktop: the KIOSK was not built, "Not found library part with name 'food_kiosk'"): _lib_sym looked for his objects by words in ALL library names and took the shortest; the kiosk's texture picture food_kiosk is as long as the part Food Kiosk, and the names come as a set, so which one won was chance (v2.16ai happened to get the part). His own objects are now taken by the kind objects.json gives them (OBJ_KIND); the word search is left only for kinds not listed there, never takes a picture file and breaks a tie by name. The rest is v2.16ak.
 # v2.16ak (27 Nov 2026; Aras 18:24 UTC chose "Keep all, set into the ground" on the card "Choose how furniture stands where your ground slopes steeply"; lettered: he has not seen the 3D yet): NO object is left out for the slope any more: every object stands on the lowest surface under what it stands on, its uphill side in the ground; SYM_FALL_M (0.20 m) now only counts in the log how many sit deeper than that and the deepest per kind. The rest is v2.16aj.
 # v2.16aj (27 Nov 2026; own fixes from the Desktop checks of the v2.16ai build, logs\check_v2_16ai_ground_2026-11-27.txt + check_v2_16ai_slope_2026-11-27.txt; lettered: he has not seen the 3D yet). (1) HEIGHT OF EVERY PLACED OBJECT: an object took ONE height, the surveyed ground at its middle, so on sloping ground it stood level with corners in the air and in the ground (stalls up to 0.63 m up and 0.50 m down, 100 of his 132 objects over 5 cm; benches, tables, loungers the same since v2.16af): the height is now the LOWEST surface under what the object stands on (_stand: its footprint, a parasol its foot), so nothing floats; where the surface falls more than SYM_FALL_M (0.20 m, ASSUMED) under it a level object cannot stand: left out and counted per kind (a stall's parasol with it). The surface is the built one: a hard ground cover stands COVER_UP (5 cm) over the surveyed ground, the objects stood that much in it (_cover_up, on_slab). (2) THE 4 BENCHES beside the 4 single parasols were refused: the free-spot test (_Spread.free) registers the parasol first and its bench stands 0.67 m from it: a bench is now tested against everything but its own parasol. (3) Where the middle of a library part's box lies from its origin, measured in the built v2.16ai file: Metal Garden Table 0.27, 0.27, Bicycle Holder 01 0, -0.07, Pick-up 1.96, 0 (they stood that far off their spot); the parts' own sizes (SYM_BOX) from the same measure.
 # v2.16ai (27 Nov 2026; own fixes for what the v2.16ah check left open, each cause measured on the Desktop first, logs\check_v2_16ah_2026-11-27.txt M1-M7, R1-R2; lettered: he has not seen the 3D yet). (1) CANOPY BASE PLATES (20 of 28 plates lay over two decks, 16 of them 3 cm and more into the higher one: the column lines are the deck cut lines; 19 reached past the deck edge: the column stood 1.20 m from a corner of 24 to 32 degrees of his outline, 0.06 to 0.33 m from its edge): the decks, rooms and planters stay as they are and each COLUMN takes the nearest place where its whole plate stands on one deck inside the outline: CAN_PLATE_CLR beside its cut line, the lower deck first, or the nearest place clear of the outline at a sharp corner (three earlier v2.16ai tries, never built, moved the deck cuts instead: their dry runs lost the one glazed room); a Y arm keeps its reach past the column: its end lies CAN_Y_ARM_M - CAN_COL_IN beyond the column's foot on the edge (4 columns moved in along a sharp corner stood level with their arm ends and had no arm). (2) BOULDERS (two refused as drawn in v2.16ah: one whose spike tip lies on another side, one that crosses itself and came back from the 4 cm simplify with a part folded flat): _spikes_out sends an outline that neither crosses nor touches itself as drawn (_ring_touch, ROCK_TOUCH_M) and any other without its parts and notches under 1 cm, then 2, 4, 10 cm, the finest that leaves it clear (shrunk, grown, shrunk back with sharp corners; no simplify), every piece of ROCK_PIECE_M2 and more kept; the 4 cm versions of the two were accepted in a scratch test. Of two pairs of the same stone drawing with a corner ON another side Archicad accepted one and refused the other, so such an outline is made or not by chance: all 81 that touch or cross themselves as drawn are sent clean. (3) HOUSE OUTLINES: "still changing after 4 rounds" was one 6.7 m2 wedge: growing a shrunk outline back cuts corners sharper than about 23 degrees flat, the join put the 5 to 13 cm back; _house_thin does not make a cut shallower than the snap distance where growing back with sharp corners whole (HOUSE_MITRE) returns the whole outline. (4) PARK FURNITURE LOG: an item built in the other file is no longer counted as refused (8 / 35 / 43 "refused" were 0). (5) ARAS'S OWN OBJECTS (27 Nov 2026 12:35 UTC "please also apply those items directly into the archicad file", 11:52 "only in proposal file", 14:42 "mix and match the file types to maximise the quality"; files kit/objects on main, read from <Project Files>\\objects): _setup_objects puts them into the proposal file's embedded library: his planter .gsm as it is (AddFilesToEmbeddedLibrary), his parasol (.fbx), market stall (the solids of the 3D .dwg) and kiosk (.glb, thinned from 232,187 to 30,855 triangles) as GDL mesh parts (CreateLibraryParts) at their true size, the parasol and the kiosk with their texture picture (a Pict file in the same library folder, per-triangle texture coordinates); _lib_sym finds them by name. sym_objects places them at their real size: the grid of a picture is at least the object + SYM_GAP_M, a stall stands with its parasol BESIDE it (v2.16af put both on one spot, 63 pairs), a bench beside the foot of its parasol, and none of his objects stands closer than SYM_GAP_M / 2 to another. KNOWN, NOT FIXED: _house_thin does not cut a narrow strip or tooth when the shrunk outline keeps a sliver at its mouth (the sliver grows back over it): rings 206, 892, 1603 of the v2.16ah dry run; 10 of the 11 double wall rows are sharp corners of ONE surveyed outline (15 to 43 degrees), not faults.
@@ -570,12 +570,13 @@ MAT = {"bridge_stone": ("Bergama bridge stone", "928D8B", "Matte", 0),       # 1
        "path": ("Bergama park path", "E6EFDA", "Matte", 0),              # v2.11ab: his yesil_alanlar/path fill (masterplan_Latest.svg)
        "park": ("Bergama park green", "A3B48C", "Matte", 0),             # v1.30: design colour (not in his legend)
        "court": ("Bergama sport court", "8DA396", "Matte", 0),            # v2.16af: sport court surface (colour ASSUMED)
+       "soil": ("Bergama crop bed soil", "6B5440", "Matte", 0),           # v2.16an: greenhouse + cropland beds (colour ASSUMED)
        "ground": ("Bergama ground", "E4E0CF", "Matte", 0)}               # v1.37: the Sections ground fill (E4E0CF)               # v1.30: design colour (not in his legend)     # v1.19: iskele kenari's own picture        # 18:13 historic buildings (red roof)
 CUT_FILL = {"bridge_stone": "Cut Stone", "terrace_stone": "Cut Stone", "timber": "Wood", "rc": "Structural Concrete",
             "brick": "Common Brick", "aac": "Lightweight Concrete", "bims": "Concrete Block", "plaster": "Plaster",
             "lime": "Plaster", "rubble": "Rubble", "eps": "Rigid Insulation", "xps": "Rigid Insulation",
             "rooftile": "Roof Tile", "gravel": "Gravel", "screed": "Lightweight Concrete", "rooftimber": "Wood",
-            "reed": "Grass", "court": "Gravel", "heritage_red": "Rubble", "quay_grey": "Cut Stone", "road": "Gravel", "park": "Grass", "bike": "Gravel", "path": "Gravel",
+            "reed": "Grass", "court": "Gravel", "soil": "Earth", "heritage_red": "Rubble", "quay_grey": "Cut Stone", "road": "Gravel", "park": "Grass", "bike": "Gravel", "path": "Gravel",
             "ground": "Earth", "riverbed": "Gravel", "pavement": "Concrete Block", "stair": "Structural Concrete"}   # v1.44: material -> Archicad fill of its cut (the rest: solid Foreground)
 REAL_SURF = {"plaster": "Stucco - White Rough", "lime": "Stucco - Beige Rough", "brick": "Brick - Red",
              "aac": "Concrete - 02", "bims": "Concrete - 04", "rc": "Concrete - 10", "rubble": "Stonework - 02",
@@ -3298,6 +3299,7 @@ NB_REG_IN, NB_REG_H, NB_REG_DZ = 0.5, 1.0, 3.0   # building-view registration bl
 NB_PREG_M, NB_PREG_A = 6.0, (1.0, 0.5)              # v1.17: plan registration squares: m off the corners, sides (m)
 NB_STORY_MIN = 0.5                                   # v1.17: m, a story this close above the one below is merged into it
 NB_GAP_M = 3.0                                       # m: section / elevation lines start this far outside the building
+NB_DRAWN_ONLY = True      # v2.16an: only the node buildings he drew (_proposed_buildings); no box where he drew none
 
 
 def node_buildings(log):
@@ -4338,6 +4340,8 @@ NR_COL_W, NR_COL_SP, NR_COL_IN, NR_COL_MAX = 0.40, 6.0, 3.0, 12.0   # ASSUMED: r
 NR_PLATE_W, NR_PLATE_T = 0.7, 0.03                # ASSUMED: steel base plate under every column
 NR_FLOOR_UP = 0.15                                # ASSUMED: floor this far over the ground it stands on (its 80 % highest point)
 NR_BAY, NR_DOOR_W, NR_DOOR_H = 3.0, 1.8, 2.3      # ASSUMED: facade bay (every other one glazed), entrance door
+NR_EAVE_TOL = 0.005       # v2.16an: m, eave member pieces whose tops differ less than this are one level member
+N_EAVE = [0, 0, 0.0]      # v2.16an: eave member pieces level, pieces raised to the roof underside, highest raise (m)
 _MPJ = []
 
 
@@ -4697,15 +4701,67 @@ def build_design_nodes(ac, miss, log, xy, z0, NB):
             on_out = rise[p] == 0.0 and rise[q] == 0.0 and ext.distance(sg_.Point((a[0] + c[0]) / 2.0, (a[1] + c[1]) / 2.0)) < 0.05
             if Le < 0.5 or (p, q) in thin:
                 continue
-            if edges[(p, q)]:                             # an edge of a glass facet: a glazing bar on the frame member
+            if edges[(p, q)] and not on_out:              # an edge of a glass facet: a glazing bar on the frame member
+                #                                           (v2.16an: on the outline the eave member carries it)
                 up = NR_T - NR_GL_T                       # carries the glass edge (same depth as the mullions)
                 mulls.append(_beam(xy, z0, a, c, zv[p] + up, zv[q] + up, NR_MULL_W, round(up, 3)))
             if not on_out:
                 frame.append(_beam(xy, z0, a, c, zv[p], zv[q], NR_FR_W, NR_FR_H))
         Rf = ring_in(NR_FR_W / 2.0)                       # the eave members: on the wall tops, outer face = wall face
+        # v2.16an (Desktop closure check of v2.16am: open strips between the level eave member and the roof above it,
+        # 0.17 m under every glass facet at the outline (its underside is raised to keep its top flush with the skin),
+        # 0.02-0.26 m under skin facets near corners): each eave member is cut where the facets above it change and
+        # each piece's top runs on the underside of its facet; bottom on the wall top (a raised piece is that much
+        # deeper); pieces at the eave height stay one member
+        TRI_ = []
+        for i, j, k, gl in T:
+            up_ = (NR_T - NR_GL_T) if gl else 0.0
+            P3_ = [V[i], V[j], V[k]]
+            TRI_.append((sg_.Polygon(P3_), P3_, [zv[i] + up_, zv[j] + up_, zv[k] + up_]))
+        tix_ = S_[3].STRtree([t_[0] for t_ in TRI_]) if TRI_ else None
         for a, c in zip(Rf, Rf[1:] + Rf[:1]):
-            if math.hypot(c[0] - a[0], c[1] - a[1]) >= 0.3:
-                frame.append(_beam(xy, z0, a, c, ze, ze, NR_FR_W, NR_FR_H))
+            Ls_ = math.hypot(c[0] - a[0], c[1] - a[1])
+            if Ls_ < 0.3:
+                continue
+            seg_ = sg_.LineString([a, c])
+            pcs_ = []                                     # (t0, t1, z at t0, z at t1) along the member
+            for ti_ in (tix_.query(seg_) if tix_ is not None else []):
+                tp_, P3_, Z3_ = TRI_[int(ti_)]
+                x_ = seg_.intersection(tp_)
+                for g_ in (getattr(x_, "geoms", None) or [x_]):
+                    if g_.geom_type != "LineString" or g_.length < 0.01:
+                        continue
+                    q0_, q1_ = g_.coords[0], g_.coords[-1]
+                    t0_, t1_ = seg_.project(sg_.Point(q0_)), seg_.project(sg_.Point(q1_))
+                    z0_, z1_ = _bary_z(P3_, Z3_, q0_), _bary_z(P3_, Z3_, q1_)
+                    if t0_ > t1_:
+                        t0_, t1_, z0_, z1_ = t1_, t0_, z1_, z0_
+                    pcs_.append([t0_, t1_, z0_, z1_])
+            pcs_.sort()
+            run_ = []                                     # merge: neighbouring level pieces at one height = one member
+            for pc_ in pcs_:
+                lv_ = abs(pc_[2] - pc_[3]) <= NR_EAVE_TOL
+                if run_ and run_[-1][4] and lv_ and abs(pc_[2] - run_[-1][3]) <= NR_EAVE_TOL and \
+                        pc_[0] <= run_[-1][1] + 0.02:
+                    run_[-1][1] = max(run_[-1][1], pc_[1])
+                else:
+                    run_.append(pc_ + [lv_])
+            if not run_:
+                run_ = [[0.0, Ls_, ze, ze, True]]
+            run_[0][0], run_[-1][1] = 0.0, Ls_            # the member reaches both corners
+            for k_, (t0_, t1_, za_, zb_, lv_) in enumerate(run_):
+                if k_ + 1 < len(run_) and run_[k_ + 1][0] > t1_:   # no gap between two pieces
+                    t1_ = run_[k_ + 1][0]
+                if t1_ - t0_ < 0.01:
+                    continue
+                pa_ = (a[0] + (c[0] - a[0]) * t0_ / Ls_, a[1] + (c[1] - a[1]) * t0_ / Ls_)
+                pb_ = (a[0] + (c[0] - a[0]) * t1_ / Ls_, a[1] + (c[1] - a[1]) * t1_ / Ls_)
+                za_, zb_ = max(za_, ze), max(zb_, ze)
+                if lv_:
+                    za_ = zb_ = max(za_, zb_)
+                frame.append(_beam(xy, z0, pa_, pb_, za_, zb_, NR_FR_W, round(NR_FR_H + max(za_, zb_) - ze, 3)))
+                N_EAVE[0 if max(za_, zb_) - ze <= NR_EAVE_TOL else 1] += 1
+                N_EAVE[2] = max(N_EAVE[2], max(za_, zb_) - ze)
         # columns: under the inner frame points, then along long inner members; each on a base plate on the plinth
         cand = sorted(((ext.distance(sg_.Point(V[i])), V[i], zv[i]) for i in range(len(V)) if rise[i] > 0.0),
                       key=lambda r: -r[0])
@@ -4773,12 +4829,221 @@ def build_design_nodes(ac, miss, log, xy, z0, NB):
     put_("CreateRoofs", "roofsData", skin, u"node buildings: roof skin facets (his drawing, Roof tool)")
     put_("CreateRoofs", "roofsData", glass, u"node buildings: glass roof facets (his blue areas)")
     put_("CreateBeams", "beamsData", mulls, u"node buildings: glass roof mullions (his lines)")
+    log.append(u"his buildings (v2.16an): eave members on the wall tops: %d level piece(s), %d piece(s) raised to the "
+               u"underside of the facet above (glass facets, rising roof edges; at most %.2f m), so no strip between "
+               u"the eave member and the roof is open" % tuple(N_EAVE))
     log.append(u"his buildings built (v2.16): %s. In all %d walls, %d glazed bays, %d entrance door(s), %d partitions, "
                u"%d floor slabs, %d columns on base plates, %d frame members, %d skin facets, %d glass facets, %d "
                u"mullions. ASSUMED (no heights in his drawing): eave on the wall tops, every facet rising %.0f deg "
                u"inwards to at most %.1f m; skin %.2f, glass %.2f, frame %.2f x %.2f, columns %.2f m"
                % (u"; ".join(info), len(walls), len(wins), len(drs), len(parts), len(slabs), len(cols), len(frame),
                   len(skin), len(glass), len(mulls), NR_SLOPE_DEG, NR_RISE_MAX, NR_T, NR_GL_T, NR_FR_W, NR_FR_H, NR_COL_W))
+    return made
+
+
+# v2.16an (Aras 28 Nov 2026 18:23-18:24 UTC "this is greenhouse", "build the greenhouse from proper archicad elements and
+# use croplands inside", "and also please match those with real places that they are in"; card 18:26 UTC, defaults
+# accepted: eave 3.0 m, ridge 4.5 m, glass walls + glass gable roof, steel frame, vegetable rows inside): his greenhouse
+# is a picture stamp (alanlar/aras_alan, piece type "s", sides 29.97 x 43.80 m MEASURED in the cache on the Desktop,
+# 28 Nov 2026, middles 31179.86,30973.19 and 31201.09,30947.96). Each stamp = one glass gable greenhouse on its own
+# rectangle: concrete base (top = floor over its highest ground), glass walls on the outline, two glass roof planes
+# (ridge along the long side), the gable ends trimmed by the roof (solid element operation: shows in 3D), a light
+# steel frame every GH_BAY_M (round columns, rafters, eave and ridge members), a door in each gable, soil beds with
+# paths and low vegetable plants. Every size not in his drawing ASSUMED (constants below), logged.
+GH_ON = True
+GH_SIDES, GH_SIDE_TOL = (29.97, 43.80), 0.10       # m, MEASURED stamp sides; a stamp within 10 % of both is a greenhouse
+GH_EAVE_M, GH_RIDGE_M = 3.0, 4.5                  # m over the floor (Aras card 18:26 UTC: default accepted)
+GH_FLOOR_UP = 0.15                                # ASSUMED: floor this far over the HIGHEST ground under it (no ground inside)
+GH_WALL_T = 0.05                                  # ASSUMED: glass wall (glass + glazing bars)
+GH_BAY_M = 1.2                                    # ASSUMED (default accepted): steel frame every 1.2 m
+GH_COL_W, GH_RAF_W, GH_RAF_H = 0.08, 0.06, 0.12   # ASSUMED: round steel tube column; rafter / eave / ridge member
+GH_DOOR_W, GH_DOOR_H = 1.8, 2.3                   # ASSUMED: double door in each gable (as NR_DOOR_W, NR_DOOR_H)
+GH_EDGE_M, GH_AISLE_M = 1.0, 1.8                  # ASSUMED: path along the walls; middle aisle from door to door
+GH_BED_W, GH_BED_H, GH_PATH_M = 1.2, 0.30, 0.6    # ASSUMED (default accepted): soil bed width, height; path between beds
+GH_PLANT_H, GH_PLANT_D, GH_PLANT_STEP = 0.5, 0.5, 1.2   # ASSUMED: vegetable plant (shrub object) height, width, m apart
+GH_PLAN = []                                      # per greenhouse: dict(ring, c, u, w, L, W, zf, gmin)
+CROP_STAMPS = []                                  # v2.16an (card 18:26 UTC, default accepted): his other aras_alan stamps
+#                                                   (the garden-bed picture, 138.22 x 62.62 m, 1,325 dark rings inside,
+#                                                   Desktop 28 Nov 2026): the beds drawn in them are croplands (sym_plan)
+
+
+def gh_plan(J, in_wa, log):
+    """v2.16an: his greenhouse stamps (alanlar/aras_alan, type "s") in the working area -> GH_PLAN (no ground yet)"""
+    del GH_PLAN[:]
+    del CROP_STAMPS[:]
+    if not GH_ON or not _shp():
+        return
+    sg_ = _shp()[1]
+    other = []
+    for key, items in (J.get("layers") or {}).items():
+        if key.split("/")[0] != "alanlar" or key.split("/")[-1] != "aras_alan":
+            continue
+        for it in items:
+            if it[0] != "s" or len(it[4]) < 3:
+                continue
+            R = [tuple(q[:2]) for q in it[4]]
+            if not in_wa(R):
+                continue
+            Rr = list(sg_.Polygon(R).minimum_rotated_rectangle.exterior.coords)[:4]
+            e1 = (Rr[1][0] - Rr[0][0], Rr[1][1] - Rr[0][1])
+            e2 = (Rr[2][0] - Rr[1][0], Rr[2][1] - Rr[1][1])
+            l1, l2 = math.hypot(*e1), math.hypot(*e2)
+            (eu, L_), (ew, W_) = ((e1, l1), (e2, l2)) if l1 >= l2 else ((e2, l2), (e1, l1))
+            c = ((Rr[0][0] + Rr[2][0]) / 2.0, (Rr[0][1] + Rr[2][1]) / 2.0)
+            if abs(W_ - GH_SIDES[0]) > GH_SIDE_TOL * GH_SIDES[0] or abs(L_ - GH_SIDES[1]) > GH_SIDE_TOL * GH_SIDES[1]:
+                other.append(u"%.1f x %.1f m at %.2f,%.2f" % (W_, L_, c[0], c[1]))
+                CROP_STAMPS.append(R)
+                continue
+            GH_PLAN.append(dict(c=c, u=(eu[0] / L_, eu[1] / L_), w=(ew[0] / W_, ew[1] / W_), L=L_, W=W_,
+                                ring=[tuple(q) for q in Rr]))
+    log.append(u"greenhouses (v2.16an): %d of his stamps in alanlar/aras_alan read as greenhouses (%s)%s" % (
+        len(GH_PLAN), u"; ".join(u"%.2f x %.2f m at %.2f,%.2f" % (g["W"], g["L"], g["c"][0], g["c"][1]) for g in GH_PLAN)
+        or u"none", (u"; other stamps there (their drawn beds = croplands): " + u"; ".join(other)) if other else u""))
+
+
+def gh_ground(tin, ox, oy, log):
+    """v2.16an: each greenhouse's floor = its highest survey ground + GH_FLOOR_UP; a stamp without ground is dropped"""
+    sg_ = _shp()[1] if _shp() else None
+    for g in list(GH_PLAN):
+        gs = [z for z in (tin.z(q[0] - ox, q[1] - oy) for q in _bed_samples(sg_.Polygon(g["ring"]), 2.0)) if z is not None] \
+            if sg_ else []
+        if not gs:
+            log.append(u"FLAG greenhouse at %.2f,%.2f: no survey ground under it: not built" % g["c"])
+            GH_PLAN.remove(g)
+            continue
+        g["zf"], g["gmin"] = max(gs) + GH_FLOOR_UP, min(gs)
+
+
+def build_greenhouses(ac, miss, log, xy, z0):
+    """v2.16an: the greenhouses of GH_PLAN in Archicad (see GH_ON). Returns the new element guids"""
+    if not GH_PLAN:
+        return []
+    made = []
+    A = lambda z: round(z - z0, 3)
+    base, beds, walls, cols, beams, roofs, plants, info = [], [], [], [], [], [], [], []
+    gable = []                                        # per gable wall: its index in walls, its greenhouse's roof indexes
+    for g in GH_PLAN:
+        c, u, w, L, W, zf = g["c"], g["u"], g["w"], g["L"], g["W"], g["zf"]
+        P = lambda t, s: (c[0] + u[0] * t + w[0] * s, c[1] + u[1] * t + w[1] * s)
+        zE, zR = zf + GH_EAVE_M, zf + GH_RIDGE_M
+        h2 = W / 2.0 - GH_WALL_T / 2.0                # wall centre line from the ridge line
+        zr = lambda s: zE + (zR - zE) * (h2 - abs(s)) / h2    # roof underside over s (eave on the wall centre line)
+        cs_ = math.cos(math.atan2(zR - zE, h2))
+        base.append(dict(level=A(zf), thickness=round(zf - g["gmin"] + 0.5, 3), _mat="rc",
+                         polygonCoordinates=[xy(q) for q in g["ring"]], _zz=(A(g["gmin"] - 0.5), A(zf))))
+        # walls on the centre-line rectangle (corners meet): long sides to the eave, gables to over the ridge
+        tc, sc = L / 2.0 - GH_WALL_T / 2.0, h2
+        Rc = [P(-tc, -sc), P(tc, -sc), P(tc, sc), P(-tc, sc)]
+        r0 = len(roofs)
+        for k, (a, b) in enumerate(zip(Rc, Rc[1:] + Rc[:1])):
+            hw = GH_EAVE_M if k % 2 == 0 else GH_RIDGE_M + 0.5
+            walls.append(dict(begCoordinate=xy(a), endCoordinate=xy(b), zCoordinate=A(zf), height=round(hw, 3),
+                              thickness=GH_WALL_T, referenceLineLocation="Center", _mat="roof_glass",
+                              _zz=(A(zf), A(zf + hw))))
+            if k % 2:
+                gable.append((len(walls) - 1, (r0, r0 + 1), math.hypot(b[0] - a[0], b[1] - a[1])))
+        # the two glass roof planes, each from its outer edge to the ridge line, underside zr
+        for sg in (-1.0, 1.0):
+            P4 = [P(-L / 2.0, sg * W / 2.0), P(L / 2.0, sg * W / 2.0), P(L / 2.0, 0.0), P(-L / 2.0, 0.0)]
+            Zs = [zr(W / 2.0), zr(W / 2.0), zR]
+            fr = _facet_roof(P4[:3], Zs, u)
+            if fr:
+                roofs.append(_roof(xy, z0, P4, Zs, fr, NR_GL_T, _mat="roof_glass"))
+        # the steel frame: a portal every GH_BAY_M (two columns inside the long walls, two rafters to the ridge)
+        si = W / 2.0 - GH_WALL_T - GH_COL_W / 2.0     # column centres, inside the glass
+        Li = L / 2.0 - GH_WALL_T - GH_RAF_W / 2.0     # first and last portal, inside the gables
+        nb = max(1, int(round(2.0 * Li / GH_BAY_M)))
+        ts = [-Li + 2.0 * Li * k / nb for k in range(nb + 1)]
+        col = lambda pt, zt: dict(coordinates=dict(xy(pt), z=A(zf)), height=round(zt - zf, 3), circleBased=True,
+                                  width=GH_COL_W, _mat="frame_grey", _zz=(A(zf), A(zt)))
+        for t in ts:
+            for sg in (-1.0, 1.0):
+                cols.append(col(P(t, sg * si), zr(si) - GH_RAF_H / cs_))
+                beams.append(_beam(xy, z0, P(t, sg * si), P(t, 0.0), zr(si), zR, GH_RAF_W, GH_RAF_H, _mat="frame_grey"))
+        for sg in (-1.0, 1.0):                        # eave members over the columns, the ridge member
+            beams.append(_beam(xy, z0, P(-Li, sg * si), P(Li, sg * si), zr(si), zr(si), GH_RAF_W, GH_RAF_H,
+                               _mat="frame_grey"))
+        beams.append(_beam(xy, z0, P(-Li, 0.0), P(Li, 0.0), zR, zR, GH_RAF_W, GH_RAF_H, _mat="frame_grey"))
+        nbs = max(1, int(round(2.0 * si / GH_BAY_M)))  # gable columns under the end rafters, the door kept free
+        dj = GH_DOOR_W / 2.0 + GH_COL_W / 2.0
+        for t in (ts[0], ts[-1]):
+            ss = [-si + 2.0 * si * k / nbs for k in range(1, nbs)]
+            for s in [s_ for s_ in ss if abs(s_) > dj + GH_BAY_M / 3.0] + [-dj, dj]:
+                cols.append(col(P(t, s), zr(s) - GH_RAF_H / cs_))
+        # soil beds along the long side, each half between the wall path and the middle aisle
+        tb = L / 2.0 - GH_WALL_T - GH_EDGE_M
+        span = W / 2.0 - GH_WALL_T - GH_EDGE_M - GH_AISLE_M / 2.0
+        n = int((span + GH_PATH_M) // (GH_BED_W + GH_PATH_M))
+        s0 = GH_AISLE_M / 2.0 + (span - (n * GH_BED_W + (n - 1) * GH_PATH_M)) / 2.0
+        nbed = 0
+        for sg in (-1.0, 1.0):
+            for k in range(n):
+                sa = s0 + k * (GH_BED_W + GH_PATH_M)
+                sb = sa + GH_BED_W
+                beds.append(dict(level=A(zf + GH_BED_H), thickness=GH_BED_H, _mat="soil", polygonCoordinates=[
+                    xy(P(-tb, sg * sa)), xy(P(tb, sg * sa)), xy(P(tb, sg * sb)), xy(P(-tb, sg * sb))],
+                    _zz=(A(zf), A(zf + GH_BED_H))))
+                nbed += 1
+                if LIBN.get("shrub"):
+                    t = -tb + GH_PLANT_STEP / 2.0
+                    while t < tb:
+                        pc = P(t, sg * (sa + sb) / 2.0)
+                        j1, j2 = _jit(pc[0], pc[1])
+                        f_ = 0.85 + 0.3 * j1
+                        plants.append(dict(libraryPartName=LIBN["shrub"], coordinates=dict(xy(pc), z=A(zf + GH_BED_H)),
+                                           dimensions=dict(x=round(GH_PLANT_D * f_, 2), y=round(GH_PLANT_D * f_, 2),
+                                                           z=round(GH_PLANT_H * f_, 2)), angle=round(2 * math.pi * j2, 4)))
+                        t += GH_PLANT_STEP
+        info.append(u"%.2f,%.2f: %.2f x %.2f m, floor %.2f (base %.2f to %.2f m deep%s), eave %.2f, ridge %.2f, %d "
+                    u"portals, %d beds" % (c[0], c[1], W, L, zf, GH_FLOOR_UP + 0.5, zf - g["gmin"] + 0.5,
+                                           u", FLAG: over 1.5 m, the ground falls away under it" if zf - g["gmin"] > 1.5
+                                           else u"", zE, zR, len(ts), nbed))
+
+    def put_(cmd, key, items, lab):
+        if not items or cmd in miss:
+            return []
+        try:
+            gs = ac.create(cmd, key, items, lab)
+        except Exception as ex:
+            log.append(u"FLAG %s not made (%s)" % (lab, ex))
+            return []
+        made.extend(x for x in gs if x)
+        _chk(ac, log, lab, items, gs)
+        rf_ = _refused(ac, items, gs)
+        if rf_:
+            log.append(u"FLAG %s: %d of %d refused by Archicad; the first as sent: %s" % (lab, len(rf_), len(items), json.dumps(
+                dict((k_, v_) for k_, v_ in rf_[0].items() if not str(k_).startswith("_")), default=str)[:500]))
+        return gs
+    _reg_ops(put_("CreateSlabs", "slabsData", base, u"greenhouses: concrete bases"), base)
+    wg = put_("CreateWalls", "wallsData", walls, u"greenhouses: glass walls")
+    rg = put_("CreateRoofs", "roofsData", roofs, u"greenhouses: glass gable roof planes")
+    put_("CreateColumns", "columnsData", cols, u"greenhouses: steel columns")
+    put_("CreateBeams", "beamsData", beams, u"greenhouses: steel rafters, eave and ridge members")
+    put_("CreateSlabs", "slabsData", beds, u"greenhouses: soil beds")
+    drs, n_trim = [], 0
+    for wi, (ra, rb), Lw in gable:                    # the gable: a door in its middle, its top trimmed by both roof planes
+        g_ = wg[wi] if wi < len(wg) else None
+        if not g_:
+            continue
+        drs.append(dict(ownerWallId={"guid": g_}, width=GH_DOOR_W, height=GH_DOOR_H, sillHeight=0.0,
+                        centerOffset=round(Lw / 2.0, 2)))
+        for ri in (ra, rb):
+            if ri < len(rg) and rg[ri]:
+                EXTRA_LINKS.append(dict(targetId={"guid": g_}, operatorId={"guid": rg[ri]}, operation="SubtractionUpwards"))
+                n_trim += 1
+    if drs and ac.has("CreateDoors"):
+        put_("CreateDoors", "doorsData", drs, u"greenhouses: gable doors")
+    if plants:
+        made.extend(x for x in ac.create("CreateObjects", "objectsData", plants, u"greenhouses: vegetable plants") if x)
+    log.append(u"greenhouses built (v2.16an): %s. In all %d glass walls, %d glass roof planes, %d columns, %d frame "
+               u"members, %d soil beds, %d plants, %d door(s), %d gable trim(s) by the roof (solid element operations, "
+               u"made at the end of the run). ASSUMED (not in his drawing): glass %.2f m walls / %.2f m roof, frame every "
+               u"%.1f m, columns %.2f m, members %.2f x %.2f m, beds %.1f m wide %.2f m high with %.1f m paths, a %.1f m "
+               u"aisle and %.1f m wall path, plants %.1f m high every %.1f m%s"
+               % (u"; ".join(info), len(walls), len(roofs), len(cols), len(beams), len(beds), len(plants), len(drs),
+                  n_trim, GH_WALL_T, NR_GL_T, GH_BAY_M, GH_COL_W, GH_RAF_W, GH_RAF_H, GH_BED_W, GH_BED_H, GH_PATH_M,
+                  GH_AISLE_M, GH_EDGE_M, GH_PLANT_H, GH_PLANT_STEP,
+                  u"" if LIBN.get("shrub") else u"; FLAG no shrub object in this file: no plants"))
     return made
 
 
@@ -4793,7 +5058,7 @@ MP_SLABS = {"teras": (0.40, 0.0), "begum_su_merdiven": (0.40, 0.0), "iskele_kena
             "circulation": (0.15, 0.0), "rock": (0.30, 0.0),   # v1.29: his other painted layers; rock = boulders (build_selinos)
             "araba_yolu": (0.15, 0.0), "doldrurma": (0.05, 0.0), "bisiklet": (0.10, 0.0), "sazlik": (0.05, 0.0),
             "Doldurma_renk": (0.05, 0.0), "Layer_50": (0.05, 0.0),
-            "sym_deck": (0.15, 0.15), "sym_bed": (0.40, 0.40), "sym_court": (0.10, 0.05), "sym_amphi": (0.40, 0.0)}   # v2.16af: his symbol layers (sizes ASSUMED: SYM_DECK_T, SYM_BED_H, SYM_COURT_T)   # v2.08: drawing-fix fills, built as green   # v1.47: in his 15 Nov masterplan.svg, built as unsure
+            "sym_deck": (0.15, 0.15), "sym_bed": (0.40, 0.40), "sym_crop": (0.30, 0.30), "sym_court": (0.10, 0.05), "sym_amphi": (0.40, 0.0)}   # v2.16af: his symbol layers (sizes ASSUMED: SYM_DECK_T, SYM_BED_H, SYM_COURT_T)   # v2.08: drawing-fix fills, built as green   # v1.47: in his 15 Nov masterplan.svg, built as unsure
 MP_SKIP = ("kanopi", "teras_-_canopy", "desings", "existing_buildings", "builts2", "existing_roads", "heritage",
            "kizil_avlu", "PLANTING_v13_1", "su_texture")   # v2.11ab: su_texture (his water picture areas: ana_su,
 # duzenlenmis) not built as flat slabs any more: the season water bodies are the water (Aras 25 Nov 09:09 UTC "this is
@@ -7221,7 +7486,7 @@ COVER_LAYERS = {"kesin_yesil": "park", "belki_yesil": "park", "begum_yesil": "pa
                 "Doldurma_renk": "park", "Layer_50": "park"}   # v2.08: Aras 24 Nov, all green
 # his surface layer -> material: by the layer's name (yesil = green, yol = road, path / circulation = paving, iskele kenari
 # = his quay paving, doldurma = fill); ASSUMED where the name does not say it (master, Layer_49 = green, yeni = paving)
-COVER_SOLID = ("begum_su_merdiven", "sym_deck", "sym_bed", "sym_court", "sym_amphi")   # his slabs on the ground: the ground goes under their bottom
+COVER_SOLID = ("begum_su_merdiven", "sym_deck", "sym_bed", "sym_crop", "sym_court", "sym_amphi")   # his slabs on the ground: the ground goes under their bottom
 COVER_T = {"road": 0.30, "pavement": 0.25, "quay_grey": 0.25, "park": 0.30, "ground": 0.20, "bike": 0.25,
            "path": 0.20}   # m build-up: ASSUMED
 STRIP_M = 1.5              # v2.11ab: m, his green pieces thinner than this on average give way to the streets
@@ -10438,6 +10703,11 @@ def site_pieces(log):
     if N_HOLES[0]:
         log.append(u"FLAG masterplan (v2.16am): %d hole(s) left in clipped surface pieces after 3 cuts: those parts not "
                    u"built" % N_HOLES[0])
+    try:
+        gh_plan(J, in_wa, log)                            # v2.16an: his greenhouse + cropland stamps (before sym_plan)
+    except Exception as ex:
+        del GH_PLAN[:]
+        log.append(u"FLAG greenhouses (v2.16an) not read (%s): none built" % ex)
     try:                                                  # v2.16af: his symbol layers (decks, beds, courts, the
         for nm_, H_, mat_ in sym_plan(J, in_wa, log):     # half-round, stones); drawn over his areas, so they are
             H_ = list(H_)                                 # added last: his slabs under them are cut (_mp_visible)
@@ -10875,6 +11145,7 @@ def _seat_plan(H, gz0):
 # count at every size; table below, read from masterplan_Latest.svg on 27 Nov 2026), and what it stands for is built
 # at real size inside the picture's footprint.
 SYM_ON = True
+CROP_STEP_M = 1.8          # v2.16an: m, vegetable plants on his cropland beds this far apart (ASSUMED: fewer objects)
 SYM_JOIN_M = 0.5           # m: rings of one picture lie closer than this (two pictures are farther apart)
 SYM_STONE_JOIN_M = 0.05    # m: his stones touch each other; each stone is its own group
 SYMP_LAYERS = ("aras_alan", "bisiklet_parki", "bank", "pazar", "dinlenme", "sport_courts", "cocuk_park",
@@ -10911,7 +11182,7 @@ SYM_KIND = {"bench": (("bench",), 2.6, 2.6), "table": (("picnic",), 4.0, 4.0), "
             "planter": (("planter",), 3.0, 3.0), "lounger": (("lounger",), 3.5, 3.5), "bike": (("bikerack",), 3.2, 2.5),
             "stall": (("stall",), 4.0, 4.0), "stall_umb": (("stall", "parasol"), 5.0, 5.0), "kiosk": (("kiosk",), 0, 0),
             "truck": (("truck",), 0, 0), "worktable": (("table",), 3.0, 3.0), "shrub": (("shrub",), 2.0, 2.0),
-            "bed": (("shrub",), 3.0, 3.0), "court": (("court",), 0, 0), "person": ((), 0, 0)}
+            "bed": (("shrub",), 3.0, 3.0), "crop": (("crop",), CROP_STEP_M, CROP_STEP_M), "court": (("court",), 0, 0), "person": ((), 0, 0)}
 # library kind -> (the Archicad library part's name, where the middle of its box lies from its own origin: x, y in m);
 # names and boxes MEASURED in this Archicad 30 library on the Desktop, 27 Nov 2026 (logs\library_parts_2026-11-27.txt:
 # each part placed once without a size); an offset of 0, 0 where the origin was not measured (ASSUMED: at its middle)
@@ -11046,6 +11317,8 @@ def sym_plan(J, in_wa, log):
             if not in_wa([g["c"], g["c"], g["c"]]):
                 continue
             k_, p_ = _sym_kind(lay, g)
+            if lay == "aras_alan" and k_ == "bed" and any(_inpoly(g["c"], R_) for R_ in CROP_STAMPS):
+                k_ = "crop"                               # v2.16an: a bed in his garden-bed picture = cropland
             if SYM_TYPES.get(lay) and not any(abs(n_ - g["n"]) <= max(3, 0.015 * n_) for n_, _k, _p in SYM_TYPES[lay]):
                 unk[lay] = unk.get(lay, 0) + 1
             g.update(layer=lay, kind=k_, people=p_)
@@ -11056,14 +11329,14 @@ def sym_plan(J, in_wa, log):
             AUDIT[key][1] = n_in
     out = []
     for g in SYM_PLAN:
-        if g["kind"] not in ("deck", "bed", "court", "amphi", "stone"):
+        if g["kind"] not in ("deck", "bed", "crop", "court", "amphi", "stone"):
             continue
         try:
             if g["kind"] == "stone":                      # his stone: its own outline, built as his river stones are
                 G = g["U"].buffer(0.05, join_style=2).buffer(-0.05, join_style=2)
                 G = max(getattr(G, "geoms", [G]), key=lambda x: x.area)
                 parts = [sg_.Polygon(G.exterior).simplify(0.03)] if G.area >= SYM_STONE_MIN_M2 else []
-            elif g["kind"] == "court" or (g["kind"] == "bed" and g["U"].area >= 0.85 * g["L"] * g["W"]):
+            elif g["kind"] == "court" or (g["kind"] in ("bed", "crop") and g["U"].area >= 0.85 * g["L"] * g["W"]):
                 parts = [g["U"].minimum_rotated_rectangle]          # a court / a box-shaped bed is its box
             else:
                 G = g["U"].buffer(0.5, join_style=2).buffer(-0.5, join_style=2)
@@ -11076,7 +11349,7 @@ def sym_plan(J, in_wa, log):
                 if g["kind"] == "amphi":
                     SEAT_LOW[_seat_key(H)[:2]] = [tuple(q[:2]) for q in list(g["big"].exterior.coords)[:-1]]
                 out.append(({"stone": "rock"}.get(g["kind"], "sym_" + g["kind"]), H,
-                            {"deck": "timber", "bed": "park", "court": "court", "amphi": "terrace_stone",
+                            {"deck": "timber", "bed": "park", "crop": "soil", "court": "court", "amphi": "terrace_stone",
                              "stone": "bridge_stone"}[g["kind"]]))
         except Exception as ex:
             log.append(u"FLAG symbol layers (v2.16af): a %s in %s at %.1f,%.1f not planned (%s)" % (
@@ -11252,6 +11525,8 @@ def sym_objects(xy, z0, gz, ins, free, log):
         for lk in kd[0]:
             if lk == "shrub":
                 part, off, dim = (LIBN.get("shrub"), (0.0, 0.0), dict(x=SHRUB_D_M, y=SHRUB_D_M, z=SHRUB_H_M))
+            elif lk == "crop":                            # v2.16an: a vegetable plant (as in the greenhouses)
+                part, off, dim = (LIBN.get("shrub"), (0.0, 0.0), dict(x=GH_PLANT_D, y=GH_PLANT_D, z=GH_PLANT_H))
             elif lk == "court":
                 part = next((n_ for l_, n_ in SYMLIB.get("courts") or [] if g["L"] >= l_), None)
                 off = (0.0, 0.0)                          # his drawn box = the court's lines + the part's run-off
@@ -11289,7 +11564,7 @@ def sym_objects(xy, z0, gz, ins, free, log):
                     if any(fp_.distance(q_) < SYM_GAP_M / 2.0 for q_ in placed):
                         n_over[lk] = n_over.get(lk, 0) + 1
                         continue
-                if lk != "court" and not free(p, 0.4 if lk == "shrub" else 0.9,   # v2.16aj: a bench beside its own
+                if lk != "court" and not free(p, 0.4 if lk in ("shrub", "crop") else 0.9,   # v2.16aj: a bench beside its own
                                               own_.get(si) if lk == "bench" and "bench" in shift else None):   # parasol
                     n_out += 1
                     continue
@@ -11966,11 +12241,22 @@ def main():
         NB = [b for b in NB if not b.get("extra")]
         for b in NB:
             b.pop("mesh", None)
+    if NB_DRAWN_ONLY:                                     # v2.16an (Aras 28 Nov 2026, card 18:26 UTC "remove"): only
+        nb_off_ = [b["node"] for b in NB if not b.get("mesh")]   # the buildings he drew; the boxes the script
+        NB = [b for b in NB if b.get("mesh")]             # placed at nodes he drew none for (N2, N3, N4) are not built
+        log.append(u"node buildings (v2.16an): %d built from his drawings (%s); %d box(es) he did not draw left out: %s" % (
+            len(NB), u", ".join(b["node"] for b in NB) or u"none", len(nb_off_), u", ".join(nb_off_) or u"none"))
     try:
         _nb_off_streets(NB, SP, tin, ox, oy, bld, log)    # v2.10: never on a street
     except Exception as ex:
         log.append(u"FLAG node buildings vs streets (v2.10) not checked (%s: %s)" % (type(ex).__name__, ex))
     NB_RINGS[:] = [[tuple(q[:2]) for q in b["foot"]] for b in NB if len(b.get("foot") or []) >= 3]   # v2.10
+    try:
+        gh_ground(tin, ox, oy, log)                       # v2.16an: greenhouses are buildings for every clash check
+    except Exception as ex:
+        del GH_PLAN[:]
+        log.append(u"FLAG greenhouses (v2.16an) without ground (%s): none built" % ex)
+    NB_RINGS.extend([list(g["ring"]) for g in GH_PLAN])
     _whole_set([b["ring"] for b in bld if b.get("ring") and len(b["ring"]) >= 3] + list(NB_RINGS), log)   # v2.11ab
     for k_, b_ in enumerate([b for b in bld if b.get("ring") and len(b["ring"]) >= 3]):   # v2.16ab: each house
         b_["_wh"] = WHOLE["side"][k_] if SPLIT_FILES and WORK_RINGS else None           # knows its file
@@ -11981,6 +12267,12 @@ def main():
             max(q[1] for q in b["ring"]))) > COL_HALL_F for nb in NB)]
         log.append(u"node buildings: %d survey building(s) under a node building left out (it takes their place)" % (
             n0 - len(bld)))
+    if GH_PLAN:                                           # v2.16an: his greenhouses take the place of survey houses too
+        n0 = len(bld)
+        bld = [b for b in bld if b["fl"] < 0 or not any(_overlap_frac(b["ring"], list(g["ring"]), (
+            min(q[0] for q in b["ring"]), min(q[1] for q in b["ring"]), max(q[0] for q in b["ring"]),
+            max(q[1] for q in b["ring"]))) > COL_HALL_F for g in GH_PLAN)]
+        log.append(u"greenhouses (v2.16an): %d survey building(s) under a greenhouse left out" % (n0 - len(bld)))
     if MPW["tree"] is not None:                           # v2.13: houses he has taken away in his masterplan
         n0 = len(bld)
         bld = [b for b in bld if b["fl"] < 0 or not mp_house_gone(b["ring"])]
@@ -13405,6 +13697,11 @@ def main():
             import traceback
             log.append(u"FLAG his buildings not built (%s: %s) %s" % (type(ex).__name__, ex,
                                                                       traceback.format_exc()[-400:]))
+        try:                                              # v2.16an: his greenhouses (alanlar/aras_alan stamps)
+            made += build_greenhouses(ac, miss, log, xy, z0)
+        except Exception as ex:
+            import traceback
+            log.append(u"FLAG greenhouses not built (%s: %s) %s" % (type(ex).__name__, ex, traceback.format_exc()[-400:]))
 
         # ---- registration blocks: s = 0 (0.4 m) and s = L (0.8 m), REG_Z ... REG_Z + 0.5
         regs = []
@@ -14009,6 +14306,32 @@ def main():
                            u"Palettes > Organizer): in the publisher set %s delete its folder and drag the View Map "
                            u"folder \"%s\" in again (format PDF), then press AcBuild again" % (
                                u", ".join(moved), PUB_SET, VIEW_FOLDER))
+        nbv_ = set(nm for nm, A, B, dp in BSECS)          # v2.16an: the cut / elevation views of node boxes no
+        gone_ = sorted(k for k in secs if re.match(r"^N\w+-B[XE]$", k) and k not in nbv_)   # longer built (N2-N4)
+        if gone_:
+            try:
+                ac.t("DeleteElements", {"elements": [{"elementId": {"guid": secs[k]}} for k in gone_]})
+                ids_ = []
+
+                def walk_g(o):
+                    if isinstance(o, dict):
+                        if o.get("name") in gone_ and o.get("navigatorItemId"):
+                            ids_.append(o["navigatorItemId"])
+                        for v in o.values():
+                            walk_g(v)
+                    elif isinstance(o, list):
+                        for v in o:
+                            walk_g(v)
+                walk_g(ac.t("GetNavigatorItemTree", {"navigatorMapId": "PublicViewMap"}))
+                if ids_:
+                    ac.t("DeleteNavigatorItems", {"navigatorItemIds": [{"navigatorItemId": x} for x in ids_]})
+                log.append(u"node views (v2.16an): %d section(s) of node boxes no longer built deleted (%s), %d View "
+                           u"Map view(s) with them" % (len(gone_), u", ".join(gone_), len(ids_)))
+            except Exception as ex:
+                log.append(u"FLAG node views (v2.16an) %s not deleted (%s): delete them by hand" % (u", ".join(gone_), ex))
+            for k in gone_:
+                secs.pop(k, None)
+                (old.get("views") or {}).pop(k, None)
         new = [(name, A, B) for name, A, B, Ln, u, n in rects if name not in secs]
         fresh.update(nm[0] for nm in new)
         if new:
