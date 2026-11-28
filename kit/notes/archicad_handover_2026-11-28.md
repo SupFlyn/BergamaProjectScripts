@@ -7,8 +7,8 @@ All times UTC. Aras is in Europe/Athens (UTC+2); the Desktop's clock shows UTC+3
 ## 0. Update 28 Nov 14:45 UTC (thread "Perfect the Archicad model v2.16")
 
 - **v2.16am part 1 is on main** (742f20e, PR #777): `kit/scripts/bergama_acbuild_v2_16am.py`, blob 0adc2b56a94f90cb3ed3f3420bbc888bc7c5ba1e, 979,521 bytes (v2_16ae removed). `_hardscape/bina_etrafi` (key bina_cerceve) is paving, 5 cm over the soil (Aras 14:43 "hardscaping around buildings should be 5cm higher than the soil beneath it"); `MP_UNSURE` = only `yeni`. Not built. Build v2.16am, not v2.16al.
-- **The masterplan source is masterplan_Latest.svg** (since v2.11). Layer map, what is built and what is not: `masterplan_latest_layers_2026-11-28.md`. Not built yet from it: `agaclar/diger_agaclar` (other trees) and `teras/egim_yonu` (slope arrows). Aras: "Update the model accordingly to that svg", "So you'll fix all".
-- **Part 2 (same v2.16am, one build)** needs the Desktop: section 2.1's check plus a look at how diger_agaclar and egim_yonu are drawn in `cached\bergama_masterplanbase\masterplan.json`.
+- **The masterplan source is masterplan_Latest.svg** (since v2.11). Layer map, what is built and what is not: `masterplan_latest_layers_2026-11-28.md`. Not built yet from it: `agaclar/diger_agaclar` (other trees). `teras/egim_yonu` is ignored on purpose; terraces follow the real soil (PR #779, Aras 16:41 UTC). Aras: "Update the model accordingly to that svg", "So you'll fix all".
+- **Part 2 (same v2.16am, one build)** needs the Desktop: section 2.1's check plus a look at how diger_agaclar is drawn, and where teras pieces lie inside his river outline (they now follow the survey, the built bed lies lower: same cause as the river benches) in `cached\bergama_masterplanbase\masterplan.json`.
 - **Defaults now standing** (Aras "fix all"): stall colours red steel + timber; kiosk unchanged; canopies 2/3 two roofs as drawn; north-west market stays on his bisiklet paint; canopy rings 10/13 and 11/14 left as drawn until Aras looks (his "i might need to take a look at 4", my reading).
 - Memory: project-v216am-2026-11-28.
 

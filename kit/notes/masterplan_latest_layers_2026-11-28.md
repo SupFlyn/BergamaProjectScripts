@@ -25,8 +25,8 @@ Replaces, for the model, the "Next masterplan revision" plan (24 Nov) and the ol
 | tarihi/heritage, tarihi/kizil_avlu | heritage, kizil_avlu | survey footprints (historic red); Kızıl Avlu walls |
 | _proposed_buildings | desings | node buildings |
 | kanopi | teras_-_canopy/kanopi | canopies |
-| teras | teras_-_canopy/teras | timber deck slabs |
-| teras/egim_yonu | egim_yonu | NOT read (slope arrows): terraces built level. Open, v2.16am part 2 |
+| teras | teras_-_canopy/teras | timber ground cover following the real soil, 5 cm over it (v2.16am, Aras 28 Nov 16:41 UTC); was one level slab |
+| teras/egim_yonu | egim_yonu | not read, on purpose: Aras 28 Nov 16:41 UTC "Egim yonu i dont think that you need to draw even you can ignore it and apply accordingly to the real soil height" |
 | bisiklet_yolu | bisiklet | cycle path cover |
 | kopruler/path-2 | kopruler/path | bridges |
 | su/sazlik | sazlik | reed bed |
@@ -37,4 +37,4 @@ Replaces, for the model, the "Next masterplan revision" plan (24 Nov) and the ol
 
 **Still a guess ("BGA ? unsure" layer):** only `yeni` (new surface 10 cm). v2.16am (PR #777) took araba_yolu, circulation, bina_cerceve, kesin_yesil and begum_yesil off the unsure list, because the new names say what they are.
 
-**Open (needs a Desktop look at masterplan.json first):** how diger_agaclar draws a tree (picture box, vector group?) and how egim_yonu draws an arrow (line, triangle?), then: one tree object per drawn tree, and terraces sloped along the arrows (fall ASSUMED until Aras gives it).
+**Open (needs a Desktop look at masterplan.json first):** how diger_agaclar draws a tree (picture box, vector group?), then one tree object per drawn tree.
