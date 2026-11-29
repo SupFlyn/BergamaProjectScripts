@@ -2625,9 +2625,9 @@ BEAM_ENDS = {}                                    # (x mm, y mm) -> [unit direct
 BEAM_SHORT = [0]
 # v2.16at: the 6 frame members the v2.16ar pass left mitred (their box grew 0.7-2.1 m along their axis after their
 # Element ID was written, logs\locked_v2_16as_2026-11-29.txt) were locked as "hand-edited" in v2.16as; nobody edited
-# them: they are checked as AcBuild's again
-JOIN_FREE_FP = ("c8f43570c9806609", "d4e80974bdbc001e", "993b58ff67cbb3f4", "a30b8760bc53311e", "2538894b4711c4e4",
-                "ce1b90953e0709c7")
+# them: v2.16az replaces their ID list (JOIN_FREE_FP) with a general rule (BEAM_JOIN_TOL_M)
+BEAM_JOIN_TOL_M = 2.5      # v2.16az: m, the plan box change of a beam that Archicad's own joins can make (the v2.16as
+#                            mitres grew boxes 0.7-2.1 m along their axis); its height box must stay within EDIT_TOL_WALL_M
 
 
 def _beam_unmitre(d):
@@ -6737,6 +6737,11 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                     continue
                 hi, lo = max(zs), min(zs)
                 n_lvl[1] += 1
+                if (int(m_[0] // SHORE_CELLS[1]), int(m_[1] // SHORE_CELLS[1])) in SHORE_CELLS[0] and \
+                        hi - lo <= SHORE_WALL_SLOPE * 3.0:   # v2.16az (Aras 29 Nov 11:25 UTC "dont put walls between
+                    N_SHORE_WALL[0] += 1                  # river and the promanade make them flush"): the graded shore
+                    ch_.append(None)                      # holds itself, no wall
+                    continue
                 if hi - lo < RET_MIN_M:                   # v2.09: no level difference to hold: no wall
                     n_lvl[0] += 1
                     ch_.append(None)
@@ -6747,6 +6752,8 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                 bw.append(dict(begCoordinate=xy(p0), endCoordinate=xy(p1), zCoordinate=round(lo - z0, 3),
                                height=round(hi - lo, 3), thickness=BANK_WALL_T, referenceLineLocation="Center",
                                _mat="bridge_stone"))
+    log.append(u"bank walls (v2.16az): %d %.0f m piece(s) along his istinaat lines left out: inside the graded shore, the "
+               u"ground across them falling no more than %.1f : 1" % (N_SHORE_WALL[0], RET_SEG_M, SHORE_WALL_SLOPE))
     log.append(u"bank walls (v2.16av): %d %.0f m piece(s) along his istinaat lines left out: on or within %.1f m of his "
                u"stepped terraces (Aras 29 Nov 2026)" % (N_TERR_WALL[1], RET_SEG_M, TERR_WALL_CLR_M))
     log.append(u"bank walls (v2.09): %d of %d %.0f m pieces along his istinaat lines left out: the ground either side differs "
@@ -10160,6 +10167,100 @@ def _cover_stations(a, b):
     return out_
 
 
+SHORE_GRADE = True         # v2.16az (Aras 29 Nov 11:25-11:31 UTC: "dont make this height diff between shore and road",
+#                            "dont put walls between river and the promanade make them flush (same height aswell",
+#                            "even 50cm is a small gap to even out in city scale", "and smooth out to merging place",
+#                            "these kind of height diffrences can stay (because they are there and the gap is huge)"):
+#                            the bare ground between a hard surface's edge and his river outline is graded from the
+#                            surface's edge height down to the river edge's height (smoothstep: level where it meets
+#                            the surface, level where it meets the river), so no ridge stands over a promenade, no
+#                            sunken strip lies behind it and no wall is needed; the whole drop (big or small) stays
+SHORE_ZONE_M = 30.0        # m: only where the edge and his river outline both lie this close (ASSUMED)
+SHORE_BETWEEN = 0.8        # the edge, the point and the river must lie roughly on one line: |c r| >= this x (|c q| + |q r|)
+SHORE_CELL_M = 2.0         # m: cells of the quick test of where the grade can apply
+SHORE_CELLS = [set(), 2.0]  # v2.16az: the cells where the shore grade applies, their size
+SHORE_WALL_SLOPE = 1.0     # v2.16az: a bank wall on his istinaat line inside the graded shore is left out unless the
+#                            ground across it still falls more than this (rise / run; 1.0 = 45 deg, ASSUMED: steeper
+#                            than a soil bank stands)
+N_SHORE_WALL = [0]
+SHORE_N = [0, 0, 0.0, 0.0]  # v2.16az: heights graded, of them moved over 0.10 m, largest cut (m), largest fill (m)
+
+
+def _shore_grade(tin, ox, oy, log):
+    """v2.16az: wrap tin.z so the bare ground near his river follows SHORE_GRADE; every later reader of the ground
+    (ground tiles, river bed edges, bank and retaining walls, objects) reads the graded ground; the covers keep theirs"""
+    S_ = _shp()
+    if not SHORE_GRADE or not S_ or not COVER_PIECES or not (SEL.get("river") or []):
+        return
+    _sh, sg_, so_, st_ = S_
+    from shapely.prepared import prep as prep_
+    rv_ = [sg_.Polygon(R).buffer(0) for R in SEL.get("river") or [] if len(R) >= 3]
+    rv_ = so_.unary_union([g for g in rv_ if not g.is_empty])
+    hard_ = [pc["poly"] for pc in COVER_PIECES if not pc["solid"] and _up_of(pc) > 0.0]
+    if rv_.is_empty or not hard_:
+        return
+    rb_ = rv_.boundary
+    hl_ = [g.exterior for g in hard_]
+    hu_ = so_.unary_union(hard_)
+    zone = rv_.buffer(SHORE_ZONE_M).difference(rv_).intersection(hu_.buffer(SHORE_ZONE_M)).difference(hu_)
+    if zone.is_empty:
+        return
+    zp_ = prep_(zone)
+    cells = set()
+    bx = zone.bounds
+    c_ = SHORE_CELL_M
+    for i in range(int(bx[0] // c_), int(bx[2] // c_) + 1):
+        for j in range(int(bx[1] // c_), int(bx[3] // c_) + 1):
+            if zp_.intersects(sg_.box(i * c_, j * c_, (i + 1) * c_, (j + 1) * c_)):
+                cells.add((i, j))
+    SHORE_CELLS[:] = [cells, c_]
+    rp_ = prep_(rv_)
+    ht_ = st_.STRtree(hl_)
+    z_old = tin.z
+    cache = {}
+
+    def z_(x, y):
+        z0_ = z_old(x, y)
+        q = (x + ox, y + oy)
+        if z0_ is None or (int(q[0] // c_), int(q[1] // c_)) not in cells:
+            return z0_
+        key = (round(q[0], 2), round(q[1], 2))
+        if key in cache:
+            return cache[key]
+        out = z0_
+        pt = sg_.Point(q)
+        try:
+            if not rp_.contains(pt) and not (COVER_IDX[0] is not None and len(COVER_IDX[0].query(pt, predicate="intersects"))):
+                dr = rb_.distance(pt)
+                hi_ = ht_.nearest(pt)
+                hl = hl_[int(hi_)] if not hasattr(hi_, "geom_type") else hi_
+                dc = hl.distance(pt)
+                if dr < SHORE_ZONE_M and dc < SHORE_ZONE_M and dr + dc > 0.05:
+                    r_ = rb_.interpolate(rb_.project(pt))
+                    c0_ = hl.interpolate(hl.project(pt))
+                    if c0_.distance(r_) >= SHORE_BETWEEN * (dc + dr):
+                        zc_, zr_ = z_old(c0_.x - ox, c0_.y - oy), z_old(r_.x - ox, r_.y - oy)
+                        if zc_ is not None and zr_ is not None:
+                            t_ = dc / (dc + dr)
+                            g_ = zc_ + (zr_ - zc_) * t_ * t_ * (3.0 - 2.0 * t_)
+                            u_ = max(0.0, min(1.0, (SHORE_ZONE_M - max(dc, dr)) / (0.25 * SHORE_ZONE_M)))
+                            w_ = u_ * u_ * (3.0 - 2.0 * u_)           # fades out at the edge of the zone (no crease)
+                            out = z0_ + w_ * (g_ - z0_)
+                            SHORE_N[0] += 1
+                            if abs(out - z0_) > 0.10:
+                                SHORE_N[1] += 1
+                            SHORE_N[2] = max(SHORE_N[2], z0_ - out)
+                            SHORE_N[3] = max(SHORE_N[3], out - z0_)
+        except Exception:
+            out = z0_
+        cache[key] = out
+        return out
+    tin.z = z_
+    log.append(u"shore grade (v2.16az): bare ground between hard surfaces and his river outline graded from the surface "
+               u"edge down to the river edge (zone %.0f m, %d cells of %.0f m; ASSUMED zone width): counts at the end "
+               u"of the pass" % (SHORE_ZONE_M, len(cells), c_))
+
+
 def _up_of(pc):
     """v2.16av: how far a cover piece's top stands over the surveyed ground (COVER_UP; his paving round our buildings
     COVER_UP_BLD)"""
@@ -12273,14 +12374,16 @@ def _seat_group_lv(k, gz0):
         for i in range(len(rs_)):
             grp.setdefault(root(i), []).append(i)
         for ix in grp.values():
-            vs = sorted(rs_[i][2][0] for i in ix)
             lo = min(rs_[i][2][1] for i in ix)
+            zt_ = sorted(rs_[i][2][2] for i in ix)[len(ix) // 2]   # v2.16az: the group's top = the paving behind it
             for i in ix:
-                SEAT_GV[rs_[i][0]] = (vs[len(vs) // 2], lo, len(ix))
+                SEAT_GV[rs_[i][0]] = (int(round(zt_ / SEAT_H)), lo, len(ix), zt_)
         SEAT_GV[None] = None                              # computed (even when empty)
     return SEAT_GV.get(k)
 
 
+SEAT_TOP_PAVING = True     # v2.16az (Aras 29 Nov 11:35-11:36 UTC): a stepped terrace's top = the surface behind it
+SEAT_BEHIND_M = 0.3        # v2.16az: m behind its back edge where that surface is read (ASSUMED)
 SEAT_BED = []              # v2.16ax: [bed function, river rings, survey ground] from _seat_ground
 SEAT_REACH_M = 3.0         # v2.16ax (Aras 29 Nov 08:52 UTC "Make the 1m short of river outline terrace go into the
 #                            river"; v2.16ay: 3.0, his piece 3186b12ecf705fec stops 2.14 m short): m, a stepped terrace whose outline stops this close to his river outline is carried
@@ -12370,6 +12473,7 @@ def _seat_plan(H, gz0, lv_only=False):
     w = SEAT_STAIR_W
     stage = SEAT_LOW.get(k[:2])
     plat = extra = ann = None
+    off = 0.0                                             # v2.16az: every level of this piece shifted by off (m)
     segs = []                                             # (polygon, hi index, n rises)
     if stage and lv_only:
         return None
@@ -12446,15 +12550,21 @@ def _seat_plan(H, gz0, lv_only=False):
             zf_ = [gz((p0.x - nr[0] * d_, p0.y - nr[1] * d_)) for d_ in SEAT_FRONT_D]   # v2.16av: the bed in front;
             zf_ = [z_ for z_ in zf_ if z_ is not None]    # v2.16aw: its lowest point over SEAT_FRONT_D (Desktop JOB 17:
             zf = min(zf_) if zf_ else None                # one 2 m point fell on the bank top, the lowest row 0.45 m dry)
-            sta.append((s, zl, zh, math.hypot(far[0] - p0.x, far[1] - p0.y), zl if zf is None else min(zl, zf)))
+            pb_ = (far[0] + nr[0] * SEAT_BEHIND_M, far[1] + nr[1] * SEAT_BEHIND_M)   # v2.16az: the surface behind
+            zb_ = gz(pb_)                                 # its back edge (paving top: ground + COVER_UP)
+            zb_ = zh if zb_ is None else zb_ + (_cover_up(pb_) or 0.0)
+            sta.append((s, zl, zh, math.hypot(far[0] - p0.x, far[1] - p0.y), zl if zf is None else min(zl, zf), zb_))
         if len(sta) < 2:
             return None
         ih = [q_(z[2]) for z in sta]
         ih = [sorted(ih[max(0, i - 2):i + 3])[len(ih[max(0, i - 2):i + 3]) // 2] for i in range(len(ih))]   # no single jumps
         if lv_only:
-            return (sorted(ih)[len(ih) // 2], min(z[4] for z in sta))
+            return (sorted(ih)[len(ih) // 2], min(z[4] for z in sta), med([z[5] for z in sta]))
         gv_ = _seat_group_lv(k, gz0)
-        runs = []                                         # [first station index, last, hi index]
+        if gv_ is not None and SEAT_TOP_PAVING:           # v2.16az (Aras 29 Nov 11:35 UTC "make the top point of the
+            off = gv_[3] - gv_[0] * SEAT_H                # stepped terrace meet with the hard paving behind it like
+        runs = []                                         # surface to surface"): every level shifted by off, so the top
+        # [first station index, last, hi index]           # is the paving behind exactly and the rows step down from it
         if gv_ is not None:                               # v2.16av: one stretch at its group's top
             runs = [[0, len(sta) - 1, gv_[0]]]
         for i, v in enumerate(ih if gv_ is None else []):
@@ -12482,10 +12592,11 @@ def _seat_plan(H, gz0, lv_only=False):
             dep = med([z[3] for z in sta[a:b + 1]])
             n = max(0, min(v - q_(lo_), int(dep / SEAT_D + 1e-6)))
             if gv_ is not None:                           # v2.16av: the lowest row's top at or under the river bed in
-                b_ = int(math.floor(gv_[1] / SEAT_H + 1e-6)) - 1   # front (into the water); a piece too shallow for
-                n = max(0, min(v - b_, int(dep / SEAT_D + 1e-6)))  # every row keeps its foot in the river and its top
-                v = b_ + n                                # lower (SEAT_LOWTOP counts them)
-                if gv_[0] > v:
+                b_ = int(math.floor((gv_[1] - off) / SEAT_H + 1e-6)) - 1   # front (into the water); a piece too shallow
+                n = max(0, min(v - b_, int(dep / SEAT_D + 1e-6)))  # for every row keeps its foot in the river and its
+                if not SEAT_TOP_PAVING:                   # top lower (SEAT_LOWTOP counts them); v2.16az: its top stays
+                    v = b_ + n                            # on the paving behind and its lowest row stops short of the
+                if (gv_[0] > b_ + n) if not SEAT_TOP_PAVING else (v - n > b_):   # water instead (counted)
                     SEAT_LOWTOP[0] += 1
             if j == len(runs) - 1:
                 gi = left
@@ -12539,7 +12650,7 @@ def _seat_plan(H, gz0, lv_only=False):
                                          (p0.x + t[0] * w / 2 + nr[0] * Ls, p0.y + t[1] * w / 2 + nr[1] * Ls),
                                          (p0.x - t[0] * w / 2 + nr[0] * Ls, p0.y - t[1] * w / 2 + nr[1] * Ls)]).buffer(0)))
         stairs.append(((p0.x, p0.y), (p0.x + nr[0] * Ls, p0.y + nr[1] * Ls),
-                       (segs[sg_i][1] - segs[sg_i][2]) * SEAT_H, nh_))
+                       (segs[sg_i][1] - segs[sg_i][2]) * SEAT_H + off, nh_))
     Z = so_.unary_union([z for _i, z in zones]) if zones else None
     pieces, n_row = [], 0
     ang = math.atan2(Lc.coords[-1][1] - Lc.coords[0][1], Lc.coords[-1][0] - Lc.coords[0][0])
@@ -12554,7 +12665,7 @@ def _seat_plan(H, gz0, lv_only=False):
             b0 = b1
     base_min = None
     for gi, v, n in segs:
-        hi_, base = v * SEAT_H, (v - n) * SEAT_H
+        hi_, base = v * SEAT_H + off, (v - n) * SEAT_H + off
         base_min = base if base_min is None else min(base_min, base)
         used = None
         for kk in range(n - 1):
@@ -12570,13 +12681,13 @@ def _seat_plan(H, gz0, lv_only=False):
             ter = ter.difference(Z)
         pieces += [(R_, hi_) for R_ in _seat_rings(ter, sg_, ang)]
     if extra is not None and not extra.is_empty:
-        pieces += [(R_, segs[0][1] * SEAT_H) for R_ in _seat_rings(extra, sg_, ang)]
+        pieces += [(R_, segs[0][1] * SEAT_H + off) for R_ in _seat_rings(extra, sg_, ang)]
     if plat is not None and not plat.is_empty:            # the stage: the lowest level, with the stair feet on it
-        pieces += [(R_, (segs[0][1] - segs[0][2]) * SEAT_H) for R_ in _seat_rings(
+        pieces += [(R_, (segs[0][1] - segs[0][2]) * SEAT_H + off) for R_ in _seat_rings(
             plat if Z is None else plat.union(Z.intersection(rest)), sg_, ang)]
     else:
         for sg_i, z in zones:                             # under each stair its stretch's lowest level runs on
-            pieces += [(R_, (segs[sg_i][1] - segs[sg_i][2]) * SEAT_H) for R_ in _seat_rings(z.intersection(G), sg_, ang)]
+            pieces += [(R_, (segs[sg_i][1] - segs[sg_i][2]) * SEAT_H + off) for R_ in _seat_rings(z.intersection(G), sg_, ang)]
     P = dict(bot=min(low_all, base_min if base_min is not None else low_all) - SEAT_UNDER_M, pieces=pieces, stairs=stairs,
              rows=n_row, flat=n_max < 1, why=why)
     SEAT_PLANS[k] = P
@@ -14169,9 +14280,12 @@ def main():
                 if gtype.get(g) == "Object" and pr0 == "houses":   # v2.06: balcony railing objects: never locked
                     KEEP.setdefault(h16, []).append(g)
                     continue
-                if gtype.get(g) == "Beam" and h16 in JOIN_FREE_FP:   # v2.16at: mitred by Archicad, not edited
-                    KEEP.setdefault(h16, []).append(g)
-                    continue
+                if gtype.get(g) == "Beam" and bb0 and bb1 and len(bb0) >= 6 and len(bb1) >= 6 and \
+                        max(abs(bb0[i_] - bb1[i_]) for i_ in (2, 5)) <= EDIT_TOL_WALL_M and \
+                        max(abs(bb0[i_] - bb1[i_]) for i_ in (0, 1, 3, 4)) <= BEAM_JOIN_TOL_M:
+                    KEEP.setdefault(h16, []).append(g)    # v2.16az (Aras 29 Nov 11:38 UTC: older fixes as general
+                    continue                              # rules too): a beam Archicad trims or mitres at a join
+                    # changes only its plan box (v2.16at listed the 6 it found by ID, JOIN_FREE_FP): every such beam
                 if gtype.get(g) == "Object" and PART_RESENT[0]:   # v2.16ap: a part sent in this pass changed the
                     KEEP.setdefault(h16, []).append(g)            # box of its objects: not a hand edit (the objects
                     N_OBJ_FREE[0] += 1                            # of that part are made again, the old deleted)
@@ -14241,6 +14355,12 @@ def main():
             COVER_ON[0] = False
             log.append(u"FLAG ground covers not planned (%s: %s) %s: roads, parks and his areas as in v1.87" % (
                 type(ex).__name__, ex, traceback.format_exc()[-400:]))
+        try:                                              # v2.16az: the shore graded (after the covers are planned)
+            _shore_grade(tin, ox, oy, log)
+        except Exception as ex:
+            if _ac_gone(ex):
+                raise
+            log.append(u"FLAG shore grade (v2.16az) not applied (%s)" % ex)
         try:                                              # v2.12: the reed beds dug under the water
             _reed_dig_plan(log, tin, ox, oy, rects, SP)
             _seat_tin(tin, ox, oy, pts, log)               # v2.16ax: the ground inside his river = the bed mesh's
@@ -15269,6 +15389,8 @@ def main():
             made += build_objects(ac, miss, log, xy, z0, tin, ox, oy, survey)
             log.append(u"built ground (v2.16az): %d tile height points recorded; %d object / pier / reed heights read from "
                        u"the built tiles, %d fell back (no tile point near)" % tuple(GT_N))
+            log.append(u"shore grade (v2.16az): %d ground heights graded, %d moved over 0.10 m; largest cut %.2f m, largest "
+                       u"fill %.2f m" % tuple(SHORE_N))
         except Exception as ex:
             import traceback
             log.append(u"FLAG objects not built (%s: %s) %s" % (type(ex).__name__, ex, traceback.format_exc()[-400:]))
