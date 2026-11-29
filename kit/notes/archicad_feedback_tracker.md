@@ -2,7 +2,7 @@
 
 One list for every piece of feedback. It lives on GitHub (kit/notes/archicad_feedback_tracker.md), so every change to it is kept in the file's git history. It is updated after every build and check.
 
-**Current model:** script v2.16ay, built file Desktop `archicad\Bergama_AC_v2.16ay.pln` (best built: `Bergama_AC_v2.16ax.pln`). Every status below was measured on v2.16ay unless the row names another version.
+**Current model:** script v2.16bc (main de99b05), built on the LAPTOP `Project Files\archicad\Bergama_AC_v2.16bc.pln` (+ _proposal, _context), 29 Nov 17:42 UTC; marks "BGA Inspect" saved in the proposal file (Open 3884, Fixed - confirm 7). Rows #10, #19-#30 were re-measured on the laptop sweeps (logs\check_v2_16ba / bb / bc_2026-11-29.txt); the other rows are still as measured on v2.16ay.
 
 Each item shows when it first surfaced (the file it was seen on), the version Claude measured it fixed in, and Aras's confirmation. The **Fix history** section below says what each try changed and what it did to the problem.
 
@@ -34,17 +34,17 @@ Tries = AcBuild versions that tried it. Evidence = Desktop check logs in logs\.
 | 17 | 11:03 | season water layers hidden | 29 Nov, on v2.16au | - | — | — | — | RULE | on purpose: layer combinations switch the seasons |
 | 18 | 11:13 | change approach if failing a few times | 29 Nov, on v2.16au | - | — | — | — | RULE | applied: cause probes before fixes (JOB 26, 27) |
 | 19 | 11:25 | no height difference between shore and road | 29 Nov, on v2.16ay | 0 | not fixed | — | — | NOT YET | being measured; first cause found: ground kept at survey height on free paving edges |
-| 20 | 11:25 | no walls between river and promenade, flush | 29 Nov, on v2.16ay | 0 | not fixed | — | — | NOT YET | being measured |
-| 21 | 11:29 | 10-50 cm differences road/river -> flush | 29 Nov, on v2.16ay | 0 | not fixed | — | — | NOT YET | edge faces being counted by height band |
-| 22 | 11:30 | smooth out the merging place | 29 Nov, on v2.16ay | 0 | not fixed | — | — | NOT YET | edge profiles being measured |
+| 20 | 11:25 | no walls between river and promenade, flush | 29 Nov, on v2.16ay | 3 (az, bb, bc) | not fixed | — | — | PARTLY | walls over the promenade 86 (ax) -> 53 (ba, bb, bc), max 3.50 -> 2.60 m |
+| 21 | 11:29 | 10-50 cm differences road/river -> flush | 29 Nov, on v2.16ay | 2 (az, bb) | not fixed | — | — | PARTLY | shore graded (8,577 points in bc); river faces 0.1-0.5 m: 1,974.5 (ba) -> 1,958.5 (bb) -> 2,146.5 m (bc); over 1 m 81.5 -> 86.5 -> 107.0 m (being traced, JOB 36) |
+| 22 | 11:30 | smooth out the merging place | 29 Nov, on v2.16ay | 2 (az, bb) | not fixed | — | — | PARTLY | ba dug a 3-4 m pit behind a paving; bb grades only straight between cover and river: largest cut 4.41 -> 1.30 m; bc: 5 new cuts of 1.17 m near the terrace at -29,29 (being traced) |
 | 23 | 11:31 | big real drops (bridge over river) stay | 29 Nov, on v2.16ay | - | — | — | — | RULE | drops over 1.0 m kept; 0.5-1.0 m listed for you to decide |
-| 24 | 11:31 | fix the look; make that bridge sloped, its ends meet at different heights | 29 Nov, on v2.16ay | 0 | not fixed | — | — | NOT YET | identifying the bridge and why it stayed flat |
-| 25 | 11:32 | fix the merging of two road (bike) segments | 29 Nov, on v2.16ay | 0 | not fixed | — | — | NOT YET | being measured |
+| 24 | 11:31 | fix the look; make that bridge sloped, its ends meet at different heights | 29 Nov, on v2.16ay | 0 | OK on v2.16bc (if 13283684 is the bridge you meant) | — | — | WAITING FOR ARAS | bridge 13283684 is sloped; deck top meets the surface beyond within 0.01 m at both ends (bb, bc; the earlier "1 m under" was a misread of the deck bottom) |
+| 25 | 11:32 | fix the merging of two road (bike) segments | 29 Nov, on v2.16ay | 2 (az, bc) | not fixed | — | — | PARTLY | bike jogs 17 (ax) -> 18 (ba, bb) -> 7 (bc), worst 0.87 -> 0.42 m; cause (JOB 34): leftovers given to the bike band, now to the piece beside it |
 | 26 | 11:32 | fix it all around the file, a proper general fix | 29 Nov, on v2.16ay | - | — | — | — | RULE | every fix as one general rule |
-| 27 | 11:33 | check edge-to-edge merging of every item in the whole file | 29 Nov, on v2.16ay | 0 | not fixed | — | — | NOT YET | whole-file join sweep being built as a reusable check |
+| 27 | 11:33 | check edge-to-edge merging of every item in the whole file | 29 Nov, on v2.16ay | 3 (az, ba, bc) | not fixed | — | — | PARTLY | gaps 2,425 pairs / 34.47 m2 (ax) -> 2,155 / 25.81 (ba, bb) -> 2,209 / 25.03 (bc); spike tips 1,014 -> 1,078 -> 1,080 -> 1,035; the 2.27 m2 street needle gone in bc |
 | 28 | 11:34 | slab-terrain solid operations allowed in the proposal file, only building slabs | 29 Nov, on v2.16ay | 0 | not fixed | — | — | NOT YET | current links being counted |
-| 29 | 11:35 | terrace top meets the paving behind, surface to surface | 29 Nov, on v2.16ay | 0 | not fixed | — | — | NOT YET | being measured; first cause found: rows set in whole 0.45 m steps, paving follows the ground +5 cm on its own |
-| 30 | 11:36 | terrace: ground strip behind, open rows, ragged row ends; fix everywhere | 29 Nov, on v2.16ay | 0 | not fixed | — | — | NOT YET | being measured |
+| 29 | 11:35 | terrace top meets the paving behind, surface to surface | 29 Nov, on v2.16ay | 3 (az, bb, bc) | not fixed | — | — | PARTLY | bc: all 7 terraces on the rule (4 had missed it until bc); top minus paving behind: -561,711 -0.15; -29,29 -0.07; -381,476 -0.19; 1000,-1012 -0.55; 108,-188 -1.82 (its sides against the bridge / street); -450,469 and 547,-682 no paving sample behind |
+| 30 | 11:36 | terrace: ground strip behind, open rows, ragged row ends; fix everywhere | 29 Nov, on v2.16ay | 3 (az, bb, bc) | not fixed | — | — | PARTLY | open undersides 0; thin row parts moved up / down (bc 9 / 37 / 13); bare back-edge samples 414 (ba) -> 365 (bb) -> 206 (bc) |
 | 31 | 11:36 | new masterplan coming: fixes must apply automatically | 29 Nov, on v2.16ay | - | — | — | — | RULE | sweep tool + general rules |
 | 32 | 11:38 | the older fixes too | 29 Nov, on v2.16ay | - | — | — | — | RULE | the sweep re-checks every fix in this list |
 | 33 | 11:40 | keep this list | 29 Nov, on v2.16ay | - | — | — | — | RULE | this file, updated after every build and check |
@@ -83,7 +83,10 @@ Tries = AcBuild versions that tried it. Evidence = Desktop check logs in logs\.
 | v2.16aw | 0b4b7cd (PR #795) | Bergama_AC_v2.16aw.pln | 09:20 | 2, 3, 5, 6, 12, 13, 14, 15, 36, 37, 40 | stairs one body, bridge ends meet, rough ground 0 bumps, planter out of the river |
 | v2.16ax | 53a8e39 (PR #796) | Bergama_AC_v2.16ax.pln | 10:20 | 2, 3, 4, 13, 38, 40 | terrace walls 22 -> 2, all IDs stamped; BEST built so far |
 | v2.16ay | a821fcf (PR #797) | Bergama_AC_v2.16ay.pln | 11:00 | 4, 13, 38 | worse: floating reeds 28 -> 70; the 1 m terrace still not in the river |
-| v2.16az | (next) | built from v2.16ax | — | 4, 13, 19-30, 38, 39, 41 and the rest found by the sweep | — |
+| v2.16az | 6c72146 (PR #802) | laptop, from v2.16ax | ~13:30 | 4, 13, 19-30, 38, 39, 41 | FAILED: a GEOS error stopped the ground-cover plan (no paving, bike, green planned); not used |
+| v2.16ba | d3cac2f (PR #803) | laptop Bergama_AC_v2.16ba.pln, from v2.16ax | ~14:30 | covers planned again (valid areas) | gaps 34.47 -> 25.81 m2, promenade walls 86 -> 53; dug a 3-4 m shore pit |
+| v2.16bb | ccb35d2 (PR #806) | laptop Bergama_AC_v2.16bb.pln, from v2.16ba | 16:17 | 22, 29 | shore pit gone (largest cut 1.30 m); 3 of 7 terraces stepped with the paving |
+| v2.16bc | de99b05 (PR #808, #809) | laptop Bergama_AC_v2.16bc.pln, from v2.16bb | 17:42 | 25, 27, 29, 30 | all 7 terraces on the paving rule; bike jogs 18 -> 7; street needle gone; BEST built so far |
 
 ## Fix history (first seen -> each change (version: what) -> measured effect on that build -> resolved)
 
