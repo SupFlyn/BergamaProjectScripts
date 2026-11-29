@@ -4,6 +4,10 @@ From the thread "Perfect the Archicad model" (26 to 28 Nov 2026) to the next Arc
 
 All times UTC. Aras is in Europe/Athens (UTC+2); the Desktop's clock shows UTC+3. Every number below was measured on the Desktop or read in the code, unless it says ASSUMED or NOT KNOWN.
 
+## 00. Update 29 Nov 02:30 UTC: read `archicad_overnight_2026-11-29.md` first
+
+Newest checked model: Desktop `Bergama_AC_v2.16au.pln` (+ _proposal, _context), script `kit/scripts/bergama_acbuild_v2_16au.py` (main 17f4991, PR #791). The overnight rounds v2.16ao to v2.16au, the state of the model and the morning list are in that note; sections 1 to 3 below are older.
+
 ## 0. Update 28 Nov 14:45 UTC (thread "Perfect the Archicad model v2.16")
 
 - **v2.16am part 1 is on main** (742f20e, PR #777): `kit/scripts/bergama_acbuild_v2_16am.py`, blob 0adc2b56a94f90cb3ed3f3420bbc888bc7c5ba1e, 979,521 bytes (v2_16ae removed). `_hardscape/bina_etrafi` (key bina_cerceve) is paving, 5 cm over the soil (Aras 14:43 "hardscaping around buildings should be 5cm higher than the soil beneath it"); `MP_UNSURE` = only `yeni`. Not built. Build v2.16am, not v2.16al.
