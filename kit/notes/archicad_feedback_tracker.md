@@ -85,36 +85,23 @@ Tries = AcBuild versions that tried it. Evidence = Desktop check logs in logs\.
 | v2.16ay | a821fcf (PR #797) | Bergama_AC_v2.16ay.pln | 11:00 | 4, 13, 38 | worse: floating reeds 28 -> 70; the 1 m terrace still not in the river |
 | v2.16az | (next) | built from v2.16ax | — | 4, 13, 19-30, 38, 39, 41 and the rest found by the sweep | — |
 
-## Fix history (what each try changed, and what it did)
+## Fix history (first seen -> each change (version: what) -> measured effect on that build -> resolved)
 
-Only items with at least one try are listed. Numbers are Desktop measurements on the built file of that version.
+Numbers from the Desktop logs check_v2_16<ver>_2026-11-29.txt; "-" = not measured.
 
-**#1 Levels** (seen on v2.16au). av: covers set from the green level, +0.05 paving/bike, +0.075 round our buildings → held on every build since. Claude OK av.
-
-**#2 Walls round the terraces** (seen on v2.16au: 72 walls in front). av: no retaining walls round terrace slabs → 22 left. aw: the bank-wall check samples every 0.25 m instead of piece ends → still 22: it read the terraces from a list that never held them. ax: reads the terraces from the right list → 2 left (1 bank, 1 retaining).
-
-**#3 Every terrace into the river** (seen on v2.16au). av: rows carried down to the river bed → 4 reach the water. aw: the bed in front taken as the lowest point 0.5-4 m out → no change in count. ax: see #4. Open: one terrace stops 0.44 m above the water; 3 have no bed within 1 m.
-
-**#4 The 1 m-short terrace** (seen 08:52 on v2.16aw). ax: pieces under 2 m short swept to the river → no change: it measured the lowest row slab, not the piece. ay: reach raised to 3 m → no change. Cause found after ay: the piece already touches the river; its rows don't step down inside it and a ground ridge stands between. Method change for az: plan the rows from the river side.
-
-**#5 Stairs without finish** (seen on v2.16au). av: finishVisible off → ignored by Archicad (all 20 still had finish). aw: the "Concrete Stair - without Finish" favourite plus finish off → every stair one body. Claude OK aw.
-
-**#6 Stairs over the rows** (seen on v2.16au). av: stair steps on row levels → 17 of 20 matched. aw: the stair stops where its line turns back → 14 of 17 match on ay (worst 0.45 m).
-
-**#10 Bike path over the painted pieces** (seen on v2.16au). av: bike band given the traced picture pieces → the old gap line is still paving for 40.1 m, plus 14.0 m over the river (the crossing waits on your card).
-
-**#12 River U-shaped, falling** (seen on v2.16au). av: the water level falls along the river (58.56 → 39.53 m) and the bed got a U-profile with a 2 m berm → falling fixed; the berm was never built (bed points 2.5 m apart). aw: extra points on the berm's inner edge → berm built but not level (median spread 0.26 m, max 3.40 m).
-
-**#13 Canopies on the ground** (seen on v2.16au). av: plinths and decks removed, columns to the ground → pier 678DD124 0.40 m in the air. aw: piers take their own ground → 2 piers 0.56 / 0.75 m under the ground. ax: piers on the paving top where paving lies, river ground from the built bed → all OK except 65BE97CD (0.56 m under). ay: ground tiles follow the reed digs → no change. Method change for az: set from the built ground's own points.
-
-**#14 Sloped bridges** (seen on v2.16au). av: decks built with the Roof tool, sloped bank to bank → 2 decks slope; ends 0.09-0.25 m under the ground. aw: end heights taken from the ground plus paving 0.25-0.5 m beyond → ends within 1 cm (#37). The flat bridge from 11:31 is #24.
-
-**#15 Rough bank 526984976f8c77d3** (seen on v2.16au). av: smoothing capped at 0.50 m → worse (10 of 25 bumps): the cap put the survey ridges back. aw: cap raised to 2.50 m → ground 0 bumps; 8 bumps over 0.10 m remain on the paving built over it.
-
-**#36 Planter in the river** (Claude's check, av). aw: planters use their own corners and none where the ground falls over 0.50 m → gone. Claude OK aw.
-
-**#37 Bridge ends meet the road** (Claude's check, av). aw: see #14 → +0.007 / -0.001 m. Claude OK aw.
-
-**#38 Floating reeds** (Claude's check). as: reeds set on a surface through the bed mesh points → floats 57 → 20 (reeds 2). ax: 28 float 0.10-0.20 m (the reed dig and the ground tile dig disagree). ay: ground tiles take the reed dig → worse, 70 float (up to 0.178 m): reeds were kept while the tiles were remade lower. Method change for az: undo the ay change and set reeds from the built ground's own points.
-
-**#40 Element IDs** (Claude's check). aw: 9 unstamped ("TeamWork permission denied"). ax: season-water layers shown during stamping → 1280 of 1280. Claude OK ax.
+| # | First seen | Change (version: what) -> measured effect on that build | Resolved |
+|---|---|---|---|
+| 1 levels | 06:58, on v2.16au | av: green 0, bike/paving +0.05, round buildings +0.075 -> av: +0.050 / +0.050 / +0.075 against the green; aw, ax, ay the same | Claude: av. Aras: pending |
+| 2 walls at terraces | 06:47, on au | av: no retaining wall round the terraces, no bank wall close to them -> 22 walls within 1 m in front (au 72). aw: bank wall pieces tested every 0.25 m -> 22 (no effect). ax: terraces read from the right list -> 2 (bank 1, retaining 1). ay: no change -> 2 | open (2 left) |
+| 3 every terrace in the river | 07:08-07:09, on au | av: lowest row at or under the bed 2 m in front -> 4 reach (au 2); 30272,31825 0.448 m above. aw: lowest bed 0.5-4 m in front -> 4 reach, 0.441 m above. ax: pieces short of the river carried on -> same. ay: reach 3 m -> same | open |
+| 4 1 m terrace into the river | 08:52, on aw | ax: reach 2.0 m -> 0 pieces carried. ay: 3.0 m -> 0 pieces carried. Cause found after ay: the piece touches the river already; its rows run along its long sides; ground at survey height on its free edges | open |
+| 5 stair finish | 07:08, on au | av: finish off -> still finished (20 stairs). aw: favourite "Concrete Stair - without Finish" -> one body each (17); ax, ay the same | Claude: aw. Aras: pending |
+| 6 stairs match rows | 07:08, on au | av: a stair climbs only the rows it crosses -> 17 of 20 match. aw: it stops where its line turns back -> 14 of 17, worst 0.45 m; ax, ay the same | open |
+| 10 bike path wins | 06:51, on au | av: your bike band laid over every picture piece -> the old gap line is still paving for 40.1 m, plus 14.0 m over the river; aw the same | open |
+| 13 canopy piers on the ground | 07:03, on au | av: canopies on the ground -> 678DD124 floats 0.40 m, 21397ABF +0.58 m. aw: river berm points -> 4 piers more than 0.3 m off. ax: on paving its top, in the river the bed surface -> 1 left (65BE97CD 0.560 m under). ay: ground tiles follow the reed digs -> same 1 | open |
+| 14 sloped bridges | 07:12, on au | av: decks sloped bank to bank (Roof tool) -> 2 of 2 sloped, ends 0.13-0.25 m under the ground. aw: ends at the built paving -> +0.007 / -0.001 m | Claude (2 decks): aw. Aras: pending. The flat bridge from 11:31: #24 |
+| 15 rough terrain | 07:04-07:05, on au | av: heights every 1 m on steep pieces -> 10 bumps (au 5 of 34). aw: smoothing cap 0.50 -> 2.50 m -> ground 0 bumps, paving 8 bumps; ax, ay 8 | open |
+| 36 canopy planter in the river | Claude's check on av | aw: no planter where its ground falls more than 0.50 m -> 1 left out, none taller than 1.2 m | Claude: aw. Aras: pending |
+| 37 bridge ends | Claude's check on av (0.09-0.25 m under) | aw: end at survey + the paving rise beyond -> +0.007 / -0.001 m; ax, ay the same | Claude: aw. Aras: pending |
+| 38 floating reeds | Claude's check on as | as: reeds set on the bed surface -> au: 2 float. aw: berm added -> 28 reeds float (38 objects). ax: 28. ay: tiles follow the reed digs, reeds kept -> 70 (worse) | open; ay change to be undone in az |
+| 40 Element IDs | Claude's check on aw (9 not stamped, season water) | ax: season layers shown while writing IDs -> 1280 of 1280; ay 977 of 977 | Claude: ax. Aras: pending |
