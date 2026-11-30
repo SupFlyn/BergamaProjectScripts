@@ -2,7 +2,7 @@
 
 One list for every piece of feedback. It lives on GitHub (kit/notes/archicad_feedback_tracker.md), so every change to it is kept in the file's git history. It is updated after every build and check.
 
-**Current model:** script v2.16bk (main 030f8af), built FROM EMPTY files (Aras 30 Nov 07:32 UTC "Build from empty files") on the LAPTOP: `Project Files\archicad\Bergama_AC_v2.16bk.pln` (+ _proposal, _context), 30 Nov 2026 about 08:15 UTC; 3D OK; master 368 MB (copy-built v2.16bj 1,581 MB); marks "BGA Inspect" saved in the proposal file (Open 4176, Fixed - confirm 10). Water capped at the bank (his card 07:32 UTC): winter water over the bank 496 -> 94 m, left beside the 30271,31830 terrace rows (+0.93) and at -538..-511,686..657 (+0.54). The overnight rounds of 30 Nov (bd to bj) are in the section "30 Nov 2026 night" below. Older: v2.16bj (copy-built), v2.16bc (29 Nov 17:42 UTC).
+**Current model:** script v2.18 (main 43874ba), built 30 Nov 2026 on the LAPTOP into copies (proposal from v2.18b, context and master from v2.17): `Project Files\archicad\Bergama_AC_v2.18.pln` (master 77,801 el, 531.4 MB, 3D OK) + `_proposal` (34,574 el) + `_context` (43,155 el). Handover: kit/notes/archicad_handover_2026-12-01.md. Before: v2.17 (from empty, 30 Nov 12:42 UTC).
 
 Each item shows when it first surfaced (the file it was seen on), the version Claude measured it fixed in, and Aras's confirmation. The **Fix history** section below says what each try changed and what it did to the problem.
 
@@ -10,6 +10,28 @@ Each item shows when it first surfaced (the file it was seen on), the version Cl
 
 Status: SOLVED (both confirmed) · WAITING FOR ARAS (Claude measured it fixed) · PARTLY (better, not zero) · FAILED (tried, not fixed) · NOT YET (not attempted) · UNVERIFIED (attempted, not measured yet) · RULE (a standing rule, not a defect) · CLOSED (decided otherwise) · DEFERRED (Aras's call later)
 Tries = AcBuild versions that tried it. Evidence = Desktop check logs in logs\.
+
+## 30 Nov 2026 v2.17 review -> v2.18 (Aras 13:17-21:03 UTC; handover kit/notes/archicad_handover_2026-12-01.md)
+
+Built on the LAPTOP 30 Nov: `Bergama_AC_v2.18.pln` (master 77,801 el, 3D OK) + `_proposal` (34,574 el) + `_context` (43,155 el). QA dump + 3D screenshots NOT yet done at handover; Aras has not seen v2.18.
+
+| # | Found by | Problem | Fix (v2.18) | Measured after | Status |
+|---|---|---|---|---|---|
+| R1 | Aras 13:17 "dont have this higher bumps in the middle of the river" | mid-river mounds | RB_ISLAND_NOT_BANK, RB_SEAM (0 found each); RB_CANAL | JOB 77: what is left = canal bank slopes beside an off-centre centreline | UNVERIFIED (3D) |
+| R2 | Aras 13:18-13:20 "make it like a canal", "dont make it total U dont make it total V" | river cross-section shape | RB_CANAL: level bottom >= 35 % width, straight-ish banks, smoothed width | built | UNVERIFIED (3D) |
+| R3 | Aras 13:20 "roads gets cutted off ... context missing" | roads cut / context missing | greenary cause disproved (his B19 paints green over 51 % of circulation); MP_BIG_ON keeps his 105,328 m2 circulation ring | v2.17 circulation 60 % built | UNVERIFIED (QA) |
+| R4 | Aras 13:22 "canopies ... you constructed slabs instead of proper canopies" | 8 of 17 canopies lost | _with_folds ring split; then CAN_MODULAR | 9 -> 17 -> 20 canopies | UNVERIFIED (3D) |
+| R5 | Aras 13:24 raised green, no way in, spikes | entrances | not fixed (cause: 5936 pinch, handover 3.2 a/b) | 6 greens 1.4-2.9 m, spikes to 7 m | NOT YET |
+| R6 | Aras 13:24 "fix this enterance to amphitheathre ... slope is doable ... much more into detail" | amphitheatre access | AMPHI_RAMP 1:12 two lanes, landings, walls, stage + walkway | 96.4 m path, 2.70 m drop | UNVERIFIED (3D) |
+| R7 | Aras 13:26-13:27 "the hardground there is failed of construction" | bare paving at the crop field / amphitheatre | MP_BIG_ON | 13,458 + 9,346 m2 bare in v2.17 | UNVERIFIED (QA) |
+| R8 | Aras 16:26 "all these street doesnt exists in masterplan" | survey streets in his working area | TOWN_OUT_OF_WORK | 46 street rings cut | UNVERIFIED (QA) |
+| R9 | Aras 13:28 "bridges have these problems for few fixes now" (REPEAT) | sloped deck end dives into the river bed | BR_LAND: end lands on the bank, deck carried on (new method) | 2 decks carried on, longest 2.50 m | UNVERIFIED (3D) |
+| R10 | Aras 15:50-15:51 modular canopies with architectural rules | canopy system | CAN_MODULAR (kit/notes/canopy_rules_2026-11-30.md) | 11 grids, 490 modules, 39 umbrellas, 123 Y columns, 5 rooms | UNVERIFIED (3D) |
+| R11 | Aras 19:58 "make canopies more intresting" (card: wave + module mix) | canopy look | CAN_LIVELY | 82 skylights, 69 timber, 30 planted | UNVERIFIED (3D) |
+| R12 | laptop 22:52 | new script with same VERSION not rebuilt | script bytes in the build signature (PR #832) | - | Claude OK (code) |
+| R13 | laptop 23:31 | build_next took a _STOPPED copy as master | bare version names only (PR #834; laptop copy not synced) | - | Claude OK (code) |
+| R14 | v2.17 dump | 22 stalls sunk up to 1.15 m | none (_stand = lowest ground) | - | NOT YET |
+| R15 | v2.18 log | ground deviation 1.135 m, 8 tiles (v2.17 0.523) | place NOT KNOWN | - | NOT YET |
 
 ## 30 Nov 2026 night (own fixes on the B19 masterplan, laptop builds; Aras 01:44 UTC "revise the model troughout all night and fix everything withour waiting on my input")
 
