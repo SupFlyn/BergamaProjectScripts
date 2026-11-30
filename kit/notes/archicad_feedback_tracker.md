@@ -2,7 +2,7 @@
 
 One list for every piece of feedback. It lives on GitHub (kit/notes/archicad_feedback_tracker.md), so every change to it is kept in the file's git history. It is updated after every build and check.
 
-**Current model:** script v2.16bc (main de99b05), built on the LAPTOP `Project Files\archicad\Bergama_AC_v2.16bc.pln` (+ _proposal, _context), 29 Nov 17:42 UTC; marks "BGA Inspect" saved in the proposal file (Open 3884, Fixed - confirm 7). Rows #10, #19-#30 were re-measured on the laptop sweeps (logs\check_v2_16ba / bb / bc_2026-11-29.txt); the other rows are still as measured on v2.16ay.
+**Current model:** script v2.16bj (main a4853d7), built on the LAPTOP from his new masterplan B19_setB_layers100.svg: `Project Files\archicad\Bergama_AC_v2.16bj.pln` (+ _proposal, _context), 30 Nov 2026 about 05:40 UTC; 3D OK; marks "BGA Inspect" saved in the proposal file (Open 4174, Fixed - confirm 5). The overnight rounds of 30 Nov (bd to bj, all own fixes while Aras was away) are in the section "30 Nov 2026 night" below. Older: v2.16bc (29 Nov 17:42 UTC).
 
 Each item shows when it first surfaced (the file it was seen on), the version Claude measured it fixed in, and Aras's confirmation. The **Fix history** section below says what each try changed and what it did to the problem.
 
@@ -10,6 +10,22 @@ Each item shows when it first surfaced (the file it was seen on), the version Cl
 
 Status: SOLVED (both confirmed) · WAITING FOR ARAS (Claude measured it fixed) · PARTLY (better, not zero) · FAILED (tried, not fixed) · NOT YET (not attempted) · UNVERIFIED (attempted, not measured yet) · RULE (a standing rule, not a defect) · CLOSED (decided otherwise) · DEFERRED (Aras's call later)
 Tries = AcBuild versions that tried it. Evidence = Desktop check logs in logs\.
+
+## 30 Nov 2026 night (own fixes on the B19 masterplan, laptop builds; Aras 01:44 UTC "revise the model troughout all night and fix everything withour waiting on my input")
+
+| # | Found by | Problem | Fix (version) | Measured after | Status |
+|---|---|---|---|---|---|
+| N1 | his card 29 Nov 23:57 | terrace tops along a rising paving | sloped top strips (bd) | bare back-edge samples 206 -> 5 | Claude OK (bd), Aras pending |
+| N2 | laptop check, bd | his hrdscape picture built twice over his drawn rings | traced copies skipped (bd) | 240,205 m2 copy left out | Claude OK (bd) |
+| N3 | Aras 29 Nov 11:34 "just the slabs of the buildings" | his slabs / rows / strips cut the ground and river bed by SEO | SEO only for building slabs (be); river bed shaped under his pieces (bf) | SEO links 406 -> 314; slab/mesh -> terrain and -> river bed 0 | Claude OK (bf) |
+| N4 | sweep, bd | bike band edge jogs | leftovers split at the band edge (be); no fillet at AcBuild's hole cuts (bj) | jogs over 0.10 m 12 -> 6 -> 1 (0.442 m at 1028.19,-1206.32 left) | PARTLY |
+| N5 | #20 / #21 | walls between river and promenade | measured (JOB 46/48): they hold the promenade 0.5-2.5 m over the dug river bed, 1.3-3.3 m over the water | 51-54 walls stay (real drops, #23) | RULE |
+| N6 | JOB 49 | 9 old season water bodies (flat 43.6-43.8 m) up to 4.5 m over the lower banks; 3 copies | deletes on the hidden layers (bh: the layers shown while deleting, the answer read) | 3 bodies per season, strays and copies gone | Claude OK (bh) |
+| N7 | JOB 49 D / 51 C | river bed over his slabs and covers (up to 1.79 m) | bed held under their tops (bg), bed edge on the survey (bj) | max 1.79 -> 0.38 m; left: 2 rows of the 30840,31121 terrace (+0.38, +0.32), 1 stair (+0.13), 1 row (+0.06) | PARTLY |
+| N8 | JOB 51 B | winter water 0.7-3.3 m over the bank, 862 m | thalweg on the real ground, never rising downstream (bi) | 862 -> 496 m, now 0.3-0.8 m over flat banks (one season depth); worst beside the 30271,31830 terrace (+0.93): is flooding there wanted? | PARTLY, ask Aras |
+| N9 | JOB 50 | 117 section people on their hidden layer piled up (copies) | all hidden layers shown while deleting (bi) | 112 people, 0 copies | Claude OK (bi) |
+| N10 | river faces 0.1-0.5 m | faces along the river | (bi, bj) | 1,839 -> 1,609 m | PARTLY |
+| N11 | shallow terraces | 2.0 m step at 112.11,-187.24 (paving / band 2 m over) | card default: keep; he widens them in the drawing | unchanged | DEFERRED (Aras) |
 
 ## 29 Nov 2026
 
