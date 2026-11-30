@@ -5670,6 +5670,16 @@ def _audit_status(key):
     return None
 
 
+WATER_BANK_BUILT = False   # v2.17 (laptop JOB 61, logs\\sim_v2_16bm_bed_2026-11-30.txt: the cap cut the winter water at
+#                            218 steps by up to 2.74 m): only his outline ground caps the water (v2.16bk); v2.16bl's
+#                            built surfaces 1 m out and his pieces' tops (terrace rows, quays: made to flood, his design
+#                            idea "terraces flood one level at a time") no longer do
+WATER_CAP_LOCAL = True     # v2.17 (Aras 30 Nov 11:45 UTC "you make water end so early", 11:47 "top half of the project
+#                            river is too dry"; JOB 59 I2 / JOB 61: one low bank spot capped the water and the never-rising
+#                            hold carried that low level 250-300 m downstream, 1.2-2.4 m under the new invert): the hold
+#                            runs on the uncapped level and the cap applies only at its own steps
+
+
 def _water_level_fn(rects, CJ, rings, log, bed=None):
     """v2.10 (Aras 24 Nov 17:37 UTC: "water is too low and disappears in some places remember we have 4 seasonal flow in
     the river thats our idea a living stream in 4 seasons"): wl(x, y, season) = the thalweg there (the bed's own,
@@ -5722,14 +5732,14 @@ def _water_level_fn(rects, CJ, rings, log, bed=None):
                 for j_ in range(k_):
                     q = (a[0] + (b[0] - a[0]) * j_ / k_, a[1] + (b[1] - a[1]) * j_ / k_)
                     zs_ = [bed(q)]
-                    for s_ in (1.0, -1.0):                # v2.16bl: and the built ground 1 m out beside his river
+                    for s_ in ((1.0, -1.0) if WATER_BANK_BUILT else ()):   # v2.16bl: and the built ground 1 m out
                         qo_ = (q[0] + s_ * nx_ * 1.0, q[1] + s_ * ny_ * 1.0)
                         if not any(f_(qo_) for f_ in PIPS):
                             zs_.append(bed(qo_))
                             if RB_CAP:                    # his slabs / rows / strips there
                                 c_ = _bed_cap(qo_)
                                 zs_.append(c_ + RB_PIN_DZ if c_ is not None else None)
-                    if RB_CAP:
+                    if RB_CAP and WATER_BANK_BUILT:
                         c_ = _bed_cap(q)
                         zs_.append(c_ + RB_PIN_DZ if c_ is not None else None)
                     zs_ = [z__ for z__ in zs_ if z__ is not None]
@@ -5788,6 +5798,12 @@ def _water_level_fn(rects, CJ, rings, log, bed=None):
             prof_, lo_ = [], None
             for i_ in range(n_):
                 c2_ = i_ * WL_STEP_M
+                if WATER_CAP_LOCAL:                       # v2.17: the hold on the uncapped level, the cap only here
+                    v_ = _wl_at(c2_, sea, have, False)
+                    lo_ = v_ if lo_ is None else min(lo_, v_)
+                    b_ = bank_cap(c2_)
+                    prof_.append(min(lo_, b_) if b_ is not None else lo_)
+                    continue
                 v_ = _wl_at(c2_, sea, have)
                 lo_ = v_ if lo_ is None else min(lo_, v_)
                 prof_.append(lo_)
@@ -5798,7 +5814,7 @@ def _water_level_fn(rects, CJ, rings, log, bed=None):
         j_ = min(i_ + 1, len(prof_) - 1)
         return prof_[i_] + (prof_[j_] - prof_[i_]) * (f_ - i_)
 
-    def _wl_at(c_, sea, have):
+    def _wl_at(c_, sea, have, cap=True):
         if c_ <= have[0][0] or len(have) == 1:
             d = have[0][1][sea]
         elif c_ >= have[-1][0]:
@@ -5810,7 +5826,7 @@ def _water_level_fn(rects, CJ, rings, log, bed=None):
                     d = a[1][sea] + (b[1][sea] - a[1][sea]) * (c_ - a[0]) / ((b[0] - a[0]) or 1e-9)
                     break
         z_ = bed.zth(c_) + max(WATER_MIN_D, d)
-        b_ = bank_cap(c_)                                 # v2.16bk: never over the bank (WATER_BANK_CAP)
+        b_ = bank_cap(c_) if cap else None                # v2.16bk: never over the bank (WATER_BANK_CAP)
         if b_ is not None and b_ < z_:
             if sea == WATER_SHOW:
                 WATER_BANK_N[0] += 1
