@@ -5748,6 +5748,7 @@ def _water_level_fn(rects, CJ, rings, log, bed=None):
     SMP_ = []
     if WATER_BANK_CAP and bed is not None and hasattr(bed, "proj"):
         in_w = _inner_rings(rings)                        # v2.18: islands / holes of his outline are no bank
+        sm_w = _seam_fn(rings)
         for i_r, R in enumerate(rings):
             if i_r in in_w:
                 continue
@@ -5759,6 +5760,8 @@ def _water_level_fn(rects, CJ, rings, log, bed=None):
                 nx_, ny_ = (-(b[1] - a[1]) / L_, (b[0] - a[0]) / L_) if L_ > 1e-9 else (0.0, 0.0)
                 for j_ in range(k_):
                     q = (a[0] + (b[0] - a[0]) * j_ / k_, a[1] + (b[1] - a[1]) * j_ / k_)
+                    if sm_w(q):
+                        continue                          # v2.18: a seam / fold, not bank
                     zs_ = [bed(q)]
                     for s_ in ((1.0, -1.0) if WATER_BANK_BUILT else ()):   # v2.16bl: and the built ground 1 m out
                         qo_ = (q[0] + s_ * nx_ * 1.0, q[1] + s_ * ny_ * 1.0)
@@ -6043,6 +6046,32 @@ RB_ISLAND_NOT_BANK = True  # v2.18 (Aras 30 Nov 13:17 UTC "dont have this higher
 RB_ISL_N = [0]              # v2.18: rings of his river outline read as inner (not bank)
 
 
+RB_SEAM_M = 0.5            # v2.18 (laptop JOB 76: 0 inner rings, the mid-river bumps rise from his 4 rings themselves
+                           # where they pinch and fold): an outline point lying more than this inside the river (the union
+                           # of all his rings) is a seam between rings or a fold, not bank
+RB_SEAM = [None, None, 0]  # v2.18: (rings key, test, seam points skipped)
+
+
+def _seam_fn(rings):
+    """v2.18: q -> True when q lies more than RB_SEAM_M inside the union of his river rings (no bank there)"""
+    k_ = (len(rings), sum(len(R) for R in rings), tuple(tuple(R[0]) for R in rings if R))
+    if RB_SEAM[0] == k_:
+        return RB_SEAM[1]
+    f_ = lambda q: False
+    S_ = _shp()
+    if S_ and RB_SEAM_M > 0:
+        try:
+            from shapely.prepared import prep
+            U_ = S_[2].unary_union([S_[1].Polygon(R).buffer(0) for R in rings if len(R) >= 3]).buffer(-RB_SEAM_M)
+            if not U_.is_empty:
+                P_ = prep(U_)
+                f_ = lambda q, P_=P_, pt=S_[1].Point: P_.contains(pt(q[0], q[1]))
+        except Exception:
+            pass
+    RB_SEAM[0], RB_SEAM[1], RB_SEAM[2] = k_, f_, 0
+    return f_
+
+
 def _inner_rings(rings):
     """v2.18: indices of the rings of his river outline that lie inside another, larger ring of it (holes, islands)"""
     if not RB_ISLAND_NOT_BANK:
@@ -6065,6 +6094,7 @@ def _bank_bins(rings, gz, proj):
     RB_BANK_DC_SHARE of the local half-width from the centreline (a ring end or pinch across the channel is not bank)"""
     smp_ = []
     in_ = _inner_rings(rings)                             # v2.18: islands / holes of his outline are no bank
+    sm_ = _seam_fn(rings)
     for i_r, R in enumerate(rings):
         if i_r in in_:
             continue
@@ -6075,6 +6105,8 @@ def _bank_bins(rings, gz, proj):
             k_ = max(1, int(L_ // 2.0))
             for j_ in range(k_):
                 q = (a[0] + (b[0] - a[0]) * j_ / k_, a[1] + (b[1] - a[1]) * j_ / k_)
+                if sm_(q):
+                    continue                              # v2.18: a seam / fold, not bank
                 z_ = gz(q)
                 if z_ is None:
                     continue
@@ -6329,6 +6361,7 @@ def _bed_fn(rects, CJ, rings, gz, log):
     edge = {}                                             # outline vertices (every <= 2 m) with their survey height
     CAN_N[:] = [0, 0, 0.0]
     in_b = _inner_rings(rings)                            # v2.18: islands / holes of his outline: no slope rises from them
+    sm_b = _seam_fn(rings)
     for i_r, R in enumerate(rings):
         if i_r in in_b:
             continue
@@ -6341,6 +6374,10 @@ def _bed_fn(rects, CJ, rings, gz, log):
             L_ = math.hypot(b[0] - a[0], b[1] - a[1])
             for k in range(max(1, int(L_ // 2.0))):
                 q = (a[0] + (b[0] - a[0]) * k / max(1, int(L_ // 2.0)), a[1] + (b[1] - a[1]) * k / max(1, int(L_ // 2.0)))
+                if sm_b(q):                               # v2.18: a seam between his rings / a fold: no bank
+                    RB_SEAM[2] += 1
+                    rs_.append(None)
+                    continue
                 z = gz(q)
                 if z is not None:
                     rs_.append((q, z))
@@ -6374,8 +6411,9 @@ def _bed_fn(rects, CJ, rings, gz, log):
                    % (RB_BANK_RUN, RB_CANAL_SM, CAN_N[1], CAN_N[2], CAN_N[0], RB_GRADE_K))
     if RB_ISLAND_NOT_BANK:
         log.append(u"river bed (v2.18, RB_ISLAND_NOT_BANK; Aras 30 Nov 16:17 \"dont have this higher bumps in the middle of "
-                   u"the river\"): %d ring(s) of his river outline lie inside another ring (islands / holes): no bank "
-                   u"slope, water cap or invert fold from them" % RB_ISL_N[0])
+                   u"the river\"): %d ring(s) of his river outline lie inside another ring (islands / holes); %d outline "
+                   u"point(s) lie more than %.1f m inside the river (seams between his rings, folds): no bank slope, water "
+                   u"cap or invert fold from them" % (RB_ISL_N[0], RB_SEAM[2], RB_SEAM_M))
 
     def near_edge(p):
         i, j = int(p[0] // 20), int(p[1] // 20)
