@@ -16050,6 +16050,11 @@ def main():
                 hsrc.append(hashlib.sha1(f.read()).hexdigest())
         except Exception:
             hsrc.append(None)
+    try:                                                  # v2.18 (laptop 30 Nov 2026 22:52: a new script with the
+        with open(os.path.abspath(__file__), "rb") as f:  # same VERSION and caches was "not rebuilt", so its new
+            hsrc.append(hashlib.sha1(f.read()).hexdigest())   # code never ran): the script's own bytes are an input
+    except Exception:
+        hsrc.append(None)
     sig = hashlib.sha1(json.dumps(hsrc, default=str, sort_keys=True).encode("utf-8")).hexdigest()
 
     def counts():
