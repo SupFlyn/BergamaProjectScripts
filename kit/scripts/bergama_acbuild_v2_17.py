@@ -5947,6 +5947,13 @@ RB_LEVEL = True            # v2.16bm (Aras 30 Nov 11:46 UTC "please make inside 
 #                            across the channel at the invert (cut or fill, no survey bumps kept) and rises to his outline
 #                            in one smooth bank (smoothstep): RB_TOE_M under the water, then RB_BANK_RUN m per m of
 #                            bank height over RB_WET_D (was the U shape r ** RB_U_EXP, never over the survey)
+RB_GRADE_K = 0.35          # v2.17 (Aras 30 Nov 12:05 UTC "like in turkish we call it tesviye, like it doesnt levels out
+#                            fully however makes it close in differences so it can stay as usable"): this share of the
+#                            smoothed ground's difference from the invert stays in the bed (graded, not flattened); ASSUMED
+RB_GRADE_R = 8.0           # v2.17: m, radius of the survey smoothing (13 samples)
+RB_GRADE_UP, RB_GRADE_DN = 0.25, 0.40   # v2.17: m, the kept rise over / dip under the invert at most (under the
+#                            winter water's 0.4 m+, so the channel stays wet); ASSUMED
+GRADE_C = {}               # v2.17: 1 m cell -> smoothed survey height
 RB_TOE_M = 2.0             # v2.16bm: m, the bank's foot under the water (ASSUMED)
 RB_BANK_RUN = 3.0          # v2.17 (Aras "smoother"): was 2.5; v2.16bm: m out per m up of the bank over the water, mean slope (ASSUMED; laptop sim: 1:2
 #                            winter 77 % wet, 1:3 68 %)
@@ -5973,6 +5980,7 @@ def _bed_fn(rects, CJ, rings, gz, log):
     """v1.44: the river bed surface z(p) inside his outline: thalweg (Sections z_th per river line, linear down the
     river) at the centreline, parabolic up to the surveyed ground at the outline, never above the surveyed ground;
     None when no thalweg is known"""
+    GRADE_C.clear()   # v2.17: tesviye cache per build
     try:
         with open(CL_FILE, encoding="utf-8") as f_:
             CL = [tuple(p) for p in json.load(f_)["points"]]
@@ -6161,6 +6169,17 @@ def _bed_fn(rects, CJ, rings, gz, log):
         if RB_BERM_M > 0 and not (TP_ is not None and TP_.contains(_shp()[1].Point(p[0], p[1]))):
             de = max(0.0, de - RB_BERM_M)                 # v2.16av: the level strip along the edge
         if RB_LEVEL:                                      # v2.16bm: level across, one smooth bank to his outline
+            if RB_GRADE_K > 0:                            # v2.17 tesviye: the ground's own gentle rise and fall kept
+                k_ = (int(p[0] // 1.0), int(p[1] // 1.0))   # in part (RB_GRADE_K of the smoothed survey's difference
+                dv_ = GRADE_C.get(k_)                     # from the invert, within -RB_GRADE_DN .. +RB_GRADE_UP)
+                if dv_ is None:
+                    zs_ = [gz((p[0] + r_ * math.cos(a_), p[1] + r_ * math.sin(a_)))
+                           for r_, n_ in ((0.0, 1), (RB_GRADE_R / 2.0, 6), (RB_GRADE_R, 6))
+                           for a_ in [2.0 * math.pi * i_ / n_ for i_ in range(n_)]]
+                    zs_ = [z__ for z__ in zs_ if z__ is not None]
+                    dv_ = GRADE_C[k_] = (sum(zs_) / len(zs_)) if zs_ else None
+                if dv_ is not None:
+                    zt = zt + max(-RB_GRADE_DN, min(RB_GRADE_UP, RB_GRADE_K * (dv_ - zt)))
             w_ = min(RB_TOE_M + RB_BANK_RUN * max(0.0, ze - zt - RB_WET_D), dc + de)
             if de >= w_:
                 z = zt
