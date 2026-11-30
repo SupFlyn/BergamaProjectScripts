@@ -4698,6 +4698,9 @@ def _pic_merge(J):
         if any(w_ in key.split("/") for w_ in PIC_SKIP_KEYS):
             PIC_N["skip_key"] = PIC_N.get("skip_key", 0) + len(pcs)
             continue
+        if J.get("greenary") and key == "master":          # v2.17: his vector green areas (MasterplanBase v1.12,
+            PIC_N["skip_key"] = PIC_N.get("skip_key", 0) + len(pcs)   # greenary.svg) replace the traced grass
+            continue                                       # picture (B19 Layer_56)
         keep = [p for p in pcs if not str(p[2]).startswith(PIC_SKIP_IDS) and len(p[4]) >= 3]
         if PIC_SMOOTH:                                    # v2.16av: no pixel stairs on his traced outlines
             keep = [list(p[:4]) + [_pic_smooth(p[4])] + list(p[5:]) for p in keep]
@@ -5589,13 +5592,21 @@ TREE_SP = {"trees_plane": (30.0, 0.30, 0.50), "trees_ash": (15.0, 0.35, 0.40),  
            "trees_stone_pine": (15.0, 0.60, 0.40), "trees_rosemary": (1.0, 0.0, 0.0),  # of the height, trunk m)
            "trees_olive": (5.0, 0.30, 0.30),        # v1.47: his planting olives; 5 m inside 4-8 m (RHS) / 5-10 m (vdberk), R5
            "trees_willow": (10.0, 0.25, 0.40),      # v1.47: his planting willows: height ASSUMED (no research yet), FLAG
-           "trees_tamarisk": (4.0, 0.30, 0.20)}     # v1.47: his planting tamarisks: height ASSUMED (no research yet), FLAG
+           "trees_tamarisk": (4.0, 0.30, 0.20),     # v1.47: his planting tamarisks: height ASSUMED (no research yet), FLAG
+           # v2.17 (Aras 30 Nov 11:54 UTC greenary.svg, Layer_4 = his planting; MasterplanBase v1.12 reads each plant as a
+           # square of its drawn width (the m in its id) under these keys): heights ASSUMED (no source), FLAG in the log
+           "trees_shade_plane_ash": (15.0, 0.35, 0.40),   # his shade trees (plane / ash): the ash's 15 m (vdberk, R5)
+           "trees_screen_evergreen": (10.0, 0.10, 0.30),  # his screen evergreens: ASSUMED
+           "trees_hedge": (1.5, 0.0, 0.0), "trees_flowering_shrub": (1.5, 0.0, 0.0),   # shrubs: ASSUMED
+           "trees_large_shrub": (2.5, 0.0, 0.0), "trees_perennial": (0.6, 0.0, 0.0),
+           "trees_wet_grass": (1.2, 0.0, 0.0)}
 REED_ONE = [0]             # v2.16ap: small reed beds given one clump at their inner point
 ROSE_ONE_D = 2.0           # v2.16ao: m, a rosemary box of his wider than this is a planting area, not one shrub
 ROSE_STEP_M = 1.5          # v2.16ao: m, rosemary shrubs on this grid in such an area (+-0.3 m), ASSUMED
 ROSE_D_M = 1.2             # v2.16ao: m, one rosemary shrub's width (+-20 %), ASSUMED
 ROSE_N = [0, 0]            # v2.16ao: rosemary areas, shrubs in them
-TREE_UNSOURCED = ("trees_willow", "trees_tamarisk", "trees_rosemary")   # v1.47: heights with no source (FLAG in the log)
+TREE_UNSOURCED = ("trees_willow", "trees_tamarisk", "trees_rosemary", "trees_screen_evergreen", "trees_hedge",
+                  "trees_flowering_shrub", "trees_large_shrub", "trees_perennial", "trees_wet_grass")   # v1.47: heights with no source (FLAG in the log)
 # v1.46 heights = the lower end of the vdberk mature-height range (research pack v3 R5, one source for all three):
 # plane 30-35 m (was 18), ash 15-20 m (15 kept), stone pine 15-25 m (was 14); other sources: plane "to c. 40 m" (TSO),
 # ash 20-30 m (EUFORGEN), stone pine 25-30 m (JRC). Crown bottom shares and trunks stay ASSUMED; rosemary ASSUMED
@@ -6833,9 +6844,11 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                         lv_r = wl(c_r.x, c_r.y)
                         wt_r = max(lv_r if lv_r is not None else -1e9,           # v2.16ad: from its low ground
                                    min(max(g_r), min(g_r) + REED_DIG_MAX) + REED_DIG_D)
-                        if lv_r is not None and any(f_((c_r.x, c_r.y)) for f_ in PIPF_):
-                            wt_r = lv_r                   # v2.16av: inside his river: the river's own water
-                        REED_DIG.append((P_r, wt_r - REED_DIG_D, wt_r, True))   # no dig here: the water rises to it
+                        in_r_ = lv_r is not None and any(f_((c_r.x, c_r.y)) for f_ in PIPF_)
+                        if in_r_ or (REED_TO_BED and lv_r is not None):
+                            wt_r = lv_r                   # v2.16av: inside his river: the river's own water; v2.17:
+                        REED_DIG.append((P_r, wt_r - REED_DIG_D, wt_r, in_r_ or not REED_TO_BED))   # outside it too, dug
+                        # (v2.13aa: no dig here, the water rose to it)
                         REED_IDX[0] = _shp()[3].STRtree([d[0] for d in REED_DIG])
                         n_fill += 1
             if n_fill:
@@ -7526,8 +7539,13 @@ def build_survey_stairs(ac, miss, log, xy, z0, tin, ox, oy, segs):
 
 
 # ================================================================ v1.45: layers, GDL objects, bank zones, people + cars
-TREE_KIND = {"trees_plane": "plane", "trees_ash": "ash", "trees_stone_pine": "stone_pine", "trees_rosemary": "rosemary",
-             "trees_willow": "willow", "trees_olive": "olive", "trees_tamarisk": "tamarisk"}   # v1.57: own willow + tamarisk   # v1.47: his 3 other species
+TREE_KIND = {"trees_plane": "plane", "trees_ash": "ash", "trees_stone_pine": "stone_pine", "trees_rosemary": "shrub",
+             "trees_willow": "willow", "trees_olive": "olive", "trees_tamarisk": "tamarisk",
+             # v2.17 (Aras 30 Nov 11:42 UTC "change the bush object": the library "Shrubs" part stood as flat cards):
+             # every shrub of his is the round 3D BGA Shrub; his new planting species (greenary.svg Layer_4)
+             "trees_shade_plane_ash": "ash", "trees_screen_evergreen": "evergreen", "trees_hedge": "shrub",
+             "trees_flowering_shrub": "shrub", "trees_large_shrub": "shrub", "trees_perennial": "shrub",
+             "trees_wet_grass": "reed"}   # v1.57: own willow + tamarisk   # v1.47: his 3 other species
 SURVEY_KIND = {"SEMBOL_TEK_AGAC": "deciduous", "SEMBOL_YPDKN_AGAC": "evergreen", "SEMBOL_YAP_DOKMEYEN": "evergreen"}
 OLIVE_H, OLIVE_D = 5.0, 5.0                         # m: survey olive height (v1.46: inside 4-8 m RHS and 5-10 m vdberk, R5); crown ASSUMED (sources conflict 1.5-2.5 vs 8-12 m)
 # survey symbol layer -> (object kind, width, depth, height m: ASSUMED, label)
@@ -8232,6 +8250,10 @@ def _jit(x, y):
     return a - math.floor(a), b - math.floor(b)
 
 
+OWN_SHRUB_KEYS = ("trees_hedge", "trees_flowering_shrub", "trees_large_shrub", "trees_perennial")   # v2.17 (Aras 30
+#                            Nov 11:42 UTC "bushes are placed weirdly"): where his planting layer gives shrubs, AcBuild
+#                            adds no shrub groups / edge shrubs of its own (benches and lamps stay)
+OWN_SHRUB_SPREAD = True    # v2.17: his shrubs stand where he drew them, packed as he drew them (no TREE_GAP_M spacing)
 PARK_FURNISH = True       # v2.10 (Aras 24 Nov 17:49-17:50 UTC: "that park looks weird it needs some furnishing to look
                           # proper please fix that aswell", "and do it for other parks aswell"): the survey parks get trees
                           # and benches; ALL sizes, spacings and the species mix below are ASSUMED (no design for them)
@@ -8343,8 +8365,9 @@ def _park_items(log, gz):
                     trees.append((kind, c, g, H_, D))
                 y += PARK_TREE_M
             x += PARK_TREE_M
+        own_pl_ = any((SEL.get("trees") or {}).get(k_) for k_ in OWN_SHRUB_KEYS)   # v2.17: his own planting has
         sx_ = x0 + SHRUB_GRID_M / 2.0                    # v2.11ab: shrub groups (2-3 shrubs) on a jittered grid
-        while sx_ < x1:                                   # inside, kept off paths, the edge and tree trunks
+        while sx_ < x1 and not own_pl_:                   # inside, kept off paths, the edge and tree trunks
             sy_ = y0 + SHRUB_GRID_M / 2.0
             while sy_ < y1:
                 j1, j2 = _jit(sx_ * 0.77, sy_ * 1.31)
@@ -8364,7 +8387,7 @@ def _park_items(log, gz):
             sx_ += SHRUB_GRID_M
         for a, b in zip(R, R[1:] + R[:1]):               # v2.11ad (v2.11ac run: 35 shrubs in all): shrubs along
             L_ = math.hypot(b[0] - a[0], b[1] - a[1])     # the edges too, every SHRUB_LINE_M, SHRUB_EDGE_M inside
-            if L_ < SHRUB_LINE_M:
+            if L_ < SHRUB_LINE_M or own_pl_:
                 continue
             u_ = ((b[0] - a[0]) / L_, (b[1] - a[1]) / L_)
             t_ = SHRUB_LINE_M / 2.0
@@ -8608,7 +8631,8 @@ def build_objects(ac, miss, log, xy, z0, tin, ox, oy, survey):
     for kind, c, g, H_, D in trees:
         if kind not in LIBN:
             continue
-        if kind == "reed":                                # v2.11ab: reed clumps stand close in the water
+        if kind == "reed" or (kind == "shrub" and OWN_SHRUB_SPREAD and H_ < 3.0 and not _bld_clash(c, 0.3)):
+            # v2.11ab: reed clumps stand close in the water; v2.17: shrubs too, as packed as he drew them
             j1, j2 = _jit(c[0], c[1])
             objs.append(dict(libraryPartName=LIBN[kind], coordinates=dict(xy(c), z=round(g - z0, 3)),
                              dimensions=dict(x=round(D, 2), y=round(D, 2), z=round(H_, 2)), angle=round(2 * math.pi * j2, 4)))
@@ -11062,7 +11086,12 @@ def cover_z_many(qs, zs, hit=None):
 
 
 REED_DIG_D = 0.30           # v2.12: m, the bed floor stands this far under the water over it (ASSUMED, no source)
-REED_DIG_MAX = 1.0          # v2.13: m, the ground in a bed is dug at most this deep; the water rises instead (ASSUMED)
+REED_TO_BED = True          # v2.17 (Aras 30 Nov 11:44 UTC "dig here to the level of the river bed and fill in with
+#                             water"; laptop JOB 59 G: 5,339 of his 5,340 reed beds stood on dry ground, up to 2.6-5.0 m
+#                             over the winter water, because the dig stopped at REED_DIG_MAX 1.0 m and the water rose as a
+#                             pond of its own): every reed bed is dug down to REED_DIG_D under the river's water at its
+#                             chainage and holds the river's water (no dig limit, no pond over the ground)
+REED_DIG_MAX = 10.0 if REED_TO_BED else 1.0   # v2.13: m, the ground in a bed is dug at most this deep (was 1.0 ASSUMED)
 REED_BLEND_M = 4.0          # v2.13 (Aras 25 Nov 17:30 UTC "the terrain around reed beds ... smooth them out"): m round a
 #                             bed over which the dig fades out (smoothstep) instead of a pit edge (ASSUMED)
 REED_SPLIT_M = 2.5          # v2.16ad: m, a bed area whose ground differs by more than REED_DIG_MAX is cut in halves down to this size
@@ -13225,6 +13254,15 @@ def _seat_thin_up(bl_, gi, sg_, so_):
     return out
 
 
+SEAT_OVER_BED = True       # v2.17 (Aras 30 Nov 11:44 UTC "you are digging into the river bed either make the river bed at
+#                            that depth or make less steps for those terraces"; laptop JOB 59 E: 74 rows of 6 terraces
+#                            stood under the designed bed, the bed dug down for them in pits up to 6.9 m deep, 2,090 m2 at
+#                            the largest): fewer steps: a row whose top would lie under the river bed at its middle is
+#                            not built, so the lowest built row meets the bed and the bed is never dug for a row
+SEAT_OVER_BED_TOL = 0.05   # v2.17: m
+SEAT_OVER_BED_N = [0]      # v2.17: rows left out
+
+
 def _seat_plan(H, gz0, lv_only=False):
     """v2.16af: the seating of one piece (ring H, survey m), or None when it cannot be planned (no shapely, no ground):
     dict(bot, pieces=[(ring, top level)], stairs=[(foot, head, base level, rises)] centre lines, rows, flat, why).
@@ -13526,6 +13564,19 @@ def _seat_plan(H, gz0, lv_only=False):
             if Z is not None:
                 band = band.difference(Z)
             rr = _seat_rings(band, sg_, ang)
+            if SEAT_OVER_BED and SEAT_BED and SEAT_BED[0] is not None and not lv_only:   # v2.17: no row under the bed
+                rk_ = []
+                for R_ in rr:
+                    try:
+                        q_ = sg_.Polygon(R_).representative_point()
+                        zb_ = SEAT_BED[0]((q_.x, q_.y))
+                    except Exception:
+                        zb_ = None
+                    if zb_ is not None and base + (kk + 1) * SEAT_H < zb_ - SEAT_OVER_BED_TOL:
+                        SEAT_OVER_BED_N[0] += 1
+                        continue
+                    rk_.append(R_)
+                rr = rk_
             n_row += len(rr)
             pieces += [(R_, base + (kk + 1) * SEAT_H) for R_ in rr]
         ter = gi if used is None else gi.difference(used.buffer(0.001))
@@ -14331,6 +14382,10 @@ def build_site(ac, miss, log, xy, z0, tin, ox, oy, pieces):
                    u"to the top meets the strip up to %.2f m off its last row height" % (
                        len(made_sm), len(seat_mesh), SEAT_BEHIND_M, SEAT_SLOPE_N[2], SEAT_SLOPE_N[1], SEAT_SLOPE_RISE_M,
                        SEAT_SLOPE_N[3], SEAT_SLOPE_N[4]))
+    if SEAT_OVER_BED:
+        log.append(u"seating (v2.17, SEAT_OVER_BED; Aras 30 Nov \"make less steps for those terraces\"): %d row part(s) "
+                   u"whose top would lie more than %.2f m under the river bed at their middle not built (the bed is never "
+                   u"dug for a row)" % (SEAT_OVER_BED_N[0], SEAT_OVER_BED_TOL))
     if SEAT_N[0]:                                          # v2.16af
         log.append(u"seating (v2.16af, Aras 27 Nov 2026: rows %.2f m deep x %.2f m high, slabs; stairs %.0f x %.0f cm at "
                    u"both ends and the middle, Stair tool, %.2f m wide ASSUMED): %d piece(s) (his river steps and his "
