@@ -45,3 +45,4 @@ canopies as before (his outline, ear-clipped facets).
 | Lifts only | clearances still hold; no facet over 8 degrees | as above |
 | Module mix | per umbrella one glass skylight module and the opposite timber module, turning one step per umbrella along the axis (pinwheel); the rest white skin | ours |
 | Planted roofs | an umbrella over a glazed room is planted (extensive green roof) | ours |
+| Steps on slopes (v2.19 CAN_STEP) | umbrellas whose ground lies in one 1.5 m band share one roof; a canopy on ground falling more is built in level parts on the same grid, each umbrella whole, stepping down | 1.5 m ~ an 8 deg roof between two umbrellas 10.4 m apart (1.46 m), CALCULATED |

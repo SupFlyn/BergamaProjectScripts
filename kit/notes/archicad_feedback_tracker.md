@@ -2,7 +2,7 @@
 
 One list for every piece of feedback. It lives on GitHub (kit/notes/archicad_feedback_tracker.md), so every change to it is kept in the file's git history. It is updated after every build and check.
 
-**Current model:** script v2.18 (main 43874ba), built 30 Nov 2026 on the LAPTOP into copies (proposal from v2.18b, context and master from v2.17): `Project Files\archicad\Bergama_AC_v2.18.pln` (master 77,801 el, 531.4 MB, 3D OK) + `_proposal` (34,574 el) + `_context` (43,155 el). Handover: kit/notes/archicad_handover_2026-12-01.md. Before: v2.17 (from empty, 30 Nov 12:42 UTC).
+**Current model:** script v2.19 on main (1 Dec 2026, building); last built v2.18 (main 43874ba), built 30 Nov 2026 on the LAPTOP into copies (proposal from v2.18b, context and master from v2.17): `Project Files\archicad\Bergama_AC_v2.18.pln` (master 77,801 el, 531.4 MB, 3D OK) + `_proposal` (34,574 el) + `_context` (43,155 el). Handover: kit/notes/archicad_handover_2026-12-01.md. Before: v2.17 (from empty, 30 Nov 12:42 UTC).
 
 Each item shows when it first surfaced (the file it was seen on), the version Claude measured it fixed in, and Aras's confirmation. The **Fix history** section below says what each try changed and what it did to the problem.
 
@@ -10,6 +10,25 @@ Each item shows when it first surfaced (the file it was seen on), the version Cl
 
 Status: SOLVED (both confirmed) · WAITING FOR ARAS (Claude measured it fixed) · PARTLY (better, not zero) · FAILED (tried, not fixed) · NOT YET (not attempted) · UNVERIFIED (attempted, not measured yet) · RULE (a standing rule, not a defect) · CLOSED (decided otherwise) · DEFERRED (Aras's call later)
 Tries = AcBuild versions that tried it. Evidence = Desktop check logs in logs\.
+
+## 1 Dec 2026 v2.18 QA -> v2.19 (Aras 30 Nov 21:54 UTC "Fix everything without waiting on my input")
+
+v2.18 QA (laptop, read-only, 30 Nov 21:05-21:28 UTC): logs\qa_v2_18_2026-12-01.txt, 20 views https://claude.ai/artifact/Hrw7SH8SevUWD684hgPa3X. Causes (JOB 80): logs\causes_v2_18_2026-12-01.txt.
+
+| # | Found by | Problem | Cause (JOB 80) | Fix (v2.19) | Status |
+|---|---|---|---|---|---|
+| Q1 | QA 5b/5c | near-vertical sand banks at 5936 / 6105 | invert 4-5 m under the street (section thalwegs), outline 20-24 m wide: the U bank held to 65 % of the half-width | RB_QUAY: stone quay wall + 1.10 m parapet on his outline where the 1 : 3 bank does not fit; berm at the wall foot | UNVERIFIED (build) |
+| Q2 | QA e | canopy 10.5 m over the low side at 29990.3,32253.8 | one roof over a 5.6 m ground fall, 8 deg limit lifts the low side | CAN_STEP: level parts per 1.5 m ground band, each umbrella whole | UNVERIFIED (build) |
+| Q3 | QA e | Y fork 2.07 m at 29793.9,32300.8 | column base 3.0 m under the built bed: land reed dig on top of the bed | column in his river stands on SEAT_GZ (built bed) | UNVERIFIED (build) |
+| Q4 | QA 5a/5c/5d | grey pieces floating (proposal file alone) | 19 survey kerbs/walls + 10 balcony stacks whose ground is in the context file (50 m ground tiles go by their middle); fine in the master | balconies + railings follow their house's file (_wh); kerbs: view artefact of the proposal file alone | PARTLY |
+| Q5 | QA 5c | road overhangs the cut terrain | covers cut at the working-area border, ground tiles by middle: overhang only in the proposal file alone (0 m2 outside both files) | none (master correct) | RULE |
+| Q6 | v2.18 log FLAG | ground deviation 1.135 m, 8 tiles, place unknown | a grid-fit check before control points (the built ground then passes through those survey points) | the log lists the tiles with their middles | Claude OK (code) |
+| Q7 | QA 1 | amphitheatre stage block +3.54 m, wedge wall | top strip slab at ground level with its face down to the dug stage; ramp guard walls 1.10 m (Md. 38) | not changed yet: to judge in 3D | OPEN |
+| Q8 | QA i | 6 raised greens with no stair | his "master" green pieces on 31-113 % bank slopes beside the 5936 channel | re-measure after RB_QUAY changes that bank | OPEN |
+| Q9 | QA i | 22 stalls sunk | Aras 27 Nov 18:24 UTC card "Keep all, set into the ground" | none (his choice) | RULE |
+| Q10 | QA T8 | 3.6-5.6 m dip at 30407.7,31610.0 | his water paint (su_texture/duzenlenmis) + water stairs + yosun reed dig to the river water (REED_TO_BED, his 30 Nov 11:44 ask) | none (his water there) | RULE |
+| Q11 | QA b, d | 13 stair corners, 19 m2 survey street | 13 at listed meshes/slabs/ponds; 3 road mesh edges at the border | not changed | OPEN |
+| Q12 | QA e | kanopi line up to 6 m past the modules | 17 strips each <= 2 m wide (Hausdorff), whole 6 m modules only | none (rule: whole modules) | RULE |
 
 ## 30 Nov 2026 v2.17 review -> v2.18 (Aras 13:17-21:03 UTC; handover kit/notes/archicad_handover_2026-12-01.md)
 
