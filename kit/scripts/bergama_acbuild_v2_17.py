@@ -5742,6 +5742,8 @@ def _water_level_fn(rects, CJ, rings, log, bed=None):
     if WATER_BANK_CAP and bed is not None and hasattr(bed, "proj"):
         for R in rings:
             for a, b in zip(R, R[1:] + R[:1]):
+                if RB_BANK_FOLD and _seg_across(bed.proj(a), bed.proj(b)):
+                    continue                              # v2.17: his outline across the channel, not bank
                 L_ = math.hypot(b[0] - a[0], b[1] - a[1])
                 k_ = max(1, int(L_ // 2.0))
                 nx_, ny_ = (-(b[1] - a[1]) / L_, (b[0] - a[0]) / L_) if L_ > 1e-9 else (0.0, 0.0)
@@ -5770,6 +5772,12 @@ def _water_level_fn(rects, CJ, rings, log, bed=None):
             if RB_BANK_FOLD and d_ < RB_BANK_DC_SHARE * max([HW_.get(j_, 0.0) for j_ in range(i_ - 2, i_ + 3)]):
                 continue                                  # his outline across the channel, not a bank
             BANK_[i_] = min(BANK_.get(i_, z_), z_)
+
+    if RB_BANK_FOLD and BANK_SHARED and not WATER_BANK_BUILT:   # v2.17 (JOB 68 sim: the cap read the built bed at
+        BANK_.clear()                                     # the outline, the fold the survey: 165 steps still cut): one bank
+        BANK_.update(BANK_SHARED)
+        log.append(u"water (v2.17): the bank cap reads the same outline ground as the invert (RB_BANK_FOLD), %d steps"
+                   % len(BANK_))
 
     def bank_cap(c_):
         """v2.16bk: the highest the water may stand at chainage c_ (None: no outline ground near)"""
@@ -5965,6 +5973,7 @@ RB_BANK_DC_SHARE = 0.5     # v2.17: an outline point counts as bank only at leas
 #                            half-width 13-18 m, and its low ground there capped the water 1.9-2.5 m)
 RB_INV_MAX_FALL = 0.03     # v2.17: m per m: the steepest fall of the invert where it is lowered (eases the lowering)
 RB_FOLD_N = [0, 0.0]       # v2.17: steps lowered for the bank, largest lowering
+BANK_SHARED = {}           # v2.17: the bank per chainage step that RB_BANK_FOLD used (the water cap reads the same)
 RB_INV_N = [0.0, 0.0]      # v2.16bm: largest raise over / cut under the smoothed low
 RB_INV_EASE = 8            # v2.17: steps each side (+-40 m) in the running mean that eases the invert along the river
 RB_LEVEL = True            # v2.16bm (Aras 30 Nov 11:46 UTC "please make inside of the river more smoother and make it
@@ -6001,12 +6010,20 @@ def _pava_dec(y):
     return out
 
 
+def _seg_across(pa, pb):
+    """v2.17 (laptop JOB 68 sim: the cap still cut 0.73 m at the upstream end, where his outline closes across the
+    channel): an outline segment that runs more across the river than along it ((chainage, distance) of its ends)"""
+    return RB_BANK_DC_SHARE > 0 and abs(pb[0] - pa[0]) < abs(pb[1] - pa[1])
+
+
 def _bank_bins(rings, gz, proj):
     """v2.17: chainage step -> lowest surveyed ground on his river outline, from outline points at least
     RB_BANK_DC_SHARE of the local half-width from the centreline (a ring end or pinch across the channel is not bank)"""
     smp_ = []
     for R in rings:
         for a, b in zip(R, R[1:] + R[:1]):
+            if _seg_across(proj(a), proj(b)):
+                continue                                  # v2.17: his outline across the channel (a ring end), not bank
             L_ = math.hypot(b[0] - a[0], b[1] - a[1])
             k_ = max(1, int(L_ // 2.0))
             for j_ in range(k_):
@@ -6200,6 +6217,8 @@ def _bed_fn(rects, CJ, rings, gz, log):
                 prof_ = [min(v_, zth_lin((k0_ + i_ + 0.5) * WL_STEP_M)) for i_, v_ in enumerate(pv_)]
                 if RB_BANK_FOLD:                          # v2.17: the water under his outline ground, all along
                     BK_ = _bank_bins(rings, gz, proj)
+                    BANK_SHARED.clear()
+                    BANK_SHARED.update(BK_)                # v2.17: the water cap reads the same bank (no cut left)
                     dp_ = _season_depths(rects, CJ, rings, proj)
                     if BK_ and dp_:
                         RB_FOLD_N[:] = [0, 0.0]
