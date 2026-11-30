@@ -36,3 +36,12 @@ the drainage, the skin and the rooms all follow this one grid.
 
 Settings live at the top of the CAN_MODULAR block in kit/scripts/bergama_acbuild_v2_18.py. CAN_MODULAR = False builds the
 canopies as before (his outline, ear-clipped facets).
+
+## More interesting (CAN_LIVELY, Aras 30 Nov 19:58 UTC "We need to make canopies more intresting")
+| Rule | Value | Source |
+| --- | --- | --- |
+| Wave roofline | every umbrella lifted by a smooth wave along the grid axis, up to 0.8 m, one crest every 42 m | ASSUMED (design intent) |
+| Toward the river | + up to 0.8 m within 40 m of his river outline, fading out | ASSUMED |
+| Lifts only | clearances still hold; no facet over 8 degrees | as above |
+| Module mix | per umbrella one glass skylight module and the opposite timber module, turning one step per umbrella along the axis (pinwheel); the rest white skin | ours |
+| Planted roofs | an umbrella over a glazed room is planted (extensive green roof) | ours |
