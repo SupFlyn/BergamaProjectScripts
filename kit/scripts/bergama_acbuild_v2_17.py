@@ -5942,7 +5942,9 @@ RB_INVERT = True           # v2.16bm (Aras 30 Nov 11:47 UTC "top half of the pro
 #                            downstream, over ground 1-8 m higher: winter water under the whole channel in 27 of 58
 #                            stretches of 50 m): the per-step low is smoothed (running median) and the bed line is the
 #                            least-squares never-rising fit of it (pool adjacent violators), never over his section line
-RB_INV_SM = 5              # v2.16bm: steps of WL_STEP_M each side in the running median (+-25 m)
+RB_INV_SM = 8              # v2.16bm: steps of WL_STEP_M each side in the running median (v2.17: +-40 m, was +-25 m:
+#                            a pit shorter than ~40 m is not carried downstream by the never-rising line)
+RB_INV_UNDER = True        # v2.17: the invert never stands over the smoothed low (running minimum, not least squares)
 RB_INV_N = [0.0, 0.0]      # v2.16bm: largest raise over / cut under the smoothed low
 RB_INV_EASE = 8            # v2.17: steps each side (+-40 m) in the running mean that eases the invert along the river
 RB_LEVEL = True            # v2.16bm (Aras 30 Nov 11:46 UTC "please make inside of the river more smoother and make it
@@ -6092,13 +6094,25 @@ def _bed_fn(rects, CJ, rings, gz, log):
                             RB_LOW_N[1] = max(RB_LOW_N[1], z_ - m_)
                             z_ = m_
                     tg_.append(z_)
-                pv_ = _pava_dec(tg_)
+                if RB_INV_UNDER:                          # v2.17 (laptop JOB 63, logs\\sim_v2_17_bed_water_2026-11-30.txt:
+                    pv_, r_ = [], None                    # the least-squares fit raised the invert over the local low:
+                    for t_ in tg_:                        # 47,705 m3 fill, bank cap cuts to 2.9 m, winter wet 50 %):
+                        r_ = t_ if r_ is None else min(r_, t_)   # the highest never-rising line that never stands
+                        pv_.append(r_)                    # over the smoothed low (running minimum from upstream)
+                else:
+                    pv_ = _pava_dec(tg_)
                 if RB_INV_EASE > 0:                       # v2.17 (Aras 12:03 UTC "make sure you are going smoother on
                     ea_ = []                              # the river bed"): the fit's steps eased along the river by a
                     for i_ in range(len(pv_)):            # running mean (still never rising)
                         w_ = pv_[max(0, i_ - RB_INV_EASE):i_ + RB_INV_EASE + 1]
                         ea_.append(sum(w_) / len(w_))
                     pv_ = ea_
+                    if RB_INV_UNDER:                      # the eased line kept under the smoothed low, never rising
+                        r_, ea_ = None, []
+                        for v_, t_ in zip(pv_, tg_):
+                            r_ = min(v_, t_) if r_ is None else min(r_, v_, t_)
+                            ea_.append(r_)
+                        pv_ = ea_
                 prof_ = [min(v_, zth_lin((k0_ + i_ + 0.5) * WL_STEP_M)) for i_, v_ in enumerate(pv_)]
                 RB_LOW_N[0] = sum(1 for i_, v_ in enumerate(prof_) if v_ < zth_lin((k0_ + i_ + 0.5) * WL_STEP_M) - 0.005)
                 RB_INV_N[:] = [max([0.0] + [v_ - t_ for v_, t_ in zip(prof_, tg_)]),
