@@ -55,7 +55,9 @@ GREENARY_XF = (1.0, 0.0, 0.0, 1.0, -294.0, 4.0)   # v1.12: greenary SVG units ->
 ISKELE = os.path.join("Data", "assets", "plan", "iskeletas_rings_2026-11-30.json")   # v1.12: his river-edge stone
 #                    paving (Aras 30 Nov 12:09-12:11 UTC iskeletas.svg, "stone pavement at the edge of the river to people
 #                    to walk on top"), traced once from his file (Chromium render 4 px/unit, marching squares, 0.02 u)
-ISKELE_XF = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)   # v1.12: iskeletas SVG units -> B19 SVG units (laptop registration check)
+ISKELE_XF = (1.0, 0.0, 0.0, 1.0, 34.0, 346.0)   # v1.12: iskeletas SVG units -> B19 SVG units: a pure shift (laptop
+#                    JOB 64, logs\\iskeletas_registration_2026-11-30.txt: against the traced B19 iskele_kenari picture,
+#                    scale 1.0000, no rotation, x + 34.0, y + 346.0 units; IoU 0.000 -> 0.943, edge mean 0.32 m, max 5.4 m)
 ISKELE_KEY = "yuruyus/iskele_kenari"          # v1.12: B19 _hardscape/iskele_kenari (KEY_ALIAS) = the same stone edge
 GREEN_FILL = "8DC677"                         # v1.12: his green areas' fill in greenary.svg (Layer_1)
 GREEN_KEY = "master"                          # v1.12: they replace this key (the B19 Layer_56 grass picture)
