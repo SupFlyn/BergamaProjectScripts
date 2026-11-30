@@ -49,7 +49,14 @@ MP_SVG = os.path.join("Data", "assets", "plan", "B19_setB_layers100.svg")   # v1
 KEEP_SVG = "masterplan_Latest.svg"           # v1.11: layers his new file no longer has are kept from this file's cache
 KEEP_KEYS = ("agaclar-2",)                   # v1.11: his trees, other trees and tas-2 stones (agaclar -> agaclar-2)
 GREENARY = os.path.join("Data", "assets", "plan", "greenary_2026-11-30.svg")   # v1.12: his vector green + planting
-GREENARY_XF = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)   # v1.12: greenary SVG units -> B19 SVG units (identity: the same artboard)
+GREENARY_XF = (1.0, 0.0, 0.0, 1.0, -294.0, 4.0)   # v1.12: greenary SVG units -> B19 SVG units: a pure shift (laptop
+#                    JOB 62, logs\\greenary_registration_2026-11-30.txt: artboards 7086.61 vs 7216.46 units wide; best fit
+#                    scale 1.0000, no rotation, x - 294.0, y + 4.0 units; green IoU 0.15 -> 0.84, edge mean 0.68 m)
+ISKELE = os.path.join("Data", "assets", "plan", "iskeletas_rings_2026-11-30.json")   # v1.12: his river-edge stone
+#                    paving (Aras 30 Nov 12:09-12:11 UTC iskeletas.svg, "stone pavement at the edge of the river to people
+#                    to walk on top"), traced once from his file (Chromium render 4 px/unit, marching squares, 0.02 u)
+ISKELE_XF = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)   # v1.12: iskeletas SVG units -> B19 SVG units (laptop registration check)
+ISKELE_KEY = "yuruyus/iskele_kenari"          # v1.12: B19 _hardscape/iskele_kenari (KEY_ALIAS) = the same stone edge
 GREEN_FILL = "8DC677"                         # v1.12: his green areas' fill in greenary.svg (Layer_1)
 GREEN_KEY = "master"                          # v1.12: they replace this key (the B19 Layer_56 grass picture)
 PLANT_KEY = "agaclar-2/PLANTING_v13_1/"       # v1.12: his plants under the keys AcBuild reads as planting
@@ -775,6 +782,25 @@ def build():
                 type(ex).__name__, ex, traceback.format_exc()))
     else:
         log.append(u"greenary (v1.12): %s not found: B19 grass picture and kept planting used" % gp_)
+    ip_ = os.path.join(BERGAMA_ROOT, ISKELE)              # v1.12: his river-edge stone paving as vector rings
+    isk_on = False
+    if os.path.isfile(ip_):
+        try:
+            with open(ip_, encoding="utf-8") as f_:
+                IR_ = json.load(f_).get("rings") or []
+            XI = mat_mul(W, ISKELE_XF)
+            if IR_:
+                old_ = L.get(ISKELE_KEY) or []
+                L[ISKELE_KEY] = [["r", AREA_FILL.get("iskele_kenari"), None, 0.0,
+                                  [[round(c, 2) for c in mat_pt(XI, q)] for q in r_["ext"]]] for r_ in IR_]
+                nh_ = sum(len(r_.get("holes") or []) for r_ in IR_)
+                log.append(u"iskeletas (v1.12): key %s: %d piece(s) of B19 replaced by his %d stone paving ring(s)%s" % (
+                    ISKELE_KEY, len(old_), len(IR_), (u" (%d small hole(s) left out)" % nh_) if nh_ else u""))
+                isk_on = True
+        except Exception as ex:
+            log.append(u"FLAG iskeletas (v1.12) not read (%s: %s): B19 stone edge used" % (type(ex).__name__, ex))
+    else:
+        log.append(u"iskeletas (v1.12): %s not found: B19 stone edge used" % ip_)
     # check: his existing building outlines against MapBase's buildings
     chk = u"not checked (no MapBase cache)"
     try:
@@ -851,7 +877,7 @@ def build():
                  u"kinds: r ring, l line, a clipped picture area, s picture stamp; fill / stroke hex, width m",
          "version": VERSION, "made": time.strftime("%Y-%m-%d %H:%M"), "svg": os.path.basename(src),
          "svg_stamp": stamp, "matrix": list(W), "units_per_m": upm, "svg_box": box, "check": chk,
-         "layers": L, "texts": T_, "greenary": green_on}
+         "layers": L, "texts": T_, "greenary": green_on, "iskele": isk_on}
     with open(out, "w", encoding="utf-8") as f:
         json.dump(C, f, ensure_ascii=False)
     log.append(u"cache: %s (%.1f MB)" % (out, os.path.getsize(out) / 1e6))

@@ -4702,6 +4702,9 @@ def _pic_merge(J):
         if J.get("greenary") and key == "master":          # v2.17: his vector green areas (MasterplanBase v1.12,
             PIC_N["skip_key"] = PIC_N.get("skip_key", 0) + len(pcs)   # greenary.svg) replace the traced grass
             continue                                       # picture (B19 Layer_56)
+        if J.get("iskele") and key.split("/")[-1] == "iskele_kenari":   # v2.17: his vector river-edge stone paving
+            PIC_N["skip_key"] = PIC_N.get("skip_key", 0) + len(pcs)       # (iskeletas.svg) replaces the traced picture
+            continue
         keep = [p for p in pcs if not str(p[2]).startswith(PIC_SKIP_IDS) and len(p[4]) >= 3]
         if PIC_SMOOTH:                                    # v2.16av: no pixel stairs on his traced outlines
             keep = [list(p[:4]) + [_pic_smooth(p[4])] + list(p[5:]) for p in keep]
