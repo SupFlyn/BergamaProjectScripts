@@ -2,7 +2,7 @@
 
 One list for every piece of feedback. It lives on GitHub (kit/notes/archicad_feedback_tracker.md), so every change to it is kept in the file's git history. It is updated after every build and check.
 
-**Current model:** script v2.16bj (main a4853d7), built on the LAPTOP from his new masterplan B19_setB_layers100.svg: `Project Files\archicad\Bergama_AC_v2.16bj.pln` (+ _proposal, _context), 30 Nov 2026 about 05:40 UTC; 3D OK; marks "BGA Inspect" saved in the proposal file (Open 4174, Fixed - confirm 5). The overnight rounds of 30 Nov (bd to bj, all own fixes while Aras was away) are in the section "30 Nov 2026 night" below. Older: v2.16bc (29 Nov 17:42 UTC).
+**Current model:** script v2.16bk (main 030f8af), built FROM EMPTY files (Aras 30 Nov 07:32 UTC "Build from empty files") on the LAPTOP: `Project Files\archicad\Bergama_AC_v2.16bk.pln` (+ _proposal, _context), 30 Nov 2026 about 08:15 UTC; 3D OK; master 368 MB (copy-built v2.16bj 1,581 MB); marks "BGA Inspect" saved in the proposal file (Open 4176, Fixed - confirm 10). Water capped at the bank (his card 07:32 UTC): winter water over the bank 496 -> 94 m, left beside the 30271,31830 terrace rows (+0.93) and at -538..-511,686..657 (+0.54). The overnight rounds of 30 Nov (bd to bj) are in the section "30 Nov 2026 night" below. Older: v2.16bj (copy-built), v2.16bc (29 Nov 17:42 UTC).
 
 Each item shows when it first surfaced (the file it was seen on), the version Claude measured it fixed in, and Aras's confirmation. The **Fix history** section below says what each try changed and what it did to the problem.
 
