@@ -193,8 +193,9 @@ def move_leftovers():
 
 
 def newest_pln():
-    fs = [f for f in glob.glob(os.path.join(AC_DIR, "Bergama_AC_v*.pln"))
-          if not re.search(r"_(proposal|context)\.pln$", f, re.I)]   # v4: the master / single file only
+    fs = [f for f in glob.glob(os.path.join(AC_DIR, "Bergama_AC_v*.pln"))   # v4: the master / single file only;
+          if re.match(r"Bergama_AC_v\d+[_.]\d+[a-z]*\.pln$", os.path.basename(f), re.I)]   # 30 Nov 2026: only a
+    #   bare version name (laptop: "Bergama_AC_v2.18_proposal_STOPPED.pln" was taken as the newest master)
     if not fs:
         raise RuntimeError(u"no Bergama_AC_v*.pln in %s" % AC_DIR)
     return max(fs, key=vkey)
