@@ -13256,6 +13256,7 @@ def _seat_ground(tin, ox, oy, rects):
     gz = lambda p: tin.z(p[0] - ox, p[1] - oy)
     SEAT_GZ[0] = gz
     SEAT_PLANS.clear()
+    AMPHI_N[:] = [0, 0.0, 0.0, 0]                         # v2.18
     SEAT_GV.clear()                                       # v2.16av
     SEAT_REACH_K.clear()                                  # v2.16ax
     SEAT_LOWTOP[0] = SEAT_STAIR_CUT[0] = 0
@@ -13588,6 +13589,138 @@ SEAT_OVER_BED_TOL = 0.05   # v2.17: m
 SEAT_OVER_BED_N = [0]      # v2.17: rows left out
 
 
+AMPHI_RAMP = True          # v2.18 (Aras 30 Nov 13:24 UTC "fix this enterance to amphitheathre, i like the idea of digging
+                           # it into the ground however we need to make sure that the slope is doable and you need to draw
+                           # that amphitheatre much more into detail"): a ramp from the ground down to the stage along the
+                           # straight side of his half-round, two lanes (down, turn, back) with landings, walls between
+AMPHI_RAMP_W = 1.80        # m: clear lane width (ASSUMED, posted 13:27 UTC)
+AMPHI_WALL_T = 0.20        # m: the walls between the lanes, behind and in front (ASSUMED)
+AMPHI_RAMP_K = 1.0 / 12.0  # rise per m along a ramp run: 8.3 % (ASSUMED, posted 13:27 UTC)
+AMPHI_RUN_RISE = 0.75      # m: a run climbs at most this much between landings (ASSUMED, posted 13:27 UTC)
+AMPHI_LAND_M = 1.50        # m: landing length (ASSUMED, posted 13:27 UTC)
+AMPHI_GUARD_H = 1.10       # m: wall top over the higher side (Planli Alanlar Md. 38(1) railing >= 1.10 m, as RAIL)
+AMPHI_STAGE_UP = 0.15      # m: the stage over the floor in front of the rows (ASSUMED, posted 13:27 UTC)
+AMPHI_WALK_M = 1.50        # m: the floor (walkway) between the stage and the first row (ASSUMED)
+AMPHI_OPEN_DZ = 0.60       # m: the front wall of lane 1 is open where it lies this close to the rows / floor in front
+AMPHI_STRIP_W = 2 * (AMPHI_RAMP_W + AMPHI_WALL_T) + AMPHI_WALL_T   # m: back wall, lane, wall, lane, front wall
+AMP_ = [None]               # v2.18: the ramp plan of the half-round being planned
+AMPHI_N = [0, 0.0, 0.0, 0]  # v2.18: ramps, ramp length m, drop m, half-rounds made shallower to fit their ramp
+
+
+def _amphi_ramp(G, half, m0, t, nr, r0, z_top, n, rest, plat, sg_):
+    """v2.18: the ramp strip along the straight side of the half-round (inside it): back wall, lane 2 from one end at
+    the ground down along the side, a landing across both lanes at the far end, lane 1 back down to the floor, front
+    wall; runs of at most AMPHI_RUN_RISE at AMPHI_RAMP_K with AMPHI_LAND_M landings. Returns (rises n, rows area,
+    stage area, plan) with n lowered when the strip is too short for the full depth"""
+    W_, T_ = AMPHI_RAMP_W, AMPHI_WALL_T
+    sw_ = lambda q: ((q[0] - m0[0]) * t[0] + (q[1] - m0[1]) * t[1], (q[0] - m0[0]) * nr[0] + (q[1] - m0[1]) * nr[1])
+    xy_ = lambda s_, w_: (m0[0] + t[0] * s_ + nr[0] * w_, m0[1] + t[1] * s_ + nr[1] * w_)
+    box = lambda s0, s1, w0, w1: sg_.Polygon([xy_(s0, w0), xy_(s1, w0), xy_(s1, w1), xy_(s0, w1)])
+    lim = None
+    for w_ in (T_ + 0.01, AMPHI_STRIP_W - 0.01):          # the strip's run along the side, inside his outline
+        h_ = sg_.LineString([xy_(-900.0, w_), xy_(900.0, w_)]).intersection(G)
+        if h_.is_empty:
+            return n, rest, plat, None
+        ss_ = [sw_(q)[0] for g_ in getattr(h_, "geoms", [h_]) for q in g_.coords]
+        lim = (min(ss_), max(ss_)) if lim is None else (max(lim[0], min(ss_)), min(lim[1], max(ss_)))
+    s0, s1 = lim[0], lim[1] - T_                          # the far end has its wall
+    if s1 - s0 < 3.0 * AMPHI_LAND_M + 6.0:
+        return n, rest, plat, None
+    run_ = AMPHI_RUN_RISE / AMPHI_RAMP_K
+    # the path: lane 2 from s0 to s1 - LAND, the landing, lane 1 back from s1 - LAND to s0
+    L2 = (s1 - AMPHI_LAND_M) - s0
+    segs_ = []                                            # (lane, p0, p1, z0, z1) along the path parameter p
+    z_ = z_top
+    p_ = 0.0
+    need_ = n * SEAT_H
+    drop_ = 0.0
+    lane_end = [(2, 0.0, L2), (0, L2, L2 + AMPHI_LAND_M), (1, L2 + AMPHI_LAND_M, 2 * L2 + AMPHI_LAND_M)]
+    for ln_, a_, b_ in lane_end:
+        p_ = a_
+        if ln_ == 0:
+            segs_.append((0, a_, b_, z_, z_))
+            continue
+        first = ln_ == 2                                  # lane 1 starts from the turn landing
+        while p_ < b_ - 1e-6:
+            if first or drop_ >= need_ - 1e-6:            # a landing at the start of each lane, level once down
+                e_ = min(b_, p_ + (AMPHI_LAND_M if drop_ < need_ - 1e-6 else b_ - p_))
+                segs_.append((ln_, p_, e_, z_, z_))
+                p_, first = e_, False
+                continue
+            r_ = min(AMPHI_RUN_RISE, need_ - drop_)
+            e_ = min(b_, p_ + r_ / AMPHI_RAMP_K)
+            dz_ = (e_ - p_) * AMPHI_RAMP_K
+            segs_.append((ln_, p_, e_, z_, z_ - dz_))
+            z_ -= dz_
+            drop_ += dz_
+            p_ = e_
+            if p_ < b_ - 1e-6 and drop_ < need_ - 1e-6:
+                e_ = min(b_, p_ + AMPHI_LAND_M)
+                segs_.append((ln_, p_, e_, z_, z_))
+                p_ = e_
+    if drop_ < need_ - 1e-6:                              # too short for the full depth: fewer rises
+        n2 = int(drop_ / SEAT_H + 1e-6)
+        AMPHI_N[3] += 1
+        if n2 < 1:
+            return n, rest, plat, None
+        return _amphi_ramp(G, half, m0, t, nr, r0, z_top, n2, rest, plat, sg_)
+    s_of = lambda ln_, p: s0 + p if ln_ == 2 else (s1 - AMPHI_LAND_M) - (p - L2 - AMPHI_LAND_M)
+    wl = {2: (T_, T_ + W_), 1: (2 * T_ + W_, 2 * T_ + 2 * W_), 0: (T_, 2 * T_ + 2 * W_)}
+    z_lo = z_top - need_
+    pieces = []
+
+    def zl(ln_, s_):                                      # a lane's height at s along the side
+        for l_, a_, b_, za, zb in segs_:
+            if l_ != ln_:
+                continue
+            sa, sb = s_of(l_, a_), s_of(l_, b_)
+            if min(sa, sb) - 1e-6 <= s_ <= max(sa, sb) + 1e-6:
+                return za + (zb - za) * ((s_ - sa) / (sb - sa) if abs(sb - sa) > 1e-9 else 0.0)
+        return z_lo if ln_ == 1 else z_top
+    for l_, a_, b_, za, zb in segs_:
+        if b_ - a_ < 0.05:
+            continue
+        sa, sb = (s1 - AMPHI_LAND_M, s1) if l_ == 0 else (s_of(l_, a_), s_of(l_, b_))
+        P_ = box(min(sa, sb), max(sa, sb), wl[l_][0], wl[l_][1]).intersection(G)
+        for R_ in _seat_rings(P_, sg_) if not P_.is_empty else []:
+            if abs(za - zb) < 1e-6:
+                pieces.append((R_, za, None))
+            else:
+                pieces.append((R_, max(za, zb), (lambda q, sa=sa, sb=sb, za=za, zb=zb:
+                                                 za + (zb - za) * (sw_(q)[0] - sa) / ((sb - sa) or 1e-9))))
+    walls = [(T_ * 0.0, T_, s0, s1 + T_, lambda q: z_top + AMPHI_GUARD_H),   # behind: the ground side
+             (T_ + W_, 2 * T_ + W_, s0, s1 - AMPHI_LAND_M,                    # between the lanes
+              lambda q: max(zl(1, sw_(q)[0]), zl(2, sw_(q)[0])) + AMPHI_GUARD_H),
+             (0.0, AMPHI_STRIP_W, s1, s1 + T_, lambda q: z_top + AMPHI_GUARD_H)]   # the far end
+
+    def nb(s_):                                           # the rows / floor just in front of the strip
+        r_ = math.hypot(s_, AMPHI_STRIP_W + 0.1)
+        return z_lo if r_ <= r0 else min(z_top, z_lo + SEAT_H * math.ceil((r_ - r0) / SEAT_D - 1e-6))
+    fr_ = lambda q: max(zl(1, sw_(q)[0]), nb(sw_(q)[0])) + AMPHI_GUARD_H
+    a_ = None                                             # the front wall only where lane 1 and what lies in front of
+    k_ = 0                                                # it differ by more than AMPHI_OPEN_DZ: open onto the floor
+    while True:
+        s_ = s0 + 0.25 * k_
+        on_ = s_ <= s1 and abs(zl(1, s_) - nb(s_)) > AMPHI_OPEN_DZ
+        if on_ and a_ is None:
+            a_ = s_
+        elif not on_ and a_ is not None:
+            walls.append((2 * T_ + 2 * W_, AMPHI_STRIP_W, a_, min(s_, s1), fr_))
+            a_ = None
+        if s_ > s1:
+            break
+        k_ += 1
+    for w0, w1, a_, b_, f_ in walls:
+        P_ = box(a_, b_, w0, w1).intersection(G)
+        for R_ in _seat_rings(P_, sg_) if not P_.is_empty else []:
+            pieces.append((R_, z_top + AMPHI_GUARD_H, f_))
+    strip = box(s0, s1 + T_, -0.01, AMPHI_STRIP_W).intersection(half)
+    AMPHI_N[0] += 1
+    AMPHI_N[1] += 2 * L2 + AMPHI_LAND_M
+    AMPHI_N[2] = max(AMPHI_N[2], need_)
+    return n, rest.difference(strip), (plat.difference(strip) if plat is not None else None), dict(pieces=pieces)
+
+
 def _seat_plan(H, gz0, lv_only=False):
     """v2.16af: the seating of one piece (ring H, survey m), or None when it cannot be planned (no shapely, no ground):
     dict(bot, pieces=[(ring, top level)], stairs=[(foot, head, base level, rises)] centre lines, rows, flat, why).
@@ -13667,6 +13800,9 @@ def _seat_plan(H, gz0, lv_only=False):
         n = int((q_(hi) * SEAT_H - lo) / SEAT_H + 1e-6)   # v2.16ag: never under the bed level beside it (v2.16af
         if dfan is not None:                              # rounded: its lowest level lay 0.23 m under the bed)
             n = min(n, int(dfan / SEAT_D + 1e-6))
+        AMP_[0] = None
+        if AMPHI_RAMP and n > 0:                          # v2.18: the ramp down to the stage along the straight side
+            n, rest, plat, AMP_[0] = _amphi_ramp(G, half, m0, t, nr, r0, q_(hi) * SEAT_H, n, rest, plat, sg_)
         segs = [(rest, q_(hi), max(0, n))]
         soff = [off]
         low_all = lo
@@ -13822,6 +13958,9 @@ def _seat_plan(H, gz0, lv_only=False):
     # the stairs: both ends and the middle of the low edge, each running up across the rows of its stretch
     st_s = [w / 2.0 + 0.3, Lc.length / 2.0, Lc.length - w / 2.0 - 0.3] if Lc.length >= 3.0 * (w + 1.0) else \
         ([Lc.length / 2.0] if Lc.length >= w + 0.6 else [])
+    if stage and AMP_[0] is not None and len(st_s) == 3:   # v2.18: the end stairs start past the ramp strip
+        e_ = r0 * math.asin(min(1.0, (AMPHI_STRIP_W + w / 2.0 + 0.3) / max(r0, 1e-9)))
+        st_s = [e_, Lc.length / 2.0, Lc.length - e_] if Lc.length - 2.0 * e_ >= 2.0 * (w + 1.0) else [Lc.length / 2.0]
     zones, stairs, st_seg = [], [], []
     for s in st_s:
         p0, pa, pb = Lc.interpolate(s), Lc.interpolate(max(0.0, s - 0.5)), Lc.interpolate(min(Lc.length, s + 0.5))
@@ -13930,8 +14069,17 @@ def _seat_plan(H, gz0, lv_only=False):
     if extra is not None and not extra.is_empty:
         pieces += [(R_, segs[0][1] * SEAT_H + off) for R_ in _seat_rings(extra, sg_, ang)]
     if plat is not None and not plat.is_empty:            # the stage: the lowest level, with the stair feet on it
-        pieces += [(R_, (segs[0][1] - segs[0][2]) * SEAT_H + off) for R_ in _seat_rings(
-            plat if Z is None else plat.union(Z.intersection(rest)), sg_, ang)]
+        pl_ = plat if Z is None else plat.union(Z.intersection(rest))
+        lo_l = (segs[0][1] - segs[0][2]) * SEAT_H + off
+        if stage and AMPHI_STAGE_UP > 0 and r0 > AMPHI_WALK_M + 2.0:   # v2.18: a raised stage, a walkway at the
+            st_in = Lg.buffer(-AMPHI_WALK_M).intersection(pl_)          # floor level in front of the rows
+            if not st_in.is_empty and st_in.area > 4.0:
+                pieces += [(R_, lo_l + AMPHI_STAGE_UP) for R_ in _seat_rings(st_in, sg_, ang)]
+                pl_ = pl_.difference(st_in)
+        pieces += [(R_, lo_l) for R_ in _seat_rings(pl_, sg_, ang)]
+    if stage and AMP_[0] is not None:                     # v2.18: the ramp, its landings and its walls
+        for R_, z_, f_ in AMP_[0]["pieces"]:
+            pieces.append((_seat_dense(R_, SEAT_SLOPE_STEP_M), z_, f_) if f_ is not None else (R_, z_))
     else:
         for sg_i, z in zones:                             # under each stair its stretch's lowest level runs on
             pieces += [(R_, (segs[sg_i][1] - segs[sg_i][2]) * SEAT_H + soff[sg_i]) for R_ in _seat_rings(z.intersection(G), sg_, ang)]
@@ -14711,6 +14859,15 @@ def build_site(ac, miss, log, xy, z0, tin, ox, oy, pieces):
         log.append(u"seating (v2.17, SEAT_OVER_BED; Aras 30 Nov \"make less steps for those terraces\"): %d row part(s) "
                    u"whose top would lie more than %.2f m under the river bed at their middle not built (the bed is never "
                    u"dug for a row)" % (SEAT_OVER_BED_N[0], SEAT_OVER_BED_TOL))
+    if AMPHI_RAMP:
+        log.append(u"amphitheatre (v2.18, AMPHI_RAMP; Aras 30 Nov 16:24 \"make sure that the slope is doable\"): %d ramp(s) "
+                   u"from the ground down to the stage along the straight side of his half-round, %.1f m of path for a %.2f m "
+                   u"drop: two %.2f m lanes, runs at 1:%.0f rising at most %.2f m, %.2f m landings, %.2f m walls %.2f m over the "
+                   u"higher side, the front wall open where lane and rows differ under %.2f m; the stage %.2f m over a %.2f m "
+                   u"floor in front of the rows; %d half-round(s) made shallower to fit their ramp (ASSUMED sizes, posted "
+                   u"13:27 UTC)" % (AMPHI_N[0], AMPHI_N[1], AMPHI_N[2], AMPHI_RAMP_W, 1.0 / AMPHI_RAMP_K, AMPHI_RUN_RISE,
+                                    AMPHI_LAND_M, AMPHI_WALL_T, AMPHI_GUARD_H, AMPHI_OPEN_DZ, AMPHI_STAGE_UP,
+                                    AMPHI_WALK_M, AMPHI_N[3]))
     if SEAT_N[0]:                                          # v2.16af
         log.append(u"seating (v2.16af, Aras 27 Nov 2026: rows %.2f m deep x %.2f m high, slabs; stairs %.0f x %.0f cm at "
                    u"both ends and the middle, Stair tool, %.2f m wide ASSUMED): %d piece(s) (his river steps and his "
