@@ -5941,13 +5941,14 @@ RB_INVERT = True           # v2.16bm (Aras 30 Nov 11:47 UTC "top half of the pro
 #                            least-squares never-rising fit of it (pool adjacent violators), never over his section line
 RB_INV_SM = 5              # v2.16bm: steps of WL_STEP_M each side in the running median (+-25 m)
 RB_INV_N = [0.0, 0.0]      # v2.16bm: largest raise over / cut under the smoothed low
+RB_INV_EASE = 8            # v2.17: steps each side (+-40 m) in the running mean that eases the invert along the river
 RB_LEVEL = True            # v2.16bm (Aras 30 Nov 11:46 UTC "please make inside of the river more smoother and make it
 #                            level and make more smooth transitions so it doesnt looks weird like this"): the bed is level
 #                            across the channel at the invert (cut or fill, no survey bumps kept) and rises to his outline
 #                            in one smooth bank (smoothstep): RB_TOE_M under the water, then RB_BANK_RUN m per m of
 #                            bank height over RB_WET_D (was the U shape r ** RB_U_EXP, never over the survey)
 RB_TOE_M = 2.0             # v2.16bm: m, the bank's foot under the water (ASSUMED)
-RB_BANK_RUN = 2.5          # v2.16bm: m out per m up of the bank over the water, mean slope (ASSUMED; laptop sim: 1:2
+RB_BANK_RUN = 3.0          # v2.17 (Aras "smoother"): was 2.5; v2.16bm: m out per m up of the bank over the water, mean slope (ASSUMED; laptop sim: 1:2
 #                            winter 77 % wet, 1:3 68 %)
 RB_WET_D = 0.40            # v2.16bm: m, the bank's foot stands this far over the invert (about his season depths 0.14-
 #                            0.68 m, Sections): the water reaches the foot of the bank
@@ -6080,7 +6081,14 @@ def _bed_fn(rects, CJ, rings, gz, log):
                             RB_LOW_N[1] = max(RB_LOW_N[1], z_ - m_)
                             z_ = m_
                     tg_.append(z_)
-                prof_ = [min(v_, zth_lin((k0_ + i_ + 0.5) * WL_STEP_M)) for i_, v_ in enumerate(_pava_dec(tg_))]
+                pv_ = _pava_dec(tg_)
+                if RB_INV_EASE > 0:                       # v2.17 (Aras 12:03 UTC "make sure you are going smoother on
+                    ea_ = []                              # the river bed"): the fit's steps eased along the river by a
+                    for i_ in range(len(pv_)):            # running mean (still never rising)
+                        w_ = pv_[max(0, i_ - RB_INV_EASE):i_ + RB_INV_EASE + 1]
+                        ea_.append(sum(w_) / len(w_))
+                    pv_ = ea_
+                prof_ = [min(v_, zth_lin((k0_ + i_ + 0.5) * WL_STEP_M)) for i_, v_ in enumerate(pv_)]
                 RB_LOW_N[0] = sum(1 for i_, v_ in enumerate(prof_) if v_ < zth_lin((k0_ + i_ + 0.5) * WL_STEP_M) - 0.005)
                 RB_INV_N[:] = [max([0.0] + [v_ - t_ for v_, t_ in zip(prof_, tg_)]),
                                max([0.0] + [t_ - v_ for v_, t_ in zip(prof_, tg_)])]
@@ -11093,7 +11101,7 @@ REED_TO_BED = True          # v2.17 (Aras 30 Nov 11:44 UTC "dig here to the leve
 #                             pond of its own): every reed bed is dug down to REED_DIG_D under the river's water at its
 #                             chainage and holds the river's water (no dig limit, no pond over the ground)
 REED_DIG_MAX = 10.0 if REED_TO_BED else 1.0   # v2.13: m, the ground in a bed is dug at most this deep (was 1.0 ASSUMED)
-REED_BLEND_M = 4.0          # v2.13 (Aras 25 Nov 17:30 UTC "the terrain around reed beds ... smooth them out"): m round a
+REED_BLEND_M = 6.0          # v2.17 (Aras "smoother"): was 4.0; v2.13 (Aras 25 Nov 17:30 UTC "the terrain around reed beds ... smooth them out"): m round a
 #                             bed over which the dig fades out (smoothstep) instead of a pit edge (ASSUMED)
 REED_SPLIT_M = 2.5          # v2.16ad: m, a bed area whose ground differs by more than REED_DIG_MAX is cut in halves down to this size
 REED_RDIG = []              # v2.16av: (shapely polygon, floor z) per reed bed area inside his river outline: the bed dug
