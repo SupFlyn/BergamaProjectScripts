@@ -13626,7 +13626,6 @@ def _amphi_ramp(G, half, m0, t, nr, r0, z_top, n, rest, plat, sg_):
     s0, s1 = lim[0], lim[1] - T_                          # the far end has its wall
     if s1 - s0 < 3.0 * AMPHI_LAND_M + 6.0:
         return n, rest, plat, None
-    run_ = AMPHI_RUN_RISE / AMPHI_RAMP_K
     # the path: lane 2 from s0 to s1 - LAND, the landing, lane 1 back from s1 - LAND to s0
     L2 = (s1 - AMPHI_LAND_M) - s0
     segs_ = []                                            # (lane, p0, p1, z0, z1) along the path parameter p
