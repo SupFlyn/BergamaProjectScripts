@@ -5905,6 +5905,41 @@ WATER_BANK_N = [0, 0.0]   # v2.16bk: chainage steps capped (winter), largest cut
 WATER_MIN_D = 0.0         # v2.10: m, the water never stands lower than the thalweg (the top of the summer strip)
 
 
+RB_INVERT = True           # v2.16bm (Aras 30 Nov 11:47 UTC "top half of the project river is too dry"; laptop JOB 59 I2,
+#                            logs\\review_v2_16bl_2026-11-30_I2.txt: one deep spot (5575 m 67.96, 5975 m 63.10, 6525 m
+#                            56.27) pulled the RB_LOW_THALWEG line down and the never-rising hold carried it 250-300 m
+#                            downstream, over ground 1-8 m higher: winter water under the whole channel in 27 of 58
+#                            stretches of 50 m): the per-step low is smoothed (running median) and the bed line is the
+#                            least-squares never-rising fit of it (pool adjacent violators), never over his section line
+RB_INV_SM = 5              # v2.16bm: steps of WL_STEP_M each side in the running median (+-25 m)
+RB_INV_N = [0.0, 0.0]      # v2.16bm: largest raise over / cut under the smoothed low
+RB_LEVEL = True            # v2.16bm (Aras 30 Nov 11:46 UTC "please make inside of the river more smoother and make it
+#                            level and make more smooth transitions so it doesnt looks weird like this"): the bed is level
+#                            across the channel at the invert (cut or fill, no survey bumps kept) and rises to his outline
+#                            in one smooth bank (smoothstep): RB_TOE_M under the water, then RB_BANK_RUN m per m of
+#                            bank height over RB_WET_D (was the U shape r ** RB_U_EXP, never over the survey)
+RB_TOE_M = 2.0             # v2.16bm: m, the bank's foot under the water (ASSUMED)
+RB_BANK_RUN = 2.5          # v2.16bm: m out per m up of the bank over the water, mean slope (ASSUMED; laptop sim: 1:2
+#                            winter 77 % wet, 1:3 68 %)
+RB_WET_D = 0.40            # v2.16bm: m, the bank's foot stands this far over the invert (about his season depths 0.14-
+#                            0.68 m, Sections): the water reaches the foot of the bank
+
+
+def _pava_dec(y):
+    """v2.16bm: the least-squares never-rising sequence closest to y (pool adjacent violators)"""
+    B = []
+    for v in y:
+        B.append([float(v), 1])
+        while len(B) > 1 and B[-2][0] / B[-2][1] < B[-1][0] / B[-1][1]:
+            s_, n_ = B.pop()
+            B[-1][0] += s_
+            B[-1][1] += n_
+    out = []
+    for s_, n_ in B:
+        out.extend([s_ / n_] * n_)
+    return out
+
+
 def _bed_fn(rects, CJ, rings, gz, log):
     """v1.44: the river bed surface z(p) inside his outline: thalweg (Sections z_th per river line, linear down the
     river) at the centreline, parabolic up to the surveyed ground at the outline, never above the surveyed ground;
@@ -6001,7 +6036,27 @@ def _bed_fn(rects, CJ, rings, gz, log):
         if lb_:
             k0_, k1_ = min(lb_), max(lb_)
             prof_, run_ = [], None
-            for k_ in range(k0_, k1_ + 1):
+            if RB_INVERT:                                 # v2.16bm: the low per step, smoothed, then the closest
+                lo_s_ = {}                                # never-rising line (no pit carried downstream)
+                for k_ in range(k0_, k1_ + 1):
+                    v_ = sorted(lb_.get(k_) or [])
+                    if v_:
+                        lo_s_[k_] = v_[min(len(v_) - 1, int(RB_LOW_PCT * len(v_)))]
+                tg_ = []
+                for k_ in range(k0_, k1_ + 1):
+                    z_ = zth_lin((k_ + 0.5) * WL_STEP_M)
+                    w_ = sorted(lo_s_[j_] for j_ in range(k_ - RB_INV_SM, k_ + RB_INV_SM + 1) if j_ in lo_s_)
+                    if w_:
+                        m_ = w_[len(w_) // 2]                 # running median over +-RB_INV_SM steps
+                        if m_ < z_:
+                            RB_LOW_N[1] = max(RB_LOW_N[1], z_ - m_)
+                            z_ = m_
+                    tg_.append(z_)
+                prof_ = [min(v_, zth_lin((k0_ + i_ + 0.5) * WL_STEP_M)) for i_, v_ in enumerate(_pava_dec(tg_))]
+                RB_LOW_N[0] = sum(1 for i_, v_ in enumerate(prof_) if v_ < zth_lin((k0_ + i_ + 0.5) * WL_STEP_M) - 0.005)
+                RB_INV_N[:] = [max([0.0] + [v_ - t_ for v_, t_ in zip(prof_, tg_)]),
+                               max([0.0] + [t_ - v_ for v_, t_ in zip(prof_, tg_)])]
+            for k_ in range(k0_, k1_ + 1) if not RB_INVERT else ():
                 z_ = zth_lin((k_ + 0.5) * WL_STEP_M)
                 v_ = sorted(lb_.get(k_) or [])
                 if v_:
@@ -6026,6 +6081,12 @@ def _bed_fn(rects, CJ, rings, gz, log):
                        u"%.0f %% low of the surveyed ground inside his river (grid %.0f m) and held never rising "
                        u"downstream (largest %.2f m under the line between his section lines); bed and water follow it"
                        % (RB_LOW_N[0], len(prof_), WL_STEP_M, 100 * RB_LOW_PCT, RB_LOW_GRID_M, RB_LOW_N[1]))
+            if RB_INVERT:
+                log.append(u"river bed invert (v2.16bm, RB_INVERT; Aras 30 Nov \"top half of the project river is too "
+                           u"dry\"): the low per step smoothed over +-%d steps, then the closest line that never rises "
+                           u"downstream (a deep spot no longer holds the bed and water low for the 250-300 m after it); "
+                           u"raised over the smoothed low by up to %.2f m, lowered under it by up to %.2f m" % (
+                               RB_INV_SM, RB_INV_N[0], RB_INV_N[1]))
     edge = {}                                             # outline vertices (every <= 2 m) with their survey height
     for R in rings:
         for a, b in zip(R, R[1:] + R[:1]):
@@ -6063,6 +6124,16 @@ def _bed_fn(rects, CJ, rings, gz, log):
         zt = min(zth(c_), ze)
         if RB_BERM_M > 0 and not (TP_ is not None and TP_.contains(_shp()[1].Point(p[0], p[1]))):
             de = max(0.0, de - RB_BERM_M)                 # v2.16av: the level strip along the edge
+        if RB_LEVEL:                                      # v2.16bm: level across, one smooth bank to his outline
+            w_ = min(RB_TOE_M + RB_BANK_RUN * max(0.0, ze - zt - RB_WET_D), dc + de)
+            if de >= w_:
+                z = zt
+                if dc <= BED_STRIP_W / 2.0 + 1.0:         # the summer strip, its sides sloped over 1 m
+                    z = zt - BED_STRIP_D * min(1.0, max(0.0, BED_STRIP_W / 2.0 + 1.0 - dc))
+            else:
+                t_ = de / (w_ or 1e-9)
+                z = ze - (ze - zt) * t_ * t_ * (3.0 - 2.0 * t_)
+            return z
         r = dc / ((dc + de) or 1e-9)
         z = zt + (ze - zt) * r ** RB_U_EXP                # v2.16av: U-shaped cross-section (was r * r): ASSUMED
         if dc <= BED_STRIP_W / 2.0 and de > BED_STRIP_W / 2.0:   # v2.10: the summer strip (Sections design)
@@ -6570,7 +6641,8 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                         if zb is not None:
                             z_ = max(zb, ze - d_ / SHORE_FLUSH_RUN)
                             zs = gz(q)
-                            out_.append((q, min(z_, zs) if zs is not None else z_))
+                            out_.append((q, min(z_, zs) if zs is not None and not RB_LEVEL else z_))   # v2.16bm: the level
+                            # bed may stand over the survey (fill): the flush grade is not clipped back into a pit
                     d_ += 0.5
         return out_
 
