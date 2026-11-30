@@ -2,7 +2,7 @@
 
 One list for every piece of feedback. It lives on GitHub (kit/notes/archicad_feedback_tracker.md), so every change to it is kept in the file's git history. It is updated after every build and check.
 
-**Current model:** script v2.19 on main (1 Dec 2026, building); last built v2.18 (main 43874ba), built 30 Nov 2026 on the LAPTOP into copies (proposal from v2.18b, context and master from v2.17): `Project Files\archicad\Bergama_AC_v2.18.pln` (master 77,801 el, 531.4 MB, 3D OK) + `_proposal` (34,574 el) + `_context` (43,155 el). Handover: kit/notes/archicad_handover_2026-12-01.md. Before: v2.17 (from empty, 30 Nov 12:42 UTC).
+**Current model:** script v2.18aa on main (1 Dec 2026, building; briefly named v2.19); last built v2.18 (main 43874ba), built 30 Nov 2026 on the LAPTOP into copies (proposal from v2.18b, context and master from v2.17): `Project Files\archicad\Bergama_AC_v2.18.pln` (master 77,801 el, 531.4 MB, 3D OK) + `_proposal` (34,574 el) + `_context` (43,155 el). Handover: kit/notes/archicad_handover_2026-12-01.md. Before: v2.17 (from empty, 30 Nov 12:42 UTC).
 
 Each item shows when it first surfaced (the file it was seen on), the version Claude measured it fixed in, and Aras's confirmation. The **Fix history** section below says what each try changed and what it did to the problem.
 
@@ -11,11 +11,11 @@ Each item shows when it first surfaced (the file it was seen on), the version Cl
 Status: SOLVED (both confirmed) · WAITING FOR ARAS (Claude measured it fixed) · PARTLY (better, not zero) · FAILED (tried, not fixed) · NOT YET (not attempted) · UNVERIFIED (attempted, not measured yet) · RULE (a standing rule, not a defect) · CLOSED (decided otherwise) · DEFERRED (Aras's call later)
 Tries = AcBuild versions that tried it. Evidence = Desktop check logs in logs\.
 
-## 1 Dec 2026 v2.18 QA -> v2.19 (Aras 30 Nov 21:54 UTC "Fix everything without waiting on my input")
+## 1 Dec 2026 v2.18 QA -> v2.18aa (Aras 30 Nov 21:54 UTC "Fix everything without waiting on my input"; 22:18 UTC "go with aa naming when i am not reviewing 3D": lettered, first named v2.19)
 
 v2.18 QA (laptop, read-only, 30 Nov 21:05-21:28 UTC): logs\qa_v2_18_2026-12-01.txt, 20 views https://claude.ai/artifact/Hrw7SH8SevUWD684hgPa3X. Causes (JOB 80): logs\causes_v2_18_2026-12-01.txt.
 
-| # | Found by | Problem | Cause (JOB 80) | Fix (v2.19) | Status |
+| # | Found by | Problem | Cause (JOB 80) | Fix (v2.18aa) | Status |
 |---|---|---|---|---|---|
 | Q1 | QA 5b/5c | near-vertical sand banks at 5936 / 6105 | invert 4-5 m under the street (section thalwegs), outline 20-24 m wide: the U bank held to 65 % of the half-width | RB_QUAY: stone quay wall + 1.10 m parapet on his outline where the 1 : 3 bank does not fit; berm at the wall foot | UNVERIFIED (build) |
 | Q2 | QA e | canopy 10.5 m over the low side at 29990.3,32253.8 | one roof over a 5.6 m ground fall, 8 deg limit lifts the low side | CAN_STEP: level parts per 1.5 m ground band, each umbrella whole | UNVERIFIED (build) |
