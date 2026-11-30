@@ -5738,6 +5738,7 @@ def _water_level_fn(rects, CJ, rings, log, bed=None):
 
     CH_ = {}                                              # chainage per point, once for all four seasons
     BANK_ = {}                                            # v2.16bk: chainage step -> lowest ground on his outline
+    SMP_ = []
     if WATER_BANK_CAP and bed is not None and hasattr(bed, "proj"):
         for R in rings:
             for a, b in zip(R, R[1:] + R[:1]):
@@ -5760,8 +5761,15 @@ def _water_level_fn(rects, CJ, rings, log, bed=None):
                     zs_ = [z__ for z__ in zs_ if z__ is not None]
                     if zs_:
                         z_ = min(zs_)
-                        i_ = int(bed.proj(q)[0] // WL_STEP_M)
-                        BANK_[i_] = min(BANK_.get(i_, z_), z_)
+                        c_, d_ = bed.proj(q)
+                        SMP_.append((int(c_ // WL_STEP_M), abs(d_), z_))
+        HW_ = {}                                          # v2.17: half-width per step (RB_BANK_DC_SHARE)
+        for i_, d_, _z in SMP_:
+            HW_[i_] = max(HW_.get(i_, 0.0), d_)
+        for i_, d_, z_ in SMP_:
+            if RB_BANK_FOLD and d_ < RB_BANK_DC_SHARE * max([HW_.get(j_, 0.0) for j_ in range(i_ - 2, i_ + 3)]):
+                continue                                  # his outline across the channel, not a bank
+            BANK_[i_] = min(BANK_.get(i_, z_), z_)
 
     def bank_cap(c_):
         """v2.16bk: the highest the water may stand at chainage c_ (None: no outline ground near)"""
@@ -5944,7 +5952,19 @@ RB_INVERT = True           # v2.16bm (Aras 30 Nov 11:47 UTC "top half of the pro
 #                            least-squares never-rising fit of it (pool adjacent violators), never over his section line
 RB_INV_SM = 8              # v2.16bm: steps of WL_STEP_M each side in the running median (v2.17: +-40 m, was +-25 m:
 #                            a pit shorter than ~40 m is not carried downstream by the never-rising line)
-RB_INV_UNDER = True        # v2.17: the invert never stands over the smoothed low (running minimum, not least squares)
+RB_INV_UNDER = False       # v2.17: True = the invert never over the smoothed low (running minimum); laptop JOB 63b
+#                            (logs\\sim_v2_17h_bed_water_2026-11-30.txt): no wetter, and a 6 m trench at 6045-6160 m behind
+#                            one pit: off, the least-squares never-rising line (cut and fill balanced) is kept
+RB_BANK_FOLD = True        # v2.17 (laptop JOB 65, logs\\cap_fill_causes_v2_17h_2026-11-30.txt: the bank cap pulled the water
+#                            0.5-2.5 m down at its own steps and it rose again after, "water ends so early"): the invert is
+#                            lowered so the highest season's water stands under his outline ground at every step, the
+#                            lowering eased upstream (RB_INV_MAX_FALL) and held downstream (never rising): one continuous
+#                            water line under the bank, the cap no longer cuts it
+RB_BANK_DC_SHARE = 0.5     # v2.17: an outline point counts as bank only at least this share of the half-width from the
+#                            centreline (JOB 65: at 5960-6040 m his outline crosses the channel 0-5 m from the centreline,
+#                            half-width 13-18 m, and its low ground there capped the water 1.9-2.5 m)
+RB_INV_MAX_FALL = 0.03     # v2.17: m per m: the steepest fall of the invert where it is lowered (eases the lowering)
+RB_FOLD_N = [0, 0.0]       # v2.17: steps lowered for the bank, largest lowering
 RB_INV_N = [0.0, 0.0]      # v2.16bm: largest raise over / cut under the smoothed low
 RB_INV_EASE = 8            # v2.17: steps each side (+-40 m) in the running mean that eases the invert along the river
 RB_LEVEL = True            # v2.16bm (Aras 30 Nov 11:46 UTC "please make inside of the river more smoother and make it
@@ -5979,6 +5999,70 @@ def _pava_dec(y):
     for s_, n_ in B:
         out.extend([s_ / n_] * n_)
     return out
+
+
+def _bank_bins(rings, gz, proj):
+    """v2.17: chainage step -> lowest surveyed ground on his river outline, from outline points at least
+    RB_BANK_DC_SHARE of the local half-width from the centreline (a ring end or pinch across the channel is not bank)"""
+    smp_ = []
+    for R in rings:
+        for a, b in zip(R, R[1:] + R[:1]):
+            L_ = math.hypot(b[0] - a[0], b[1] - a[1])
+            k_ = max(1, int(L_ // 2.0))
+            for j_ in range(k_):
+                q = (a[0] + (b[0] - a[0]) * j_ / k_, a[1] + (b[1] - a[1]) * j_ / k_)
+                z_ = gz(q)
+                if z_ is None:
+                    continue
+                c_, d_ = proj(q)
+                smp_.append((int(c_ // WL_STEP_M), abs(d_), z_))
+    hw_ = {}
+    for i_, d_, _z in smp_:
+        hw_[i_] = max(hw_.get(i_, 0.0), d_)
+    out = {}
+    for i_, d_, z_ in smp_:
+        h_ = max([hw_.get(j_, 0.0) for j_ in range(i_ - 2, i_ + 3)])
+        if d_ >= RB_BANK_DC_SHARE * h_:
+            out[i_] = min(out.get(i_, z_), z_)
+    return out
+
+
+def _season_depths(rects, CJ, rings, proj):
+    """v2.17: [(chainage, highest season water depth over the thalweg)] of the section lines crossing his river (the
+    same depths as _water_level_fn), sorted by chainage"""
+    PIPS = [_pip_fast(R) for R in rings]
+    out = []
+    for name, A, B, Ln, u, n in rects:
+        c = CJ.get(name) or {}
+        lv, zt = c.get("levels") or {}, c.get("z_th")
+        if zt is None:
+            continue
+        P = [(A[0] + u[0] * s, A[1] + u[1] * s) for s in [i * 1.0 for i in range(int(Ln) + 1)]]
+        P = [p for p in P if any(f_(p) for f_ in PIPS)]
+        if not P:
+            continue
+        d_ = 0.0
+        for sea in SEASONS_W:
+            ks = [k for k in lv if k.startswith(sea + u"|") and lv[k] and lv[k][0] is not None]
+            if ks:
+                k = min(ks, key=lambda k_: float(k_.split(u"|")[1]))
+                d_ = max(d_, WATER_MIN_D, float(lv[k][0]) - float(zt))
+        cen = (sum(p[0] for p in P) / len(P), sum(p[1] for p in P) / len(P))
+        out.append((proj(cen)[0], d_))
+    out.sort()
+    return out
+
+
+def _depth_at(dp, c_):
+    """v2.17: the depth of _season_depths at chainage c_ (linear between lines, flat past the ends)"""
+    if c_ <= dp[0][0] or len(dp) == 1:
+        return dp[0][1]
+    if c_ >= dp[-1][0]:
+        return dp[-1][1]
+    for a, b in zip(dp, dp[1:]):
+        if a[0] <= c_ <= b[0]:
+            return a[1] + (b[1] - a[1]) * (c_ - a[0]) / ((b[0] - a[0]) or 1e-9)
+    return dp[-1][1]
 
 
 def _bed_fn(rects, CJ, rings, gz, log):
@@ -6114,6 +6198,34 @@ def _bed_fn(rects, CJ, rings, gz, log):
                             ea_.append(r_)
                         pv_ = ea_
                 prof_ = [min(v_, zth_lin((k0_ + i_ + 0.5) * WL_STEP_M)) for i_, v_ in enumerate(pv_)]
+                if RB_BANK_FOLD:                          # v2.17: the water under his outline ground, all along
+                    BK_ = _bank_bins(rings, gz, proj)
+                    dp_ = _season_depths(rects, CJ, rings, proj)
+                    if BK_ and dp_:
+                        RB_FOLD_N[:] = [0, 0.0]
+                        fd_ = (RB_INV_MAX_FALL * WL_STEP_M)
+                        cp_ = []
+                        for i_, v_ in enumerate(prof_):
+                            k_ = k0_ + i_
+                            c_ = (k_ + 0.5) * WL_STEP_M
+                            b_ = [BK_[j_] for j_ in (k_ - 1, k_, k_ + 1) if j_ in BK_]
+                            if b_:
+                                lim_ = min(b_) - WATER_BANK_DZ - _depth_at(dp_, c_)
+                                if lim_ < v_:
+                                    RB_FOLD_N[0] += 1
+                                    RB_FOLD_N[1] = max(RB_FOLD_N[1], v_ - lim_)
+                                    v_ = lim_
+                            cp_.append(v_)
+                        for i_ in range(1, len(cp_)):     # never rising downstream
+                            cp_[i_] = min(cp_[i_], cp_[i_ - 1])
+                        for i_ in range(len(cp_) - 2, -1, -1):   # eased upstream: at most RB_INV_MAX_FALL
+                            cp_[i_] = min(cp_[i_], cp_[i_ + 1] + fd_)
+                        prof_ = cp_
+                        log.append(u"river bed invert (v2.17, RB_BANK_FOLD): lowered at %d of %d steps so the highest "
+                                   u"season's water stands under his outline ground (bank points at least %.0f %% of the "
+                                   u"half-width out), largest %.2f m, eased at most %.0f %% upstream, never rising"
+                                   % (RB_FOLD_N[0], len(prof_), 100 * RB_BANK_DC_SHARE, RB_FOLD_N[1],
+                                      100 * RB_INV_MAX_FALL))
                 RB_LOW_N[0] = sum(1 for i_, v_ in enumerate(prof_) if v_ < zth_lin((k0_ + i_ + 0.5) * WL_STEP_M) - 0.005)
                 RB_INV_N[:] = [max([0.0] + [v_ - t_ for v_, t_ in zip(prof_, tg_)]),
                                max([0.0] + [t_ - v_ for v_, t_ in zip(prof_, tg_)])]
