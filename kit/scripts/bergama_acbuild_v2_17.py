@@ -11250,6 +11250,15 @@ REED_TO_BED = True          # v2.17 (Aras 30 Nov 11:44 UTC "dig here to the leve
 #                             chainage and holds the river's water (no dig limit, no pond over the ground)
 REED_DIG_MAX = 10.0 if REED_TO_BED else 1.0   # v2.13: m, the ground in a bed is dug at most this deep (was 1.0 ASSUMED)
 REED_BLEND_M = 6.0          # v2.17 (Aras "smoother"): was 4.0; v2.13 (Aras 25 Nov 17:30 UTC "the terrain around reed beds ... smooth them out"): m round a
+REED_BLEND_RUN = 3.0        # v2.17 (laptop JOB 66, logs\\sim_v2_17i_2026-11-30.txt: reed beds outside his river dug
+#                            2.8-5.4 m with a 6 m fade = steep pits): the fade round a bed is REED_BLEND_RUN m out per m dug,
+#                            at least REED_BLEND_M, at most REED_BLEND_MAX (a gentle bowl like the river banks, RB_BANK_RUN)
+REED_BLEND_MAX = 20.0       # v2.17: m
+
+
+def _reed_blend(dig):
+    """v2.17: the fade width round a reed bed for a dig of dig m"""
+    return min(REED_BLEND_MAX, max(REED_BLEND_M, REED_BLEND_RUN * max(0.0, dig)))
 #                             bed over which the dig fades out (smoothstep) instead of a pit edge (ASSUMED)
 REED_SPLIT_M = 2.5          # v2.16ad: m, a bed area whose ground differs by more than REED_DIG_MAX is cut in halves down to this size
 REED_RDIG = []              # v2.16av: (shapely polygon, floor z) per reed bed area inside his river outline: the bed dug
@@ -11423,18 +11432,19 @@ def reed_bed_dig(q, z):
         return z
     pt = _shp()[1].Point(q[0], q[1])
     try:
-        js_ = REED_RIDX[0].query(pt, predicate="dwithin", distance=REED_BLEND_M)
+        js_ = REED_RIDX[0].query(pt, predicate="dwithin", distance=REED_BLEND_MAX)
     except Exception:
-        js_ = REED_RIDX[0].query(pt.buffer(REED_BLEND_M))
+        js_ = REED_RIDX[0].query(pt.buffer(REED_BLEND_MAX))
     out = z
     for j in js_:
         P, fl_ = REED_RDIG[int(j)]
         if z <= fl_:
             continue
         d_ = P.distance(pt)
-        if d_ >= REED_BLEND_M:
+        b_ = _reed_blend(z - fl_)                         # v2.17: wider for a deeper dig
+        if d_ >= b_:
             continue
-        u_ = 1.0 - d_ / REED_BLEND_M
+        u_ = 1.0 - d_ / b_
         out = min(out, z - (z - fl_) * u_ * u_ * (3.0 - 2.0 * u_))
     return out
 
@@ -11447,9 +11457,9 @@ def reed_dig_z(q, z, pt=None):
     pt = pt if pt is not None else _shp()[1].Point(q[0], q[1])
     out = z
     try:
-        js_ = REED_IDX[0].query(pt, predicate="dwithin", distance=REED_BLEND_M)
+        js_ = REED_IDX[0].query(pt, predicate="dwithin", distance=REED_BLEND_MAX)
     except Exception:
-        js_ = REED_IDX[0].query(pt.buffer(REED_BLEND_M))
+        js_ = REED_IDX[0].query(pt.buffer(REED_BLEND_MAX))
     for j in js_:
         P, t_, _wt, inr_ = REED_DIG[int(j)]
         if inr_:
@@ -11458,9 +11468,10 @@ def reed_dig_z(q, z, pt=None):
         if dig <= 0.0:
             continue
         d_ = P.distance(pt)
-        if d_ >= REED_BLEND_M:
+        b_ = _reed_blend(dig)                             # v2.17: wider for a deeper dig
+        if d_ >= b_:
             continue
-        u_ = 1.0 - d_ / REED_BLEND_M
+        u_ = 1.0 - d_ / b_
         f_ = u_ * u_ * (3.0 - 2.0 * u_)
         z2_ = z - dig * f_
         if d_ > 0.0 or not P.contains(pt):                # outside the bed (and on its outline) never below its water (no dry dip and
@@ -11486,10 +11497,9 @@ def _reed_dig_pts(gz):
         if inr_:
             continue
         qs = _bed_samples(P)
-        for f_ in (0.35, 0.7):                            # the fade rings (smooth slope down into the bed)
-            try:
-                for g_ in getattr(P.buffer(REED_BLEND_M * f_, resolution=4), "geoms",
-                                  [P.buffer(REED_BLEND_M * f_, resolution=4)]):
+        for bw_ in (0.35 * REED_BLEND_M, 0.7 * REED_BLEND_M, 0.5 * REED_BLEND_MAX, 0.8 * REED_BLEND_MAX):   # the fade
+            try:                                                                                          # rings (v2.17: +2 wide)
+                for g_ in getattr(P.buffer(bw_, resolution=4), "geoms", [P.buffer(bw_, resolution=4)]):
                     ln_ = g_.exterior
                     k_ = max(4, int(ln_.length / 2.0))
                     qs += [tuple(ln_.interpolate(i_ / float(k_), normalized=True).coords[0]) for i_ in range(k_)]
