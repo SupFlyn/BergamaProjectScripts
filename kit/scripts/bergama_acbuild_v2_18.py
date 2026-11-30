@@ -14786,9 +14786,14 @@ def _br_slope(H, gz):
                 for s_, t_e in ((-1.0, t0), (1.0, t1)):
                     if ext[s_] <= 0:
                         continue
-                    E_ = [q for q, t in zip(H, ts) if abs(t - t_e) <= BR_END_M]
-                    E_ += [(q[0] + u[0] * s_ * ext[s_], q[1] + u[1] * s_ * ext[s_]) for q in E_]
-                    G_ = G_.union(S_[1].MultiPoint(E_).convex_hull)
+                    cu_ = c[0] * u[0] + c[1] * u[1]       # _clip works on absolute p.u, ts are from the centre
+                    E_ = [tuple(q) for q in _clip(H, u, t_e + cu_ - BR_END_M, t_e + cu_ + BR_END_M)]
+                    if len(E_) < 3:                       # v2.18 (laptop v2.18 build: a pointed deck end gave a
+                        continue                          # line, the union no polygon, no deck carried on): the
+                    E_ += [(q[0] + u[0] * s_ * ext[s_], q[1] + u[1] * s_ * ext[s_]) for q in E_]   # end strip
+                    G_ = G_.union(S_[1].MultiPoint(E_).convex_hull.buffer(0.01, join_style=2))
+                    if G_.geom_type != "Polygon":
+                        G_ = max(getattr(G_, "geoms", [G_]), key=lambda x: x.area)
                 if G_.geom_type == "Polygon":
                     BR_EXT[k_] = [tuple(q) for q in list(G_.exterior.coords)[:-1]]
                     BR_LAND_N[1] += 1
