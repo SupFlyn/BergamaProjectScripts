@@ -7966,6 +7966,9 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                         n_fill += 1
             if n_fill:
                 REED_IDX[0] = _shp()[3].STRtree([d[0] for d in REED_DIG])
+            log.append(u"reed bed outlines (v2.18ai REED_CLOSE): %d reading(s) of his reed bed rings with their notches "
+                       u"under %.1f m closed, %d kept as drawn (the area would change by over 25 %%)" % (
+                           REED_CLOSE_N[0], 2 * REED_CLOSE_M, REED_CLOSE_N[1]))
             log.append(u"reed beds (v2.13aa): %d bed(s) the plan had missed given their own water, %.2f m over their highest "
                        u"ground (ASSUMED depth)" % (n_fill, REED_DIG_D))
         except Exception as ex:
@@ -10367,6 +10370,11 @@ COVER_ON = [False]
 COVER_STAT = {}
 
 
+REED_CLOSE_M = 0.5         # v2.18ai: m (ASSUMED: wider than the measured 0.53 m side-to-side zigzag / 2)
+REED_CLOSE_TOL = 0.10      # v2.18ai: m, the closed outline's points thinned to this
+REED_CLOSE_N = [0, 0]      # reed bed rings closed, kept as drawn (the closed one changed the area by over 25 %)
+
+
 def _bed_polys_g(g):
     """v2.13ab: the polygons (area >= 0.05 m2) of a shapely geometry"""
     out, st_ = [], [g]
@@ -10405,6 +10413,16 @@ def _bed_polys(H, nm=None):
             g = d_
     if g is None:
         return []
+    if REED_CLOSE_M > 0 and nm != "sazlik":               # v2.18ai (laptop JOB C2 part 9: winter water slab 2ed7bf6b of a
+        try:                                              # reed bed with 178 zigzag turns, 0.18 m apart, up to 0.53 m
+            g2 = g.buffer(REED_CLOSE_M, join_style=1).buffer(-REED_CLOSE_M, join_style=1).simplify(REED_CLOSE_TOL)   # side
+            if not g2.is_empty and g2.is_valid and abs(g2.area - g.area) <= 0.25 * g.area:   # to side): the notches of
+                REED_CLOSE_N[0] += 1                      # his reed bed outline narrower than 2 x REED_CLOSE_M are
+                g = g2                                    # closed, so its water, its dug floor and the ground round it
+            else:                                         # get an even edge
+                REED_CLOSE_N[1] += 1
+        except Exception:
+            REED_CLOSE_N[1] += 1
     return _bed_polys_g(g)
 
 
@@ -14611,6 +14629,7 @@ SEAT_FROM_BED = True       # v2.18ah (Aras 2 Dec 07:03 UTC "just move it to the 
 SEAT_EXT = {}              # v2.18ah: piece key -> m carried on into his river
 SEAT_EXT_CLEAR_M = 3.0     # v2.18ah: m, a terrace carried into his river stops this far from the centreline (the summer
 #                            strip BED_STRIP_W 4.0 m wide with its 1 m sides stays free)
+SEAT_DIAG = {}             # v2.18ai: piece key -> [(top, lowest level, rises built, rises needed, depth, bed at the foot, ground at the low edge)] per stretch; (key, "ext") -> (depth missing, m to the centreline, m carried on)
 SEAT_EXT_N = [0, 0.0, 0]   # v2.18ah: pieces carried on, the farthest (m), pieces held back by the centreline
 
 
@@ -15083,6 +15102,7 @@ def _seat_plan(H, gz0, lv_only=False):
         st_s = [w / 2.0 + 0.3, Lc.length / 2.0, Lc.length - w / 2.0 - 0.3] if Lc.length >= 3.0 * (w + 1.0) else \
             ([Lc.length / 2.0] if Lc.length >= w + 0.6 else [])
         left = G
+        SEAT_DIAG.pop(k, None)
         need_x = 0.0                                      # v2.18ah: the depth still missing for the rows down to the bed
         for j, (a, b, v) in enumerate(runs):
             lo_ = min(z[1] for z in sta[a:b + 1])
@@ -15112,6 +15132,9 @@ def _seat_plan(H, gz0, lv_only=False):
             if not gi.is_empty:
                 segs.append((gi, v, n))
                 soff.append(off)
+                if gv_ is not None and SEAT_FROM_BED:     # v2.18ai: the numbers of each stretch, for the log
+                    SEAT_DIAG.setdefault(k, []).append((round(v * SEAT_H + off, 2), round(b_ * SEAT_H + off, 2), n,
+                                                        v - b_, round(dep, 2), round(bl_s, 2), round(lo_, 2)))
         if SEAT_FROM_BED and gv_ is not None and need_x > 0.3 and k not in SEAT_EXT:   # v2.18ah: too shallow for its
             E_ = need_x + 0.05                            # rows: carried on into his river, planned again (once)
             try:
@@ -15123,6 +15146,7 @@ def _seat_plan(H, gz0, lv_only=False):
                 E_ = max(0.0, pj_ - SEAT_EXT_CLEAR_M)
                 SEAT_EXT_N[2] += 1
             SEAT_EXT[k] = E_
+            SEAT_DIAG[(k, "ext")] = (round(need_x, 2), None if pj_ is None else round(pj_, 2), round(E_, 2))
             if E_ > 0.3:
                 SEAT_EXT_N[0] += 1
                 SEAT_EXT_N[1] = max(SEAT_EXT_N[1], E_)
@@ -16330,7 +16354,13 @@ def build_site(ac, miss, log, xy, z0, tin, ox, oy, pieces):
             SEAT_N[0] += 1
             SEAT_N[1] += sp_["rows"]
             SEAT_N[3] += 1 if sp_["flat"] else 0
-            seat_why.append(u"%.0f,%.0f %s" % (c[0], c[1], sp_["why"]))
+            dg_ = SEAT_DIAG.get(_seat_key(H))
+            dx_ = SEAT_DIAG.get((_seat_key(H), "ext"))
+            seat_why.append(u"%.0f,%.0f %s%s%s" % (c[0], c[1], sp_["why"], (u" [v2.18ai per stretch top / lowest level / "
+                            u"rises built / rises needed / depth / bed at the foot / ground at the low edge: " + u" | ".join(
+                                u"%.2f / %.2f / %d / %d / %.2f / %.2f / %.2f" % t_ for t_ in dg_) + u"]") if dg_ else u"",
+                            (u" [depth missing %.2f, to the centreline %s, carried on %.2f]" % (
+                                dx_[0], u"?" if dx_[1] is None else u"%.2f" % dx_[1], dx_[2])) if dx_ else u""))
             continue
         if nm in TIER_KEYS and RIVER_PTS:                  # v1.19: seating tiers down to the river (v2.16af: only
             SEAT_N[4] += 1                                 # where the rows could not be planned: no shapely)
