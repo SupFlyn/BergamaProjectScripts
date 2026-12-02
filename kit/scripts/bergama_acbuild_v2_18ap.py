@@ -3134,7 +3134,9 @@ CAN_MIX = ("roof_glass", "timber", "park")   # skylight, timber module, planted 
 # stops CAN_SLOT_M / 2 short of its rim so rain falls off between the umbrellas instead of standing in the level valleys
 # (none over a glazed room). Member sizes and CAN_SLOT_M stay ASSUMED until the structure research answers come back.
 CAN_PEAK = True
-CAN_SLOT_M = 0.20         # m, the open joint between the skins of two umbrellas (ASSUMED, design intent)
+CAN_SLOT_M = 0.0          # v2.18ap (Aras 2 Dec 17:08 UTC "canopy top cover and beams and columns are not face to face"; Desktop
+#                           JOB 102: with the 0.20 m open joint 267 rim members had no skin above and 1,048 louvre ends stopped
+#                           12-14 mm short of the frame): the skin and louvres run to the rim member; was 0.20 (v2.18ah)
 CAN_PEAK_N = dict()       # log counts of the last build
 
 
@@ -10384,11 +10386,30 @@ def _wall_detooth(ch):
         elif len(nb) == 2 and c[3] < min(nb) - WALL_NOTCH_M:   # v2.18am (laptop JOB 99: 0.97 m quay pieces 4.0-5.1 m
             ch[i] = (c[0], c[1], c[2], min(nb)) + tuple(c[4:])   # under both neighbours, the ground behind showing over
             WALL_NOTCH_N[0] += 1                          # them as a grass strip): a single piece under both its
-    return n                                              # neighbours takes the lower neighbour's top
+    i = 1                                                 # neighbours takes the lower neighbour's top
+    while i < len(ch) - 1:                                # v2.18ap (Desktop JOB 102 A3: bank wall 83C4D86F, 1.95 m = two
+        if ch[i] is None or ch[i - 1] is None:            # test pieces, top 67.178 between tops 71.157 and 71.390: the
+            i += 1                                        # single-piece rule never saw it): a STRETCH of pieces up to
+            continue                                      # WALL_NOTCH_RUN_M long, each under both flanking tops, too
+        j, L_ = i, 0.0
+        while j < len(ch) and ch[j] is not None and ch[j][3] < ch[i - 1][3] - WALL_NOTCH_M and L_ <= WALL_NOTCH_RUN_M:
+            L_ += math.hypot(ch[j][1][0] - ch[j][0][0], ch[j][1][1] - ch[j][0][1])
+            j += 1
+        if j > i + 1 and j < len(ch) and ch[j] is not None and L_ <= WALL_NOTCH_RUN_M:
+            t_ = min(ch[i - 1][3], ch[j][3])
+            if all(ch[k][3] < t_ - WALL_NOTCH_M for k in range(i, j)):
+                for k in range(i, j):
+                    ch[k] = (ch[k][0], ch[k][1], ch[k][2], t_) + tuple(ch[k][4:])
+                WALL_NOTCH_N[0] += j - i
+                i = j
+                continue
+        i += 1
+    return n
 
 
 WALL_NOTCH_M = 0.30        # v2.18am: m (ASSUMED, as the seam limit of the checks)
 WALL_NOTCH_N = [0]
+WALL_NOTCH_RUN_M = 6.0     # v2.18ap: m (ASSUMED): the longest stretch of low pieces treated as a notch
 
 
 def _merge_runs(ch, rise=None):
@@ -18818,10 +18839,11 @@ def main():
                     hit_ = [False] * len(cq_)             # v2.16ab: under a cover piece only the piece's own
                     zc_ = cover_z_many(cq_, cz_, hit_)    # height points (the same places as its top's) shape the
                     th_, in_h = _terr_holes(Pc, zat)      # v2.18an: the terrace footprints in this tile, as holes
-                    sub = [{"coordinates": [dict(xy(q), z=zr(z_))]}   # ground, so it lies COVER_UNDER_M under the top
-                           for q, z_, h_ in zip(cq_, zc_, hit_) if not h_ and not in_h(q)]   # everywhere and cannot come through it
-                    if COVER_ON[0]:                       # v1.88: the heights that pin the cover outlines
-                        sub += [{"coordinates": [dict(xy((x_, y_)), z=zr(z_))]} for x_, y_, z_ in
+                    tf_ = _terr_foot_z if (TERR_HOLE and TERR_FOOT) else (lambda q, z_: z_)   # v2.18ap: a ground point
+                    sub = [{"coordinates": [dict(xy(q), z=zr(tf_(q, z_)))]}   # inside a terrace footprint but outside its
+                           for q, z_, h_ in zip(cq_, zc_, hit_) if not h_ and not in_h(q)]   # hole (the 0.25 m strip a hole
+                    if COVER_ON[0]:                       # keeps off the tile edge) lies at the terrace bottom
+                        sub += [{"coordinates": [dict(xy((x_, y_)), z=zr(tf_((x_, y_), z_)))]} for x_, y_, z_ in
                                 cover_tile_pts(Pc, x0, y0, x1, y1) if not in_h((x_, y_))]
                     m = dict(level=round(base, 3), polygonCoordinates=poly, sublines=sub or [{"coordinates": [poly[0]]}],
                              skirtType="SolidBodyWithSkirt", skirtLevel=GROUND_BASE_M, ridges="AllSmooth", _mat="ground")
