@@ -6628,6 +6628,13 @@ RB_QUAY = True             # v2.18aa (Aras 30 Nov 21:54 UTC "Fix everything with
 #                            and stands RB_QUAY_GUARD_H over it as the parapet (v2.18ac: the bank beside his
 #                            stepped terraces too, the wall running up to them (v2.18ad); none beside his istinaat walls)
 RB_QUAY_MIN_M = 1.0        # m: a quay only where it holds more than this (SHORE_FLUSH_M: smaller drops stay graded)
+RB_QUAY_EVEN = True        # v2.18ai: quay / no quay decided in stretches along his outline (see _bed_fn)
+RB_QUAY_EVEN_N = 2         # samples each side (his outline is sampled every 2 to 4 m)
+QUAY_EVEN_N = [0, 0]       # samples made a quay between quays, lone quay samples dropped
+RB_EDGE_R = 2.0            # v2.18ai: m, a bed outline point takes the quay / terrace foot of the nearest outline sample
+#                            within this (was 1.0: his outline is sampled every 2 to 4 m, so a point up to 2 m from
+#                            both neighbours found none and kept his ground: one point up, the next down)
+RB_FLIP_N = [0, 0.0, 0]    # bed outline points standing more than 0.5 m over BOTH neighbours or under both, the largest, points checked
 RB_QUAY_IN = 0.30          # m: the bed's quay-foot points this far inside his outline (inside the wall)
 RB_QUAY_T = 0.40           # m: quay wall thickness (BANK_WALL_T), its outer face on his outline
 RB_QUAY_GUARD_H = 1.10     # m: parapet over the ground behind (AMPHI_GUARD_H: Planli Alanlar Md. 38(1) railing >= 1.10 m)
@@ -6998,6 +7005,8 @@ def _bed_fn(rects, CJ, rings, gz, log):
     edge = {}                                             # outline vertices (every <= 2 m) with their survey height
     CAN_N[:] = [0, 0, 0.0]
     QUAY_N[:] = [0, 0, 0.0, 0, 0, 0]
+    QUAY_EVEN_N[:] = [0, 0]
+    RB_FLIP_N[:] = [0, 0.0, 0]
     quay_g = {}                                           # v2.18aa RB_QUAY: 5 m cell -> [(outline point, top, foot)]
     foot_g = {}                                           # v2.18ah RB_TERR_FOOT: 5 m cell -> [(outline point, foot)]
     TF_ = None
@@ -7050,33 +7059,55 @@ def _bed_fn(rects, CJ, rings, gz, log):
                 zt_ = zth(proj(e_[0])[0])
                 tw_.append(RB_TOE_M + RB_BANK_RUN * max(0.0, e_[1] - zt_ - RB_WET_D))
             n_ = len(rs_)
-            for i_, e_ in enumerate(rs_):
+            Ts_, ft_, qd_ = [None] * n_, [False] * n_, [None] * n_
+            for i_, e_ in enumerate(rs_):                 # v2.18ai: decided for the whole ring first, then written
                 if e_ is None:
                     continue
                 w_ = [tw_[j_ % n_] for j_ in range(i_ - RB_CANAL_SM, i_ + RB_CANAL_SM + 1) if tw_[j_ % n_] is not None]
                 T_ = sum(w_) / len(w_)
+                Ts_[i_] = T_
                 CAN_N[1] += 1
                 CAN_N[2] = max(CAN_N[2], abs(T_ - tw_[i_]))
-                ze_, T2_ = e_[1], T_
                 if TF_ is not None and TF_.contains(_shp()[1].Point(e_[0][0], e_[0][1])):   # v2.18ah: a terrace foot
-                    zf_e = min(zth(proj(e_[0])[0]), e_[1])
-                    TERR_FOOT_N[0] += 1
-                    foot_g.setdefault((int(e_[0][0] // 5), int(e_[0][1] // 5)), []).append((e_[0], zf_e))
-                    edge.setdefault((int(e_[0][0] // 20), int(e_[0][1] // 20)), []).append((e_[0], zf_e, 0.5))
+                    ft_[i_] = True
                     continue
                 if RB_QUAY:                               # v2.18aa RB_QUAY: the bank at its run fits the width left?
                     c_e, dc_e = proj(e_[0])
                     zt_e = min(zth(c_e), e_[1])
                     cap_ = RB_CANAL_SIDE * max(0.0, dc_e - RB_BERM_M)
-                    if T_ > cap_ + 1e-6:                  # v2.18ac: also beside his terraces (v2.18ab shot 7a: sand teeth
-                        #                                   at 29939.3,32277.1, where the outline next to his water stairs
-                        #                                   kept his ground while the bed in front took the quay foot);
-                        #                                   the wall itself still stops TERR_WALL_CLR_M short of them
-                        zq_ = zt_e + RB_WET_D + max(0.0, cap_ - RB_TOE_M) / RB_BANK_RUN
-                        if e_[1] - zq_ > RB_QUAY_MIN_M:
-                            ze_, T2_ = zq_, max(cap_, 0.5)
-                            QUAY_N[0] += 1
-                            quay_g.setdefault((int(e_[0][0] // 5), int(e_[0][1] // 5)), []).append((e_[0], e_[1], zq_))
+                    # v2.18ac: also beside his terraces (v2.18ab shot 7a: sand teeth at 29939.3,32277.1, where the
+                    # outline next to his water stairs kept his ground while the bed in front took the quay foot);
+                    # the wall itself still stops TERR_WALL_CLR_M short of them
+                    zq_ = zt_e + RB_WET_D + max(0.0, cap_ - RB_TOE_M) / RB_BANK_RUN
+                    qd_[i_] = (zq_, max(cap_, 0.5), T_ > cap_ + 1e-6 and e_[1] - zq_ > RB_QUAY_MIN_M)
+            if RB_QUAY and RB_QUAY_EVEN:                  # v2.18ai RB_QUAY_EVEN (laptop JOB E, 2 Dec 2026: 149 up / down
+                raw_ = [bool(d_ and d_[2]) for d_ in qd_]  # flips of up to 6.72 m along the river body's edge): a
+                for i_ in range(n_):                      # sample between quay samples (RB_QUAY_EVEN_N each side) is a
+                    if qd_[i_] is None or raw_[i_]:       # quay too, a lone quay sample is none: quays run in stretches
+                        continue
+                    if any(raw_[(i_ - k_) % n_] for k_ in range(1, RB_QUAY_EVEN_N + 1)) and \
+                            any(raw_[(i_ + k_) % n_] for k_ in range(1, RB_QUAY_EVEN_N + 1)) and \
+                            rs_[i_][1] - qd_[i_][0] > 0.0:
+                        qd_[i_] = (qd_[i_][0], qd_[i_][1], True)
+                        QUAY_EVEN_N[0] += 1
+                for i_ in range(n_):
+                    if raw_[i_] and not any(qd_[(i_ + k_) % n_] and qd_[(i_ + k_) % n_][2] for k_ in (-1, 1)):
+                        qd_[i_] = (qd_[i_][0], qd_[i_][1], False)
+                        QUAY_EVEN_N[1] += 1
+            for i_, e_ in enumerate(rs_):
+                if e_ is None:
+                    continue
+                ze_, T2_ = e_[1], Ts_[i_]
+                if ft_[i_]:
+                    zf_e = min(zth(proj(e_[0])[0]), e_[1])
+                    TERR_FOOT_N[0] += 1
+                    foot_g.setdefault((int(e_[0][0] // 5), int(e_[0][1] // 5)), []).append((e_[0], zf_e))
+                    edge.setdefault((int(e_[0][0] // 20), int(e_[0][1] // 20)), []).append((e_[0], zf_e, 0.5))
+                    continue
+                if qd_[i_] is not None and qd_[i_][2]:
+                    ze_, T2_ = qd_[i_][0], qd_[i_][1]
+                    QUAY_N[0] += 1
+                    quay_g.setdefault((int(e_[0][0] // 5), int(e_[0][1] // 5)), []).append((e_[0], e_[1], ze_))
                 edge.setdefault((int(e_[0][0] // 20), int(e_[0][1] // 20)), []).append((e_[0], ze_, T2_))
         else:
             for e_ in rs_:
@@ -7510,11 +7541,23 @@ def _bed_pts(H, bed, gz, pts, pip, log, count=True):
         edge_z = [z if z is not None else min(pts, key=lambda p: (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2)[2]
                   for z, q in zip(edge_z, H)]
     if RB_QUAY and getattr(bed, "quay_at", None) is not None:   # v2.18ab: at a quay the bed's outline is the quay foot
-        qs_ = [bed.quay_at(q, 1.0) for q in H]                  # (the wall stands on it; his ground is behind it)
+        qs_ = [bed.quay_at(q, RB_EDGE_R) for q in H]                  # (the wall stands on it; his ground is behind it)
         edge_z = [min(z, qa_[1]) if qa_ is not None else z for z, qa_ in zip(edge_z, qs_)]
     if RB_TERR_FOOT and getattr(bed, "foot_at", None) is not None:   # v2.18ah: at his terrace foot the bed's outline is
-        fs_ = [bed.foot_at(q, 1.0) for q in H]                   # the level bed (the rows stand on it)
+        fs_ = [bed.foot_at(q, RB_EDGE_R) for q in H]                   # the level bed (the rows stand on it)
         edge_z = [min(z, f_) if f_ is not None else z for z, f_ in zip(edge_z, fs_)]
+    if count:                                             # v2.18ai: the check of the edge (target 0)
+        n_ = len(edge_z)
+        for i_ in range(n_):
+            a_, b_, c_ = edge_z[i_ - 1], edge_z[i_], edge_z[(i_ + 1) % n_]
+            if math.hypot(H[i_][0] - H[i_ - 1][0], H[i_][1] - H[i_ - 1][1]) > 4.0 or \
+                    math.hypot(H[i_][0] - H[(i_ + 1) % n_][0], H[i_][1] - H[(i_ + 1) % n_][1]) > 4.0:
+                continue
+            RB_FLIP_N[2] += 1
+            d_ = min(b_ - a_, b_ - c_) if (b_ > a_ and b_ > c_) else (min(a_ - b_, c_ - b_) if (b_ < a_ and b_ < c_) else 0.0)
+            if d_ > 0.5:
+                RB_FLIP_N[0] += 1
+                RB_FLIP_N[1] = max(RB_FLIP_N[1], d_)
     inner = []
     x = bx[0] + RB_GRID_M / 2
     while x < bx[2]:
@@ -7788,6 +7831,12 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                     log.append(u"FLAG river bed surface for the objects not made (%s): they stand on the analytic bed" % ex)
                 EXTRA_OPS.append((g[0], "SubtractionUpwards", [xy(q) for q in H]))   # the ground opens into the channel
                 n_bp += len(inner)
+        log.append(u"%sriver bed edge (v2.18ai RB_QUAY_EVEN): CHECK %d of %d outline point(s) of the bed stand more than "
+                   u"0.5 m over or under BOTH their neighbours (largest %.2f m; target 0; v2.18ag: 149 flips of up to "
+                   u"6.72 m at one spot); %d sample(s) between quay samples made a quay, %d lone quay sample(s) dropped; "
+                   u"an outline point takes the quay / terrace foot of the nearest sample within %.1f m" % (
+                       u"FLAG " if RB_FLIP_N[0] else u"", RB_FLIP_N[0], RB_FLIP_N[2], RB_FLIP_N[1], QUAY_EVEN_N[0],
+                       QUAY_EVEN_N[1], RB_EDGE_R))
         log.append(u"river bed (v2.16bf, RB_UNDER_OPS %s): shaped under %d of his slabs / seating rows / strips standing in "
                    u"his river (%d outline points at the bed or %.2f m under their top, %d inside at their bottom); they cut "
                    u"it by no solid element operation" % (RB_UNDER_OPS and SEO_BLD_ONLY, RB_OPS_N[0], RB_OPS_N[1], RB_PIN_DZ,
