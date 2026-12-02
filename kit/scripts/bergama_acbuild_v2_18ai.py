@@ -10144,6 +10144,12 @@ def build_objects(ac, miss, log, xy, z0, tin, ox, oy, survey):
         if _ac_gone(ex):
             raise
         log.append(u"FLAG symbol layers (v2.16af): objects not placed (%s)" % ex)
+    try:                                                  # v2.18ai: his read pictures as pergolas, sails, tents, benches
+        made += build_pictures(ac, miss, log, xy, z0, gz)
+    except Exception as ex:
+        if _ac_gone(ex):
+            raise
+        log.append(u"FLAG read pictures (v2.18ai): not built (%s)" % ex)
     log.append(u"objects on his slabs (v2.16ab): %d tree / furniture / person / car place(s) inside one of his slabs "
                u"(terraces, seating tiers, water stairs, paving slabs) stand on its top, not on the surveyed ground "
                u"under or over it" % len(n_on))
@@ -15328,6 +15334,36 @@ SYM_N = {}                 # counts of this run, for the log
 # UTC "you can use filler objects")
 PIC_SYM = {"bank": "deck", "dinlenme": "rest", "cocuk_park": "play"}
 PIC_FURN_M2 = 20.0         # m2: a smaller picture piece is its surface only (no furniture on it): ASSUMED
+# v2.18ai (Aras 2 Dec 2026 06:58 UTC "these are not slabs many of them are canopies and such", a REPEAT of 30 Nov; laptop
+# reading of his pictures at native size, logs\trace_2026-12-02\piece_tables_2026-12-02.txt): a picture that was READ
+# is built piece by piece as what it shows, not as one deck slab per piece. picture id -> (what its pieces are, largest
+# first; every smaller piece is a table group), area of its 2nd largest piece / its largest (the check that the pieces
+# found are that picture's: a placement whose ratio is off by more than PIC_READ_TOL is built the old way and flagged)
+PIC_READ_ON = True
+PIC_READ = {"a91d208615ab": (("pergola", "sail", "pergola", "pergola", "cbench", "cbench"), 238.24 / 324.80),
+            "0b43146d642f": (("tents", "bench", "cbench"), 90.47 / 241.20)}
+PIC_READ_TOL = 0.10
+PIC_JOIN_M = 10.0          # m: pieces of one placement of a picture lie closer than this (two placements are farther apart)
+PIC_TABLE_M = 3.5          # m: two table groups of his picture closer than this are one table (the Table with Benches
+#                            part is 2.80 x 2.10 m, SYM_BOX, + room to walk)
+PIC_BED_BOX = 0.75         # a painted crop bed filling this much of its tightest box is the rectangle he drew, with its
+#                            own area (Aras 07:11 UTC "some outlines issues do continue": the traced outline's wedge cuts)
+PIC_PLAN = []              # the read pieces built as structures: dict(layer, kind, c, L, W, ang, U)
+# sizes of the small timber structures: ALL ASSUMED until the research answers (prompts A and C, 2 Dec 2026) are back
+PG_H = 2.70                # m: clear height under a pergola's beams
+PG_SPAN_M = 3.0            # m: largest post spacing, both ways (slats 0.16 deep: span / 18.75)
+PG_EDGE_M = 0.30           # m: outer posts stand this far inside the painted outline
+PG_POST_D = 0.14           # m: round timber post
+PG_BEAM = (0.12, 0.24)     # m: beam width, depth
+PG_SLAT = (0.06, 0.16)     # m: slat width, depth
+PG_SLAT_STEP = 0.45        # m: slats this far apart
+PG_SLAT_OUT = 0.20         # m: a slat runs this far past its last beam
+SAIL_H = 3.00              # m: underside of a shade sail / a tent roof at its masts
+SAIL_T = 0.02              # m: the skin
+SAIL_MAST_D = 0.14         # m: steel mast
+SAIL_RIB = (0.08, 0.12)    # m: steel edge and ridge members
+PIC_SLOPE = math.tan(math.radians(8.0))   # the skins fall from their middle outward, as every roof (Aras 2 Dec 2026)
+PIC_BENCH_H = 0.45         # m: seat height of his long and curved timber benches
 
 
 def _sym_groups(items, join):
@@ -15397,11 +15433,238 @@ def _sym_kind(layer, g):
     return best[1], best[2]
 
 
+def _pic_read(lay, pid, pieces, in_wa, cnt, log):
+    """v2.18ai: the pieces of one READ picture (PIC_READ) in one layer -> PIC_PLAN (structures) and SYM_PLAN (tables).
+    The pieces are grouped into the picture's placements (PIC_JOIN_M) and ranked by area in each. Returns (pieces
+    planned, the pieces of placements that failed the area check as "r" items for the old way)"""
+    S_ = _shp()
+    if not S_:
+        return 0, [["r"] + list(p_[1:]) for p_ in pieces]
+    sg_ = S_[1]
+    P = []
+    for p_ in pieces:
+        try:
+            g = sg_.Polygon([tuple(q[:2]) for q in p_[4]])
+            g = g if g.is_valid else g.buffer(0)
+        except Exception:
+            continue
+        if not g.is_empty and g.area >= 0.3:
+            P.append((g, p_))
+    par = list(range(len(P)))
+
+    def fd(i):
+        while par[i] != i:
+            par[i] = par[par[i]]
+            i = par[i]
+        return i
+    for i in range(len(P)):
+        for j in range(i + 1, len(P)):
+            if fd(i) != fd(j) and P[i][0].distance(P[j][0]) <= PIC_JOIN_M:
+                par[fd(i)] = fd(j)
+    G = {}
+    for i in range(len(P)):
+        G.setdefault(fd(i), []).append(i)
+    kinds, ratio = PIC_READ[pid]
+    n, back = 0, []
+    for ix in sorted(G.values(), key=lambda v: -sum(P[i][0].area for i in v)):
+        ix.sort(key=lambda i: -P[i][0].area)
+        r_ = P[ix[1]][0].area / P[ix[0]][0].area if len(ix) > 1 else 0.0
+        if len(ix) < len(kinds) or abs(r_ - ratio) > PIC_READ_TOL * ratio:
+            c_ = P[ix[0]][0].centroid
+            log.append(u"FLAG read pictures (v2.18ai): a placement of picture %s in %s at %.1f,%.1f has %d piece(s) and "
+                       u"its 2nd / 1st area is %.3f, read %.3f with %d named pieces: not the read picture's pieces, "
+                       u"built the old way" % (pid, lay, c_.x, c_.y, len(ix), r_, ratio, len(kinds)))
+            back += [["r"] + list(P[i][1][1:]) for i in ix]
+            continue
+        tabs = []
+        for rk, i in enumerate(ix):
+            gs = _sym_groups([["r"] + list(P[i][1][1:])], SYM_JOIN_M)
+            if not gs or not in_wa([gs[0]["c"], gs[0]["c"], gs[0]["c"]]):
+                continue
+            g = gs[0]
+            if rk < len(kinds):
+                g.update(layer=lay, kind=kinds[rk], pic=pid)
+                PIC_PLAN.append(g)
+                cnt["picture " + kinds[rk]] = cnt.get("picture " + kinds[rk], 0) + 1
+            else:
+                if any(math.hypot(g["c"][0] - t_[0], g["c"][1] - t_[1]) < PIC_TABLE_M for t_ in tabs):
+                    continue                              # a part of a table group already placed
+                tabs.append(g["c"])
+                g.update(layer=lay, kind="table", people=0, pic=True)
+                SYM_PLAN.append(g)
+                cnt["picture table"] = cnt.get("picture table", 0) + 1
+            n += 1
+    return n, back
+
+
+def build_pictures(ac, miss, log, xy, z0, gz):
+    """v2.18ai: the read picture pieces of PIC_PLAN as small structures that stand by construction (every member ends on
+    a post or on a member that does): a slatted timber PERGOLA (posts on a grid of at most PG_SPAN_M inside the painted
+    outline, beams over the posts along its long side, slats across on the beams); a SHADE SAIL (a steel mast at every
+    corner of its outline's hull and one in its middle, edge and ridge members between the mast heads, the skin as
+    facets falling from the middle outward); TENT ROOFS (the piece's box in 2 x 2 cells: posts at the cell corners,
+    eave members, four hips to each top, four skin facets); his long and curved timber BENCHES (a solid timber seat on
+    his outline, PIC_BENCH_H over the ground). Sizes ASSUMED (see PG_*, SAIL_*). Returns the new element guids"""
+    made = []
+    if not PIC_PLAN or SCOPE[0] == "context":
+        return made
+    S_ = _shp()
+    sg_ = S_[1]
+    A = lambda z: round(z - z0, 3)
+    cols, beams, roofs, slabs = [], [], [], []
+    n_k, flags, n_free = {}, [], 0
+
+    def gnd(p, d=None):
+        z = gz(p)
+        return d if z is None else z
+
+    def col(p, zb, zt, d, mat):
+        cols.append(dict(coordinates=dict(xy(p), z=A(zb)), height=round(zt - zb, 3), circleBased=True, width=d,
+                         _mat=mat, _zz=(A(zb), A(zt))))
+
+    for g in PIC_PLAN:
+        c, L, W, U = g["c"], g["L"], g["W"], g["U"]
+        u, w = (math.cos(g["ang"]), math.sin(g["ang"])), (-math.sin(g["ang"]), math.cos(g["ang"]))
+        Pt = lambda t, s: (c[0] + u[0] * t + w[0] * s, c[1] + u[1] * t + w[1] * s)
+        g0 = gnd(c)
+        if g0 is None:
+            flags.append(u"%s at %.1f,%.1f: no ground under it" % (g["kind"], c[0], c[1]))
+            continue
+        n0 = (len(cols), len(beams), len(roofs), len(slabs))
+        if g["kind"] == "pergola":
+            Ub = U.buffer(0.05)
+            nt = max(1, int(math.ceil((L - 2 * PG_EDGE_M) / PG_SPAN_M - 1e-6)))
+            ns = max(1, int(math.ceil((W - 2 * PG_EDGE_M) / PG_SPAN_M - 1e-6)))
+            ts = [-L / 2.0 + PG_EDGE_M + (L - 2 * PG_EDGE_M) * i / nt for i in range(nt + 1)]
+            ss = [-W / 2.0 + PG_EDGE_M + (W - 2 * PG_EDGE_M) * j / ns for j in range(ns + 1)]
+            on = dict(((i, j), Pt(ts[i], ss[j])) for i in range(nt + 1) for j in range(ns + 1)
+                      if Ub.contains(sg_.Point(Pt(ts[i], ss[j]))))
+            bay = set((i, j) for (i, j) in on if (i + 1, j) in on)      # a beam from post i to post i + 1 in row j
+            on = dict((k_, p_) for k_, p_ in on.items() if k_ in bay or (k_[0] - 1, k_[1]) in bay)
+            if not bay:
+                flags.append(u"pergola at %.1f,%.1f (%.1f x %.1f m): no two posts fit inside its outline" % (
+                    c[0], c[1], L, W))
+                continue
+            zg = [gnd(p_, g0) for p_ in on.values()]
+            zb = max(zg) + PG_H + PG_BEAM[1]              # beam tops, level
+            for (i, j), p_ in sorted(on.items()):
+                col(p_, gnd(p_, g0), zb - PG_BEAM[1], PG_POST_D, "timber")
+            for (i, j) in sorted(bay):
+                beams.append(_beam(xy, z0, on[(i, j)], on[(i + 1, j)], zb, zb, PG_BEAM[0], PG_BEAM[1], _mat="timber"))
+            zs = zb + PG_SLAT[1]
+            nsl = max(1, int((L - 2 * PG_EDGE_M) / PG_SLAT_STEP))
+            for k in range(nsl + 1):                      # slats across, each over a run of beams under it
+                t = -L / 2.0 + PG_EDGE_M + (L - 2 * PG_EDGE_M) * k / nsl
+                i = min(nt - 1, max(0, int((t - ts[0]) / ((L - 2 * PG_EDGE_M) / nt))))
+                run = []
+                for j in range(ns + 2):
+                    if j <= ns and (i, j) in bay:
+                        run.append(j)
+                        continue
+                    if len(run) >= 2:
+                        beams.append(_beam(xy, z0, Pt(t, ss[run[0]] - PG_SLAT_OUT), Pt(t, ss[run[-1]] + PG_SLAT_OUT),
+                                           zs, zs, PG_SLAT[0], PG_SLAT[1], _mat="timber"))
+                    elif run:
+                        n_free += 1                       # one beam only under it: no slat (it would not stand)
+                    run = []
+        elif g["kind"] == "sail":
+            H, tol = U.convex_hull, 0.5
+            K = list(H.simplify(tol).exterior.coords)[:-1]
+            while len(K) > 6 and tol < 8.0:
+                tol *= 1.5
+                K = list(H.simplify(tol).exterior.coords)[:-1]
+            if len(K) < 3:
+                flags.append(u"shade sail at %.1f,%.1f: no outline" % (c[0], c[1]))
+                continue
+            m = (H.centroid.x, H.centroid.y)
+            zc = max(gnd(p_, g0) for p_ in K + [m]) + SAIL_H
+            za = zc + PIC_SLOPE * sum(math.hypot(p_[0] - m[0], p_[1] - m[1]) for p_ in K) / len(K)
+            for p_ in K:
+                col(p_, gnd(p_, g0), zc, SAIL_MAST_D, "frame_grey")
+            col(m, gnd(m, g0), za, SAIL_MAST_D, "frame_grey")
+            for a_, b_ in zip(K, K[1:] + K[:1]):
+                beams.append(_beam(xy, z0, a_, b_, zc, zc, SAIL_RIB[0], SAIL_RIB[1], _mat="frame_grey"))
+                beams.append(_beam_v(xy, z0, m, a_, za, zc, SAIL_RIB[0], SAIL_RIB[1], _mat="frame_grey"))
+                fr = _facet_roof([m, a_, b_], [za, zc, zc], u)
+                if fr:
+                    roofs.append(_roof(xy, z0, [m, a_, b_], [za, zc, zc], fr, SAIL_T, _mat="shade_white"))
+        elif g["kind"] == "tents":
+            if U.area < 0.6 * L * W:
+                flags.append(u"tent roofs at %.1f,%.1f: the piece fills only %.0f %% of its box; built on the box" % (
+                    c[0], c[1], 100.0 * U.area / (L * W)))
+            T3, S3 = (-L / 2.0, 0.0, L / 2.0), (-W / 2.0, 0.0, W / 2.0)
+            N9 = dict(((i, j), Pt(T3[i], S3[j])) for i in range(3) for j in range(3))
+            zc = max(gnd(p_, g0) for p_ in N9.values()) + SAIL_H
+            for p_ in N9.values():
+                col(p_, gnd(p_, g0), zc, SAIL_MAST_D, "frame_grey")
+            for i in range(3):
+                for j in range(3):
+                    if i < 2:
+                        beams.append(_beam(xy, z0, N9[(i, j)], N9[(i + 1, j)], zc, zc, SAIL_RIB[0], SAIL_RIB[1], _mat="frame_grey"))
+                    if j < 2:
+                        beams.append(_beam(xy, z0, N9[(i, j)], N9[(i, j + 1)], zc, zc, SAIL_RIB[0], SAIL_RIB[1], _mat="frame_grey"))
+            for i in range(2):
+                for j in range(2):
+                    K = [N9[(i, j)], N9[(i + 1, j)], N9[(i + 1, j + 1)], N9[(i, j + 1)]]
+                    m = Pt((T3[i] + T3[i + 1]) / 2.0, (S3[j] + S3[j + 1]) / 2.0)
+                    za = zc + PIC_SLOPE * min(L, W) / 4.0
+                    for a_, b_ in zip(K, K[1:] + K[:1]):
+                        beams.append(_beam_v(xy, z0, m, a_, za, zc, SAIL_RIB[0], SAIL_RIB[1], _mat="frame_grey"))
+                        fr = _facet_roof([m, a_, b_], [za, zc, zc], u)
+                        if fr:
+                            roofs.append(_roof(xy, z0, [m, a_, b_], [za, zc, zc], fr, SAIL_T, _mat="shade_white"))
+        elif g["kind"] in ("bench", "cbench"):
+            Gb = U.buffer(0.3, join_style=2).buffer(-0.3, join_style=2)
+            Gb = max(getattr(Gb, "geoms", [Gb]), key=lambda x: x.area) if not Gb.is_empty else U
+            R = [tuple(q[:2]) for q in list(sg_.Polygon(Gb.exterior).simplify(0.25).exterior.coords)[:-1]]
+            if len(R) < 3:
+                continue
+            zg = [gnd(p_, g0) for p_ in R]
+            zt = max(zg) + PIC_BENCH_H
+            slabs.append(dict(level=A(zt), thickness=round(zt - min(zg) + 0.05, 3), _mat="timber",
+                              polygonCoordinates=[xy(q) for q in R], _zz=(A(min(zg) - 0.05), A(zt))))
+        else:
+            continue
+        if (len(cols), len(beams), len(roofs), len(slabs)) != n0:
+            n_k[g["kind"]] = n_k.get(g["kind"], 0) + 1
+
+    def put_(cmd, key, items, lab):
+        if not items or cmd in miss:
+            return []
+        try:
+            gs = ac.create(cmd, key, items, lab)
+        except Exception as ex:
+            if _ac_gone(ex):
+                raise
+            log.append(u"FLAG %s not made (%s)" % (lab, ex))
+            return []
+        made.extend(x for x in gs if x)
+        rf_ = _refused(ac, items, gs)
+        if rf_:
+            log.append(u"FLAG %s: %d of %d refused by Archicad; the first as sent: %s" % (lab, len(rf_), len(items), json.dumps(
+                dict((k_, v_) for k_, v_ in rf_[0].items() if not str(k_).startswith("_")), default=str)[:500]))
+        return gs
+    put_("CreateColumns", "columnsData", cols, u"read pictures: posts and masts (v2.18ai)")
+    put_("CreateBeams", "beamsData", beams, u"read pictures: beams, slats, edge and ridge members (v2.18ai)")
+    put_("CreateRoofs", "roofsData", roofs, u"read pictures: sail and tent skins (v2.18ai)")
+    put_("CreateSlabs", "slabsData", slabs, u"read pictures: timber benches (v2.18ai)")
+    log.append(u"%sread pictures built (v2.18ai): %s of %d planned piece(s): %d posts / masts, %d beams / slats / members, "
+               u"%d skin facets (each falls from its middle outward, %.1f deg), %d bench seats; every member ends on a "
+               u"post or on a member that does (by construction); %d slat place(s) with one beam only left empty; sizes "
+               u"ASSUMED until the research answers; NOT built: the kiosk block in the L-shaped pergola and the white "
+               u"rail of the long bench (their place in the piece is not read yet)%s" % (
+                   u"FLAG " if flags else u"", u", ".join(u"%s %d" % kv for kv in sorted(n_k.items())) or u"none",
+                   len(PIC_PLAN), len(cols), len(beams), len(roofs), math.degrees(math.atan(PIC_SLOPE)), len(slabs),
+                   n_free, (u"; " + u"; ".join(flags[:6])) if flags else u""))
+    return made
+
+
 def sym_plan(J, in_wa, log):
     """v2.16af: reads his symbol layers once (SYM_PLAN) and returns what is built as masterplan pieces [(name, ring,
     material)]: timber decks, planting beds and sport courts, each ONE slab (build_site); the half-round as seating
     (_seat_plan); his stones as boulders (build_selinos)"""
     del SYM_PLAN[:]
+    del PIC_PLAN[:]
     SYM_N.clear()
     SEAT_LOW.clear()
     if not SYM_ON or not _shp():
@@ -15426,7 +15689,29 @@ def sym_plan(J, in_wa, log):
             SYM_PLAN.append(g)
             cnt[k_] = cnt.get(k_, 0) + 1
             n_in += 1
-        pg_ = [["r"] + list(p_[1:]) for p_ in items if p_[0] == "p"]   # v2.16ao: his pictures (PictureTrace)
+        pg_, rd_ = [], {}                             # v2.16ao: his pictures (PictureTrace)
+        for p_ in items:
+            if p_[0] != "p":
+                continue
+            if PIC_READ_ON and p_[2] in PIC_READ:         # v2.18ai: a read picture, piece by piece
+                rd_.setdefault(p_[2], []).append(p_)
+            elif PIC_READ_ON and lay == "aras_alan":      # v2.18ai: each painted crop bed on its own (v2.18ag joined
+                for g in _sym_groups([["r"] + list(p_[1:])], SYM_JOIN_M):   # two beds into one slab)
+                    if not in_wa([g["c"], g["c"], g["c"]]):
+                        continue
+                    if not any(_inpoly(g["c"], R_) for R_ in CROP_STAMPS):
+                        PIC_N["sym_skip"] = PIC_N.get("sym_skip", 0) + 1
+                        continue
+                    g.update(layer=lay, kind="crop", people=0, pic=True, one=True)
+                    SYM_PLAN.append(g)
+                    cnt["picture crop"] = cnt.get("picture crop", 0) + 1
+                    n_in += 1
+            else:
+                pg_.append(["r"] + list(p_[1:]))
+        for pid_, ps_ in sorted(rd_.items()):
+            n_r, back_ = _pic_read(lay, pid_, ps_, in_wa, cnt, log)
+            n_in += n_r
+            pg_ += back_
         for g in (_sym_groups(pg_, SYM_JOIN_M) if pg_ else []):
             if not in_wa([g["c"], g["c"], g["c"]]):
                 continue
@@ -15453,11 +15738,18 @@ def sym_plan(J, in_wa, log):
                 G = g["U"].buffer(0.05, join_style=2).buffer(-0.05, join_style=2)
                 G = max(getattr(G, "geoms", [G]), key=lambda x: x.area)
                 parts = [sg_.Polygon(G.exterior).simplify(0.03)] if G.area >= SYM_STONE_MIN_M2 else []
+            elif g.get("one") and g["U"].area >= PIC_BED_BOX * g["L"] * g["W"]:   # v2.18ai: the rectangle he drew,
+                k_ = math.sqrt(g["U"].area / (g["L"] * g["W"]))                     # with the painted area
+                ca_, sn_ = math.cos(g["ang"]), math.sin(g["ang"])
+                parts = [sg_.Polygon([(g["c"][0] + a_ * g["L"] * k_ / 2.0 * ca_ - b_ * g["W"] * k_ / 2.0 * sn_,
+                                       g["c"][1] + a_ * g["L"] * k_ / 2.0 * sn_ + b_ * g["W"] * k_ / 2.0 * ca_)
+                                      for a_, b_ in ((-1, -1), (1, -1), (1, 1), (-1, 1))])]
+                SYM_N["bed_rect"] = SYM_N.get("bed_rect", 0) + 1
             elif g["kind"] == "court" or (g["kind"] in ("bed", "crop") and g["U"].area >= 0.85 * g["L"] * g["W"]):
                 parts = [g["U"].minimum_rotated_rectangle]          # a court / a box-shaped bed is its box
             else:
                 G = g["U"].buffer(0.5, join_style=2).buffer(-0.5, join_style=2)
-                G = max(getattr(G, "geoms", [G]), key=lambda x: x.area).simplify(0.05)
+                G = max(getattr(G, "geoms", [G]), key=lambda x: x.area).simplify(0.25 if g.get("one") else 0.05)
                 if g["kind"] == "amphi":                  # the half-round: one outline, its stage = its largest ring
                     G = sg_.Polygon(G.exterior)
                 parts = [sg_.Polygon(p_.exterior) if sg_.Polygon(p_.exterior).area - p_.area < 4.0 else p_
@@ -15473,6 +15765,16 @@ def sym_plan(J, in_wa, log):
             log.append(u"FLAG symbol layers (v2.16af): a %s in %s at %.1f,%.1f not planned (%s)" % (
                 g["kind"], g["layer"], g["c"][0], g["c"][1], ex))
     SYM_N["pieces"] = len(out)
+    if PIC_READ_ON:
+        kn_ = {}
+        for g in PIC_PLAN:
+            kn_[g["kind"]] = kn_.get(g["kind"], 0) + 1
+        log.append(u"read pictures (v2.18ai): %d piece(s) of his read pictures are built as what they show, not as deck "
+                   u"slabs: %s; %d table group(s) as tables; %d crop bed(s) each on its own, %d of them as the rectangle "
+                   u"he drew (filling %.0f %% of its box or more); pictures read so far: %s" % (
+                       len(PIC_PLAN), u", ".join(u"%s %d" % kv for kv in sorted(kn_.items())) or u"none",
+                       cnt.get("picture table", 0), cnt.get("picture crop", 0), SYM_N.get("bed_rect", 0),
+                       PIC_BED_BOX * 100.0, u", ".join(sorted(PIC_READ))))
     log.append(u"symbol layers (v2.16af): %d of his pictures read in %.0f s (alanlar/*, tas-2; inside the working area): "
                u"%s; %d slab piece(s) for decks, beds, courts, the half-round and stones%s" % (
                    len(SYM_PLAN), time.time() - t0_, u", ".join(u"%s %d" % kv for kv in sorted(cnt.items())) or u"none",
