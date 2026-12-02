@@ -6232,7 +6232,7 @@ def _tree_hard(q):
         if COVER_PIECES and COVER_IDX[0] is not None:
             for j in COVER_IDX[0].query(pt_, predicate="intersects"):
                 P_ = COVER_PIECES[int(j)]
-                if P_.get("solid") or P_.get("terr") or P_.get("mat") in TREE_HARD_MATS:
+                if P_.get("solid") or P_.get("mat") in TREE_HARD_MATS:
                     return True
         for _f, _bot, pr_, bx_ in TERR_FOOT:
             if bx_[0] <= q[0] <= bx_[2] and bx_[1] <= q[1] <= bx_[3] and pr_.contains(pt_):
