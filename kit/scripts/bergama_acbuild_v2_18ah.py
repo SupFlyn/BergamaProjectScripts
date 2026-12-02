@@ -6416,6 +6416,7 @@ RB_POCKET_KEYS = ("yosun", "duzenlenmis")   # v2.18ah: his drawn (vector) water-
 RB_POCKET_GAP_M = 0.15     # v2.18ah: m, paint this close to his outline touches it (JOB R: one pocket 0.10 m off)
 RB_POCKET_MIN_M2 = 5.0     # v2.18ah: m2, smaller parts are no pocket (JOB R counted pockets over 5 m2)
 RB_POCKET_N = [0, 0.0, 0]  # v2.18ah: pockets joined, their area, parts not touching
+RB_POCKET_G = []           # v2.18ah: the pockets (shapely)
 RIV_DEEP = [None]          # v2.18ah: his river (with its pockets) 0.5 m in, prepared: no bank wall stands inside it
 
 
@@ -6428,7 +6429,10 @@ def _in_river_deep(m):
         if S_ and rs_:
             try:
                 from shapely.prepared import prep as prepr_
-                RIV_DEEP[0] = prepr_(S_[2].unary_union([S_[1].Polygon(R_).buffer(0) for R_ in rs_]).buffer(-0.5))
+                U_ = S_[2].unary_union([S_[1].Polygon(R_).buffer(0) for R_ in rs_]).buffer(-0.5)
+                if RB_POCKET_G:                           # only at the pockets (his istinaat lines elsewhere stay)
+                    U_ = U_.intersection(S_[2].unary_union(RB_POCKET_G).buffer(1.5))
+                    RIV_DEEP[0] = prepr_(U_)
             except Exception:
                 RIV_DEEP[0] = False
     return bool(RIV_DEEP[0]) and RIV_DEEP[0].contains(_shp()[1].Point(m[0], m[1]))
@@ -14018,6 +14022,7 @@ def site_pieces(log):
     SEL["bridges"] = [o for o in out if o[0] == "kopruler"]
     RB_POCKET_N[:] = [0, 0.0, 0]
     RIV_DEEP[0] = None
+    del RB_POCKET_G[:]
     if RB_POCKETS and SEL["river"] and _shp():            # v2.18ah: his water / water-plant paint that reaches his river
         try:                                              # outline joins it (one more river ring per pocket)
             sg_p, so_p = _shp()[1], _shp()[2]
@@ -14046,6 +14051,7 @@ def site_pieces(log):
                     R_p = clean([tuple(q[:2]) for q in list(g2_.exterior.coords)[:-1]])
                     if len(R_p) >= 3:
                         SEL["river"].append(R_p)
+                        RB_POCKET_G.append(g_)
                         RB_POCKET_N[0] += 1
                         RB_POCKET_N[1] += g_.area
             log.append(u"river outline (v2.18ah RB_POCKETS; Aras 2 Dec 07:01-07:21 UTC \"make the canal bottom move to the "
