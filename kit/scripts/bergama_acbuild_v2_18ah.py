@@ -6410,6 +6410,30 @@ RB_BERM_M = 2.0            # v2.16av (Aras 29 Nov 07:10 UTC "give a little bit o
 #                            height before the U-shaped bed drops; none within RB_BERM_M + 2 m of his stepped terraces
 #                            (ASSUMED width)
 TERR_RINGS = []            # v2.16av: his stepped terrace outlines (site_pieces), survey m
+RB_POCKETS = True          # v2.18ah: his water / water-plant paint outside his river outline that touches it is river
+RB_POCKET_KEYS = ("yosun", "duzenlenmis")   # v2.18ah: his drawn (vector) water-plant and arranged-water rings; his water
+#                            PICTURES (ana_su, bitki2) are traced pieces, not joined yet (13 of the 27 pockets of JOB R)
+RB_POCKET_GAP_M = 0.15     # v2.18ah: m, paint this close to his outline touches it (JOB R: one pocket 0.10 m off)
+RB_POCKET_MIN_M2 = 5.0     # v2.18ah: m2, smaller parts are no pocket (JOB R counted pockets over 5 m2)
+RB_POCKET_N = [0, 0.0, 0]  # v2.18ah: pockets joined, their area, parts not touching
+RIV_DEEP = [None]          # v2.18ah: his river (with its pockets) 0.5 m in, prepared: no bank wall stands inside it
+
+
+def _in_river_deep(m):
+    """v2.18ah: True where the point lies more than 0.5 m inside his river outline with its pockets"""
+    if RIV_DEEP[0] is None:
+        RIV_DEEP[0] = False
+        S_ = _shp()
+        rs_ = [R_ for R_ in (SEL.get("river") or []) if len(R_) >= 3]
+        if S_ and rs_:
+            try:
+                from shapely.prepared import prep as prepr_
+                RIV_DEEP[0] = prepr_(S_[2].unary_union([S_[1].Polygon(R_).buffer(0) for R_ in rs_]).buffer(-0.5))
+            except Exception:
+                RIV_DEEP[0] = False
+    return bool(RIV_DEEP[0]) and RIV_DEEP[0].contains(_shp()[1].Point(m[0], m[1]))
+
+
 RB_TERR_FOOT = True        # v2.18ah (Aras 2 Dec 07:23 UTC "these terraces should get into the river, dont put river bed
 #                            wall when there are these terraces ... start constructing from the river bed and go
 #                            upwards"; laptop JOB S2: all 10 terrace groups dug under the built bed or bank, 48.37 m of
@@ -8179,9 +8203,9 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                         N_TERR_WALL[1] += 1                   # UTC "remove these walls from stepped terraces"); v2.18af: only
                         ch_.append(None)                      # when the exact cut (cut_terr) could not be made
                         continue
-                    if _in_bridge(m_):                        # v2.18ah: no river wall inside a bridge's deck rectangle
-                        BR_NO_WALL[1] += 1
-                        ch_.append(None)
+                    if _in_bridge(m_) or (RB_POCKETS and RB_POCKET_N[0] and _in_river_deep(m_)):   # v2.18ah: no river
+                        BR_NO_WALL[1] += 1                # wall inside a bridge's deck rectangle, nor inside his river
+                        ch_.append(None)                  # (his istinaat line across the mouth of a pocket)
                         continue
                     s1, s2 = gz((m_[0] + nx * 1.5, m_[1] + ny * 1.5)), gz((m_[0] - nx * 1.5, m_[1] - ny * 1.5))
                     zs = [z for z in (s1, s2, gz(m_)) if z is not None]
@@ -13992,6 +14016,47 @@ def site_pieces(log):
         log.append(u"masterplan (v2.16av): %d unfilled ring(s) on his green layers holding traced picture pieces left out "
                    u"(the frames of his green pictures; the pieces are what he painted)" % N_GREEN_FRAME[0])
     SEL["bridges"] = [o for o in out if o[0] == "kopruler"]
+    RB_POCKET_N[:] = [0, 0.0, 0]
+    RIV_DEEP[0] = None
+    if RB_POCKETS and SEL["river"] and _shp():            # v2.18ah: his water / water-plant paint that reaches his river
+        try:                                              # outline joins it (one more river ring per pocket)
+            sg_p, so_p = _shp()[1], _shp()[2]
+            RV_p = so_p.unary_union([sg_p.Polygon(R_).buffer(0) for R_ in SEL["river"] if len(R_) >= 3])
+            ws_p = []
+            for key, pieces in J.get("layers", {}).items():
+                parts = key.split("/")
+                if not any(k_ in parts for k_ in RB_POCKET_KEYS):
+                    continue
+                for p in pieces:
+                    if p[0] == "r" and len(p[4]) >= 3 and in_wa(p[4]):
+                        g_ = sg_p.Polygon([tuple(v[:2]) for v in p[4]]).buffer(0)
+                        if not g_.is_empty:
+                            ws_p.append(g_)
+            if ws_p:
+                W_p = so_p.unary_union(ws_p).buffer(RB_POCKET_GAP_M, join_style=2)
+                for g_ in getattr(W_p.difference(RV_p), "geoms", [W_p.difference(RV_p)]):
+                    if g_.geom_type != "Polygon" or g_.area < RB_POCKET_MIN_M2:
+                        continue
+                    if g_.distance(RV_p) > 0.01:
+                        RB_POCKET_N[2] += 1
+                        continue
+                    g2_ = g_.buffer(RB_SEAM_M + 0.3, join_style=2).intersection(g_.union(RV_p))
+                    if g2_.geom_type != "Polygon":
+                        g2_ = max(getattr(g2_, "geoms", [g2_]), key=lambda x: x.area)
+                    R_p = clean([tuple(q[:2]) for q in list(g2_.exterior.coords)[:-1]])
+                    if len(R_p) >= 3:
+                        SEL["river"].append(R_p)
+                        RB_POCKET_N[0] += 1
+                        RB_POCKET_N[1] += g_.area
+            log.append(u"river outline (v2.18ah RB_POCKETS; Aras 2 Dec 07:01-07:21 UTC \"make the canal bottom move to the "
+                       u"red line and blue line should be water\", \"canal outline should move and water should move "
+                       u"aswell\"; laptop JOB R: 27 pockets of his water paint behind his outline built as ponds at their "
+                       u"own level): %d pocket(s), %.0f m2, of his drawn %s rings outside his river outline and touching "
+                       u"it (within %.2f m) joined to the river (bed, water and river walls follow the wider outline); %d "
+                       u"part(s) not touching it left as they were" % (
+                           RB_POCKET_N[0], RB_POCKET_N[1], u" / ".join(RB_POCKET_KEYS), RB_POCKET_GAP_M, RB_POCKET_N[2]))
+        except Exception as ex:
+            log.append(u"FLAG river outline (v2.18ah RB_POCKETS): pockets not joined (%s: %s)" % (type(ex).__name__, ex))
     if N_CLIPWA[0]:
         log.append(u"masterplan (v2.11ad): %d surface piece part(s) inside the working area kept from pieces whose middle "
                    u"lies outside it (e.g. his cycle path)" % N_CLIPWA[0])
