@@ -165,3 +165,14 @@ Numbers from the Desktop logs check_v2_16<ver>_2026-11-29.txt; "-" = not measure
 | 37 bridge ends | Claude's check on av (0.09-0.25 m under) | aw: end at survey + the paving rise beyond -> +0.007 / -0.001 m; ax, ay the same | Claude: aw. Aras: pending |
 | 38 floating reeds | Claude's check on as | as: reeds set on the bed surface -> au: 2 float. aw: berm added -> 28 reeds float (38 objects). ax: 28. ay: tiles follow the reed digs, reeds kept -> 70 (worse) | open; ay change to be undone in az |
 | 40 Element IDs | Claude's check on aw (9 not stamped, season water) | ax: season layers shown while writing IDs -> 1280 of 1280; ay 977 of 977 | Claude: ax. Aras: pending |
+
+## 2 Dec 2026 (v2.18ab to v2.18ag, own fixes; handover kit/notes/archicad_handover_2026-12-02.md)
+
+| Item | Versions -> measured effect | State |
+|---|---|---|
+| 5936 water stairs slot / grass face | ac-af wall-rule tunes -> slot 1 m -> 2.33 m bank wall end + 1 m grass strip (af). JOB 88: rows 70.65-72.00 fill 33 of 104 m2, bed 65.6 -> Aras card 1 Dec 07:19 "Stone quay wall under the stairs" -> ag rule | ag not built |
+| West bank walls along terrace edges (ad) | ae: runs within 1 m along a terrace edge > 2 m left out -> gone | Claude: ae |
+| Walls over the bed (ad: 8) | ae: foot to the reed-dug bed -> 0; af 1 (f8b225c6, 0.19 m) | open |
+| Wall-end gaps | ae 19 -> af 35 (bank-wall square ends, terrace cuts) | open |
+| Wall tops under the built ground | af 3 (bank walls 4c16442a, 26cad1a8) -> ag: bank top on built ground | ag not built |
+| Build time | JOB 89: 92 % own Python; ag: BERGAMA_LINKS_ONLY master relink, step timing marks; proposal-only builds (Aras 1 Dec 07:20) | ag not built |
