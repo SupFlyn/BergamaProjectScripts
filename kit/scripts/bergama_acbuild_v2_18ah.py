@@ -3117,6 +3117,20 @@ CAN_LIFT_CLR_MAX = 6.0    # v2.18ab: m, the wave / river lift stops where the um
 CAN_WAVE_M, CAN_WAVE_L = 0.8, 42.0
 CAN_RIVER_LIFT_M, CAN_RIVER_D = 0.8, 40.0
 CAN_MIX = ("roof_glass", "timber", "park")   # skylight, timber module, planted roof
+# v2.18ah CAN_PEAK (Aras 2 Dec 2026 06:57 UTC "the modular canopies are not realistic, they are floating like core of the
+# structure doesnt lines up ... it should be able to stand structrually"; 07:19 "everytime you construct a roof it should
+# be sloped from center to outside", card "Yes, all roofs and canopies"; laptop JOB C on v2.18ag: 229 of 265 roof hubs had
+# no column within 0.30 m, roof corners stood up to 10.39 m from a column, arm heads ended 1.35-2.55 m from any frame
+# node, 75 skin hubs were low points): every umbrella is PEAKED: its centre node is the high point and stands on its
+# column, the six rim nodes lie CAN_RISE_M lower, so every module falls from the centre outward. BY CONSTRUCTION: a column
+# (one mast from the base plate to the hub) under EVERY umbrella centre that carries a module, exactly on the node (so no
+# roof corner lies farther than one module side from a column); one arm from the fork to the middle of every radial
+# frame member, where a ring member joins the arm heads (every arm head is a frame joint); the skin of each umbrella
+# stops CAN_SLOT_M / 2 short of its rim so rain falls off between the umbrellas instead of standing in the level valleys
+# (none over a glazed room). Member sizes and CAN_SLOT_M stay ASSUMED until the structure research answers come back.
+CAN_PEAK = True
+CAN_SLOT_M = 0.20         # m, the open joint between the skins of two umbrellas (ASSUMED, design intent)
+CAN_PEAK_N = dict()       # log counts of the last build
 
 
 def _can_modules(groups, log, gfun=None):
@@ -3348,6 +3362,7 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
     underside >= deck + 2.30 (DfT) and >= Q500 + 0.60 (EA); high vertex + CAN_RISE_M (ASSUMED). Returns the new
     element guids."""
     made = []
+    CAN_PEAK_N.clear()
     roofs, trunks, arms, plinths, walls, rooms, planters = [], [], [], [], [], [], []
     roofs_r, roofs_m, slats = [], [], []                                    # v1.25: Roof-tool facets, Beam-tool louvres
     frame, plates, piers, room_roofs = [], [], [], []                       # v2.16: steel frame, base plates, piers
@@ -3437,6 +3452,13 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
                     low[k] += lf_
             zv = [low[k] if not hi_[k] else max([low[k]] + [low[j] + rise_ for j in adj_[k] if not hi_[j]])
                   for k in range(len(V))]
+            if CAN_PEAK:                                       # v2.18ah: the centre is the HIGH point. A rim node
+                rq_ = [max(floor0(g) + CAN_CLEAR_M + CAN_FR_H, (q5 + CAN_Q500_M) if q5 is not None else -1e9)   # needs
+                       + CAN_SLAT_H + CAN_T for g in gz]       # the DfT headroom under its frame member; a centre
+                zc_ = dict((k, max([low[k]] + [rq_[j] + rise_ for j in adj_[k] if hi_[j]]))   # stands its rise over
+                           for k in range(len(V)) if not hi_[k])   # every rim node next to it (and keeps the fork rule)
+                zv = [zc_[k] if not hi_[k] else
+                      (min([zc_[j] - rise_ for j in adj_[k] if not hi_[j]] or [rq_[k]])) for k in range(len(V))]
         else:
             hi_ = [k % 2 == 1 for k in range(len(H))]
             if len(H) % 2 == 1:
@@ -3465,8 +3487,23 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
                     k_ = min(t3, key=lambda k: zv[k])
                     zv[k_] += (gl - tmax) * sp_["s"] * 0.25
                     ch = True
+            if mod_ and CAN_PEAK:                       # v2.18ah: every centre stays over all its rim nodes (the slope
+                for k in range(len(V)):                 # rule above only raises; a rim raised to a high neighbour's
+                    if hi_[k]:                          # fall may reach a lower centre)
+                        continue
+                    zr_ = max([zv[j] for j in adj_[k] if hi_[j]] or [zv[k] - rise_])
+                    if zv[k] < zr_ + rise_ - 1e-4:
+                        zv[k] = zr_ + rise_
+                        ch = True
             if not ch:
                 break
+        if mod_ and CAN_PEAK:
+            CAN_PEAK_N["umb"] = CAN_PEAK_N.get("umb", 0) + sum(1 for k in range(len(V)) if not hi_[k])
+            CAN_PEAK_N["inward"] = CAN_PEAK_N.get("inward", 0) + sum(
+                1 for k in range(len(V)) if not hi_[k] and any(zv[j] > zv[k] - 0.05 for j in adj_[k] if hi_[j]))
+            CAN_PEAK_N["steep"] = CAN_PEAK_N.get("steep", 0) + sum(
+                1 for t3 in tris for i_, j_ in ((t3[0], t3[1]), (t3[1], t3[2]), (t3[2], t3[0]))
+                if abs(zv[i_] - zv[j_]) > math.hypot(V[i_][0] - V[j_][0], V[i_][1] - V[j_][1]) * tmax + 0.01)
         for R_ in sp_["rings"] + ([H] if mod_ else []):
             try:
                 _whole_add(R_)                           # v2.11ab: a canopy stays whole in one file
@@ -3488,6 +3525,23 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
             hm_ = sp_["s"] * math.sqrt(3.0) / 2.0                  # module height: every module the same panel
             sp_slat = hm_ / max(1, int(round(hm_ / CAN_SLAT_SP)))
             w0_slat = sp_["o"][0] * v[0] + sp_["o"][1] * v[1]
+        room_k = []                                                # v2.18ah CAN_PEAK: the glazed-room umbrellas, chosen
+        if mod_ and CAN_PEAK:                                      # before the skin (no open joint over a room)
+            nwh0_ = sum(1 for k_, h_ in enumerate(sp_["hex"]) if h_ and sp_["low"][k_])
+            r3s0_ = sp_["s"] * math.sqrt(3.0)
+            for k in sorted((k_ for k_ in range(len(V)) if not hi_[k_] and sp_["hex"][k_]), key=lambda k_: (T(V[k_]), W(V[k_]))):
+                hx_ = sp_["hex"][k]
+                g7_ = [gb_(c) for c in [V[j] for j in hx_] + [V[k]]]
+                if None in g7_:
+                    continue
+                flo_, fhi_ = min(g7_), max(g7_)
+                hw6_ = [min(zf[hx_[m]], zf[hx_[(m + 1) % 6]]) - CAN_FR_H - flo_ for m in range(6)]
+                if (q5 is not None and flo_ >= q5 + CAN_Q500_M and fhi_ - flo_ <= CAN_PLANTER_FALL_M
+                        and min(hw6_) >= CAN_ROOM_MIN_H and not wet_at(V[k][0], V[k][1], fhi_)
+                        and nwh0_ >= 2 and len(room_k) < max(1, nwh0_ // 4)
+                        and all(math.hypot(V[k][0] - V[m][0], V[k][1] - V[m][1]) > 1.99 * r3s0_ for m in room_k)):
+                    room_k.append(k)
+            kf_ = 1.0 - (CAN_SLOT_M / 2.0) / (sp_["s"] * math.sqrt(3.0) / 2.0)   # a module's skin scaled about its centre
         fac_ = []                                                  # v2.18 CAN_LIVELY: (facet roof, mesh, low node)
         if mod_ and CAN_LIVELY:                                    # the umbrellas in order along the axis
             ord_ = dict((k, r_) for r_, k in enumerate(sorted((k for k in range(len(V)) if not hi_[k]), key=lambda k: T(V[k]))))
@@ -3507,9 +3561,18 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
                     mt_ = CAN_MIX[1]
             for i_, j_ in ((t3[0], t3[1]), (t3[1], t3[2]), (t3[2], t3[0])):
                 fedge[(min(i_, j_), max(i_, j_))] = True
-            roofs.append(dict(level=0.0, polygonCoordinates=[dict(xy(V[k]), z=round(zv[k] - z0, 3)) for k in t3],
-                              **({"_mat": mt_} if mt_ else {})))
+            Zt_ = [zv[k] for k in t3]
             Zs_ = [zu[k] for k in t3]
+            if mod_ and CAN_PEAK:                                  # v2.18ah: the skin (and its louvres) stops
+                kc_ = next((k for k in t3 if not hi_[k]), None)    # CAN_SLOT_M / 2 short of the umbrella's rim
+                if kc_ is not None and kc_ not in room_k and kf_ > 0.5:
+                    ic_ = list(t3).index(kc_)
+                    P3 = [(P3[ic_][0] + (q[0] - P3[ic_][0]) * kf_, P3[ic_][1] + (q[1] - P3[ic_][1]) * kf_) for q in P3]
+                    Zt_ = [Zt_[ic_] + (z_ - Zt_[ic_]) * kf_ for z_ in Zt_]
+                    Zs_ = [Zs_[ic_] + (z_ - Zs_[ic_]) * kf_ for z_ in Zs_]
+                    CAN_PEAK_N["slot"] = CAN_PEAK_N.get("slot", 0) + 1
+            roofs.append(dict(level=0.0, polygonCoordinates=[dict(xy(q), z=round(z_ - z0, 3)) for q, z_ in zip(P3, Zt_)],
+                              **({"_mat": mt_} if mt_ else {})))
             fr = _facet_roof(P3, Zs_, u)                        # the facet's underside plane
             if fr:
                 roofs_r.append(_roof(xy, z0, P3, Zs_, fr, CAN_T, **({"_mat": mt_} if mt_ else {})))
@@ -3551,7 +3614,15 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
         # the column places: under the low vertices, pulled inside; then under high vertices left too far from any
         cols = []
         dir_ = {}                                               # corner -> the direction its column is pulled in (v2.16ai)
-        if mod_:                                                # v2.18 CAN_MODULAR: a Y column under every low
+        if mod_ and CAN_PEAK:                                   # v2.18ah: a column under EVERY umbrella centre that
+            bays, edges = [], [None, None]                      # carries a module, exactly on the node
+            for k in range(len(V)):
+                if not hi_[k] and sp_["ncell"][k] >= 1:
+                    dir_[k] = sp_["cin"][k]
+                    cols.append((k, V[k]))
+                    if sp_["ncell"][k] < 6:
+                        CAN_PEAK_N["edge"] = CAN_PEAK_N.get("edge", 0) + 1
+        elif mod_:                                              # v2.18 CAN_MODULAR: a Y column under every low
             bays, edges = [], [None, None]                      # node (the umbrella centre), on it where its plate
             for pass_ in (0, 1):                                # stands whole inside, else CAN_COL_IN m in toward
                 for k in sorted(range(len(V)), key=lambda k_: -sp_["ncell"][k_]):   # its modules; a low node of one
@@ -3678,6 +3749,8 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
                     and min(_seg_d(p, H[i_ - 1], H[i_]) for i_ in range(len(H))) >= CAN_PLATE_CLR)
         cols0, cols = cols, []
         ang_ = [math.radians(10.0 * i_) for i_ in range(36)]
+        if mod_ and CAN_PEAK:                                   # v2.18ah: the columns stay under their hubs
+            cols0, cols = [], cols0
         for k, p0 in cols0:                                     # the nearest place: rings of 0.1 m round the old one,
             best = None                                         # every 10 degrees from the long axis and along its
             for r_ in [0.0, CAN_PLATE_CLR + 0.001] + [0.1 * i_ for i_ in range(5, 37)]:   # own corner line
@@ -3714,7 +3787,8 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
                     continue
                 flo_, fhi_ = min(g7_), max(g7_)
                 hw6_ = [min(zf[hx_[m]], zf[hx_[(m + 1) % 6]]) - CAN_FR_H - flo_ for m in range(6)]
-                if (q5 is not None and flo_ >= q5 + CAN_Q500_M and fhi_ - flo_ <= CAN_PLANTER_FALL_M
+                if (k in room_k) if CAN_PEAK else (
+                        q5 is not None and flo_ >= q5 + CAN_Q500_M and fhi_ - flo_ <= CAN_PLANTER_FALL_M
                         and min(hw6_) >= CAN_ROOM_MIN_H and not wet_at(V[k][0], V[k][1], fhi_)
                         and nwh_ >= 2 and len(rm_) < max(1, nwh_ // 4)
                         and all(math.hypot(V[k][0] - V[m][0], V[k][1] - V[m][1]) > 1.99 * r3s_ for m in rm_)):
@@ -3788,6 +3862,29 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
                 _zz=(round(top0 - z0, 3), round(top0 + CAN_PLATE_T - z0, 3))))
             zb_ = top0 + CAN_PLATE_T
             fork = zb_ + CAN_Y_FORK * (fb_ - zb_)
+            if mod_ and CAN_PEAK:                              # v2.18ah: one mast from the plate to the hub (the frame
+                trunks.append(dict(coordinates=dict(xy(base), z=round(zb_ - z0, 3)), height=round(fb_ - zb_, 3),   # bottom
+                                   circleBased=True, width=CAN_TRUNK_W, _zz=(round(zb_ - z0, 3), round(fb_ - z0, 3))))
+                na_ = len(arms)
+                hd_ = {}                                       # rim node -> (arm head = the middle of the radial member,
+                for j_ in sorted(adj_[k]):                     # the member's top there)
+                    if j_ == k or (min(k, j_), max(k, j_)) not in fedge:
+                        continue
+                    hd_[j_] = (((V[k][0] + V[j_][0]) / 2.0, (V[k][1] + V[j_][1]) / 2.0), (zf[k] + zf[j_]) / 2.0)
+                for j_, (pm_, zm_) in sorted(hd_.items()):
+                    arms.append(_beam(xy, z0, base, pm_, fork + CAN_ARM_W / 2.0, zm_ - CAN_FR_H / 2.0, CAN_ARM_W, CAN_ARM_W))
+                    CAN_PEAK_N["arms"] = CAN_PEAK_N.get("arms", 0) + 1
+                for t3 in tris:                                # the ring member between the two arm heads of a module
+                    if k not in t3:
+                        continue
+                    j1_, j2_ = [j_ for j_ in t3 if j_ != k]
+                    if j1_ in hd_ and j2_ in hd_:
+                        frame.append(_beam(xy, z0, hd_[j1_][0], hd_[j2_][0], hd_[j1_][1], hd_[j2_][1], CAN_FR_W, CAN_FR_H))
+                        CAN_PEAK_N["ring"] = CAN_PEAK_N.get("ring", 0) + 1
+                CAN_PEAK_N["cols"] = CAN_PEAK_N.get("cols", 0) + 1
+                if len(arms) == na_:
+                    n_x["armless"] = n_x.get("armless", 0) + 1
+                continue
             trunks.append(dict(coordinates=dict(xy(base), z=round(zb_ - z0, 3)), height=round(fork - zb_, 3),
                                circleBased=True, width=CAN_TRUNK_W, _zz=(round(zb_ - z0, 3), round(fork - z0, 3))))
             na_ = len(arms)
@@ -3918,6 +4015,19 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
                    u"left as a rain spout (a column within %.1f m)" % (n_r["rooms"], CAN_Q500_M, CAN_PLANTER_FALL_M,
                                                                        CAN_ROOM_MIN_H, n_r["doors"], n_r["planters"],
                                                                        n_r["spouts"], CAN_COL_MAX))
+    if CAN_MODULAR and CAN_MOD_N and CAN_PEAK:
+        log.append(u"canopies peaked (v2.18ah CAN_PEAK; Aras 2 Dec \"it should be able to stand structrually\", \"sloped "
+                   u"from center to outside\"): %d umbrella(s), each centre the high point on its own mast (%d mast(s), %d "
+                   u"at a canopy edge), rim %.2f m lower; %d arm(s) from the fork to the middle of every radial member, "
+                   u"%d ring member(s) joining the arm heads; %d module skin(s) stop %.2f m short of the rim (open joint "
+                   u"%.2f m between umbrellas, none over a glazed room); CHECK: %d umbrella(s) whose centre is not the "
+                   u"high point, %d facet edge(s) over %.0f deg, %d place(s) under 1.5 m to the frame left without a mast"
+                   % (CAN_PEAK_N.get("umb", 0), CAN_PEAK_N.get("cols", 0), CAN_PEAK_N.get("edge", 0), CAN_RISE_M,
+                      CAN_PEAK_N.get("arms", 0), CAN_PEAK_N.get("ring", 0), CAN_PEAK_N.get("slot", 0), CAN_SLOT_M / 2.0,
+                      CAN_SLOT_M, CAN_PEAK_N.get("inward", 0), CAN_PEAK_N.get("steep", 0), CAN_MAX_DEG, n_x["low"]))
+        if CAN_PEAK_N.get("inward", 0) or n_x["low"] or CAN_PEAK_N.get("umb", 0) != CAN_PEAK_N.get("cols", 0):
+            log.append(u"FLAG canopies peaked (v2.18ah): %d umbrella(s) with no mast, %d not falling outward" % (
+                CAN_PEAK_N.get("umb", 0) - CAN_PEAK_N.get("cols", 0), CAN_PEAK_N.get("inward", 0)))
     if CAN_MODULAR and CAN_MOD_N and CAN_LIVELY:
         log.append(u"canopies lively (v2.18 CAN_LIVELY): wave roofline +%.1f m every %.0f m, + up to %.1f m within %.0f m "
                    u"of his river (river outline %s); modules: %d glass skylights, %d timber, %d planted (over the glazed "
