@@ -19,6 +19,7 @@ This note hands over from the Archicad thread "Perfect the Archicad model v2.18"
 | Canopy rules | kit/notes/canopy_rules_2026-11-30.md (CAN_STEP row added) | -> same |
 | Launcher | kit/scripts/bergama_build_next_v9.py (main, PR #834) | -> same |
 | Masterplan reader / tracer | kit/scripts/bergama_masterplanbase_v1_12.py, bergama_picturetrace_v1_2.py | -> same; inputs in section 5 |
+| Cause trace of open faults 2, 4, 6, 7, 9 (review thread, 2 Dec) | /mnt/project-files/archicad/trace_causes_2026-12-02.md | -> laptop logs\trace_2026-12-02\ |
 | Why the night of 1-2 Dec was lost | section 6 | -> memory reference-archicad-gsid-login-2026-12-02 |
 | Aras's rules from this thread | section 7 | -> memory feedback-proposal-only-builds-2026-12-01, feedback-fix-everything-v219-2026-12-01, feedback-overnight-dec1-2026-12-01 |
 
@@ -53,7 +54,7 @@ This note hands over from the Archicad thread "Perfect the Archicad model v2.18"
 | v2.18ad | #840, 33e41e7 | quay piece left out only if its middle is inside a terrace | 78,498 el; slot stayed; 6 walls along terrace edges, 4 over the bed |
 | v2.18ae | #841, 27cb828 | quay line cut exactly at terraces; runs within 1 m along a terrace edge for > 2 m left out; foot down to the reed-dug bed | 78,503 el; west walls gone, 0 floating; slot stayed |
 | v2.18af | #842, 7476f59 | `cut_terr` on his istinaat (bank wall) lines too; quay cut square beside built bank walls; SHORE_FLUSH matched by middle | 78,539 el; slot narrower (1 m grass strip left); gap B closed, A partly; 35 end gaps (was 19); 3 low tops |
-| v2.18ag | #843, 868df5f | Aras's card 1 Dec 07:19 "Stone quay wall under the stairs": a terrace whose lowest level stands > 0.6 m over the bed stands on the quay wall (top = its lowest level; parapet only where his rows don't go on in front); bank wall top follows the BUILT ground (cover); `BERGAMA_LINKS_ONLY=1` master relink-only mode; "python step (v2.18ag timing)" marks in the progress file | NOT BUILT yet (Desktop blocked, section 6) |
+| v2.18ag | #843, 868df5f | Aras's card 1 Dec 07:19 "Stone quay wall under the stairs": a terrace whose lowest level stands > 0.6 m over the bed stands on the quay wall (top = its lowest level; parapet only where his rows don't go on in front); bank wall top follows the BUILT ground (cover); `BERGAMA_LINKS_ONLY=1` master relink-only mode; "python step (v2.18ag timing)" marks in the progress file | BUILT 2 Dec 06:45 UTC on the laptop, PROPOSAL ONLY: Bergama_AC_v2.18ag_proposal.pln 34,728 el; 51 quay walls; "1 terrace(s) over the bed stand on the quay (8 piece(s))"; same 4 FLAGs as af; build 847 s (af 1,000 s); logs\job93_build_v2_18ag_20261202_0930.txt. Not yet reviewed |
 
 v2.18ag file: 1,321,587 B, sha256 de40e94456b842fa728223cb8d734271a66b8a22e803bcfcc5043470f7dadfa8.
 
@@ -107,7 +108,7 @@ Unchanged and fine through af: no Y column forking under 2.30 m; both bridge end
 
 ## 8. Next steps for the next Archicad thread
 
-1. **Build v2.18ag, proposal only,** from the v2.18af proposal on the laptop:
+1. **(DONE 2 Dec 06:45 UTC, JOB 93)** Build v2.18ag, proposal only, from the v2.18af proposal on the laptop:
    `py -3 scripts\bergama_build_next_v9.py build --only proposal --acbuild bergama_acbuild_v2_18ag.py`
    Sync the launcher to main's v9 first if the laptop copy is older. Then QA the 5936 stairs (box 29925-29950, 32265-32290), the two low-top walls and the end gaps.
 2. **If he needs the joined file:** copy the af master, then run `set BERGAMA_LINKS_ONLY=1` + `--only master`. That only relinks (~5-8 min).
@@ -117,7 +118,7 @@ Unchanged and fine through af: no Y column forking under 2.30 m; both bridge end
 
 ## 9. Context the next step must not miss
 
-- The newest CHECKED model is laptop v2.18af, not v2.18ag. v2.18ag has never been built anywhere.
+- Newest BUILT: laptop Bergama_AC_v2.18ag_proposal.pln (2 Dec 06:45 UTC, proposal only; context + master are still v2.18af). Newest CHECKED: v2.18af. The review thread "Review the latest Archicad model" reviews ag.
 - The Desktop needs Aras's Graphisoft ID sign-in before any Archicad run; the laptop was signed in on 1 Dec.
 - One Archicad at a time (shared licence), Desktop first when it works, laptop otherwise.
 - Never delete on his PCs: move aside. His _archive folders are never touched.
