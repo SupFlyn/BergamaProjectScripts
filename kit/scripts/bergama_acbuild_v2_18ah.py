@@ -6410,6 +6410,12 @@ RB_BERM_M = 2.0            # v2.16av (Aras 29 Nov 07:10 UTC "give a little bit o
 #                            height before the U-shaped bed drops; none within RB_BERM_M + 2 m of his stepped terraces
 #                            (ASSUMED width)
 TERR_RINGS = []            # v2.16av: his stepped terrace outlines (site_pieces), survey m
+RB_TERR_FOOT = True        # v2.18ah (Aras 2 Dec 07:23 UTC "these terraces should get into the river, dont put river bed
+#                            wall when there are these terraces ... start constructing from the river bed and go
+#                            upwards"; laptop JOB S2: all 10 terrace groups dug under the built bed or bank, 48.37 m of
+#                            wall stood in front of two): where his stepped terrace meets his river outline there is no
+#                            bank: the bed's level bottom (the invert) runs up to the outline, the rows rise from it
+TERR_FOOT_N = [0, 0]       # v2.18ah: outline samples at a terrace foot, terraces read
 RB_END_SPAN_M = 100.0      # v2.16av: m, the river's fall past its first / last section line is taken over this span
 RB_GRID_M = 2.5            # v1.44: m, bed surface points inside the river outline
 RB_BERM_STEP_M = 2.0       # v2.16aw: m, bed points along the inner edge of the level berm
@@ -6851,6 +6857,27 @@ def _bed_fn(rects, CJ, rings, gz, log):
     CAN_N[:] = [0, 0, 0.0]
     QUAY_N[:] = [0, 0, 0.0, 0, 0, 0]
     quay_g = {}                                           # v2.18aa RB_QUAY: 5 m cell -> [(outline point, top, foot)]
+    foot_g = {}                                           # v2.18ah RB_TERR_FOOT: 5 m cell -> [(outline point, foot)]
+    TF_ = None
+    TERR_FOOT_N[:] = [0, 0]
+    if RB_TERR_FOOT and TERR_RINGS and _shp():
+        try:
+            from shapely.prepared import prep as prepf_
+            tf_ = []
+            for H_ in TERR_RINGS:
+                if len(H_) < 3 or SEAT_LOW.get(_seat_key(H_)[:2]):   # not the half-round (it stands back from the river)
+                    continue
+                g_ = _shp()[1].Polygon(H_).buffer(0)
+                if g_.geom_type != "Polygon":
+                    g_ = max(getattr(g_, "geoms", [g_]), key=lambda x: x.area)
+                if not g_.is_empty:
+                    tf_.append(_seat_reach(g_, H_).buffer(0.5))
+            if tf_:
+                TF_ = prepf_(_shp()[2].unary_union(tf_))
+                TERR_FOOT_N[1] = len(tf_)
+        except Exception as ex:
+            log.append(u"FLAG river bed (v2.18ah RB_TERR_FOOT): terraces not read (%s)" % ex)
+            TF_ = None
     in_b = _inner_rings(rings)                            # v2.18: islands / holes of his outline: no slope rises from them
     sm_b = _seam_fn(rings)
     for i_r, R in enumerate(rings):
@@ -6889,6 +6916,12 @@ def _bed_fn(rects, CJ, rings, gz, log):
                 CAN_N[1] += 1
                 CAN_N[2] = max(CAN_N[2], abs(T_ - tw_[i_]))
                 ze_, T2_ = e_[1], T_
+                if TF_ is not None and TF_.contains(_shp()[1].Point(e_[0][0], e_[0][1])):   # v2.18ah: a terrace foot
+                    zf_e = min(zth(proj(e_[0])[0]), e_[1])
+                    TERR_FOOT_N[0] += 1
+                    foot_g.setdefault((int(e_[0][0] // 5), int(e_[0][1] // 5)), []).append((e_[0], zf_e))
+                    edge.setdefault((int(e_[0][0] // 20), int(e_[0][1] // 20)), []).append((e_[0], zf_e, 0.5))
+                    continue
                 if RB_QUAY:                               # v2.18aa RB_QUAY: the bank at its run fits the width left?
                     c_e, dc_e = proj(e_[0])
                     zt_e = min(zth(c_e), e_[1])
@@ -6991,6 +7024,23 @@ def _bed_fn(rects, CJ, rings, gz, log):
                         best_ = (d_, zt_, zf_)
         return None if best_ is None else best_[1:]
     bed.quay_at = quay_at                                 # v2.18aa: for the bed mesh points and the quay walls
+
+    def foot_at(p, r=1.5):
+        """v2.18ah RB_TERR_FOOT: the bed level at his terrace foot on his outline nearest p within r m, else None"""
+        i, j = int(p[0] // 5), int(p[1] // 5)
+        best_ = None
+        for a in range(i - 1, i + 2):
+            for b in range(j - 1, j + 2):
+                for q, zf_ in foot_g.get((a, b), []):
+                    d_ = math.hypot(p[0] - q[0], p[1] - q[1])
+                    if d_ <= r and (best_ is None or d_ < best_[0]):
+                        best_ = (d_, zf_)
+        return None if best_ is None else best_[1]
+    bed.foot_at = foot_at
+    if RB_TERR_FOOT:
+        log.append(u"river bed (v2.18ah RB_TERR_FOOT; Aras 2 Dec \"start constructing from the river bed and go upwards\"): "
+                   u"%d outline sample(s) at the foot of %d stepped terrace(s): no bank there, the level bed runs up to "
+                   u"his outline and the rows rise from it" % (TERR_FOOT_N[0], TERR_FOOT_N[1]))
     bed.ch_max = ch[-1]                                   # v2.16av: the centreline's length
     return bed
 
@@ -7288,8 +7338,13 @@ def _quay_dense(H, bed):
     up the wall face): his outline with a point every RB_BERM_STEP_M along the sides that touch a quay (their heights
     go to the quay foot in _bed_pts)"""
     qa_ = getattr(bed, "quay_at", None)
-    if not RB_QUAY or qa_ is None:
+    fa_ = getattr(bed, "foot_at", None) if RB_TERR_FOOT else None   # v2.18ah: and along his terrace feet
+    if (not RB_QUAY or qa_ is None) and fa_ is None:
         return H
+    if not RB_QUAY or qa_ is None:
+        qa_ = lambda q, r=2.0: None
+    if fa_ is None:
+        fa_ = lambda q, r=2.0: None
     out = []
     for a, b in zip(H, H[1:] + H[:1]):
         out.append(a)
@@ -7298,7 +7353,7 @@ def _quay_dense(H, bed):
         if n_ < 1:
             continue
         ps_ = [(a[0] + (b[0] - a[0]) * k / (n_ + 1.0), a[1] + (b[1] - a[1]) * k / (n_ + 1.0)) for k in range(1, n_ + 1)]
-        if any(qa_(q, 2.0) is not None for q in [a, b] + ps_):
+        if any(qa_(q, 2.0) is not None or fa_(q, 2.0) is not None for q in [a, b] + ps_):
             out += ps_
     return out
 
@@ -7315,6 +7370,9 @@ def _bed_pts(H, bed, gz, pts, pip, log, count=True):
     if RB_QUAY and getattr(bed, "quay_at", None) is not None:   # v2.18ab: at a quay the bed's outline is the quay foot
         qs_ = [bed.quay_at(q, 1.0) for q in H]                  # (the wall stands on it; his ground is behind it)
         edge_z = [min(z, qa_[1]) if qa_ is not None else z for z, qa_ in zip(edge_z, qs_)]
+    if RB_TERR_FOOT and getattr(bed, "foot_at", None) is not None:   # v2.18ah: at his terrace foot the bed's outline is
+        fs_ = [bed.foot_at(q, 1.0) for q in H]                   # the level bed (the rows stand on it)
+        edge_z = [min(z, f_) if f_ is not None else z for z, f_ in zip(edge_z, fs_)]
     inner = []
     x = bx[0] + RB_GRID_M / 2
     while x < bx[2]:
@@ -8179,7 +8237,7 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
     # parapet); a new wall where the top steps more than QUAY_STEP_M (the street falls along the river)
     qw = []
     TR_, TuQ_ = [], Tu_                                   # v2.18ag (Aras 1 Dec 07:19 UTC card "Stone quay wall under
-    if RB_QUAY and Tu_ is not None and bed is not None and rings and _shp() is not None:   # the stairs"; JOB 88: his
+    if RB_QUAY and not SEAT_FROM_BED and Tu_ is not None and bed is not None and rings and _shp() is not None:   # v2.18ah: off (terraces rise from the bed); JOB 88: his
         try:                                              # 5936 water stairs' rows stop at 70.65, the bed 65.6 in front:
             sgq_, soq_ = _shp()[1], _shp()[2]             # the ground under them showed as a 5 m grass face): a terrace
             RU_ = soq_.unary_union([sgq_.Polygon(R_).buffer(0) for R_ in rings if len(R_) >= 3])   # at his river whose
@@ -14067,6 +14125,8 @@ def _seat_ground(tin, ox, oy, rects):
     AMPHI_N[:] = [0, 0.0, 0.0, 0]                         # v2.18
     SEAT_GV.clear()                                       # v2.16av
     SEAT_REACH_K.clear()                                  # v2.16ax
+    SEAT_EXT.clear()                                      # v2.18ah
+    SEAT_EXT_N[:] = [0, 0.0, 0]
     SEAT_LOWTOP[0] = SEAT_STAIR_CUT[0] = 0
     SEAT_THIN_N[:] = [0, 0, 0]
     SEAT_SLOPE_N[:] = [0, 0, 0, 0.0, 0.0]                 # v2.16bd
@@ -14294,6 +14354,45 @@ SEAT_REACH_M = 3.0         # v2.16ax (Aras 29 Nov 08:52 UTC "Make the 1m short o
 #                            river"; v2.16ay: 3.0, his piece 3186b12ecf705fec stops 2.14 m short): m, a stepped terrace whose outline stops this close to his river outline is carried
 #                            on to it, its lowest rows running down over the strip between into the river
 SEAT_REACH_K = {}          # v2.16ax: piece key -> the gap (m) closed by carrying it on to the river
+SEAT_FROM_BED = True       # v2.18ah (Aras 2 Dec 07:03 UTC "just move it to the top of the soil not make things dig like
+#                            this", 07:23 "bottom point of these terraces should be touching the top of the soild they
+#                            should not dig into the soil, start constructing from the river bed and go upwards"; JOB S2:
+#                            the lowest level was the group's lowest bed up to 4 m in front minus one row, so rows and
+#                            stair feet lay up to 2.35 m under the bed at their own foot, and pieces too shallow for
+#                            their rows stopped up to 4.30 m over it): a stretch's lowest level is the first row level
+#                            at or over the built bed at its own foot; a piece too shallow for the rows between that
+#                            and its top is carried on into his river (SEAT_EXT) until they fit
+SEAT_EXT = {}              # v2.18ah: piece key -> m carried on into his river
+SEAT_EXT_CLEAR_M = 3.0     # v2.18ah: m, a terrace carried into his river stops this far from the centreline (the summer
+#                            strip BED_STRIP_W 4.0 m wide with its 1 m sides stays free)
+SEAT_EXT_N = [0, 0.0, 0]   # v2.18ah: pieces carried on, the farthest (m), pieces held back by the centreline
+
+
+def _seat_into_river(G, H, E):
+    """v2.18ah: G (shapely, his stepped terrace touching his river outline) carried on E m into his river from its river
+    side (square at its ends), never over another terrace of his; G itself when that cannot be made"""
+    RV = SEAT_RIVER[0]
+    if RV is None or RV.is_empty or E <= 0.0:
+        return G
+    try:
+        sg_, so_ = _shp()[1], _shp()[2]
+        F_ = G.exterior.intersection(RV.buffer(0.10, join_style=2))
+        fs_ = [f_ for f_ in getattr(F_, "geoms", [F_]) if f_.geom_type == "LineString" and f_.length > 0.5]
+        if not fs_:
+            return G
+        X_ = so_.unary_union([f_.buffer(E, cap_style=2, join_style=1) for f_ in fs_]).intersection(RV)
+        oth_ = [sg_.Polygon(T_).buffer(0) for T_ in TERR_RINGS if len(T_) >= 3 and T_ is not H]
+        oth_ = [g_ for g_ in oth_ if not g_.is_empty and not g_.equals(G)]
+        if oth_:
+            X_ = X_.difference(so_.unary_union(oth_))
+        G2 = so_.unary_union([G, X_]).buffer(0.01, join_style=2).buffer(-0.01, join_style=2)
+        if G2.geom_type != "Polygon":
+            G2 = max(getattr(G2, "geoms", [G2]), key=lambda x: x.intersection(G).area)
+        if G2.is_empty or G2.area <= G.area:
+            return G
+        return sg_.Polygon(G2.exterior)                   # no holes
+    except Exception:
+        return G
 
 
 def _seat_reach(G, H):
@@ -14553,6 +14652,8 @@ def _seat_plan(H, gz0, lv_only=False):
         return None
     if not SEAT_LOW.get(k[:2]):                           # v2.16ax: his piece that stops short of his river reaches it
         G = _seat_reach(G, H)
+        if SEAT_FROM_BED and SEAT_EXT.get(k, 0.0) > 0.0:  # v2.18ah: and is carried on into it until its rows fit
+            G = _seat_into_river(G, H, SEAT_EXT[k])
     B = G.exterior
     n_s = max(12, int(B.length / 1.0))
     smp = [B.interpolate(i * B.length / n_s) for i in range(n_s)]
@@ -14736,6 +14837,7 @@ def _seat_plan(H, gz0, lv_only=False):
         st_s = [w / 2.0 + 0.3, Lc.length / 2.0, Lc.length - w / 2.0 - 0.3] if Lc.length >= 3.0 * (w + 1.0) else \
             ([Lc.length / 2.0] if Lc.length >= w + 0.6 else [])
         left = G
+        need_x = 0.0                                      # v2.18ah: the depth still missing for the rows down to the bed
         for j, (a, b, v) in enumerate(runs):
             lo_ = min(z[1] for z in sta[a:b + 1])
             dep = med([z[3] for z in sta[a:b + 1]])
@@ -14744,6 +14846,10 @@ def _seat_plan(H, gz0, lv_only=False):
             n = max(0, min(v - q_(lo_), int(dep / SEAT_D + 1e-6)))
             if gv_ is not None:                           # v2.16av: the lowest row's top at or under the river bed in
                 b_ = int(math.floor((gv_[1] - off) / SEAT_H + 1e-6)) - 1   # front (into the water); a piece too shallow
+                if SEAT_FROM_BED:                         # v2.18ah: the lowest level = the first row level at or over
+                    bl_s = med([z[4] for z in sta[a:b + 1]])   # the built bed at this stretch's own foot (nothing digs)
+                    b_ = int(math.ceil((bl_s - off) / SEAT_H - 1e-6))
+                    need_x = max(need_x, (v - b_) * SEAT_D - dep)
                 n = max(0, min(v - b_, int(dep / SEAT_D + 1e-6)))  # for every row keeps its foot in the river and its
                 if not SEAT_TOP_PAVING:                   # top lower (SEAT_LOWTOP counts them); v2.16az: its top stays
                     v = b_ + n                            # on the paving behind and its lowest row stops short of the
@@ -14760,6 +14866,22 @@ def _seat_plan(H, gz0, lv_only=False):
             if not gi.is_empty:
                 segs.append((gi, v, n))
                 soff.append(off)
+        if SEAT_FROM_BED and gv_ is not None and need_x > 0.3 and k not in SEAT_EXT:   # v2.18ah: too shallow for its
+            E_ = need_x + 0.05                            # rows: carried on into his river, planned again (once)
+            try:
+                pj_ = SEAT_BED[0].proj((Lc.interpolate(Lc.length / 2.0).x, Lc.interpolate(Lc.length / 2.0).y))[1] \
+                    if SEAT_BED and SEAT_BED[0] is not None else None
+            except Exception:
+                pj_ = None
+            if pj_ is not None and E_ > pj_ - SEAT_EXT_CLEAR_M:
+                E_ = max(0.0, pj_ - SEAT_EXT_CLEAR_M)
+                SEAT_EXT_N[2] += 1
+            SEAT_EXT[k] = E_
+            if E_ > 0.3:
+                SEAT_EXT_N[0] += 1
+                SEAT_EXT_N[1] = max(SEAT_EXT_N[1], E_)
+                SEAT_PLANS.pop(k, None)
+                return _seat_plan(H, gz0)
         why = u"from the river bed up to the bank top (%.2f to %.2f m along it), in %d stretch(es) of %s rise(s) of %.2f m" % (
             min(z[2] for z in sta), max(z[2] for z in sta), len(segs),
             u"/".join(u"%d" % n_ for _g, _v, n_ in segs), SEAT_H)
@@ -15780,6 +15902,15 @@ def build_site(ac, miss, log, xy, z0, tin, ox, oy, pieces):
         log.append(u"seating (v2.16ax): %d piece(s) of his that stopped under %.1f m short of his river outline carried on "
                    u"to it (%s)" % (len(SEAT_REACH_K), SEAT_REACH_M, u"; ".join(u"%.1f,%.1f %.2f m" % (k_[0] - ox, k_[1] - oy, d_)
                                                                         for k_, d_ in sorted(SEAT_REACH_K.items())) or u"none"))
+    if SEAT_N[0] and SEAT_FROM_BED:
+        log.append(u"seating (v2.18ah SEAT_FROM_BED; Aras 2 Dec \"bottom point of these terraces should be touching the top "
+                   u"of the soild ... start constructing from the river bed and go upwards\"): each stretch's lowest level "
+                   u"is the first row level at or over the built bed at its own foot; %d piece(s) too shallow for their "
+                   u"rows carried on into his river (farthest %.2f m: %s), %d held %.1f m off the centreline; no terrace "
+                   u"stands on a quay wall" % (
+                       SEAT_EXT_N[0], SEAT_EXT_N[1], u"; ".join(u"%.1f,%.1f %.2f m" % (k_[0] - ox, k_[1] - oy, d_)
+                                                               for k_, d_ in sorted(SEAT_EXT.items()) if d_ > 0.3) or u"none",
+                       SEAT_EXT_N[2], SEAT_EXT_CLEAR_M))
     if stairs_:
         if ac.has("CreateStairs"):
             gst_ = ac.create("CreateStairs", "stairsData", stairs_, u"seating stairs (Stair tool, 30 x 15 cm)")
