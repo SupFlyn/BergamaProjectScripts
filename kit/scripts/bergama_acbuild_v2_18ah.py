@@ -6383,6 +6383,23 @@ def _bridge_frames(log):
     return out
 
 
+BR_NO_WALL = [None, 0]      # v2.18ah (Aras 2 Dec 07:22 UTC "wtf is this ? fix this area", BGA-proposal-280e4375b065a634;
+#                             laptop JOB B: six quay walls 3.73-7.54 m tall stood on his outline inside the plan of the
+#                             Uc Kemer bridge, following ground about 3 m over its deck): no river wall inside a survey
+#                             bridge's deck rectangle (the abutment is the bank there); [frames, pieces left out]
+
+
+def _in_bridge(m):
+    """v2.18ah: True where the point lies inside a survey bridge's deck rectangle (+ 0.5 m either side)"""
+    if BR_NO_WALL[0] is None:
+        BR_NO_WALL[0] = _bridge_frames([])
+    for f in BR_NO_WALL[0]:
+        dx, dy = m[0] - f["c"][0], m[1] - f["c"][1]
+        if abs(dx * f["u"][0] + dy * f["u"][1]) <= f["L"] / 2.0 and abs(dx * f["n"][0] + dy * f["n"][1]) <= f["W"] / 2.0 + 0.5:
+            return True
+    return False
+
+
 RB_U_EXP = 6.0              # v2.16av (Aras 29 Nov 06:54 UTC "adjust the river bed to be more U shaped so no dry lump is
 #                             left"): the bed rises from the thalweg to his outline as r ** RB_U_EXP (r = 0 at the
 #                             centreline, 1 at his outline): flat across most of the channel, steep at the banks (was a
@@ -8104,6 +8121,10 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                         N_TERR_WALL[1] += 1                   # UTC "remove these walls from stepped terraces"); v2.18af: only
                         ch_.append(None)                      # when the exact cut (cut_terr) could not be made
                         continue
+                    if _in_bridge(m_):                        # v2.18ah: no river wall inside a bridge's deck rectangle
+                        BR_NO_WALL[1] += 1
+                        ch_.append(None)
+                        continue
                     s1, s2 = gz((m_[0] + nx * 1.5, m_[1] + ny * 1.5)), gz((m_[0] - nx * 1.5, m_[1] - ny * 1.5))
                     zs = [z for z in (s1, s2, gz(m_)) if z is not None]
                     if not zs:
@@ -8222,6 +8243,10 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                         a_, b_ = P_.interpolate(L_ * k_ / k_n), P_.interpolate(L_ * (k_ + 1) / k_n)
                         p0, p1 = (a_.x, a_.y), (b_.x, b_.y)
                         m_ = ((p0[0] + p1[0]) / 2.0, (p0[1] + p1[1]) / 2.0)
+                        if _in_bridge(m_):                    # v2.18ah: no river wall inside a bridge's deck rectangle
+                            BR_NO_WALL[1] += 1
+                            ch_.append(None)
+                            continue
                         qa_ = [bed.quay_at(q, RB_QUAY_T / 2.0 + 1.5) for q in (p0, m_, p1)]
                         if all(q is None for q in qa_):   # v2.18ab: any of the three (a piece left out between two quay
                             ch_.append(None)                  # pieces opened a gap, 7f); v2.18ae: his terraces are cut out above
@@ -8285,6 +8310,10 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                    u"left out along terrace edges; v2.18ag: %d terrace(s) over the bed stand on the quay (%d piece(s) under them)" % (
                        QUAY_N[0], RB_BANK_RUN, QUAY_N[1], QUAY_N[2], RB_QUAY_GUARD_H, RET_FOOT_M, QUAY_N[3], QUAY_N[4],
                        len(TR_), QUAY_N[5]))
+    log.append(u"river walls (v2.18ah; Aras 2 Dec \"get rid of these walls that blocks the access between road and "
+               u"river\"): no parapet, quay tops flush with the built ground behind, the quay on his outline (one line "
+               u"with his bank walls); %d wall piece(s) left out inside a survey bridge's deck rectangle (%d bridge(s))"
+               % (BR_NO_WALL[1], len(BR_NO_WALL[0] or [])))
     if qw and "CreateWalls" not in miss:
         gq_ = ac.create("CreateWalls", "wallsData", qw, u"bank walls: quay walls (v2.18aa RB_QUAY)")
         made += [g for g in gq_ if g]
