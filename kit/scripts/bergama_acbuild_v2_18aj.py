@@ -7867,6 +7867,7 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
     water_mesh = False
     if bed and RIVER_MESH and MESH and "CreateMeshes" not in miss:   # v1.44: one water body per outline
         n_wm = {}
+        N_WATER_SMALL[0] = 0
         for tg_, H in list(RIVER_MESH):
             bx = (min(q[0] for q in H), min(q[1] for q in H), max(q[0] for q in H), max(q[1] for q in H))
             pip = _pip_fast(H)
@@ -7883,6 +7884,15 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                 if any(v is None for v in vz):
                     continue
                 inner = [(p, v) for p, v in ((p, wl(p[0], p[1], sea)) for p in cells) if v is not None]
+                if not inner:                             # v2.18aj (v2.18ai build: the water body of a pocket 17.7 x
+                    try:                                  # 10.4 m was refused by the Mesh schema in every season: no
+                        rp_ = _shp()[1].Polygon(H).buffer(0).representative_point()   # WATER_CELL_M cell fell inside
+                        inner = [((rp_.x, rp_.y), wl(rp_.x, rp_.y, sea))]   # it, so its sublines list was empty): a
+                        if inner[0][1] is None:           # small outline gets one inner point of its own
+                            inner = [((rp_.x, rp_.y), sum(vz) / len(vz))]
+                        N_WATER_SMALL[0] += 1
+                    except Exception:
+                        inner = []
                 lo = min([bed(q) or v for q, v in zip(H, vz)] + [v for _p, v in inner]) - RB_UNDER_M - 0.5
                 m = dict(level=round(lo - z0, 3), polygonCoordinates=[dict(xy(q), z=round(v - lo, 3)) for q, v in zip(H, vz)],
                          sublines=[{"coordinates": [dict(xy(p), z=round(v - lo, 3))]} for p, v in inner],
@@ -7893,6 +7903,10 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                     EXTRA_LINKS.append(dict(targetId={"guid": g[0]}, operatorId={"guid": tg_}, operation="Subtraction"))
                     n_wm[sea] = n_wm.get(sea, 0) + 1
         water_mesh = sum(n_wm.values()) > 0
+        if N_WATER_SMALL[0]:
+            log.append(u"water (v2.18aj): %d season water body(ies) of outlines with no %.0f m cell inside given one inner "
+                       u"point of their own (v2.18ai: one body was refused by the Mesh schema; an empty sublines list is the LIKELY cause, not confirmed)" % (
+                           N_WATER_SMALL[0], WATER_CELL_M))
         log.append(u"water (v2.10): Mesh bodies per season %s, top = that season's level (thalweg + its depth, points "
                    u"every %.0f m), cut by the river bed body (SEO); each season on its own layer \"BGA Water - ...\", "
                    u"%s on (layer combinations \"BGA - season ...\" switch them)" % (
@@ -14660,6 +14674,7 @@ def _seat_into_river(G, H, E):
         return G
 
 
+N_WATER_SMALL = [0]        # v2.18aj: season water bodies of outlines too small for a WATER_CELL_M cell (one inner point given)
 SEAT_BACK_ON = True        # v2.18aj (Aras 2 Dec 10:06-10:07 UTC "you can adapt it our masterplan is symbolic to some
 #                            extent", "those terraces are steps to connect river bed soil with top soil", "they shouldnt
 #                            dig deeper", "or increase further"; laptop JOB 95 SEAT_DIAG: his piece at 29918,32277 is
