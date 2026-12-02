@@ -37,7 +37,7 @@ Works when: the log's first line is "TAPIR OK <version>" and Archicad's Navigato
 """
 import os, re, json, math, time, glob
 
-VERSION = "v2.18ak"   # v2.18ak (2 Dec 2026, fourth round; lettered). (1) BANK_STEP (Aras 11:02 UTC "walls still there are that cuts the interaction between people and river"): bank and quay wall tops step down with the ground and take the LOWEST ground behind, never the highest (BANK_SEG_M 1.0, BANK_STEP_M 0.20, QUAY_STEP_M 0.20; cause: LINE_RISE_M 1e9 gave one level top per straight run). (2) REED_WATER_CLOSE: reed bed water slab outlines closed over notches under 1.0 m (slab 2ed7bf6b: 1063 points, 178 turns). (3) SEAT_THIN_DOWN (Aras 11:01 UTC "corners of terraces goes up stupidly with stupid size"): thin row parts join the row below, thin top parts the highest row they touch, SEAT_THIN_M 0.80. (4) SEAT_FIT "bed" (Aras card 11:16 UTC "Rows start at the water"): a piece still too shallow after SEAT_BACK is built from the bed up, the height left is a flush wall along its back edge; stairs that cannot climb every row of their stretch are not built when another does. (5) COVER_DEZIG: surface piece outlines closed and opened by 0.25 m before the overlay (3,807 zigzag turns on the cover meshes); slivers of a terrace top not built; the amphitheatre ramp far-end wall is a guard over its landing. (5) the whole Archicad error text in FLAG lines (900 characters). Before: v2.18aj (2 Dec 2026, third round; lettered). (1) LOUVRES (Aras card 09:48 UTC "Deeper louvres, wider apart"): 80 x 300 mm glulam every 1.2 m, louvre zone 0.60 m (CAN_SLAT_*, CAN_LOUVRE_M). (2) SEAT_BACK (Aras 10:06-10:07 UTC "you can adapt it our masterplan is symbolic to some extent", "steps to connect river bed soil with top soil"): a river step piece too shallow for its rows after SEAT_EXT grows backward into the bank (_seat_adapt, at most SEAT_BACK_MAX_M 12 m, his other pieces cut back to it). (3) research values: PG_SPAN_M 2.7, GH_BAY_M 4.0 (ANSWER A, C, archicad/research_answers_2026-12-02/unpacked/INDEX.md). Before: v2.18ai (2 Dec 2026, second round of the fix loop after the laptop checks of v2.18ah, logs\\trace_2026-12-02 check_ah / causes_ah / teeth_all / piece_tables; lettered). (1) READ PICTURES (PIC_READ): the pieces of a picture that was read at native size are built as what they show: slatted timber pergolas, a shade sail on masts, tent roofs, timber benches, tables; not one deck slab per piece (Aras 06:58 UTC "these are not slabs many of them are canopies"); pictures without a reading are FLAGged. (2) CROP BEDS one by one, as the rectangle he drew where the painted bed fills its box (Aras 07:11 UTC). (3) RIVER BED EDGE (RB_QUAY_EVEN, RB_EDGE_R): quays decided in stretches, a bed outline point takes the quay / terrace foot of the nearest outline sample within 2 m; CHECK line (v2.18ah: single outline points 5.6-6.7 m over their neighbours = the sand pyramids at the quay walls; Aras 07:49-07:50 UTC saw teeth, all items). (4) REED BED OUTLINES closed (REED_CLOSE: the zigzag winter water and grass edges). (5) no river wall under his drawn bridges. (6) terrace numbers per stretch in the log. The rest is v2.18ah. v2.18ah (2 Dec 2026; Aras's review of the v2.18ag 3D, 06:57-07:24 UTC, "try to fix all these over and over", after the laptop traces logs\\trace_2026-12-02 JOB W / B / C / S2 / R / T; note archicad/trace_causes_2026-12-02.md). (1) RIVER WALLS ("get rid of these walls that blocks the access between road and river", "we want them interacting"; 654.51 m of river wall stood over 0.30 m above the paving): no parapet, a quay top is flush with the built ground behind and is left out where there is no level to hold; the quay runs on his outline, one line with his bank walls (40 wall pairs ended side by side 0.20 m apart); a bank wall's foot reaches the lowest built ground or bed along the whole piece. (2) BRIDGE ENDS (BR_NO_WALL; "wtf is this ? fix this area", 280e4375b065a634: six quay walls up to 7.54 m tall under the Uc Kemer bridge): no river wall inside a survey bridge's deck rectangle. (3) TERRACES (SEAT_FROM_BED, RB_TERR_FOOT; "these terraces should get into the river, dont put river bed wall when there are these terraces", "start constructing from the river bed and go upwards"; all 10 terrace groups dug under the built bed somewhere, rows stopped up to 4.30 m over it, 48.37 m of wall stood in front of two): no bank at a terrace foot (the level bed runs up to his outline there), each stretch's lowest level is the first row level at or over the built bed at its own foot, a piece too shallow for its rows is carried on into his river until they fit (held 3 m off the centreline), no terrace stands on a quay wall. (4) WATER POCKETS (RB_POCKETS; "make the canal bottom move to the red line and blue line should be water"; 27 pockets of his water paint behind his outline were ponds at their own level): his drawn yosun / duzenlenmis rings outside his river outline that touch it join the river (bed, water, walls follow the wider outline; no bank wall across a pocket mouth); his water PICTURES (ana_su, bitki2) are not joined yet. (5) CANOPIES (CAN_PEAK; "they are floating like core of the structure doesnt lines up ... it should be able to stand structrually", "everytime you construct a roof it should be sloped from center to outside", card "Yes, all roofs and canopies"; 229 of 265 hubs had no column within 0.30 m, roof corners up to 10.39 m from a column): every umbrella peaked, its centre the high point on one mast from the plate to the hub, a mast under every umbrella centre that carries a module, arms from the fork to the middle of every radial member where a ring member joins them, the skin of each umbrella stopping short of its rim (open joint; none over a glazed room). Member sizes stay ASSUMED until the structure research is back. NOT in this version (need his outline or the research answers): hamam, heritage detail, amphitheatre, glass thicknesses, courtyard picture pieces as canopies, crop garden. The rest is v2.18ag. v2.18ag (1 Dec 2026; Aras 07:19 UTC card "Stone quay wall under the stairs" after the JOB 88 trace logs\\cause_v2_18af_2026-12-01.txt: his 5936 water stairs' rows stop at 70.65 over a bed at 65.6): a terrace at his river whose lowest level stands over AMPHI_OPEN_DZ above the bed in front stands on the quay wall (the wall runs on through it up to that level, its parapet only where his rows do not go on in front of it); Aras 07:21 UTC "Why rebuild ? Just check and build on top": BERGAMA_LINKS_ONLY=1 makes a master run only point its hotlinks at the new files; timing marks per Python step in the progress file; a bank wall's top follows the BUILT ground behind (cover over the survey; 2 walls ended 1.1-2.1 m under it). The rest is v2.18af. v2.18af (1 Dec 2026, after the v2.18ae QA, artifact N9pyKNEuLiBzgfjcBfkFA6, and the laptop trace logs\\cause_slot5936_2026-12-01.txt: the wall at the 5936 slot is a BANK WALL on his istinaat line, its 4 m piece left out whole for coming within 1 m of the terrace, so it stopped 1.6 m short; quay pieces within 2.5 m of a bank wall's END were left out too, 2.8-3.0 m gaps): his istinaat lines are cut exactly at his stepped terraces (cut_terr, same rule as the quay walls: runs within 1 m along a terrace edge for over 2 m left out); a piece counts as flush when its middle lies on a SHORE_FLUSH piece; the quay line is cut square beside his built bank walls (flat ends). The rest is v2.18ae. v2.18ae (1 Dec 2026, after the v2.18ad QA, artifact BdDJenvjFHHWQjwyMd1rHS): RB_QUAY walls are cut exactly at his stepped terraces (v2.18ad left a piece out whole when its middle lay inside a terrace, so the slot beside the 5936 water stairs stayed), left out where they run within TERR_WALL_CLR_M along a terrace edge for over twice that (6 walls rose there in v2.18ad), and their foot reaches the built bed in front (reed dig; 4 walls stood 0.5-1.6 m over it). The rest is v2.18ad. v2.18ad (1 Dec 2026, after the v2.18ac QA, artifact WeY3VNb3Dseyr11pKwptRT): a quay wall runs up to his stepped terraces (a piece is left out only where its middle lies inside one), not 1 m short (a 1 m slot showed the full-height ground face beside the 5936 water stairs). The rest is v2.18ac. v2.18ac (1 Dec 2026, after the v2.18ab QA, artifact Rt6UoBxuQVugMSx99HXbeY): RB_QUAY also marks the bank beside his stepped terraces (sand teeth at 29939.3,32277.1 beside the water stairs at 5936); walls still stop 1 m short of them. The rest is v2.18ab. v2.18ab (1 Dec 2026, own fixes after the v2.18aa QA, artifact 6QRKPfdFEu2YJcupEwqir6): RB_QUAY: the bed mesh outline gets a point every 2 m along the quays at the quay foot (sand teeth climbed every wall face: facets ran from the sparse outline points at his ground into the bed); a wall piece counts as quay if either end or its middle does (a gap at 6105); the wall top follows the BUILT ground behind (reed dig, cover top), the 1.10 m parapet only where that stands over 0.60 m over the foot (two walls stood 3.6-3.9 m over a reed dig). CAN_LIVELY lifts stop at 6 m clear (CAN_LIFT_CLR_MAX). The rest is v2.18aa. v2.18aa (Aras 30 Nov 22:18 UTC "go with aa naming when i am not reviewing 3D not sending attachments with my feedback": lettered, was named v2.19 for 6 min; 1 Dec 2026 00:54 Istanbul, Aras "Fix everything without waiting on my input" after the v2.18 QA, laptop JOB 80 cause traces logs\\causes_v2_18_2026-12-01.txt): RB_QUAY: where the river bank at its run (1 : 3) does not fit the width his outline leaves (5936, 6105: 4-5 m deep channel in a 20-24 m outline, the bank stood as a near-vertical sand wall), the bank is a stone quay wall on his outline with a 1.10 m parapet, the bed rising only as high as fits and a level berm at the wall foot (not at his stepped terraces, not beside his istinaat bank walls). CAN_STEP: a canopy whose umbrellas stand on ground falling more than 1.5 m is built in level parts on the same grid, each umbrella whole, stepping down the slope (one roof over a 5.6 m fall stood 10.5 m over the low side). Canopy columns in his river stand on the built bed (one Y column stood 3.0 m under it: the land reed dig ran on top of the bed). Balconies and their railings go into their house's file (10 balcony stacks sat in the proposal file, their house in the context). The ground accuracy log lists the tiles over the tolerance with their middles. The rest is v2.18. v2.18 (30 Nov 2026, Aras's review of the v2.17 3D, 16:17-16:19 Istanbul: "dont have this higher bumps in the middle of the river", "decide on a shape and make it like a canal", "continue that V-U form troughout", "it can be slimmer in places and larger in other places", "dont make it total U dont make it total V", "find a sweet spot between"): RB_CANAL, one channel shape all along his river: a level bottom at the invert (at least 35 % of the width), straight-ish banks to his outline (0.5 t + 0.5 t2), the bank width smoothed along the outline, his outline where it crosses the channel is no bank (no mounds from ring ends), no tesviye bumps. RB_ISLAND_NOT_BANK: rings of his river outline inside another ring (islands / holes) are no bank (laptop JOB 69: most mid-river bumps rose from them). TOWN_OUT_OF_WORK (Aras 16:26 "all these street doesnt exists in masterplan but you have constructed anyways"): the survey town roads + parks are cut out of his working area, only his drawing paves it. AMPHI_RAMP (Aras 16:24 "fix this enterance to amphitheathre ... make sure that the slope is doable ... draw that amphitheatre much more into detail"): a two-lane ramp (1:12, 0.75 m runs, 1.5 m landings, 1.8 m lanes, 0.2 m walls 1.1 m over the higher side) from the ground to the stage along the straight side of his half-round, the end stairs past it, the stage 0.15 m over a 1.5 m floor in front of the rows. CANOPY OUTLINES (Aras 16:22 "there are canopies in front of a building you constructed slabs instead of proper canopies"; laptop C2: _with_folds simplified his closed ring as one open line, every kanopi outline over 4 corners came back with 1 corner and 8 of 17 canopies were dropped without a log line): the ring is split at its farthest corner and each half simplified. MP_BIG_ON (Aras 16:26 "the hardground there is failed of construction"; laptop C1b: his 105,328 m2 circulation ring was dropped as a sheet frame, paving bare round the crop field and the amphitheatre): a filled ground-cover ring with more than 4 corners is kept at any size. RB_SEAM: outline points inside the river union (seams, folds) are no bank. BR_LAND (Aras 16:28 "fix these kind of problems like bridges have these problems for few fixes now"): a bridge end inside his river outline lands on the bank (the built surface where its axis leaves the outline), not on the old survey slope in the river; the deck is carried on along its axis to that bank. CAN_MODULAR (Aras 15:50-15:51 UTC "make canopies modular according to rules and according to a proper idea", "consider architectural rules aswell and proper design language"): every canopy one field of 6 m equilateral triangle modules (3 m where fewer than 6 fit), touching canopies on one grid, every third node a low node = an inverted hexagonal umbrella draining down its Y column, high nodes 0.6 m over it, no facet over 8 deg, headroom 2.30 m under the Y fork, one louvre panel per module along the grid axis, glazed rooms only as whole umbrella hexagons (glass under the ridge members, a level door facing the canopy edge, an open umbrella between rooms, at most 1 in 4), planters in open umbrellas; rules kit/notes/canopy_rules_2026-11-30.md. CAN_LIVELY (Aras 19:58 UTC "make canopies more intresting"): a wave roofline (umbrellas lifted up to 0.8 m in a 42 m wave, + up to 0.8 m near his river) and a module mix from the grid (one glass skylight and the opposite timber module per umbrella, turning as a pinwheel; planted roofs over the glazed rooms). The rest is v2.17. v2.17 (30 Nov 2026; Aras's review of the v2.16bl 3D, 11:41-12:02 UTC, "fix these all ... you can call it v2.17 as i have given feedback to the real 3D model", "yes build from empty"; laptop probes JOB 58-62). (1) RIVER BED LEVEL (RB_LEVEL, "make inside of the river more smoother and make it level and make more smooth transitions"): level across at the invert, one smooth bank (smoothstep) to his outline, no survey bumps kept. (2) INVERT (RB_INVERT, "top half of the project river is too dry"): the per-step low smoothed and fitted never-rising (pool adjacent violators), so one deep spot no longer holds bed and water low for 250-300 m. (3) WATER ("you make water end so early"): the cap only at his outline ground (WATER_BANK_BUILT off: terraces and quays may flood, his design idea) and only at its own step (WATER_CAP_LOCAL). (4) TERRACES (SEAT_OVER_BED, "make less steps for those terraces"): no row under the bed, the bed never dug for a row. (5) REED BEDS (REED_TO_BED, "dig here to the level of the river bed and fill in with water"): dug to the river water, no 1 m dig limit, no pond over the ground. (6) GREEN + PLANTING (his greenary.svg through MasterplanBase v1.12): his vector green areas replace the traced grass picture; his planting (trees, shrubs, hedges, perennials, wet-edge grasses, rocks) replaces the kept old planting; every shrub is the round 3D BGA Shrub ("change the bush object"), packed as he drew them, no AcBuild shrub groups where his planting has shrubs. (7) Pictures traced without pixel stairs (PictureTrace v1.2). (8) RIVER BED TESVIYE (Aras 12:05 UTC): the level bed graded toward the smoothed ground (+0.25 / -0.40 m). (9) WATER UNDER THE BANK (laptop JOB 63-67): the invert lowered so the highest season's water stands under his outline ground (RB_BANK_FOLD), his outline where it crosses the channel is not bank (RB_BANK_DC_SHARE), the cap then held downstream (WATER_CAP_LOCAL off): one continuous water line. (10) His river-edge stone paving (iskeletas.svg) as vector rings (MasterplanBase v1.12). (11) Reed beds dug in gentle bowls (REED_BLEND_RUN). The rest is v2.16bl.
+VERSION = "v2.18ap"   # v2.18ap (2 Dec 2026, ninth round, Desktop JOB 102). (1) SPIKE_LONE (Aras 17:06 UTC "that terrain highest point should be below that bridge"): a lone survey point standing over all its nearest points farther out is taken down (one point at 65.18 m put 84.69 m2 of ground up to 3.38 m over the Uc Kemer deck); a CHECK line per historic bridge. Before: v2.18ao (2 Dec 2026, eighth round, after the Desktop check of v2.18an: rows under a higher surface 331.2 -> 22.0 m2; 234 m of terrace edge under higher ground with no wall; COVER_COV not used; 14.75 m2 with no surface). (1) _seat_cheeks: the whole terrace outline is walked, a wall strip wherever the ground beside stands over 0.30 m above the piece inside, the half-round too. (2) places inside a terrace no piece covers are built as part of it; other surface pieces are cut back to the terrace footprints; holes from 0.2 m2. (3) COVER_COV: outlines are first cut where they meet (one noded line work), then simplified as one sheet. Before: v2.18an (2 Dec 2026, seventh round; Aras 13:24 UTC "if you cant fix things please change your approach you seem to fail at the same points over and over"): METHOD CHANGES. (1) TERR_HOLE: the footprint of every stepped terrace (the rows really planned) is a hole in the ground tiles, not ground pushed down through height points; a refused tile is made again without. (2) SEAT_CHEEK: a wall strip along a terrace edge where the ground beside stands over 0.30 m above the row, its top on that ground. (3) COVER_COV: all surface pieces simplified together as one sheet (shapely.coverage_simplify 0.20 m), used only when it opens no gaps or overlaps (numbers in the log). (4) SHAPES: surface pieces, terrace footprints and seat plans written to logs\\acbuild_shapes_<version>.json. Before: v2.18am (2 Dec 2026, sixth round, after the laptop element trace JOB 99 of v2.18al). (1) SEAT_GROUND (LIKELY cause, not proven): ground points under his stepped terraces every 0.5 m from 0.10 m inside the outline (300.2 m2 of ground tile lay over the rows inside the pieces, up to 2.46 m in); a CHECK line says per terrace how much of its rows lies outside a terrace ground piece and why. (2) a single wall piece over 0.30 m under both neighbours takes the lower neighbour top (0.97 m quay pieces 4-5 m low: grass strips). (3) the amphitheatre ramp walls flush with the higher side (AMPHI_RAMP_UP). Before: v2.18al (2 Dec 2026, fifth round, after the laptop check of v2.18ak with all 161 stored cameras, JOB 97). (1) SEAT_WIN (Aras 11:07 UTC "the terrain is buggy aswell"; 318.2 m2 of seating under the ground, tile 0bed5466 4.0-5.4 m over the rows at 5936): his stepped terraces are overlaid last, so the ground goes down under their whole outline, and to the bottom of the plan that is really built (SEAT_SRC: the reached ground ring had its own plan key). (2) the back wall of a lowered stretch lies on the piece outline and its top follows the surface behind (was a straight strip with one level top: slots and terrain spikes). (3) SEAT_STAIR_SHIFT (Aras 11:07 UTC "the stairs doesnt runs all the way"): a stair is moved along the low edge up to 6 m to where it climbs every row; where none can, only the best one is built. (4) BANK_TOP_D (Aras 11:02 UTC "walls still there"; 61.0 m still over the land): a bank wall top is the built ground 0.5 m beside it, no single piece over both neighbours (bank and quay walls). (5) COVER_DEZIG off (it added teeth: 3,807 -> 3,832 turns). (6) the amphitheatre ramp walls that hold the ground end flush with it (AMPHI_RETAIN_UP). (7) no reed water slab under 0.5 m wide. Before: v2.18ak (2 Dec 2026, fourth round; lettered). (1) BANK_STEP (Aras 11:02 UTC "walls still there are that cuts the interaction between people and river"): bank and quay wall tops step down with the ground and take the LOWEST ground behind, never the highest (BANK_SEG_M 1.0, BANK_STEP_M 0.20, QUAY_STEP_M 0.20; cause: LINE_RISE_M 1e9 gave one level top per straight run). (2) REED_WATER_CLOSE: reed bed water slab outlines closed over notches under 1.0 m (slab 2ed7bf6b: 1063 points, 178 turns). (3) SEAT_THIN_DOWN (Aras 11:01 UTC "corners of terraces goes up stupidly with stupid size"): thin row parts join the row below, thin top parts the highest row they touch, SEAT_THIN_M 0.80. (4) SEAT_FIT "bed" (Aras card 11:16 UTC "Rows start at the water"): a piece still too shallow after SEAT_BACK is built from the bed up, the height left is a flush wall along its back edge; stairs that cannot climb every row of their stretch are not built when another does. (5) COVER_DEZIG: surface piece outlines closed and opened by 0.25 m before the overlay (3,807 zigzag turns on the cover meshes); slivers of a terrace top not built; the amphitheatre ramp far-end wall is a guard over its landing. (5) the whole Archicad error text in FLAG lines (900 characters). Before: v2.18aj (2 Dec 2026, third round; lettered). (1) LOUVRES (Aras card 09:48 UTC "Deeper louvres, wider apart"): 80 x 300 mm glulam every 1.2 m, louvre zone 0.60 m (CAN_SLAT_*, CAN_LOUVRE_M). (2) SEAT_BACK (Aras 10:06-10:07 UTC "you can adapt it our masterplan is symbolic to some extent", "steps to connect river bed soil with top soil"): a river step piece too shallow for its rows after SEAT_EXT grows backward into the bank (_seat_adapt, at most SEAT_BACK_MAX_M 12 m, his other pieces cut back to it). (3) research values: PG_SPAN_M 2.7, GH_BAY_M 4.0 (ANSWER A, C, archicad/research_answers_2026-12-02/unpacked/INDEX.md). Before: v2.18ai (2 Dec 2026, second round of the fix loop after the laptop checks of v2.18ah, logs\\trace_2026-12-02 check_ah / causes_ah / teeth_all / piece_tables; lettered). (1) READ PICTURES (PIC_READ): the pieces of a picture that was read at native size are built as what they show: slatted timber pergolas, a shade sail on masts, tent roofs, timber benches, tables; not one deck slab per piece (Aras 06:58 UTC "these are not slabs many of them are canopies"); pictures without a reading are FLAGged. (2) CROP BEDS one by one, as the rectangle he drew where the painted bed fills its box (Aras 07:11 UTC). (3) RIVER BED EDGE (RB_QUAY_EVEN, RB_EDGE_R): quays decided in stretches, a bed outline point takes the quay / terrace foot of the nearest outline sample within 2 m; CHECK line (v2.18ah: single outline points 5.6-6.7 m over their neighbours = the sand pyramids at the quay walls; Aras 07:49-07:50 UTC saw teeth, all items). (4) REED BED OUTLINES closed (REED_CLOSE: the zigzag winter water and grass edges). (5) no river wall under his drawn bridges. (6) terrace numbers per stretch in the log. The rest is v2.18ah. v2.18ah (2 Dec 2026; Aras's review of the v2.18ag 3D, 06:57-07:24 UTC, "try to fix all these over and over", after the laptop traces logs\\trace_2026-12-02 JOB W / B / C / S2 / R / T; note archicad/trace_causes_2026-12-02.md). (1) RIVER WALLS ("get rid of these walls that blocks the access between road and river", "we want them interacting"; 654.51 m of river wall stood over 0.30 m above the paving): no parapet, a quay top is flush with the built ground behind and is left out where there is no level to hold; the quay runs on his outline, one line with his bank walls (40 wall pairs ended side by side 0.20 m apart); a bank wall's foot reaches the lowest built ground or bed along the whole piece. (2) BRIDGE ENDS (BR_NO_WALL; "wtf is this ? fix this area", 280e4375b065a634: six quay walls up to 7.54 m tall under the Uc Kemer bridge): no river wall inside a survey bridge's deck rectangle. (3) TERRACES (SEAT_FROM_BED, RB_TERR_FOOT; "these terraces should get into the river, dont put river bed wall when there are these terraces", "start constructing from the river bed and go upwards"; all 10 terrace groups dug under the built bed somewhere, rows stopped up to 4.30 m over it, 48.37 m of wall stood in front of two): no bank at a terrace foot (the level bed runs up to his outline there), each stretch's lowest level is the first row level at or over the built bed at its own foot, a piece too shallow for its rows is carried on into his river until they fit (held 3 m off the centreline), no terrace stands on a quay wall. (4) WATER POCKETS (RB_POCKETS; "make the canal bottom move to the red line and blue line should be water"; 27 pockets of his water paint behind his outline were ponds at their own level): his drawn yosun / duzenlenmis rings outside his river outline that touch it join the river (bed, water, walls follow the wider outline; no bank wall across a pocket mouth); his water PICTURES (ana_su, bitki2) are not joined yet. (5) CANOPIES (CAN_PEAK; "they are floating like core of the structure doesnt lines up ... it should be able to stand structrually", "everytime you construct a roof it should be sloped from center to outside", card "Yes, all roofs and canopies"; 229 of 265 hubs had no column within 0.30 m, roof corners up to 10.39 m from a column): every umbrella peaked, its centre the high point on one mast from the plate to the hub, a mast under every umbrella centre that carries a module, arms from the fork to the middle of every radial member where a ring member joins them, the skin of each umbrella stopping short of its rim (open joint; none over a glazed room). Member sizes stay ASSUMED until the structure research is back. NOT in this version (need his outline or the research answers): hamam, heritage detail, amphitheatre, glass thicknesses, courtyard picture pieces as canopies, crop garden. The rest is v2.18ag. v2.18ag (1 Dec 2026; Aras 07:19 UTC card "Stone quay wall under the stairs" after the JOB 88 trace logs\\cause_v2_18af_2026-12-01.txt: his 5936 water stairs' rows stop at 70.65 over a bed at 65.6): a terrace at his river whose lowest level stands over AMPHI_OPEN_DZ above the bed in front stands on the quay wall (the wall runs on through it up to that level, its parapet only where his rows do not go on in front of it); Aras 07:21 UTC "Why rebuild ? Just check and build on top": BERGAMA_LINKS_ONLY=1 makes a master run only point its hotlinks at the new files; timing marks per Python step in the progress file; a bank wall's top follows the BUILT ground behind (cover over the survey; 2 walls ended 1.1-2.1 m under it). The rest is v2.18af. v2.18af (1 Dec 2026, after the v2.18ae QA, artifact N9pyKNEuLiBzgfjcBfkFA6, and the laptop trace logs\\cause_slot5936_2026-12-01.txt: the wall at the 5936 slot is a BANK WALL on his istinaat line, its 4 m piece left out whole for coming within 1 m of the terrace, so it stopped 1.6 m short; quay pieces within 2.5 m of a bank wall's END were left out too, 2.8-3.0 m gaps): his istinaat lines are cut exactly at his stepped terraces (cut_terr, same rule as the quay walls: runs within 1 m along a terrace edge for over 2 m left out); a piece counts as flush when its middle lies on a SHORE_FLUSH piece; the quay line is cut square beside his built bank walls (flat ends). The rest is v2.18ae. v2.18ae (1 Dec 2026, after the v2.18ad QA, artifact BdDJenvjFHHWQjwyMd1rHS): RB_QUAY walls are cut exactly at his stepped terraces (v2.18ad left a piece out whole when its middle lay inside a terrace, so the slot beside the 5936 water stairs stayed), left out where they run within TERR_WALL_CLR_M along a terrace edge for over twice that (6 walls rose there in v2.18ad), and their foot reaches the built bed in front (reed dig; 4 walls stood 0.5-1.6 m over it). The rest is v2.18ad. v2.18ad (1 Dec 2026, after the v2.18ac QA, artifact WeY3VNb3Dseyr11pKwptRT): a quay wall runs up to his stepped terraces (a piece is left out only where its middle lies inside one), not 1 m short (a 1 m slot showed the full-height ground face beside the 5936 water stairs). The rest is v2.18ac. v2.18ac (1 Dec 2026, after the v2.18ab QA, artifact Rt6UoBxuQVugMSx99HXbeY): RB_QUAY also marks the bank beside his stepped terraces (sand teeth at 29939.3,32277.1 beside the water stairs at 5936); walls still stop 1 m short of them. The rest is v2.18ab. v2.18ab (1 Dec 2026, own fixes after the v2.18aa QA, artifact 6QRKPfdFEu2YJcupEwqir6): RB_QUAY: the bed mesh outline gets a point every 2 m along the quays at the quay foot (sand teeth climbed every wall face: facets ran from the sparse outline points at his ground into the bed); a wall piece counts as quay if either end or its middle does (a gap at 6105); the wall top follows the BUILT ground behind (reed dig, cover top), the 1.10 m parapet only where that stands over 0.60 m over the foot (two walls stood 3.6-3.9 m over a reed dig). CAN_LIVELY lifts stop at 6 m clear (CAN_LIFT_CLR_MAX). The rest is v2.18aa. v2.18aa (Aras 30 Nov 22:18 UTC "go with aa naming when i am not reviewing 3D not sending attachments with my feedback": lettered, was named v2.19 for 6 min; 1 Dec 2026 00:54 Istanbul, Aras "Fix everything without waiting on my input" after the v2.18 QA, laptop JOB 80 cause traces logs\\causes_v2_18_2026-12-01.txt): RB_QUAY: where the river bank at its run (1 : 3) does not fit the width his outline leaves (5936, 6105: 4-5 m deep channel in a 20-24 m outline, the bank stood as a near-vertical sand wall), the bank is a stone quay wall on his outline with a 1.10 m parapet, the bed rising only as high as fits and a level berm at the wall foot (not at his stepped terraces, not beside his istinaat bank walls). CAN_STEP: a canopy whose umbrellas stand on ground falling more than 1.5 m is built in level parts on the same grid, each umbrella whole, stepping down the slope (one roof over a 5.6 m fall stood 10.5 m over the low side). Canopy columns in his river stand on the built bed (one Y column stood 3.0 m under it: the land reed dig ran on top of the bed). Balconies and their railings go into their house's file (10 balcony stacks sat in the proposal file, their house in the context). The ground accuracy log lists the tiles over the tolerance with their middles. The rest is v2.18. v2.18 (30 Nov 2026, Aras's review of the v2.17 3D, 16:17-16:19 Istanbul: "dont have this higher bumps in the middle of the river", "decide on a shape and make it like a canal", "continue that V-U form troughout", "it can be slimmer in places and larger in other places", "dont make it total U dont make it total V", "find a sweet spot between"): RB_CANAL, one channel shape all along his river: a level bottom at the invert (at least 35 % of the width), straight-ish banks to his outline (0.5 t + 0.5 t2), the bank width smoothed along the outline, his outline where it crosses the channel is no bank (no mounds from ring ends), no tesviye bumps. RB_ISLAND_NOT_BANK: rings of his river outline inside another ring (islands / holes) are no bank (laptop JOB 69: most mid-river bumps rose from them). TOWN_OUT_OF_WORK (Aras 16:26 "all these street doesnt exists in masterplan but you have constructed anyways"): the survey town roads + parks are cut out of his working area, only his drawing paves it. AMPHI_RAMP (Aras 16:24 "fix this enterance to amphitheathre ... make sure that the slope is doable ... draw that amphitheatre much more into detail"): a two-lane ramp (1:12, 0.75 m runs, 1.5 m landings, 1.8 m lanes, 0.2 m walls 1.1 m over the higher side) from the ground to the stage along the straight side of his half-round, the end stairs past it, the stage 0.15 m over a 1.5 m floor in front of the rows. CANOPY OUTLINES (Aras 16:22 "there are canopies in front of a building you constructed slabs instead of proper canopies"; laptop C2: _with_folds simplified his closed ring as one open line, every kanopi outline over 4 corners came back with 1 corner and 8 of 17 canopies were dropped without a log line): the ring is split at its farthest corner and each half simplified. MP_BIG_ON (Aras 16:26 "the hardground there is failed of construction"; laptop C1b: his 105,328 m2 circulation ring was dropped as a sheet frame, paving bare round the crop field and the amphitheatre): a filled ground-cover ring with more than 4 corners is kept at any size. RB_SEAM: outline points inside the river union (seams, folds) are no bank. BR_LAND (Aras 16:28 "fix these kind of problems like bridges have these problems for few fixes now"): a bridge end inside his river outline lands on the bank (the built surface where its axis leaves the outline), not on the old survey slope in the river; the deck is carried on along its axis to that bank. CAN_MODULAR (Aras 15:50-15:51 UTC "make canopies modular according to rules and according to a proper idea", "consider architectural rules aswell and proper design language"): every canopy one field of 6 m equilateral triangle modules (3 m where fewer than 6 fit), touching canopies on one grid, every third node a low node = an inverted hexagonal umbrella draining down its Y column, high nodes 0.6 m over it, no facet over 8 deg, headroom 2.30 m under the Y fork, one louvre panel per module along the grid axis, glazed rooms only as whole umbrella hexagons (glass under the ridge members, a level door facing the canopy edge, an open umbrella between rooms, at most 1 in 4), planters in open umbrellas; rules kit/notes/canopy_rules_2026-11-30.md. CAN_LIVELY (Aras 19:58 UTC "make canopies more intresting"): a wave roofline (umbrellas lifted up to 0.8 m in a 42 m wave, + up to 0.8 m near his river) and a module mix from the grid (one glass skylight and the opposite timber module per umbrella, turning as a pinwheel; planted roofs over the glazed rooms). The rest is v2.17. v2.17 (30 Nov 2026; Aras's review of the v2.16bl 3D, 11:41-12:02 UTC, "fix these all ... you can call it v2.17 as i have given feedback to the real 3D model", "yes build from empty"; laptop probes JOB 58-62). (1) RIVER BED LEVEL (RB_LEVEL, "make inside of the river more smoother and make it level and make more smooth transitions"): level across at the invert, one smooth bank (smoothstep) to his outline, no survey bumps kept. (2) INVERT (RB_INVERT, "top half of the project river is too dry"): the per-step low smoothed and fitted never-rising (pool adjacent violators), so one deep spot no longer holds bed and water low for 250-300 m. (3) WATER ("you make water end so early"): the cap only at his outline ground (WATER_BANK_BUILT off: terraces and quays may flood, his design idea) and only at its own step (WATER_CAP_LOCAL). (4) TERRACES (SEAT_OVER_BED, "make less steps for those terraces"): no row under the bed, the bed never dug for a row. (5) REED BEDS (REED_TO_BED, "dig here to the level of the river bed and fill in with water"): dug to the river water, no 1 m dig limit, no pond over the ground. (6) GREEN + PLANTING (his greenary.svg through MasterplanBase v1.12): his vector green areas replace the traced grass picture; his planting (trees, shrubs, hedges, perennials, wet-edge grasses, rocks) replaces the kept old planting; every shrub is the round 3D BGA Shrub ("change the bush object"), packed as he drew them, no AcBuild shrub groups where his planting has shrubs. (7) Pictures traced without pixel stairs (PictureTrace v1.2). (8) RIVER BED TESVIYE (Aras 12:05 UTC): the level bed graded toward the smoothed ground (+0.25 / -0.40 m). (9) WATER UNDER THE BANK (laptop JOB 63-67): the invert lowered so the highest season's water stands under his outline ground (RB_BANK_FOLD), his outline where it crosses the channel is not bank (RB_BANK_DC_SHARE), the cap then held downstream (WATER_CAP_LOCAL off): one continuous water line. (10) His river-edge stone paving (iskeletas.svg) as vector rings (MasterplanBase v1.12). (11) Reed beds dug in gentle bowls (REED_BLEND_RUN). The rest is v2.16bl.
 # v2.16bl (30 Nov 2026 morning; Aras 08:35 UTC "Yes flush them" and his list reply; laptop check of v2.16bk, logs\\check_v2_16bk, water_v2_16bk_2026-11-30.txt; lettered). (1) FLUSH BANKS (SHORE_FLUSH): a bank wall piece on his istinaat line with his river on one side whose river bed 0.5 m out lies no more than SHORE_FLUSH_M under the ground 1.5 m out on the other side is not built, and the bed in front is graded up to that edge, 1 in SHORE_FLUSH_RUN, never over the survey (JOB 48: 4 walls with the bed only 0.48-0.88 m under the promenade). (2) WATER UNDER THE BUILT BANK: the bank cap also reads the built ground 1 m out beside his river outline and the tops of his slabs / rows / strips there (v2.16bk: winter water still 0.54-0.93 m over a terrace slab beside his outline and over graded ground, 94 m). (3) RB_CAP_M 0.10 -> 0.50 (the bed 0.32-0.38 m over two low seating rows). The rest is v2.16bk. v2.16bk v2.16bk (30 Nov 2026 morning; Aras 07:32 UTC, card "Should winter water rise over low banks and terraces?": "No, cap water at the bank"; lettered). WATER AT THE BANK (WATER_BANK_CAP): each season's water top at a chainage step is at most WATER_BANK_DZ under the lowest ground on his river outline at that step (and the steps either side); on flat stretches the water gets thinner or stays under the bed (laptop check of v2.16bi: winter water 0.3-0.8 m over flat banks on 496 m). The rest is v2.16bj. v2.16bj v2.16bj (30 Nov 2026 morning; own fixes from the laptop probes logs\\causes_v2_16bh and bike_line_v2_16bi_2026-11-30.txt; lettered). (1) RIVER BED EDGE ON THE GROUND (RB_EDGE_M): his river outline gets a bed point every RB_EDGE_M at the surveyed ground where that lies more than RB_EDGE_TOL off the straight edge between its corners (JOB 51 C: the bed edge stood 0.16-0.51 m over 4 ground covers along his outline). (2) NO FILLET AT CUTS (SPLIT_PTS): the corners AcBuild makes where it cuts a piece through a hole (v2.16an, his bike band) are not his bends and get no fillet (JOB 53: 5 bike band jogs of 0.16-0.55 m on x -534.58, a line in none of his rings or pictures: the cut corners were rounded, each part on its own). The rest is v2.16bi. v2.16bi v2.16bi (30 Nov 2026 morning; own fixes from the laptop build and probe of v2.16bh, logs\\check_v2_16bh, causes_v2_16bh_2026-11-30.txt; lettered). (1) THALWEG ON THE REAL GROUND (RB_LOW_THALWEG): the thalweg at each WL_STEP_M of chainage is at most the RB_LOW_PCT low of the surveyed ground inside his river there and never rises downstream; the bed and the season water both follow it (JOB 51: straight between his section lines, and held on past the first one upstream, it stood 1.0-3.4 m over the lowest ground across his river, and the winter water, thalweg + depth, stood 0.7-3.3 m over the bank on 4 stretches, 862 m). (2) ALL HIDDEN LAYERS (_hidden_part): every layer AcBuild keeps hidden (season water, section people, solid element operation tools, views) is shown while elements are deleted or their IDs written, then hidden again (117 section people on their hidden layer refused the delete: 84 copies, 33 old ones). The rest is v2.16bh. v2.16bh v2.16bh (30 Nov 2026 night; own fix from the laptop read-out before the v2.16bg build, JOB 50 step 0; lettered). DELETES ON HIDDEN LAYERS: AcBuild's hidden season water layers are shown (and unlocked) while elements are deleted, then hidden again, as for the Element ID write since v2.16ax; the delete answer is read and a refusal is FLAGged (before, every delete was counted as done). The 9 old spring / summer / autumn water bodies (flat 43.6-43.8 m and 72.9-73.3 m tops, up to 4.5 m over the lower river banks) and the 3 copies of the upstream water bodies carry their BGA Element ID, so they were in the no-longer-wanted and copy deletes every pass, refused unseen on the hidden layers. The rest is v2.16bg. v2.16bg v2.16bg (30 Nov 2026 night; own fixes from the laptop build and probes of v2.16bf, logs\\water_bike_v2_16bf, shore_profiles_v2_16be_2026-11-30.txt; lettered). (1) OLD SEASON WATER GONE (WATER_PURGE): a Mesh without a BGA Element ID on one of AcBuild's season water layers is an old AcBuild water body (before v2.16ax its ID write was refused on those hidden layers, so no pass ever found it) and is deleted at the start of a pass (JOB 49: 9 such meshes, spring / summer / autumn, held flat at 43.6-43.8 m to the end of the river, stood up to 4.5 m over the ground at the lower river). (2) RIVER BED UNDER THEIR TOPS (RB_CAP_M): every river bed point inside one of his pieces standing in his river, or within RB_CAP_M of it, is at most RB_PIN_DZ under the lowest top there, and his river outline gets a point every RB_PIN_M where it runs through them (JOB 49 D: the bed showed 0.89, 0.60 and 0.14 m over 3 of his slabs: the outline corners and the straight edge between them stayed at the survey over the pieces dug into the bank). The walls between river and promenade stay (JOB 48: they hold the promenade 0.5-2.5 m over the dug river bed, 1.3-3.3 m over the water). The rest is v2.16bf. v2.16bf v2.16bf (30 Nov 2026 night; own fix from the laptop build and SEO count of v2.16be (JOB 45: 17 slabs + 6 meshes of his still cut the river bed body); Aras 29 Nov 11:34 UTC "just the slabs of the buildings"; lettered). RIVER BED UNDER HIS PIECES (RB_UNDER_OPS): his masterplan slabs, seating rows and sloped top strips standing in his river no longer cut the river bed body by solid element operations; the bed mesh gets points along each piece's outline every RB_PIN_M, RB_PIN_DZ under its top (or at the dug bed where that is lower), and inside it on an RB_IN_M grid at the piece's bottom, so the bed runs under the piece; the old cuts are removed. The rest is v2.16be. v2.16be v2.16be (30 Nov 2026 night; Aras 01:44 UTC "revise the model troughout all night and fix everything withour waiting on my input", "consider my feedbacks before"; laptop probes logs\\sloped_strips_v2_16bd, causes_v2_16bd, causes2_v2_16bd_2026-11-30.txt; lettered). (1) SOLID ELEMENT OPERATIONS ONLY FOR BUILDING SLABS (SEO_BLD_ONLY; Aras 29 Nov 11:34 UTC "slabs and terrains can have SEO in the proposal file", "just the slabs of the buildings"): his masterplan slabs, the seating rows and their sloped top strips no longer cut the ground tiles (cover_plan already lowers the ground under each to just below its bottom; laptop JOB 43: 61 slab + 8 mesh + 8 other slab cuts of the terrain in v2.16bd); the old cuts are removed (every ground tile is read for them); plinths, greenhouse bases and canopy floors keep theirs; the rows that run into his river still cut the river bed body. (2) BIKE BAND SIDES (COVER_BAND_SIDE): a leftover is split at his drawn bike band edge, the part inside goes to a bike piece beside it, the part outside to any other piece beside it; a slit goes by the side most of it lies on (JOB 44: a leftover lobe outside his band went to the band, jog 0.55 m; one inside went to the paving, jog 0.45 m). The rest is v2.16bd. v2.16bd v2.16bd (30 Nov 2026; Aras's new masterplan B19_setB_layers100.svg (23:53 UTC 29 Nov, read by MasterplanBase v1.11 + PictureTrace v1.1) and his card 29 Nov 23:57 UTC "Step along, top strip slopes"; laptop check logs\\b19_overlap_2026-11-30.txt; lettered). (1) SLOPED TOP STRIPS (SEAT_TOP_SLOPE): where a stepped terrace steps up by whole rows along a rising paving (SEAT_TOP_STEP), the top strip of each stretch is a Mesh body whose top is the paving SEAT_BEHIND_M behind it, read at every station along the low edge and linear between them, level across its depth, held between SEAT_SLOPE_RISE_M over its top row and one row over its stretch top (points held are counted); the rows and stairs stay on the row grid; it cuts the ground as the row slabs do and gets no wall; objects on it stand on its slope. Before, each stretch had one flat top on the median paving behind it (up to about 0.22 m off along it). (2) NO TRACED COPIES OF HIS DRAWN RINGS (PIC_DUP_SHARE): a traced picture piece lying at least 95 % on his drawn rings of the same layer is left out and the drawn rings are built (B19: his hrdscape_png picture is his 8 drawn circulation rings, 240,205 of 240,653 m2 shared). The rest is v2.16bc. v2.16bc v2.16bc (29 Nov 2026; own fixes from the laptop check and cause probe of v2.16bb, logs\\check_v2_16bb and causes_v2_16bb_2026-11-29(_part_b).txt; lettered). (1) TERRACES READ AS BUILT: TERR_RINGS (the rings his terrace groups, bank-wall and berm rules read) is filled after _mp_visible, from the pieces as they are built; read before it, 4 of his 7 terraces that his drawing over them cuts never found their group (_seat_key differed), so SEAT_TOP_PAVING and SEAT_TOP_STEP never applied and their tops stayed on the bank-top grid, 1.70 m over to 0.50 m under the paving behind; his half-round now counts too. (2) NO WEDGES FROM CUTS (COVER_CUT_THIN): the part of a ground piece that a cut by his drawing over it leaves thinner than COVER_SLIT_M, where it was not that thin before, is left to the leftover pass (given to the piece it touches most); a street piece cut by his Doldurma fill kept a 30 m wedge 0 to 0.47 m wide with a 0 deg tip, measured as a 2.27 m2 gap. (3) HIS BIKE BAND KEEPS ITS EDGE (COVER_EDGE_KEEP): a leftover or slit beside his bike band goes to the other piece beside it when that one touches it at least COVER_EDGE_SHARE as much (laptop JOB 34: 838.6 of 841.1 m2 of bike path outside his band were leftovers given to the band; where that stopped, its edge jogged 0.3-1.6 m). The rest is v2.16bb. v2.16bb v2.16bb (29 Nov 2026; own fixes from the laptop check and cause probe of v2.16ba, logs\\check_v2_16ba and causes_v2_16ba_2026-11-29.txt; card 29 Nov "Choose how terrace tops meet paving that rises 2-3 m along them", recommended option taken while it waits; lettered). (1) SHORE GRADE ONLY DIRECTLY BETWEEN: a point is graded only when no ground cover lies on the straight way from it to his river (_shore_blocked); a pit 3-4 m deep had been dug on the far side of a paving from the river (survey 29967-29971,32179-32181), graded from the cover behind it. (2) TERRACE TOPS ALONG A RISING PAVING (SEAT_TOP_STEP): a river step piece steps up by whole rows along its length where the paving behind it does, each stretch with its top on the median paving behind it (three terraces had one top 1.70 m over to 2.49 m under paving that rises 2-3 m along them). The rest is v2.16ba. v2.16ba v2.16ba (29 Nov 2026; own fix from the v2.16az laptop build, logs\\bergama_acbuild_log_Bergama_AC_v2.16az_proposal.txt; lettered). GROUND COVERS PLANNED AGAIN: one GEOS TopologyException (side location conflict at 30793.69,31284.38, in a difference; laptop shapely 2.2.0 / GEOS 3.14.1) stopped cover_plan, so no paving, bike path or green was planned (fallback to the v1.87 roads and parks). The cut of a piece by his bike band (now for every piece, BIKE_WINS_ALL) and the bike band itself are made valid areas (_poly_ok: make_valid, polygon parts only); the site / no-go cut and the drawing-order cut retry with valid areas when GEOS refuses. The rest is v2.16az. v2.16az v2.16az (29 Nov 2026; Aras's midday review of v2.16ax, 11:25-11:36 UTC, and the Desktop probe JOB 27 of v2.16ay, logs\\causes_v2_16ay_ridge, joins_v2_16ay, gap_causes_v2_16ay_2026-11-29; lettered; every fix a general rule for any masterplan, Aras 11:36 "we gonna have a new masterplan these fixes should apply to the problems there automatically"). (1) BUILT GROUND: reeds, boulders, canopy piers and objects stand on the ground as built (GT_TIN through the very tile mesh points, _bg_z; river bed body inside his river); the v2.16ay tile reed dig is gone (it dug twice). (2) SHORE FLUSH (11:25-11:31 "dont put walls between river and the promanade make them flush", "even 50cm is a small gap to even out", "smooth out to merging place"): bare ground between a hard cover and his river within SHORE_ZONE_M is graded from the cover edge down to the river with a smooth blend (_shore_grade); a bank wall piece of his in that graded shore whose sides differ up to SHORE_WALL_SLOPE x 3 m is not built; big real drops stay. (3) TERRACE TOP ON THE PAVING (11:35 "make the top point of the stepped terrace meet with the hard paving behind it"): every level of a stepped terrace is shifted so its top is the surface SEAT_BEHIND_M behind its back edge (SEAT_TOP_PAVING); a row part thinner than SEAT_THIN_M goes to the row above or the top (_seat_thin_up: no long pointed row ends, 11:36 "fix this everywhere"). (4) JOINS (11:32-11:33 "check edge to edge merging of items in the ALL FILE"): every slit up to COVER_SNAP_M between two planned ground pieces is given to the piece beside it (_cover_snap; 326 slits 0.001-0.119 m, 21.2 m2 in v2.16ay); his drawn bike band wins over every surface piece but roads and his slabs (BIKE_WINS_ALL; paving / quay of his cut it with 0.33-0.42 m jogs). (5) BEAM JOINS: a Beam whose plan box changed up to BEAM_JOIN_TOL_M (Archicad mitre run-out) is not hand-edited (rule, the ID list JOIN_FREE_FP is gone). v2.16ay v2.16ay (29 Nov 2026; own fixes from the Desktop check of v2.16ax, logs\\check_v2_16ax_2026-11-29.txt; lettered). (1) HIS 1 m TERRACE: SEAT_REACH_M 2.0 -> 3.0 (3186b12ecf705fec stops 2.14 m short of his river outline, so it was not carried on). (2) GROUND TILES OVER THE REED DIGS: every grid height of a tile takes the reed dig (reed_dig_z), not only the dig's own rings, so the tiles, canopy piers and plants share one dug ground (pier 65BE97CD, set on the dig, stood 0.56 m under the tile). v2.16ax v2.16ax (29 Nov 2026; Aras 08:52 UTC "Make the 1m short of river outline terrace go into the river" and own fixes from the Desktop check and probe of v2.16aw, logs\\check_v2_16aw and causes_v2_16aw_2026-11-29.txt; lettered). (1) TERRACE INTO THE RIVER: a stepped terrace of his that stops under SEAT_REACH_M (2 m) short of his river outline is carried on over the strip between, its lowest rows running into the river (_seat_reach; e65b5fe592d7a820 stopped 0.99 m short). (2) NO BANK WALL AT HIS TERRACES: the bank wall step read his terraces from SP, which build_selinos gets with only rocks and reed beds, so no wall piece was ever left out; now TERR_RINGS. (3) CANOPY GROUND: on a ground cover a pier stands on its top (2 piers stood 0.56-0.75 m under the cover: the reed dig lowered them, the ground under a cover is not dug); inside his river SEAT_GZ is the surface through the bed mesh's own points (_bed_pts / _seat_tin; a pier stood 0.33 m over the mesh). (4) SEASON WATER IDs: the hidden season water layers are shown while the Element IDs are written, then hidden again (8 meshes refused the write, -2130312909, and were made again every run). v2.16aw v2.16aw (29 Nov 2026; own fixes from the Desktop check and cause probes of v2.16av, logs\\check_v2_16av, causes_v2_16av, stair_finish_test, paint_order, pier_ground_2026-11-29.txt; lettered). (1) STAIRS WITHOUT FINISH (Aras 07:08 "dont use stair finish"): CreateStairs ignored finishVisible false alone; the favorite "Concrete Stair - without Finish" together with it makes one monolithic body (SEAT_STAIR_FAV, tested). (2) SEATING STAIRS: a stair runs only as far as its line moves away from the low edge (one ran back over the lowest rows past a bend, its head 1.35 m off). (3) TERRACES INTO THE RIVER: the bed in front is the lowest of SEAT_FRONT_D (0.5-4 m) (one 2 m point fell on the bank top, the lowest row stayed 0.45 m over the water); a bank wall piece is tested against his terraces every 0.25 m (a 4 m piece ran 0.3 m past a terrace corner). (4) BRIDGE ENDS: a sloped deck ends at the built surface just beyond it (survey + COVER_UP of the cover there; both ended at the survey, 0.09-0.25 m under the road / quay). (5) RIVER BERM: the bed mesh gets points on the inner edge of the level berm (with points only every 2.5 m the berm was never built and the bed sloped from his outline; a canopy pier 1.27 m inside his outline stood 1.2 m over the built bed). (6) CANOPY PLANTERS: on their own ground, none where it falls over CAN_PLANTER_FALL_M (one ran 5.08 m into the dug bed). (7) GREEN OVER HIS PAVING stays as his SVG paints it (card 08:45 UTC: he fixes the drawing). (8) Element IDs that fail both ways are named in the FLAG. (9) ROUGH BANKS (Aras 07:04-07:05 "smooth out this kind of terrain areas"): the ground smoothing cap SMOOTH_MAX_DZ 0.50 -> 2.50 m (on his steep banks the 0.50 m cap clipped the blur node by node and put the survey ridges back: 13 bumps at his spot, the blur alone 0). v2.16av v2.16av (29 Nov 2026 morning; Aras's review of the v2.16au proposal file, 06:44-07:14 UTC, and the Desktop read-outs logs\\bike_gap, green_gaps, canopy_ground, terrain_rough, terraces_stairs_2026-11-29.txt; lettered). (1) LEVELS (06:58 "keep the greenary and terrain at relative zero, bike path ... +5cm ... hard paving ... same level with bike path ... paving around our buildings ... +7-8"): green 0, bike and paving 0.05, his bina_cerceve paving COVER_UP_BLD 0.075 (_up_of). (2) STEPPED TERRACES (06:47 "remove these walls", 07:08-07:09): no retaining wall round his seating rows (SEAT_G) and no bank wall within TERR_WALL_CLR_M of them; each river step piece is one stretch, touching pieces share one top and one lowest level (_seat_group_lv), the lowest row top at or under the river bed SEAT_FRONT_M in front (into the water); a stair climbs only the rows its line crosses (2 of 20 ran past the rows); stairs without finish. (3) COURTS (06:48): the Basketball Court turned a quarter (its length is its y); a smaller court is AcBuild's combined court stand-in (GDL3D "multicourt", ASSUMED). (4) EDGES (06:50-06:59 "fix the jagged edges everywhere"): his traced picture outlines lose their pixel stairs (_pic_smooth: simplified across 1.2 x the short edges, gentle bends rounded, drawn corners kept); 07:14 "smooth out turns like this with fillet": bends of 8-75 deg of his drawn surface outlines get a FILLET_R_M fillet. (5) BIKE PATH (06:51, IDs 06:57): his drawn bike band wins over every traced picture piece (a paving picture lay over it for 37 m). (6) HILL (06:49): survey spikes taken down (_despike). (7) RIVER (06:53-06:54, 07:10): the bed rises as r ** RB_U_EXP (U-shaped) after a level strip RB_BERM_M along his outline (none at his terraces); past the first / last section line the thalweg runs on at the river's fall (the lowest 400 m had one flat water top); a line higher than the one upstream takes its height; the water never rises downstream (WL_STEP_M profile); inside his river a reed bed's water is the river (no flat pond of its own; 785 stood 0.1-5.9 m over the river), the bed dug under it (reed_bed_dig). (8) CANOPIES (07:03 "planted to the ground directly no need for a slab beneath"): CAN_ON_GROUND: no plinth + deck, the canopy from the built ground (river bed, reed digs), columns on a plate at the ground, pier under it, rooms and planters on the ground (a column foot stood 6.1 m over the river bed). (9) BRIDGES (07:12 "if a bridge is on the slope please make it a sloped road"): a deck whose ends stand on ground over BR_SLOPE_MIN_M apart is one sloped plane from bank to bank (Roof tool), piers under it. (10) ROUGH BANKS (07:04-07:05): a cover piece whose ground rises over COVER_STEEP_M gets heights every 1 m (a paving piece folded on 4.4 m triangles). (11) GREEN UNDER HIS PAVING (07:00-07:11, logs\\green_gaps and four_faults_2026-11-29.txt): an unfilled ring on a green layer holding traced picture pieces is their frame, not green (_pic_inside; it was built as green under his circulation paving picture); gaps up to 2 m between his green pieces filled as green again (COVER_CLOSE_M 1.0: 129 pairs with bare ground between). v2.16au v2.16au (29 Nov 2026 night; own fix from the Desktop test logs\\refused_context_mesh_2026-11-29.txt; lettered). CROSSING MESH OUTLINES: the one context ground cover still refused (at 30507.67,31505.05 its outline crossed itself) was not made valid: the v2.16aq cleaning tried only the 5 mm neck width and gave up; now all neck widths (_clean_ring_dicts) and, failing those, the largest part of the plain buffer(0) outline (_ring_buf0), which Archicad made in the test. v2.16at v2.16at (29 Nov 2026 night; own fix from the Desktop checks of v2.16as, logs\\locked_v2_16as_2026-11-29.txt and beam_join_test_2026-11-29.txt; lettered). BEAM JOINS: Archicad mitres two beams whose ends meet at one point, the outer edges running on by (width / 2) / tan(angle / 2) (test: 1.143 m at 10 deg; material and priority do nothing; Tapir cannot turn it off); node roof frame members meeting at 3 to 14 deg grew 0.7 to 2.4 m (one 0.46 m out of the N1 outline; the N1 corner wall top was cut by up to 17 mm by such a run-out), and 6 of them, grown after their Element ID was written, were locked as hand-edited. A beam end meeting an earlier one at under BEAM_MITRE_DEG now ends BEAM_UNMITRE_M (5 mm) short of the point, which stops the mitre (_beam_unmitre in AC.create); wider joins keep it; kept beams are stamped again at the end of a pass; the 6 are checked as AcBuild's again (JOIN_FREE_FP). v2.16as v2.16as (29 Nov 2026 night; own fixes from the Desktop sweep and cause probe of v2.16ar, logs\\check_v2_16ar_2026-11-28.txt and causes_v2_16ar_2026-11-28.txt; lettered). BUILT GROUND FOR REEDS, BOULDERS AND OBJECTS: (1) inside his river outline they stood on the analytic bed (_bed_fn) while the river bed body mesh between its 2.5 m points lies up to 0.4 m lower (reeds floated 0.18-0.40 m in the water); now they stand on the surface through the very points that mesh was made from (RB_TIN, _rb_z), in build_selinos and build_objects. (2) BOULDERS: on the dug ground round the reed beds (reed_dig_z; 3 floated 0.52 m), rising their height over the built ground at their middle, the foot ROCK_SINK of the height under the lowest ground of the outline but never more than one height under the middle (2 on a steep bank had stood 2.4 m under the bed). v2.16ar v2.16ar (28-29 Nov 2026 night; own fix from the Desktop probe of v2.16aq, logs\check_v2_16aq_walls_2026-11-28.txt; lettered). ROOF FRAME DEPTH: a Beam's height is measured square to its axis, so a slanted member of NR_FR_H hung NR_FR_H / cos deeper than designed; the members that start at the eave reached 7 to 23 mm under the wall tops and, as steel (priority 900) over the walls (700), cut them: 16 spots where the wall top stood under the eave ring, one 12 mm open strip. Every node roof frame member now has the vertical depth NR_FR_H (height NR_FR_H x cos of its slope, _beam_v); a raised eave piece ends at the wall top at its lower end. v2.16aq v2.16aq (28 Nov 2026 night; own fixes from the Desktop check of the v2.16ap build, logs\check_v2_16ap_2026-11-28.txt; lettered). (1) EAVE RING FIRST: the ring is its own building material with the highest connection priority (MAT "eave_ring"): the eave beams on the wall tops, all a little raised (the facet over the member line stands up to a few cm over the eave), had cut the ring to 17-65 % of its band; now they give way to it. (2) MESHES: a hole under HOLE_MIN_M2 or with fewer than 3 points of its own is left out (two refused ground covers had a 3-point hole of no area); an outline that crosses itself is made valid, heights from its own edge (one refused). (3) ROSEMARY: no shrub inside his river outline (3 stood over the water, one 1.1 m). v2.16ap v2.16ap (28 Nov 2026 night; own fixes from the Desktop check of the v2.16ao build, logs\check_v2_16ao_2026-11-28.txt; lettered: he has not seen the 3D yet). (1) EAVE RING: the eave at the eave height is one steel ring per building (a slab on the wall tops, NR_FR_W wide, NR_FR_H deep, from the outline in), so every corner is closed (7 of 9 spots still open were 0.38-0.41 m, the member height: no beam body stood at those corners); only pieces raised over the eave height stay beams, on the ring; short outline sides are no longer skipped. (2) ROSEMARY: each shrub on the lowest built ground under its width (1,291 of 1,444 floated, median 7 cm). (3) LIBRARY PARTS (logs\check_v2_16ao_causes_2026-11-28.txt: one changed script sent all 22 BGA parts again, Archicad gave them new ids, 5,707 shrubs and 6,246 reeds lost their part and body, were locked as hand-edited and got a copy beside them): only a new or changed part is sent (_part_same per part); a part sent in a pass puts a new send token into the fingerprint of its objects (PART_TOK), so they are made again and the old ones deleted, and no AcBuild object is lock-checked in such a pass. (4) REED BEDS: a bed too small for one grid spot gets one clump at its inner point (331 had none). (5) PICTURE PIECES: a traced piece is never dropped as a sheet frame for its size (MP_MAX_M2). v2.16ao v2.16ao (28 Nov 2026 night; Aras 19:16 UTC "build every single object that is in masterplan into the 3D", 19:35 "get as far as you can tonight"; lettered: he has not seen the 3D yet; Desktop checks logs\check_v2_16an_2026-11-28.txt, check_v2_16an_details_2026-11-28.txt, check_pictures_2026-11-28.txt, check_picturetrace_2026-11-28.txt). (1) HIS PICTURES: PictureTrace v1 traces the 107 pictures of masterplan_Latest.svg (cached\bergama_masterplanbase\pictures.json, kind "p": a painted area and its mean colour); _pic_merge puts each piece in place of the clip outline that holds it (or after its picture box), so his transparent sheets (kesin yesil, begum yesil, yol kenari, bina etrafi, teraslar, bitki2) and his textures are built where they are painted; road and fill line drawings, his stepped-terrace texture and the water pictures are left out (PIC_SKIP_KEYS / PIC_SKIP_IDS); a piece on a green layer takes its material by its colour (_pic_mat: green, pink = playground rubber, else paving: his crazy paving and pink rubber in belki yesil); his su/kaya rock pictures are boulders. (2) HIS SYMBOL PICTURES (PIC_SYM): bank = timber decks; dinlenme = timber decks with picnic tables; cocuk park = a rubber surface with stand-in play units (GDL3D "play", PLAY_DIM ASSUMED); the beds painted in his garden-bed picture = croplands. (3) STONES AS OBJECTS: his stones and rocks are stand-in boulder objects (GDL3D "boulder", ROCK_OBJ) over the tightest box of each outline; tas-2 stones from 0.02 m2 (default 7). (4) GREENHOUSES: the glass walls keep their centre lines (corners 0.035 m apart in v2.16an). (5) PARK FURNISHING: nothing on his symbol pictures, croplands or greenhouses (16 stalls and 12 parasols lost to park shrubs; furniture stood in the cropland); lamps PARK_LAMP_MIN_M and benches PARK_BENCH_MIN_M apart over all parks (570 lamps, 60 pairs under 5 m). (6) EAVE CORNERS: every eave member reaches half its width past both corners; steep pieces are level steps (corner pieces a few cm long stood lifted or had no body: gaps 0.04 to 0.41 m). (7) SHRUB OBJECT: its lowest point 2 % of its height in the ground (stood 1.7 to 6.6 cm over its origin). (8) ROSEMARY: his rosemary boxes (9.5 to 27.6 m) are planted areas of rosemary shrubs, not one big shrub each. v2.16an v2.16an (28 Nov 2026; Aras 17:48 UTC "Add paths and such everything you are missing manythings from the masterplan"; Desktop coverage check of the v2.16am build, logs\check_v2_16am_masterplan_coverage_2026-11-28.txt; lettered: he has not seen the 3D yet): (1) his green layers (COVER_LAYERS park: master/yesil_alanlar, belki_yesil, doldrurma ...) drawn as picture clips or rings with NO fill colour were dropped by site_pieces (about 26,000 m2 in the working area); they now count like an outline layer. (2) a surface piece clipped to the working area (his one cycle path ring) kept only each part's outer ring, so the blocks it runs round were built as cycle path (35,685 m2 built for 8,177 m2 drawn); a part with holes is now cut through each hole (shapely split, up to 3 passes) into parts without one, FLAG for any hole left. PART 2 (Aras 18:20-18:45 UTC, card 18:26 UTC: all defaults accepted; Desktop checks logs\check_v2_16an_prep_2026-11-28.txt, check_n2_n4_outlines_2026-11-28.txt): (3) NODE BOXES OUT (NB_DRAWN_ONLY): only the buildings he drew (N1, N1b, N5, N5b, N6, _proposed_buildings) are built; the boxes the script placed at N2, N3, N4 (nothing of his drawn there; the red buildings near them are his heritage layer, existing, Aras 18:45 "Red buildings are most likely heritage layer") are not built, their cut / elevation views deleted. (4) GREENHOUSES (GH_*, build_greenhouses): his 2 picture stamps in alanlar/aras_alan (type s, 29.98 x 43.80 m) = 2 glass gable greenhouses on their own rectangles: concrete base, glass walls, glass gable roof (eave 3.0, ridge 4.5 m, ridge along the long side), gables trimmed by the roof (SubtractionUpwards), steel frame every 1.2 m, doors in both gables, 14 soil beds each with vegetable plants; houses, trees, covers and furniture keep off them (NB_RINGS). (5) CROPLANDS: the beds drawn in his third aras_alan stamp (the garden-bed picture, 138.22 x 62.62 m) are soil beds (sym_crop, 0.30 m) with vegetable plants every CROP_STEP_M, not park beds with shrubs. (6) CLOSURE of his buildings (Desktop check: open strips between the level eave member and the roof, 0.17 m under every glass facet at the outline, 0.02-0.26 m under skin facets near corners): each eave member is cut where the facets above it change and runs on the underside of each (raised pieces deeper, bottom on the wall top); the glazing bar that stood half outside the wall face on outline glass edges is no longer made. v2.16am v2.16am (28 Nov 2026; Aras 14:40 UTC "Update the model accordingly to that svg", masterplan_Latest.svg): _hardscape/bina_etrafi (key bina_cerceve) is paving like the rest of _hardscape: a pavement cover piece (COVER_LAYERS), no longer a 15 cm slab of its own (COVER_SOLID, MP_CLIP); MP_UNSURE keeps only "yeni": the new file names araba_yolu (ev-yol = road), circulation and bina_etrafi (_hardscape = paving), kesin_yesil and begum_yesil (yesil_alan = green), so they leave the "BGA ? unsure" layers. TERRACES (Aras 16:41 UTC "Egim yonu i dont think that you need to draw even you can ignore it and apply accordingly to the real soil height"): teras is a timber ground cover (COVER_LAYERS "timber", Mesh) whose top follows the surveyed soil, 5 cm over it like the hard covers (COVER_UP "timber" 0.05, ASSUMED); before it was one LEVEL slab at the ground of its middle, filled down to the lowest ground on its outline (COVER_SOLID, MP_CLIP); teras/egim_yonu stays unread. OBJECTS ON THE BUILT GROUND (Desktop check of v2.16al, logs\check_v2_16al_causes_2026-11-28.txt; Aras "solve the problems on the root cause"): build_objects took the SURVEYED ground (tin.z) for every object on bare ground, but the built ground is lower in two places: inside his river outline the river bed (_seat_ground / SEAT_GZ, within -0.05..+0.10 m of the built mesh; 6 benches, 1 lounger, 6 people stood 0.03-1.43 m over it) and up to REED_BLEND_M round the reed beds (_reed_dig_pts lowers the ground up to 0.59 m; 13 benches / loungers and a person floated). Now gz0 = reed_dig_z(SEAT_GZ or survey), the same ground the Terrain tiles and river bed are built from; on a ground cover or his slab the object still stands on its top (survey + COVER_UP, slab top), trees too; _cover_up returns None where no cover lies. sym_objects: no spot whose 9 footprint points touch a house or a node building (_bld_clash; a bench stood half on a 1.10 m node plinth). Park furniture goes in by its part origin: the middle on the planned point (PART_OFF from SYM_LIB / SYM_OFF; Outdoor Bench 0.90, -0.325). OTHER TREES (masterplan_Latest.svg agaclar/diger_agaclar, a traced picture: 186,392 rings; Desktop check logs\check_diger_agaclar_2026-11-28.txt: 228 patches of touching rings in the working area, median 21.6 m2, none holding a planting-plan or survey tree): build_selinos joins the rings into patches and adds GDL trees (OTHER_TREE deciduous 8 m as the survey single tree): one per patch up to OTHER_ONE_D 10 m across (crown = the patch's equal-area circle, at least OTHER_MIN_D 3 m), a OTHER_GRID_M 6 m grid inside a larger patch (tree rows); slivers under OTHER_MIN_M2 3 m2 left out; all sizes ASSUMED; build_objects then keeps them clear of canopies, buildings and other trees as every tree. v2.16al v2.16al (27 Nov 2026; own fix from the v2.16aj build log on the Desktop: the KIOSK was not built, "Not found library part with name 'food_kiosk'"): _lib_sym looked for his objects by words in ALL library names and took the shortest; the kiosk's texture picture food_kiosk is as long as the part Food Kiosk, and the names come as a set, so which one won was chance (v2.16ai happened to get the part). His own objects are now taken by the kind objects.json gives them (OBJ_KIND); the word search is left only for kinds not listed there, never takes a picture file and breaks a tie by name. The rest is v2.16ak.
 # v2.16ak (27 Nov 2026; Aras 18:24 UTC chose "Keep all, set into the ground" on the card "Choose how furniture stands where your ground slopes steeply"; lettered: he has not seen the 3D yet): NO object is left out for the slope any more: every object stands on the lowest surface under what it stands on, its uphill side in the ground; SYM_FALL_M (0.20 m) now only counts in the log how many sit deeper than that and the deepest per kind. The rest is v2.16aj.
 # v2.16aj (27 Nov 2026; own fixes from the Desktop checks of the v2.16ai build, logs\check_v2_16ai_ground_2026-11-27.txt + check_v2_16ai_slope_2026-11-27.txt; lettered: he has not seen the 3D yet). (1) HEIGHT OF EVERY PLACED OBJECT: an object took ONE height, the surveyed ground at its middle, so on sloping ground it stood level with corners in the air and in the ground (stalls up to 0.63 m up and 0.50 m down, 100 of his 132 objects over 5 cm; benches, tables, loungers the same since v2.16af): the height is now the LOWEST surface under what the object stands on (_stand: its footprint, a parasol its foot), so nothing floats; where the surface falls more than SYM_FALL_M (0.20 m, ASSUMED) under it a level object cannot stand: left out and counted per kind (a stall's parasol with it). The surface is the built one: a hard ground cover stands COVER_UP (5 cm) over the surveyed ground, the objects stood that much in it (_cover_up, on_slab). (2) THE 4 BENCHES beside the 4 single parasols were refused: the free-spot test (_Spread.free) registers the parasol first and its bench stands 0.67 m from it: a bench is now tested against everything but its own parasol. (3) Where the middle of a library part's box lies from its origin, measured in the built v2.16ai file: Metal Garden Table 0.27, 0.27, Bicycle Holder 01 0, -0.07, Pick-up 1.96, 0 (they stood that far off their spot); the parts' own sizes (SYM_BOX) from the same measure.
@@ -2911,6 +2911,8 @@ def _mesh_lift(m, sub=None):
     zs_ = [c.get("z") for c in m.get("polygonCoordinates", [])]
     for s_ in (m.get("sublines") or []) + (sub or []):
         zs_ += [c.get("z") for c in s_.get("coordinates", [])]
+    for h_ in m.get("holes") or []:                       # v2.18an: + the heights on its holes
+        zs_ += [c.get("z") for c in (h_.get("polygonCoordinates") or [])] if isinstance(h_, dict) else []
     zs_ = [z for z in zs_ if isinstance(z, (int, float)) and math.isfinite(z)]
     if not zs_ or min(zs_) >= MESH_MIN_REL_M:
         return m, sub
@@ -2919,6 +2921,9 @@ def _mesh_lift(m, sub=None):
     sl_ = lambda L: [dict(s_, coordinates=[up_(c) for c in s_.get("coordinates", [])]) for s_ in L]
     m2 = dict(m, level=round(m["level"] - d_, 3), polygonCoordinates=[up_(c) for c in m.get("polygonCoordinates", [])],
               sublines=sl_(m.get("sublines") or []))
+    if m.get("holes"):
+        m2["holes"] = [dict(h_, polygonCoordinates=[up_(c) for c in (h_.get("polygonCoordinates") or [])])
+                       if isinstance(h_, dict) else h_ for h_ in m["holes"]]
     TILE_LIFT[0] += 1
     TILE_LIFT[1] = max(TILE_LIFT[1], d_)
     return m2, (sl_(sub) if sub is not None else None)
@@ -6200,6 +6205,8 @@ BR_SEG = 36                 # slabs per arch (the arch soffit in steps); v1.69: 
 BR_SPAN_MAX = 25.0          # m: a new bridge longer than this gets piers at most this far apart: ASSUMED
 BR_NEW_PIER_M = 1.0         # m: new bridge pier thickness: ASSUMED
 BANK_WALL_T = 0.40          # m: bank wall (istinaat) thickness (his MP_SLABS value)
+BANK_TOP_D = 0.50           # v2.18al: m (ASSUMED: just clear of the 0.40 m wall): a bank wall's top is the built ground
+#                             this far on either side of his line
 BANK_SEG_M = 1.0            # v2.18ak: m, a bank wall's top is read every this far along his line
 BANK_STEP_M = 0.20          # v2.18ak (Aras 2 Dec 06:57 UTC "get rid of these walls that blocks the access between road and
 #                             river"; laptop JOB 96 B2, logs\\trace_2026-12-02\\causes_ai_2026-12-02.txt: 439.85 m of river
@@ -6207,7 +6214,7 @@ BANK_STEP_M = 0.20          # v2.18ak (Aras 2 Dec 06:57 UTC "get rid of these wa
 #                             with the top of its highest piece: wall 9347e3dd top 70.06 over ground 66.70 at its other end):
 #                             a new wall where the top would differ more than this from the run's first piece, so the top
 #                             steps down with the ground (under the 0.30 m of the check; ASSUMED)
-BANK_STEP_N = [0]           # v2.18ak: bank wall pieces built
+BANK_STEP_N = [0, 0, 0.0, 0]  # v2.18ak: bank wall pieces built; v2.18al: tops lowered to the ground beside, by up to m, teeth lowered
 BANK_WALL_UP = 1.0          # m: bank wall top above the higher side where the two sides are level (MP_SLABS value)
 SEL = {}                    # raw pieces kept by site_pieces for build_selinos
 AUDIT = {}                  # layer -> [pieces, taken, status]
@@ -8001,6 +8008,7 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
         try:
             wr_, n_in_ = [], 0
             REED_WATER_N[:] = [0, 0]
+            REED_WATER_SKIP[:] = [0, 0.0]
             for P_, t_, wt_, inr_ in REED_DIG:
                 c_ = P_.representative_point()
                 lv_ = wl(c_.x, c_.y)
@@ -8020,6 +8028,13 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                         Pw_ = Pc_
                 except Exception:
                     Pw_ = P_
+                try:                                      # v2.18al (ak build FLAG: a 2.4 x 0.2 m water slab refused at
+                    if Pw_.buffer(-REED_WATER_MIN_W / 2.0).is_empty:   # 29934.0,32276.7): no water slab narrower
+                        REED_WATER_SKIP[0] += 1           # than REED_WATER_MIN_W anywhere
+                        REED_WATER_SKIP[1] += Pw_.area
+                        continue
+                except Exception:
+                    pass
                 ex_ = [tuple(q) for q in list(Pw_.simplify(0.02).exterior.coords)[:-1]]
                 if len(ex_) >= 3:
                     n_in_ += 1 if inr_ else 0
@@ -8040,6 +8055,8 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                         for (k_, _d), g_ in zip(re_, g2_):
                             gw_[k_] = g_
                 made += [g for g in gw_ if g]
+                log.append(u"reed bed water (v2.18al REED_WATER_MIN_W): %d water area(s) narrower than %.2f m not built "
+                           u"(%.2f m2)" % (REED_WATER_SKIP[0], REED_WATER_MIN_W, REED_WATER_SKIP[1]))
                 log.append(u"reed bed water (v2.18ak REED_WATER_CLOSE): %d water outline(s) closed over notches under %.1f m, "
                            u"%d outline point(s) fewer" % (REED_WATER_N[0], 2 * REED_WATER_CLOSE_M, REED_WATER_N[1]))
                 log.append(u"reed beds (v2.13): water over %d bed area(s) (%d of them inside the river outline, over "
@@ -8374,7 +8391,7 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
         D_ = [g for g in getattr(D_, "geoms", [D_]) if g.geom_type == "LineString" and not g.is_empty]
         D_ = _shp()[2].linemerge(D_) if D_ else None
         return [g for g in getattr(D_, "geoms", [D_] if D_ is not None else []) if g.length > 0.05], n_
-    BANK_STEP_N[0] = 0
+    BANK_STEP_N[:] = [0, 0, 0.0, 0]
     for L_ in SEL.get("istinaat") or []:
         L_ = _straighten(L_, False)                       # v1.71
         for a, b in zip(L_, L_[1:]):
@@ -8448,14 +8465,30 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                         g_ = gz(q_)                       # 2 bank walls ended 1.1-2.1 m under the BUILT ground behind,
                         if g_ is not None:                # covers over the survey): the top follows the built ground
                             hi = max(hi, g_ + (_cover_up(q_) or 0.0))   # (the decisions above stay on the survey)
+                    if BANK_TOP_D > 0:                    # v2.18al (laptop JOB 97: 61.0 m of river wall still stood over
+                        ht_ = [g_ + (_cover_up(q_) or 0.0) for q_, g_ in (   # the land; the top was the highest ground
+                            (q_, gz(q_)) for q_ in ((m_[0] + nx * BANK_TOP_D, m_[1] + ny * BANK_TOP_D),   # within 1.5 m on
+                                                    (m_[0] - nx * BANK_TOP_D, m_[1] - ny * BANK_TOP_D), m_))   # either side): the
+                               if g_ is not None]         # top is the built ground right beside the wall (BANK_TOP_D)
+                        if ht_ and max(ht_) < hi:
+                            BANK_STEP_N[1] += 1
+                            BANK_STEP_N[2] = max(BANK_STEP_N[2], hi - max(ht_))
+                            hi = max(max(ht_), lo + RET_FOOT_M)
                     ch_.append((p0, p1, lo, hi))
                 ch_.append(None)
+            BANK_STEP_N[3] += _wall_detooth(ch_)
             for p0, p1, lo, hi in _merge_runs(ch_, BANK_STEP_M):   # v1.71: one wall per run; v2.18ak: per BANK_STEP_M of top
                 BANK_STEP_N[0] += 1
                 bw_s.append((p0, p1))                     # v2.18aa: for RB_QUAY (no quay beside his bank walls)
                 bw.append(dict(begCoordinate=xy(p0), endCoordinate=xy(p1), zCoordinate=round(lo - z0, 3),
                                height=round(hi - lo, 3), thickness=BANK_WALL_T, referenceLineLocation="Center",
                                _mat="bridge_stone"))
+    log.append(u"bank walls (v2.18al BANK_TOP_D; Aras 2 Dec 11:02 UTC \"walls still there\"): %d piece top(s) lowered to the "
+               u"built ground %.1f m beside the wall (was the highest within 1.5 m; lowered by up to %.2f m); %d single "
+               u"piece(s) standing over both neighbours lowered to the higher neighbour (no teeth along a wall top)" % (
+                   BANK_STEP_N[1], BANK_TOP_D, BANK_STEP_N[2], BANK_STEP_N[3]))
+    log.append(u"bank and quay walls (v2.18am): %d single piece(s) over %.2f m under both neighbours raised to the lower "
+               u"neighbour's top (bank walls so far; the quay walls follow)" % (WALL_NOTCH_N[0], WALL_NOTCH_M))
     log.append(u"bank walls (v2.18ak BANK_STEP): tops read every %.1f m along his istinaat lines, a new wall where the top "
                u"differs over %.2f m from the run's first piece (was one level top per straight run): %d wall(s)" % (
                    BANK_SEG_M, BANK_STEP_M, BANK_STEP_N[0]))
@@ -8589,6 +8622,7 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                         #                                       ground behind; no wall where there is no level to hold
                         ch_.append((p0, p1, foot_ - RET_FOOT_M, top_))
                     ch_.append(None)
+                _wall_detooth(ch_)                        # v2.18al: no single piece over both its neighbours
                 cur = None
                 for c in ch_ + [None]:                    # one wall per run whose top holds within QUAY_STEP_M
                     if c is not None and cur is not None and abs(c[3] - cur[4]) <= QUAY_STEP_M:
@@ -8636,6 +8670,14 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
             log.append(u"FLAG %s: outside the surveyed ground: not built" % nm_b)
             continue
         top, low = max(ends), min(bed_z)
+        over_ = [(z - top, at(-L / 2 + L * i / 50.0, W * j / 8.0)) for i in range(51) for j in range(-4, 5)   # v2.18ap
+                 for z in [gz(at(-L / 2 + L * i / 50.0, W * j / 8.0))] if z is not None]
+        if over_:
+            mo_ = max(over_, key=lambda t_: t_[0])
+            log.append(u"%sv2.18ap CHECK %s: the highest ground inside its deck outline stands %+.2f m against the deck top "
+                       u"%.2f m (at %.2f,%.2f); %d of %d sample(s) over the top" % (
+                           u"FLAG " if mo_[0] > 0.05 else u"", nm_b, mo_[0], top, mo_[1][0], mo_[1][1],
+                           sum(1 for t_ in over_ if t_[0] > 0.05), len(over_)))
         s = (L - (k - 1) * BR_PIER_M) / k
         rise = max(0.5, min(s / 2.0, top - BR_DECK_M - low))
         spring = top - BR_DECK_M - rise
@@ -10327,6 +10369,28 @@ def _straighten(P, closed):
     return P
 
 
+def _wall_detooth(ch):
+    """v2.18al (laptop JOB 97: spikes along the river edge at wall 4ad86e5c): in each run of wall test pieces (p0, p1, lo,
+    hi) between None, a piece whose top stands over BOTH neighbours (or over its only neighbour at a run end) takes the
+    higher neighbour's top; tops only go down. Changes ch in place, returns the number of pieces lowered"""
+    n = 0
+    for i, c in enumerate(ch):
+        if c is None:
+            continue
+        nb = [ch[j][3] for j in (i - 1, i + 1) if 0 <= j < len(ch) and ch[j] is not None]
+        if nb and c[3] > max(nb) + 1e-6:
+            ch[i] = (c[0], c[1], c[2], max(max(nb), c[2] + 0.05)) + tuple(c[4:])
+            n += 1
+        elif len(nb) == 2 and c[3] < min(nb) - WALL_NOTCH_M:   # v2.18am (laptop JOB 99: 0.97 m quay pieces 4.0-5.1 m
+            ch[i] = (c[0], c[1], c[2], min(nb)) + tuple(c[4:])   # under both neighbours, the ground behind showing over
+            WALL_NOTCH_N[0] += 1                          # them as a grass strip): a single piece under both its
+    return n                                              # neighbours takes the lower neighbour's top
+
+
+WALL_NOTCH_M = 0.30        # v2.18am: m (ASSUMED, as the seam limit of the checks)
+WALL_NOTCH_N = [0]
+
+
 def _merge_runs(ch, rise=None):
     """v1.71: consecutive wall test pieces (p0, p1, lo, hi) or None -> one piece per run (top within LINE_RISE_M; v2.18ak:
     within rise of the run's first piece when given)"""
@@ -10415,6 +10479,8 @@ COVER_ON = [False]
 COVER_STAT = {}
 
 
+REED_WATER_MIN_W = 0.50    # v2.18al: m (ASSUMED): a reed bed water area narrower than this everywhere is not built
+REED_WATER_SKIP = [0, 0.0]
 REED_WATER_CLOSE_M, REED_WATER_TOL = 0.5, 0.10   # v2.18ak: m (ASSUMED, as REED_CLOSE_M): reed bed water slab outlines
 REED_WATER_N = [0, 0]      # v2.18ak: water slab outlines closed, outline points saved
 REED_CLOSE_M = 0.5         # v2.18ai: m (ASSUMED: wider than the measured 0.53 m side-to-side zigzag / 2)
@@ -10673,6 +10739,16 @@ SPIKE_ON = True            # v2.16av (Aras 29 Nov 06:49 UTC "fix the hill over i
 SPIKE_IN_M, SPIKE_R_M, SPIKE_NB = 0.5, 6.0, 8
 SPIKE_DZ = 0.30
 SPIKE_N = [0, 0.0, None]   # points lowered, the largest drop (m), where
+SPIKE_LONE_ON = True       # v2.18ap (Aras 2 Dec 17:06 UTC "terrain is still bugged over here", "that terrain highest point
+#                            should be below that bridge"; Desktop JOB 102: survey point NOKTA_POLIGON z 65.181 at project
+#                            -13.906,-12.924 inside the Uc Kemer deck, its nearest survey points 7.3-14.8 m away at
+#                            56.07-57.00, never judged because _despike needs 3 neighbours within 6 m; 84.69 m2 of ground
+#                            up to 3.38 m over the 59.09 deck top): such a lone point is judged against its nearest
+#                            points farther out, with an allowance for real slope
+SPIKE_LONE_R_M = 20.0      # m, search radius (ASSUMED)
+SPIKE_LONE_NB = 6          # nearest points compared
+SPIKE_LONE_SLOPE = 0.30    # allowance per metre of distance: a 30 % slope is not a spike (ASSUMED)
+SPIKE_LONE_N = [0, 0.0, None]
 
 
 def _despike(tin, log):
@@ -10697,6 +10773,24 @@ def _despike(tin, log):
                     if SPIKE_IN_M <= d_ <= SPIKE_R_M:
                         ring.append((d_, r_))
         if len(ring) < 3:
+            if SPIKE_LONE_ON:                             # v2.18ap: a point with no close neighbours is judged against
+                k_ = int(SPIKE_LONE_R_M // cs_) + 1       # the nearest ones farther out (it was never judged)
+                far = []
+                for a_ in range(cx - k_, cx + k_ + 1):
+                    for b_ in range(cy - k_, cy + k_ + 1):
+                        for j in cell.get((a_, b_), ()):
+                            r_ = P[j]
+                            d_ = math.hypot(r_[0] - q[0], r_[1] - q[1])
+                            if SPIKE_IN_M <= d_ <= SPIKE_LONE_R_M:
+                                far.append((d_, r_))
+                far.sort(key=lambda t_: t_[0])
+                far = far[:SPIKE_LONE_NB]
+                if len(far) >= 3 and len(set((r_[0] >= q[0], r_[1] >= q[1]) for _d, r_ in far)) >= 3 and all(
+                        q[2] - r_[2] > SPIKE_DZ + SPIKE_LONE_SLOPE * d_ for d_, r_ in far):
+                    new[i] = sum(r_[2] for _d, r_ in far) / len(far)
+                    SPIKE_LONE_N[0] += 1
+                    if q[2] - new[i] > SPIKE_LONE_N[1]:
+                        SPIKE_LONE_N[1:] = [q[2] - new[i], (q[0], q[1])]
             continue
         ring.sort(key=lambda t_: t_[0])
         nb = [r_ for _d, r_ in ring[:SPIKE_NB]]
@@ -10712,6 +10806,12 @@ def _despike(tin, log):
             SPIKE_N[1:] = [q[2] - z, (q[0], q[1])]
         P[i] = (q[0], q[1], z) + tuple(q[3:])
     SPIKE_N[0] = len(new)
+    if SPIKE_LONE_ON:
+        log.append(u"v2.18ap SPIKE_LONE: %d survey point(s) with fewer than 3 neighbours within %.1f m, standing over "
+                   u"each of their %d nearest points within %.0f m by more than %.2f m + %.2f x the distance, taken down "
+                   u"to their mean height; the largest %.2f m%s" % (
+                       SPIKE_LONE_N[0], SPIKE_R_M, SPIKE_LONE_NB, SPIKE_LONE_R_M, SPIKE_DZ, SPIKE_LONE_SLOPE,
+                       SPIKE_LONE_N[1], (u" at %.2f,%.2f (TIN coordinates)" % SPIKE_LONE_N[2]) if SPIKE_LONE_N[2] else u""))
     log.append(u"survey spikes (v2.16av): %d survey point(s) more than %.2f m over all of their %d nearest neighbours "
                u"(%.1f-%.1f m round) taken down to their mean height; the largest %.2f m%s; %.1f s" % (
                    len(new), SPIKE_DZ, SPIKE_NB, SPIKE_IN_M, SPIKE_R_M, SPIKE_N[1],
@@ -11625,6 +11725,8 @@ def _cover_items(SP, survey, tin, ox, oy):
                             R_s = [tuple(q) for q in G2_s.exterior.coords[:-1]]
                 except Exception:
                     R_s = list(H)
+            if nm in TIER_KEYS or nm == "sym_amphi":
+                SEAT_SRC[id(R_s)] = H                     # v2.18al: its seat plan is keyed by his piece, not this ring
             items.append(("solid", nm, None, R_s, [], nm))
     return items
 
@@ -11853,7 +11955,33 @@ def _cover_snap(pieces, gz, S_, nogo=None):
     return n, m2, wmax, bad
 
 
-COVER_DEZIG_M = 0.25       # v2.18ak (Aras 2 Dec 11:01 UTC "still there are jaw tooth edges"; laptop JOB 96 F: 3,807 sharp
+# v2.18an (Aras 2 Dec 13:24 UTC "if you cant fix things please change your approach you seem to fail at the same points
+# over and over"): three method changes. (1) TERR_HOLE: the ground is no longer pushed down under a stepped terrace through
+# height points; the terrace footprint (the rows really planned) is a HOLE in every ground tile it lies in, and the
+# terrace is its own solid block with a wall on every side that meets higher ground (SEAT_CHEEK). (2) COVER_COV: all
+# surface pieces are simplified together as one sheet (shapely.coverage_simplify: shared edges stay shared), never one
+# by one. (3) SHAPES: the build writes its own intermediate shapes to a file, so a cause is measured, not guessed.
+TERR_HOLE = True
+TERR_HOLE_EDGE_M = 0.25    # m: a hole stays this far inside its tile's outline (Archicad refuses a hole on the outline);
+#                            the band left along a tile edge lies at the terrace bottom
+TERR_HOLE_MIN_M2 = 0.2     # m2: no smaller hole (v2.18ao: was 1.0)
+TERR_FOOT = []             # (footprint polygon, the plan's bottom, footprint shrunk 0.05 m prepared, bounds)
+TERR_FILL_N = [0, 0.0, 0, 0.0]    # v2.18ao: uncovered places inside a terrace built, m2; other pieces cut at the footprints, m2
+TERR_HOLE_N = [0, 0.0, 0, 0, 0]   # holes, m2, ground points left out inside them, tile edge heights lowered, tiles retried without
+SEAT_CHEEK = True          # a wall strip along a terrace edge where the ground beside stands over the rows
+SEAT_CHEEK_MIN_M = 0.30    # m (ASSUMED, as the seam limit of the checks): only where the ground stands this far over
+SEAT_CHEEK_ROWS = False    # v2.18ao: the v2.18an rows-only cheek is off (_seat_cheeks walks the whole terrace outline)
+SEAT_CHEEK_N = [0, 0.0, 0]  # cheek wall pieces, the highest over the lowest piece it replaces (m), terraces where it failed
+COVER_COV_TOL = 0.20       # m (ASSUMED): corners whose triangle is under about this squared go, on all pieces at once
+COVER_COV_N = [0, 0, 0, 0.0, 0.0, 0.0, 0.0, 0, 0, u""]   # pieces, points before, after, union m2 before, after, overlap m2 before, after, holes in the union before, after, why not used
+SHAPES = dict()            # the intermediate shapes of this build (written to logs\acbuild_shapes_<version>.json)
+SEAT_GROUND_IN_M, SEAT_GROUND_EDGE_M = 0.5, 0.10   # v2.18am: m (ASSUMED): ground points under a stepped terrace
+SEAT_CHK = []              # v2.18am: (his piece ring, its seat plan) of every terrace part in the ground covers
+SEAT_CHK_N = [0]           # v2.18am: ground points under the terraces
+SEAT_SRC = {}              # v2.18al: id(cover ring of a terrace) -> his piece ring (the key of its seat plan)
+SEAT_WIN_N = [0, 0.0, 0]   # v2.18al: surface pieces cut by a terrace, m2, terraces planned by their own piece
+COVER_DEZIG_M = 0.0        # v2.18al: OFF (laptop JOB 97: 3,807 -> 3,832 turns, new teeth and wedges along deck and path
+#                            edges; the zigzag is not in his outlines, its source is being traced); was 0.25. v2.18ak (Aras 2 Dec 11:01 UTC "still there are jaw tooth edges"; laptop JOB 96 F: 3,807 sharp
 #                            zigzag turns on the outlines of the proposal cover meshes, paving / deck / strips, not mainly
 #                            on the terrain): m (ASSUMED), a surface piece's outline is closed and opened by this radius
 #                            and simplified to COVER_DEZIG_TOL before the pieces are overlaid, so notches and teeth
@@ -11926,6 +12054,10 @@ def cover_plan(log, tin, ox, oy, SP, bld, survey):
             WU_ = None
     N_WACUT[0] = 0
     PIC_R.clear()
+    SEAT_SRC.clear()
+    del SEAT_CHK[:]
+    SEAT_CHK_N[0] = 0
+    SEAT_WIN_N[:] = [0, 0.0, 0]
     its_ = _cover_items(SP, survey, tin, ox, oy)
     COVER_DEZIG_N[:] = [0, 0, 0]
     if TOWN_OUT_OF_WORK:
@@ -11991,6 +12123,28 @@ def cover_plan(log, tin, ox, oy, SP, bld, survey):
                u"closed and opened by %.2f m before the overlay (%d outline point(s) fewer), %d kept as drawn (area change "
                u"over %.0f %%)" % (COVER_DEZIG_N[0], COVER_DEZIG_M, COVER_DEZIG_N[2], COVER_DEZIG_N[1],
                                    100 * COVER_DEZIG_AREA))
+    # v2.18al (Aras 2 Dec 11:07 UTC "the terrain is buggy aswell"; laptop JOB 97: 318.2 m2 of seating lay under the
+    # ground, tile 0bed5466 stood 4.0-5.4 m over the row tops at 5936): the rows are built over the whole terrace piece,
+    # so the terrace wins the ground under its whole outline: it is overlaid last (on top of everything he drew over it),
+    # and the ground goes down to the bottom of the plan that is really built (the plan of his piece, SEAT_SRC; the
+    # reached ring had a key of its own, so its bottom came from another plan: not lowered tops, no SEAT_FIT)
+    is_t_ = lambda p_: p_[5] in TIER_KEYS or p_[5] == "sym_amphi"
+    try:
+        tu_ = []
+        for p_ in parts_:
+            if is_t_(p_):
+                tu_.append(p_[4])
+            elif tu_ and any(p_[4].intersects(t_) for t_ in tu_):
+                a_ = sum(p_[4].intersection(t_).area for t_ in tu_ if p_[4].intersects(t_))
+                if a_ > 0.01:
+                    SEAT_WIN_N[0] += 1
+                    SEAT_WIN_N[1] += a_
+    except Exception:
+        pass
+    parts_ = [p_ for p_ in parts_ if not is_t_(p_)] + [p_ for p_ in parts_ if is_t_(p_)]
+    log.append(u"ground covers (v2.18al SEAT_WIN; Aras 2 Dec \"the terrain is buggy aswell\"): his stepped terraces are "
+               u"overlaid last: %d surface piece(s) he drew over a terrace cut back to its outline (%.1f m2; 0 = the "
+               u"ground over the rows did not come from the drawing order)" % (SEAT_WIN_N[0], SEAT_WIN_N[1]))
     for kind, mat, lab, R, g, solid in parts_:
         bot = None
         if solid:                                         # the bottom of his slab as build_site makes it
@@ -12001,14 +12155,19 @@ def cover_plan(log, tin, ox, oy, SP, bld, survey):
                 continue
             if solid in TIER_KEYS or solid == "sym_amphi":   # v2.16af: the bottom of its seating rows
                 try:
-                    sp_ = _seat_plan(R, gz)
+                    sp_ = _seat_plan(SEAT_SRC.get(id(R), R), gz)   # v2.18al: by his piece (one plan, one bottom)
+                    SEAT_WIN_N[2] += 1 if _seat_key(SEAT_SRC.get(id(R), R)) != _seat_key(R) else 0
                 except Exception:
                     sp_ = None
                 bot = sp_["bot"] if sp_ else min(gs) - 0.40
+                if sp_ and not any(sp_ is c_[1] for c_ in SEAT_CHK):
+                    SEAT_CHK.append((SEAT_SRC.get(id(R), R), sp_))
             else:
                 th, up = MP_SLABS[solid]
                 bot = min((gc if gc is not None else min(gs)) + up - th, min(gs))
         items.append((len(items), kind, mat, lab, g, bot))
+    log.append(u"ground covers (v2.18al SEAT_WIN): %d terrace part(s) whose ground ring reaches on to his river took their "
+               u"bottom from another plan before (now from his piece's own plan)" % SEAT_WIN_N[2])
     log.append(u"ground covers (v2.16aw): %.0f m2 of traced picture pieces%s given to his bike band" % (
         N_BIKE_WIN[0], u" and (v2.16az) of his paving, quay and green pieces" if BIKE_WINS_ALL else u""))
     if N_WACUT[0]:
@@ -12125,7 +12284,7 @@ def cover_plan(log, tin, ox, oy, SP, bld, survey):
             else:
                 low = lo - COVER_T.get(it[2], 0.25)
             pieces.append(dict(mat=it[2], label=it[3], poly=Q, low=low, plat=low - COVER_GAP_M, solid=it[1] == "solid",
-                               top=hi))
+                               top=hi, terr=it[1] == "solid" and (it[2] in TIER_KEYS or it[2] == "sym_amphi")))
             kept_.append(Q)
         return kept_
     B = COVER_BOX_M
@@ -12194,6 +12353,169 @@ def cover_plan(log, tin, ox, oy, SP, bld, survey):
         log.append(u"FLAG ground covers (v2.16az): slits between pieces not closed (%s)" % ex)
     log.append(u"ground covers (v2.16bc): %d leftover(s) / slit(s) beside his bike band given to the other piece beside "
                u"them, not to the band (COVER_EDGE_KEEP)" % N_EDGE_KEEP[0])
+    del TERR_FOOT[:]
+    TERR_HOLE_N[:] = [0, 0.0, 0, 0, 0]
+    TERR_FILL_N[:] = [0, 0.0, 0, 0.0]
+    try:                                                  # v2.18an: the footprints the ground tiles are holed by
+        from shapely.prepared import prep as prep_f
+        for H_c, sp_c in SEAT_CHK:
+            rw_ = so_.unary_union([_poly_ok(sg_.Polygon(pc_[0]), so_) for pc_ in sp_c["pieces"] if len(pc_[0]) >= 3])
+            rw_ = rw_.buffer(0.01, join_style=2).buffer(-0.01, join_style=2)   # the hairlines between rows closed
+            for q_ in getattr(rw_, "geoms", [rw_]):
+                if q_.geom_type == "Polygon" and q_.area >= TERR_HOLE_MIN_M2:
+                    # v2.18ao (Desktop JOB 101 (e): 14.75 m2 with no surface at all, a row of 0.27 m2 holes inside the
+                    # half-round: places inside a terrace that none of its pieces covers were cut out of the ground
+                    # with it): such a place is part of the terrace block, at the level of its lowest piece beside it
+                    for h_ in q_.interiors:
+                        hp_ = sg_.Polygon(h_)
+                        if hp_.area < 0.02:
+                            continue
+                        nb_ = [pc_[1] for pc_ in sp_c["pieces"] if len(pc_[0]) >= 3 and
+                               sg_.Polygon(pc_[0]).distance(hp_) < 0.05]
+                        if nb_ and not sp_c.get("_filled"):
+                            sp_c["pieces"].append(([tuple(c_[:2]) for c_ in list(h_.coords)[:-1]], min(nb_)))
+                            TERR_FILL_N[0] += 1
+                            TERR_FILL_N[1] += hp_.area
+                    q_ = sg_.Polygon(q_.exterior)
+                    TERR_FOOT.append((q_, sp_c["bot"], prep_f(q_.buffer(-0.05)), q_.bounds))
+            sp_c["_filled"] = True
+    except Exception as ex:
+        del TERR_FOOT[:]
+        log.append(u"FLAG ground (v2.18an TERR_HOLE): the terrace footprints not made (%s); the ground is lowered under "
+                   u"the terraces as before" % ex)
+    try:                                                  # v2.18ao (JOB 101 (a): 10.0 m2 of rows under another cover mesh):
+        if TERR_FOOT:                                     # no other surface piece lies inside a terrace footprint
+            FU_ = so_.unary_union([f_[0] for f_ in TERR_FOOT])
+            add_ = []
+            for p_ in pieces:
+                if p_.get("terr") or not p_["poly"].intersects(FU_):
+                    continue
+                d_ = p_["poly"].difference(FU_)
+                a_c = p_["poly"].area - d_.area
+                if a_c < 0.01:
+                    continue
+                TERR_FILL_N[2] += 1
+                TERR_FILL_N[3] += a_c
+                qs_ = sorted([q_ for q_ in getattr(d_, "geoms", [d_]) if q_.geom_type == "Polygon" and
+                              q_.area >= COVER_MIN_M2], key=lambda q_: -q_.area)
+                if not qs_:
+                    p_["_gone"] = True
+                    continue
+                p_["poly"] = qs_[0]
+                add_ += [dict(p_, poly=q_) for q_ in qs_[1:]]
+            pieces[:] = [p_ for p_ in pieces if not p_.get("_gone")] + add_
+        log.append(u"ground covers (v2.18ao): %d place(s) inside a terrace that none of its pieces covered built as part "
+                   u"of it (%.2f m2, at its lowest piece beside); %d other surface piece(s) cut back to the terrace "
+                   u"footprints (%.1f m2)" % (TERR_FILL_N[0], TERR_FILL_N[1], TERR_FILL_N[2], TERR_FILL_N[3]))
+    except Exception as ex:
+        log.append(u"FLAG ground covers (v2.18ao): surface pieces not cut at the terrace footprints (%s)" % ex)
+    COVER_COV_N[:] = [0, 0, 0, 0.0, 0.0, 0.0, 0.0, 0, 0, u""]
+    if COVER_COV_TOL > 0 and pieces:                      # v2.18an: one sheet, simplified together
+        try:
+            import shapely as shp_
+            from shapely.geometry.polygon import orient as orient_c
+            if not hasattr(shp_, "coverage_simplify"):
+                COVER_COV_N[9] = u"shapely %s has no coverage_simplify (2.1 or newer needed)" % shp_.__version__
+            else:
+                # v2.18ao (v2.18an: NOT USED, it opened gaps: holes 408 -> 623; the pieces did not share their edge
+                # points): first every outline is cut at every point where another outline meets it (one noded line
+                # work, its faces given back to the piece they lie in), so neighbours have the very same points along
+                # a shared edge; then the sheet is simplified
+                from shapely.ops import polygonize as polygonize_
+                gp_ = [p["poly"] for p in pieces]
+                ln_ = []
+                for q_ in gp_:
+                    ln_.append(sg_.LineString(q_.exterior.coords))
+                    ln_ += [sg_.LineString(h_.coords) for h_ in q_.interiors]
+                fc_ = [f_ for f_ in polygonize_(so_.unary_union(ln_)) if f_.area > 1e-6]
+                tr_c = st_.STRtree(gp_)
+                own_ = {}
+                for f_ in fc_:
+                    js_ = [int(j_) for j_ in tr_c.query(f_.representative_point(), predicate="intersects")]
+                    if js_:
+                        own_.setdefault(js_[0], []).append(f_)
+                g0_, src_ = [], []
+                for i_, q_ in enumerate(gp_):
+                    u_ = so_.unary_union(own_[i_]) if own_.get(i_) else q_
+                    for w_ in getattr(u_, "geoms", [u_]):
+                        if w_.geom_type == "Polygon" and not w_.is_empty and w_.area >= 1e-4:
+                            g0_.append(w_)
+                            src_.append(i_)
+                COVER_COV_N[0] = len(fc_)
+                nh_ = lambda u_: sum(len(q_.interiors) for q_ in getattr(u_, "geoms", [u_]) if q_.geom_type == "Polygon")
+                u0_ = so_.unary_union(g0_)
+                r_ = shp_.coverage_simplify(sg_.MultiPolygon(g0_), COVER_COV_TOL)
+                g1_ = list(r_.geoms)
+                ok_ = len(g1_) == len(g0_) and all(q_.geom_type == "Polygon" and not q_.is_empty and q_.is_valid
+                                                   for q_ in g1_)
+                if not ok_:
+                    COVER_COV_N[9] = u"the result has %d piece(s) for %d, or an empty / invalid piece" % (len(g1_), len(g0_))
+                else:
+                    u1_ = so_.unary_union(g1_)
+                    COVER_COV_N[:9] = [len(g0_), sum(len(q_.exterior.coords) for q_ in g0_),
+                                       sum(len(q_.exterior.coords) for q_ in g1_), u0_.area, u1_.area,
+                                       sum(q_.area for q_ in g0_) - u0_.area, sum(q_.area for q_ in g1_) - u1_.area,
+                                       nh_(u0_), nh_(u1_)]
+                    if COVER_COV_N[6] > COVER_COV_N[5] + 1.0 or COVER_COV_N[8] > COVER_COV_N[7] + 5 or \
+                            abs(u1_.area - u0_.area) > 5.0:
+                        COVER_COV_N[9] = u"it opened gaps or overlaps even with the outlines cut where they meet"
+                    else:
+                        by_ = {}
+                        for i_, q_ in zip(src_, g1_):
+                            by_.setdefault(i_, []).append(q_)
+                        np_ = []
+                        for i_, p_ in enumerate(pieces):
+                            for q_ in sorted(by_.get(i_, []), key=lambda q_: -q_.area):
+                                if q_.area >= COVER_MIN_M2:
+                                    np_.append(dict(p_, poly=orient_c(q_, 1.0)))
+                        pieces[:] = np_
+        except Exception as ex:
+            COVER_COV_N[9] = u"%s: %s" % (type(ex).__name__, ex)
+        log.append(u"%sground covers (v2.18ao COVER_COV; Aras 2 Dec \"still there are jaw tooth edges\", \"change your "
+                   u"approach\"): outlines cut where they meet (%d parts), then all surface pieces simplified together as one sheet (%.2f m): %d -> %d outline "
+                   u"points; union %.1f -> %.1f m2, overlaps %.2f -> %.2f m2, holes in the union %d -> %d%s" % (
+                       u"FLAG " if COVER_COV_N[9] else u"", COVER_COV_N[0], COVER_COV_TOL, COVER_COV_N[1], COVER_COV_N[2],
+                       COVER_COV_N[3], COVER_COV_N[4], COVER_COV_N[5], COVER_COV_N[6], COVER_COV_N[7], COVER_COV_N[8],
+                       (u"; NOT USED, the pieces stay as they were: " + COVER_COV_N[9]) if COVER_COV_N[9] else u""))
+    try:
+        SHAPES["cover"] = [dict(mat=p["mat"], solid=bool(p["solid"]), terr=bool(p.get("terr")), low=round(p["low"], 3),
+                                ring=[[round(q_[0], 3), round(q_[1], 3)] for q_ in p["poly"].exterior.coords],
+                                holes=[[[round(q_[0], 3), round(q_[1], 3)] for q_ in h_.coords]
+                                       for h_ in p["poly"].interiors]) for p in pieces]
+        SHAPES["terrace_foot"] = [dict(bot=round(b_, 3), ring=[[round(q_[0], 3), round(q_[1], 3)]
+                                                                 for q_ in f_.exterior.coords]) for f_, b_, _p, _b in TERR_FOOT]
+        SHAPES["seat"] = [dict(his_ring=[[round(q_[0], 3), round(q_[1], 3)] for q_ in H_c], bot=round(sp_c["bot"], 3),
+                               stairs=[[list(a_), list(b_), round(z_, 3), n_] for a_, b_, z_, n_ in sp_c["stairs"]],
+                               pieces=[dict(top=round(pc_[1], 3), sloped=len(pc_) > 2 and pc_[2] is not None,
+                                            ring=[[round(q_[0], 3), round(q_[1], 3)] for q_ in pc_[0]])
+                                       for pc_ in sp_c["pieces"]]) for H_c, sp_c in SEAT_CHK]
+    except Exception as ex:
+        log.append(u"FLAG shapes (v2.18an): cover / terrace shapes not recorded (%s)" % ex)
+    try:                                                  # v2.18am CHECK: is the ground really lowered under every row?
+        tp_ = [p["poly"] for p in pieces if p.get("terr")]
+        TU_ = so_.unary_union(tp_) if tp_ else None
+        op_ = [p["poly"] for p in pieces if not p["solid"]]
+        ot_ = st_.STRtree(op_) if op_ else None
+        ln_ = []
+        tot_ = [0.0, 0.0]
+        for H_c, sp_c in SEAT_CHK:
+            rw_ = so_.unary_union([_poly_ok(sg_.Polygon(pc_[0]), so_) for pc_ in sp_c["pieces"] if len(pc_[0]) >= 3])
+            out_ = rw_ if TU_ is None else rw_.difference(TU_)
+            a_ng = out_.intersection(nogo).area if nogo is not None and not out_.is_empty else 0.0
+            a_ot = 0.0
+            if ot_ is not None and not out_.is_empty:
+                oo_ = [op_[int(i_)] for i_ in ot_.query(out_)]
+                a_ot = out_.intersection(so_.unary_union(oo_)).area if oo_ else 0.0
+            tot_[0] += rw_.area
+            tot_[1] += out_.area
+            ln_.append(u"%.1f,%.1f rows %.1f m2, outside %.1f (river / reed / house %.1f, under another piece %.1f), "
+                       u"bottom %.2f" % (rw_.centroid.x - ox, rw_.centroid.y - oy, rw_.area, out_.area, a_ng, a_ot,
+                                         sp_c["bot"]))
+        log.append(u"%sground covers (v2.18am CHECK): %d stepped terrace(s), %.1f m2 of rows, %.1f m2 of them NOT inside a "
+                   u"terrace ground piece (there the ground is not lowered under them): %s" % (
+                       u"FLAG " if tot_[1] > 1.0 else u"", len(SEAT_CHK), tot_[0], tot_[1], u" | ".join(ln_)))
+    except Exception as ex:
+        log.append(u"FLAG ground covers (v2.18am CHECK): rows against the terrace ground pieces not checked (%s)" % ex)
     COVER_PIECES.extend(pieces)
     if not pieces:
         log.append(u"ground covers (v1.88): no piece planned")
@@ -12272,14 +12594,20 @@ def cover_plan(log, tin, ox, oy, SP, bld, survey):
     for p in pieces:                                      # COVER_IN_M, at least 0.3 m in from its outline), so no
         P = p["poly"]                                     # ground triangle can span a piece at the surveyed height
         bx = P.bounds                                     # (Aras 25 Nov 09:17 UTC: the ground showed through a
+        # v2.18am (laptop JOB 99: 300.2 m2 of ground tile lies over the rows INSIDE the terrace pieces, up to 2.46 m in
+        # from the outline, 5.57 m over the row tops at 5936; SEAT_WIN 0 in v2.18al, so not the drawing order). LIKELY
+        # cause, not proven: on the outline the ground keeps its height and falls to the bottom over the way to the
+        # next ground point inside, 0.3 m in on a 2 m grid: nothing under a 0.25 m paving, a slope of ground over rows
+        # that lie metres deep. Under a stepped terrace the points lie SEAT_GROUND_IN_M apart from SEAT_GROUND_EDGE_M in
+        in_e, in_m = (SEAT_GROUND_EDGE_M, SEAT_GROUND_IN_M) if p.get("terr") else (0.3, COVER_IN_M)
         try:                                              # road in saw teeth)
             from shapely.prepared import prep as prep_
-            pr = prep_(P.buffer(-0.3))
+            pr = prep_(P.buffer(-in_e))
         except Exception:
             continue
-        x = math.floor(bx[0] / COVER_IN_M) * COVER_IN_M + COVER_IN_M / 2.0
+        x = math.floor(bx[0] / in_m) * in_m + in_m / 2.0
         while x < bx[2]:
-            y = math.floor(bx[1] / COVER_IN_M) * COVER_IN_M + COVER_IN_M / 2.0
+            y = math.floor(bx[1] / in_m) * in_m + in_m / 2.0
             while y < bx[3]:
                 if pr.contains(sg_.Point(x, y)):
                     key = (round(x, 2), round(y, 2))
@@ -12287,9 +12615,13 @@ def cover_plan(log, tin, ox, oy, SP, bld, survey):
                         seen.add(key)
                         pts.append((x, y))
                         n_in_ += 1
-                y += COVER_IN_M
-            x += COVER_IN_M
+                        SEAT_CHK_N[0] += 1 if p.get("terr") else 0
+                y += in_m
+            x += in_m
     COVER_STAT["pts_in"] = n_in_
+    log.append(u"ground covers (v2.18am SEAT_GROUND; Aras 2 Dec \"the terrain is buggy aswell\"; LIKELY cause, not "
+               u"proven): %d ground point(s) under his stepped terraces, every %.1f m from %.2f m inside their outline "
+               u"(was every %.1f m from 0.30 m)" % (SEAT_CHK_N[0], SEAT_GROUND_IN_M, SEAT_GROUND_EDGE_M, COVER_IN_M))
     COVER_RIM[:] = [st_.STRtree(RIM_SEG) if RIM_SEG else None, RIM_SEG]   # v2.12, used by cover_z_many
     zs = cover_z_many(pts, [gz(q) for q in pts])
     COVER_STAT["rim"] = len(RIM_K)
@@ -12867,6 +13199,98 @@ def cover_edge_ts(a, b):
                     if 0.0 < t + d < 1.0:
                         ts.append(round(t + d, 6))
     return ts
+
+
+def _terr_foot_z(q, z):
+    """v2.18an: the ground height z at q, or the terrace bottom less COVER_GAP_M where q lies inside a terrace footprint"""
+    try:
+        for _f, bot_, pr_, bx_ in TERR_FOOT:
+            if bx_[0] <= q[0] <= bx_[2] and bx_[1] <= q[1] <= bx_[3] and pr_.contains(_shp()[1].Point(q[0], q[1])):
+                if z is None or bot_ - COVER_GAP_M < z:
+                    TERR_HOLE_N[3] += 1
+                    return bot_ - COVER_GAP_M
+    except Exception:
+        pass
+    return z
+
+
+def _terr_ground_z(q, z):
+    """v2.18an: the ground at q on a terrace outline as it stands OUTSIDE the terrace: the surveyed height z, lowered
+    only by the surface pieces beside it that are not terraces (as cover_z_many does for them); inside his river the
+    built bed (SEAT_GZ), not the survey"""
+    try:
+        if SEAT_GZ[0]:
+            zb_ = SEAT_GZ[0](q)
+            if zb_ is not None:
+                z = zb_ if z is None else min(z, zb_)
+    except Exception:
+        pass
+    try:
+        if COVER_PIECES and COVER_IDX[0] is not None:
+            for j in COVER_IDX[0].query(_shp()[1].Point(q[0], q[1]).buffer(0.06), predicate="intersects"):
+                P_ = COVER_PIECES[int(j)]
+                if P_.get("terr"):
+                    continue
+                pl_ = P_["plat"] if P_["solid"] else max(P_["plat"], z - COVER_UNDER_M)
+                z = min(z, pl_)
+    except Exception:
+        pass
+    return z
+
+
+def _terr_holes(Pc, zat):
+    """v2.18an TERR_HOLE: (holes, in_h) for the ground tile with outline Pc (survey m): holes = [[(point, height), ...]],
+    the terrace footprints inside the tile, held TERR_HOLE_EDGE_M off its outline; a hole point on the footprint's own
+    outline has the ground height outside the terrace, a point inside it (along a tile edge) the terrace bottom.
+    in_h(q) is True for a ground point inside a hole or within 0.02 m of one (not sent)"""
+    no_ = ([], (lambda q: False))
+    if not TERR_HOLE or not TERR_FOOT or not _shp():
+        return no_
+    try:
+        sg_, so_ = _shp()[1], _shp()[2]
+        bx_ = (min(q[0] for q in Pc), min(q[1] for q in Pc), max(q[0] for q in Pc), max(q[1] for q in Pc))
+        fs_ = [f_ for f_ in TERR_FOOT if not (f_[3][2] < bx_[0] or f_[3][0] > bx_[2] or f_[3][3] < bx_[1] or f_[3][1] > bx_[3])]
+        if not fs_:
+            return no_
+        tb_ = sg_.Polygon(Pc).buffer(0).buffer(-TERR_HOLE_EDGE_M, join_style=2)
+        if tb_.is_empty:
+            return no_
+        out, gs_ = [], []
+        for F_, bot_, _pr, _b in fs_:
+            if not F_.intersects(tb_):
+                continue
+            for Q in getattr(F_.intersection(tb_), "geoms", [F_.intersection(tb_)]):
+                if Q.geom_type != "Polygon" or Q.area < TERR_HOLE_MIN_M2:
+                    continue
+                Q = sg_.Polygon(Q.exterior).simplify(0.02)
+                if Q.is_empty or not Q.is_valid or Q.geom_type != "Polygon" or Q.area < TERR_HOLE_MIN_M2 or \
+                        any(Q.intersects(g_) for g_ in gs_):
+                    continue
+                ring = []
+                for q in list(Q.exterior.coords)[:-1]:
+                    if F_.exterior.distance(sg_.Point(q)) < 0.03:
+                        z_ = _terr_ground_z(q, zat(q))
+                    else:
+                        z_ = bot_ - COVER_GAP_M
+                    ring.append(((q[0], q[1]), z_))
+                if len(ring) >= 3:
+                    out.append(ring)
+                    gs_.append(Q)
+                    TERR_HOLE_N[0] += 1
+                    TERR_HOLE_N[1] += Q.area
+        if not out:
+            return no_
+        from shapely.prepared import prep as prep_h
+        hu_ = prep_h(so_.unary_union([g_.buffer(0.02) for g_ in gs_]))
+
+        def in_h(q):
+            if hu_.contains(sg_.Point(q[0], q[1])):
+                TERR_HOLE_N[2] += 1
+                return True
+            return False
+        return out, in_h
+    except Exception:
+        return no_
 
 
 def cover_tile_pts(Pc, x0, y0, x1, y1):
@@ -14474,7 +14898,7 @@ def _seat_ground(tin, ox, oy, rects):
     SEAT_GV.clear()                                       # v2.16av
     SEAT_REACH_K.clear()                                  # v2.16ax
     SEAT_EXT.clear()                                      # v2.18ah
-    SEAT_FIT.clear(); SEAT_FIT_N[:] = [0, 0.0, 0, 0.0]; SEAT_STUB_N[0] = 0   # v2.18ak
+    SEAT_FIT.clear(); SEAT_FIT_N[:] = [0, 0.0, 0, 0.0, 0]; SEAT_STUB_N[0] = 0; SEAT_STAIR_MOVE[:] = [0, 0.0, 0]; SEAT_CHEEK_N[:] = [0, 0.0, 0]   # v2.18ak, v2.18al, v2.18an
     SEAT_EXT_N[:] = [0, 0.0, 0]
     SEAT_LOWTOP[0] = SEAT_STAIR_CUT[0] = 0
     SEAT_THIN_N[:] = [0, 0, 0, 0, 0]
@@ -14768,8 +15192,10 @@ SEAT_FIT_MODE = "bed"      # v2.18ak (Aras's card 2 Dec 11:16 UTC "Rows start at
 #                            lowered (a face at the back); None: as v2.18aj (rows hang from the top, a face at the foot)
 SEAT_FIT_MIN_D = 0.30      # m: the shallowest row of a steep stretch (ASSUMED: one stair tread, Turkish minimum 0.30 m,
 #                            research ANSWER F lines 95-109)
+SEAT_STAIR_SHIFT_M = 6.0   # v2.18al: m (ASSUMED): how far a stair may be moved along the low edge to climb every row
+SEAT_STAIR_MOVE = [0, 0.0, 0]   # v2.18al: stairs moved, the farthest m, pieces where no stair climbs every row
 SEAT_FIT = set()           # v2.18ak: piece keys still too shallow after _seat_adapt
-SEAT_FIT_N = [0, 0.0, 0, 0.0]   # v2.18ak: stretches built steep, their shallowest row m, stretches whose top was lowered, the highest back wall m
+SEAT_FIT_N = [0, 0.0, 0, 0.0, 0]   # + v2.18al: back walls laid on the piece outline; v2.18ak: stretches built steep, their shallowest row m, stretches whose top was lowered, the highest back wall m
 SEAT_BACK_WALL_T = 0.40    # m: the back wall of a lowered stretch (as BANK_WALL_T)
 SEAT_STUB_N = [0]          # v2.18ak: stairs not built because they could not climb every row of their stretch
 SEAT_NEEDB = {}            # v2.18aj: piece key -> m of depth still missing after SEAT_EXT (last plan)
@@ -14835,8 +15261,10 @@ def _seat_adapt(SP, gz0, bld, log):
     def reset():
         SEAT_PLANS.clear(); SEAT_GV.clear(); SEAT_REACH_K.clear(); SEAT_EXT.clear(); SEAT_DIAG.clear()
         SEAT_NEEDB.clear()
-        SEAT_FIT_N[:] = [0, 0.0, 0, 0.0]
+        SEAT_FIT_N[:] = [0, 0.0, 0, 0.0, 0]
         SEAT_STUB_N[0] = 0
+        SEAT_STAIR_MOVE[:] = [0, 0.0, 0]
+        SEAT_CHEEK_N[:] = [0, 0.0, 0]
         SEAT_EXT_N[:] = [0, 0.0, 0]
         SEAT_LOWTOP[0] = SEAT_STAIR_CUT[0] = 0
         SEAT_THIN_N[:] = [0, 0, 0, 0, 0]
@@ -15080,6 +15508,11 @@ AMPHI_WALL_T = 0.20        # m: the walls between the lanes, behind and in front
 AMPHI_RAMP_K = 1.0 / 12.0  # rise per m along a ramp run: 8.3 % (ASSUMED, posted 13:27 UTC)
 AMPHI_RUN_RISE = 0.75      # m: a run climbs at most this much between landings (ASSUMED, posted 13:27 UTC)
 AMPHI_LAND_M = 1.50        # m: landing length (ASSUMED, posted 13:27 UTC)
+AMPHI_RAMP_UP = 0.0        # v2.18am (laptop JOB 99: the 3 strips left, 817b0c0a / 4c2eb83f / 770397a4, are the 0.20 m ramp
+#                            walls between the lanes and along the front, 1.10 m over the higher side): flush with the
+#                            higher side, no parapet (no railing unasked; the drops are listed for Aras); was AMPHI_GUARD_H
+AMPHI_RETAIN_UP = 0.0      # v2.18al: m, the ramp walls that hold the ground stand this far over it (flush; Aras 2 Dec 06:57 UTC
+#                            "get rid of these walls", no railing unasked: the drop behind them is listed for him)
 AMPHI_GUARD_H = 1.10       # m: wall top over the higher side (Planli Alanlar Md. 38(1) railing >= 1.10 m, as RAIL)
 AMPHI_STAGE_UP = 0.15      # m: the stage over the floor in front of the rows (ASSUMED, posted 13:27 UTC)
 AMPHI_WALK_M = 1.50        # m: the floor (walkway) between the stage and the first row (ASSUMED)
@@ -15169,17 +15602,20 @@ def _amphi_ramp(G, half, m0, t, nr, r0, z_top, n, rest, plat, sg_):
             else:
                 pieces.append((R_, max(za, zb), (lambda q, sa=sa, sb=sb, za=za, zb=zb:
                                                  za + (zb - za) * (sw_(q)[0] - sa) / ((sb - sa) or 1e-9))))
-    walls = [(T_ * 0.0, T_, s0, s1 + T_, lambda q: z_top + AMPHI_GUARD_H),   # behind: the ground side
+    walls = [(T_ * 0.0, T_, s0, s1 + T_, lambda q: z_top + AMPHI_RETAIN_UP),   # behind: the ground side (v2.18al: flush)
              (T_ + W_, 2 * T_ + W_, s0, s1 - AMPHI_LAND_M,                    # between the lanes
-              lambda q: max(zl(1, sw_(q)[0]), zl(2, sw_(q)[0])) + AMPHI_GUARD_H),
+              lambda q: max(zl(1, sw_(q)[0]), zl(2, sw_(q)[0])) + AMPHI_RAMP_UP),
              (0.0, AMPHI_STRIP_W, s1, s1 + T_,            # the far end; v2.18ak (JOB 96 F2: 0.20 m strips at 50.15
-              lambda q: zl(0, s1 - AMPHI_LAND_M / 2.0) + AMPHI_GUARD_H)]   # stood 3.8 m over the rows beside them): a
-    #                                                       guard over the turn landing it closes, not over the ground
+              lambda q: z_top + AMPHI_RETAIN_UP)]         # stood 3.8 m over the rows beside them): a
+    #                                                       guard over the turn landing it closes, not over the ground;
+    # v2.18al (laptop JOB 97: 4 strips at 50.15 = the ground + 1.10 stood 1.10-2.70 m over the rows, and the far-end
+    # wall at the landing + 1.10 let the ground stand over it as spikes, F_corner_817b0c0a WORSE): the two walls that
+    # hold the GROUND (behind the ramp, past its far end) end flush with the ground, no parapet (AMPHI_RETAIN_UP)
 
     def nb(s_):                                           # the rows / floor just in front of the strip
         r_ = math.hypot(s_, AMPHI_STRIP_W + 0.1)
         return z_lo if r_ <= r0 else min(z_top, z_lo + SEAT_H * math.ceil((r_ - r0) / SEAT_D - 1e-6))
-    fr_ = lambda q: max(zl(1, sw_(q)[0]), nb(sw_(q)[0])) + AMPHI_GUARD_H
+    fr_ = lambda q: max(zl(1, sw_(q)[0]), nb(sw_(q)[0])) + AMPHI_RAMP_UP
     a_ = None                                             # the front wall only where lane 1 and what lies in front of
     k_ = 0                                                # it differ by more than AMPHI_OPEN_DZ: open onto the floor
     while True:
@@ -15498,7 +15934,9 @@ def _seat_plan(H, gz0, lv_only=False):
         e_ = r0 * math.asin(min(1.0, (AMPHI_STRIP_W + w / 2.0 + 0.3) / max(r0, 1e-9)))
         st_s = [e_, Lc.length / 2.0, Lc.length - e_] if Lc.length - 2.0 * e_ >= 2.0 * (w + 1.0) else [Lc.length / 2.0]
     zones, stairs, st_seg = [], [], []
-    for s in st_s:
+
+    def st_try(s, moved=False):
+        """the stair at s along the low edge: (stretch index, rises, its zone, its line) or None"""
         p0, pa, pb = Lc.interpolate(s), Lc.interpolate(max(0.0, s - 0.5)), Lc.interpolate(min(Lc.length, s + 0.5))
         tl = math.hypot(pb.x - pa.x, pb.y - pa.y) or 1e-9
         t = ((pb.x - pa.x) / tl, (pb.y - pa.y) / tl)
@@ -15509,10 +15947,14 @@ def _seat_plan(H, gz0, lv_only=False):
             pin = sg_.Point(p0.x + nr[0] * 0.6, p0.y + nr[1] * 0.6)
         sg_i = next((i for i, (gi, _v, _n) in enumerate(segs) if gi.buffer(0.05).contains(pin)), None)
         if sg_i is None or segs[sg_i][2] < 1:
-            continue
+            return None
         if not stage and sg_i < len(sdep) and sdep[sg_i] < SEAT_D - 1e-6:   # v2.18ak: a steep stretch has no room for
-            SEAT_STUB_N[0] += 1                           # 3 steps of 0.30 m per row
-            continue
+            return None                                   # 3 steps of 0.30 m per row
+        if moved:                                         # a moved stair lies whole in one stretch (both its edges)
+            gb_ = segs[sg_i][0].buffer(0.05)
+            if not all(gb_.contains(sg_.Point(p0.x + t[0] * e_ + nr[0] * 0.6, p0.y + t[1] * e_ + nr[1] * 0.6))
+                       for e_ in (-w / 2.0, w / 2.0)):
+                return None
         # v2.16av (Desktop logs\\terraces_stairs_2026-11-29.txt: 2 of 20 stairs ran 0.45 / 0.90 m past the rows, where
         # the piece is shallower than its stretch's rows): a stair climbs only the rows its own line crosses
         hs_ = sg_.LineString([(p0.x + nr[0] * 0.05, p0.y + nr[1] * 0.05),
@@ -15529,14 +15971,50 @@ def _seat_plan(H, gz0, lv_only=False):
             t_ += 0.05
         nh_ = min(segs[sg_i][2], int(min(dd_, ok_ + 0.05) / SEAT_D + 1e-6))
         if nh_ < 1:
-            continue
-        SEAT_STAIR_CUT[0] += 1 if nh_ < segs[sg_i][2] else 0
+            return None
         Ls = nh_ * 3 * SEAT_STEP_D
-        zones.append((sg_i, sg_.Polygon([(p0.x - t[0] * w / 2, p0.y - t[1] * w / 2), (p0.x + t[0] * w / 2, p0.y + t[1] * w / 2),
-                                         (p0.x + t[0] * w / 2 + nr[0] * Ls, p0.y + t[1] * w / 2 + nr[1] * Ls),
-                                         (p0.x - t[0] * w / 2 + nr[0] * Ls, p0.y - t[1] * w / 2 + nr[1] * Ls)]).buffer(0)))
-        stairs.append(((p0.x, p0.y), (p0.x + nr[0] * Ls, p0.y + nr[1] * Ls),
-                       (segs[sg_i][1] - segs[sg_i][2]) * SEAT_H + soff[sg_i], nh_))
+        zn_ = sg_.Polygon([(p0.x - t[0] * w / 2, p0.y - t[1] * w / 2), (p0.x + t[0] * w / 2, p0.y + t[1] * w / 2),
+                           (p0.x + t[0] * w / 2 + nr[0] * Ls, p0.y + t[1] * w / 2 + nr[1] * Ls),
+                           (p0.x - t[0] * w / 2 + nr[0] * Ls, p0.y - t[1] * w / 2 + nr[1] * Ls)]).buffer(0)
+        return (sg_i, nh_, zn_, ((p0.x, p0.y), (p0.x + nr[0] * Ls, p0.y + nr[1] * Ls),
+                                 (segs[sg_i][1] - segs[sg_i][2]) * SEAT_H + soff[sg_i], nh_))
+    st_at = []                                            # where the stairs stand along the low edge
+    for s in st_s:
+        # v2.18al (Aras 2 Dec 11:07 UTC "the stairs doesnt runs all the way"; laptop JOB 97: the three stairs at 5936
+        # climb 2, 6 and 1 rows, none reaches the top row): a stair that cannot climb every row of its stretch where it
+        # was planned is moved along the low edge, 1 m at a time up to SEAT_STAIR_SHIFT_M either way, to the nearest
+        # place where it can (clear of the other stairs, whole in one stretch); the best place found is kept
+        cand = [s]
+        if not stage and SEAT_STAIR_SHIFT_M > 0:
+            for d_ in range(1, int(SEAT_STAIR_SHIFT_M) + 1):
+                cand += [s - d_, s + d_]
+        best = None
+        for s_c in cand:
+            if s_c != s and (s_c < w / 2.0 + 0.3 - 1e-6 or s_c > Lc.length - w / 2.0 - 0.3 + 1e-6):
+                continue
+            if any(abs(s_c - u_) < w + 1.0 for u_ in st_at):
+                continue
+            try:
+                r_ = st_try(s_c, s_c != s)
+            except Exception:
+                r_ = None
+            if r_ is None:
+                continue
+            f_ = r_[1] / float(segs[r_[0]][2])
+            if best is None or f_ > best[0] + 1e-9:
+                best = (f_, s_c, r_)
+            if f_ >= 1.0 - 1e-9:
+                break
+        if best is None:
+            continue
+        f_, s_c, (sg_i, nh_, zn_, sl_) = best
+        SEAT_STAIR_CUT[0] += 1 if nh_ < segs[sg_i][2] else 0
+        if s_c != s:
+            SEAT_STAIR_MOVE[0] += 1
+            SEAT_STAIR_MOVE[1] = max(SEAT_STAIR_MOVE[1], abs(s_c - s))
+        st_at.append(s_c)
+        zones.append((sg_i, zn_))
+        stairs.append(sl_)
         st_seg.append(sg_i)
     if not stage and len(stairs) > 1:                     # v2.18ak (Aras 2 Dec 11:07 UTC "the stairs doesnt runs all the
         full_ = [st_[3] >= segs[i_][2] for st_, i_ in zip(stairs, st_seg)]   # way"; JOB 96: end stairs of 1 and 2
@@ -15545,6 +16023,11 @@ def _seat_plan(H, gz0, lv_only=False):
             zones = [z_ for z_, f_ in zip(zones, full_) if f_]
             stairs = [z_ for z_, f_ in zip(stairs, full_) if f_]
             st_seg = [z_ for z_, f_ in zip(st_seg, full_) if f_]
+        elif not any(full_):                              # v2.18al: none can, even moved: only the one that climbs the
+            b_i = max(range(len(stairs)), key=lambda i_: stairs[i_][3] / float(max(1, segs[st_seg[i_]][2])))   # most
+            SEAT_STUB_N[0] += len(stairs) - 1             # of its rows is built (counted, FLAG in the log)
+            SEAT_STAIR_MOVE[2] += 1
+            zones, stairs, st_seg = [zones[b_i]], [stairs[b_i]], [st_seg[b_i]]
     Z = so_.unary_union([z for _i, z in zones]) if zones else None
     pieces, n_row = [], 0
     ang = math.atan2(Lc.coords[-1][1] - Lc.coords[0][1], Lc.coords[-1][0] - Lc.coords[0][0])
@@ -15565,9 +16048,25 @@ def _seat_plan(H, gz0, lv_only=False):
         used = None
         if not stage and j_s < len(sback) and sback[j_s] is not None:   # v2.18ak ("bed"): the wall along the back
             try:                                          # edge, solid like the rows, its top flush with the surface
-                wg_ = gi.intersection(sback[j_s][0])      # behind (no parapet); the rows and the top lie in front of it
+                wg_ = None                                # behind (no parapet); the rows and the top lie in front of it
+                try:                                      # v2.18al (laptop JOB 97, the 5936 views WORSE: "a tall pale
+                    ed_ = gi.exterior.intersection(G.exterior.buffer(0.02))   # back wall with green terrain spikes /
+                    ed_ = ed_.difference(Lc.buffer(max(SEAT_D, (n - 1) * SEAT_D)))   # slots behind"; the wall ran
+                    if not ed_.is_empty and ed_.length > 1.0:   # through the back points of the stations 2 m apart, with
+                        wg_ = gi.intersection(ed_.buffer(SEAT_BACK_WALL_T, cap_style=2, join_style=2))   # one level
+                except Exception:                         # top): the wall lies ON the piece's own outline behind the
+                    wg_ = None                            # rows (back edge and the side edges past the rows), and its
+                if wg_ is None or wg_.is_empty or wg_.area <= 0.05:   # top follows the surface behind (zb_at), never
+                    wg_ = gi.intersection(sback[j_s][0])  # under the lowered top
+                else:
+                    SEAT_FIT_N[4] += 1
                 if not wg_.is_empty and wg_.area > 0.05:
-                    pieces += [(R_, sback[j_s][1]) for R_ in _seat_rings(wg_, sg_, ang)]
+                    if zb_at is not None:
+                        zw_ = (lambda q, lo_w=hi_, zb_w=zb_at: max(lo_w, zb_w(q)))
+                        pieces += [(_seat_dense(R_, SEAT_SLOPE_STEP_M), sback[j_s][1], zw_)
+                                   for R_ in _seat_rings(wg_, sg_, ang)]
+                    else:
+                        pieces += [(R_, sback[j_s][1]) for R_ in _seat_rings(wg_, sg_, ang)]
                     gi = gi.difference(wg_.buffer(0.001))
             except Exception:
                 pass
@@ -15593,6 +16092,30 @@ def _seat_plan(H, gz0, lv_only=False):
                             bl_[kk] = bl_[kk].union(q_t).buffer(0.001, join_style=2).buffer(-0.001, join_style=2)
                             SEAT_THIN_N[3] += 1
                             break
+            except Exception:
+                pass
+        if SEAT_CHEEK_ROWS and not stage and not lv_only:      # v2.18an (off in v2.18ao: _seat_cheeks): a wall strip along the piece's own outline (not its
+            try:                                          # river edge) wherever the ground beside stands over the row
+                ed_c = gi.exterior.intersection(G.exterior.buffer(0.02)).difference(Lc.buffer(0.30))   # or the top there:
+                if not ed_c.is_empty and ed_c.length > 0.5:   # the cut face of the ground is a wall, its top the ground
+                    sp_c = gi.intersection(ed_c.buffer(SEAT_BACK_WALL_T, cap_style=2, join_style=2))
+                    gzc_ = (lambda q: (gz(q) if gz(q) is not None else -1e9))
+                    reg_ = [(kk_c, bl_[kk_c], base + (kk_c + 1) * SEAT_H) for kk_c in range(n - 1)
+                            if not bl_[kk_c].is_empty]
+                    for kk_c, rg_, lv_c in reg_:
+                        pt_ = rg_.intersection(sp_c) if not sp_c.is_empty else sp_c
+                        for Q_c in getattr(pt_, "geoms", [pt_]):
+                            if Q_c.geom_type != "Polygon" or Q_c.area < 0.05:
+                                continue
+                            for R_c in _seat_rings(Q_c, sg_, ang):
+                                Rd_c = _seat_dense(R_c, SEAT_SLOPE_STEP_M)
+                                zm_c = max(gzc_(q) for q in Rd_c)
+                                if zm_c > lv_c + SEAT_CHEEK_MIN_M:
+                                    pieces.append((Rd_c, lv_c, (lambda q, lv_c=lv_c: max(lv_c, gzc_(q)))))
+                                    bl_[kk_c] = bl_[kk_c].difference(sg_.Polygon(R_c).buffer(0.001))
+                                    gi = gi.difference(sg_.Polygon(R_c).buffer(0.001))
+                                    SEAT_CHEEK_N[0] += 1
+                                    SEAT_CHEEK_N[1] = max(SEAT_CHEEK_N[1], zm_c - lv_c)
             except Exception:
                 pass
         for kk in range(n - 1):                           # to the row above, or the top, where it touches it
@@ -15668,10 +16191,132 @@ def _seat_plan(H, gz0, lv_only=False):
     for (a_, b_, bz_, nr_), i_ in zip(stairs, st_seg):   # v2.16bd: a stair to the top keeps the row grid; its head
         if i_ in zf_seg and nr_ >= segs[i_][2]:           # meets the sloped strip this far off (logged)
             SEAT_SLOPE_N[4] = max(SEAT_SLOPE_N[4], abs(zf_seg[i_](b_) - (bz_ + nr_ * SEAT_H)))
+    if SEAT_CHEEK:                                        # v2.18ao: walls on every edge that meets higher ground
+        pieces = _seat_cheeks(pieces, gz, sg_, so_, ang)
     P = dict(bot=min(low_all, base_min if base_min is not None else low_all) - SEAT_UNDER_M, pieces=pieces, stairs=stairs,
              rows=n_row, flat=n_max < 1, why=why)
     SEAT_PLANS[k] = P
     return P
+
+
+def _seat_cheeks(pieces, gz, sg_, so_, ang):
+    """v2.18ao (Desktop JOB 101 on v2.18an: 238 m of terrace edge with higher ground beside, 4 m with a wall strip, 91 m
+    of bare ground face over 0.30 m, the highest 3.09 m; v2.18an looked only along the rows of river step pieces): the
+    whole terrace (every piece of its plan together, the half-round too) is walked along its outline every 0.5 m; where
+    the ground 0.3 m outside stands over SEAT_CHEEK_MIN_M above the piece 0.3 m inside, a wall strip SEAT_BACK_WALL_T
+    wide is cut out of the pieces along that run, its top on the ground beside (never under the lowest piece it
+    replaces). Returns the new piece list (the old one when nothing is found or anything fails)"""
+    try:
+        from shapely.strtree import STRtree as STR_
+        from shapely.ops import substring as sub_
+        gs_ = []
+        for pc_ in pieces:
+            try:
+                g_ = sg_.Polygon(pc_[0]).buffer(0)
+            except Exception:
+                g_ = None
+            gs_.append(g_ if g_ is not None and not g_.is_empty else None)
+        ix_ = [i for i, g_ in enumerate(gs_) if g_ is not None]
+        if not ix_:
+            return pieces
+        tr_ = STR_([gs_[i] for i in ix_])
+        Fu_ = so_.unary_union([gs_[i] for i in ix_]).buffer(0.01, join_style=2).buffer(-0.01, join_style=2)
+
+        def top_(pc_, q):
+            return pc_[2](q) if len(pc_) > 2 and pc_[2] is not None else pc_[1]
+
+        def lvl(q):
+            pt_, z_ = sg_.Point(q[0], q[1]), None
+            for j in tr_.query(pt_.buffer(0.05)):
+                i = ix_[int(j)]
+                if gs_[i].distance(pt_) < 0.05:
+                    t_ = top_(pieces[i], q)
+                    z_ = t_ if z_ is None else min(z_, t_)
+            return z_
+        strips = []
+        for Q in getattr(Fu_, "geoms", [Fu_]):
+            if Q.geom_type != "Polygon" or Q.area < 1.0:
+                continue
+            E = sg_.LineString(Q.exterior.coords)
+            L = E.length
+            n = max(8, int(L / 0.5))
+            on = []
+            for i in range(n):
+                s_ = i * L / n
+                p_, pa_, pb_ = E.interpolate(s_), E.interpolate((s_ - 0.25) % L), E.interpolate((s_ + 0.25) % L)
+                tl_ = math.hypot(pb_.x - pa_.x, pb_.y - pa_.y) or 1e-9
+                nr_ = (-(pb_.y - pa_.y) / tl_, (pb_.x - pa_.x) / tl_)
+                qi = (p_.x + nr_[0] * 0.3, p_.y + nr_[1] * 0.3)
+                if not Q.contains(sg_.Point(qi)):
+                    nr_ = (-nr_[0], -nr_[1])
+                    qi = (p_.x + nr_[0] * 0.3, p_.y + nr_[1] * 0.3)
+                    if not Q.contains(sg_.Point(qi)):
+                        on.append(False)
+                        continue
+                qo = (p_.x - nr_[0] * 0.3, p_.y - nr_[1] * 0.3)
+                if Fu_.contains(sg_.Point(qo)):
+                    on.append(False)
+                    continue
+                lv_, go_ = lvl(qi), gz(qo)
+                on.append(lv_ is not None and go_ is not None and go_ - lv_ > SEAT_CHEEK_MIN_M)
+            if not any(on):
+                continue
+            if all(on):
+                strips.append(E.buffer(SEAT_BACK_WALL_T, cap_style=2, join_style=2).intersection(Q))
+                continue
+            k0 = next(i for i in range(n) if not on[i])
+            j = 0
+            while j < n:
+                if not on[(k0 + j) % n]:
+                    j += 1
+                    continue
+                j1 = j
+                while j1 + 1 < n and on[(k0 + j1 + 1) % n]:
+                    j1 += 1
+                s0_, s1_ = (((k0 + j) % n) - 0.5) * L / n, (((k0 + j1) % n) + 0.5) * L / n
+                s0_, s1_ = s0_ % L, s1_ % L
+                if s0_ <= s1_:
+                    ln_ = sub_(E, s0_, s1_)
+                else:
+                    ln_ = sg_.LineString(list(sub_(E, s0_, L).coords) + list(sub_(E, 0.0, s1_).coords)[1:])
+                if ln_.geom_type == "LineString" and ln_.length >= 0.4:
+                    strips.append(ln_.buffer(SEAT_BACK_WALL_T, cap_style=2, join_style=2).intersection(Q))
+                j = j1 + 1
+        strips = [g_ for g_ in strips if g_ is not None and not g_.is_empty and g_.area > 0.05]
+        if not strips:
+            return pieces
+        W = so_.unary_union(strips)
+        Wb = W.buffer(0.001)
+        out = []
+        for i, pc_ in enumerate(pieces):
+            g_ = gs_[i]
+            if g_ is None or not g_.intersects(W):
+                out.append(pc_)
+                continue
+            d_ = g_.difference(Wb)
+            for R_ in _seat_rings(d_, sg_, ang) if not d_.is_empty else []:
+                if len(pc_) > 2 and pc_[2] is not None:
+                    out.append((_seat_dense(R_, SEAT_SLOPE_STEP_M), pc_[1], pc_[2]))
+                else:
+                    out.append((R_, pc_[1]))
+        for S_ in getattr(W, "geoms", [W]):
+            if S_.geom_type != "Polygon" or S_.area <= 0.05:
+                continue
+            lo_ = [pieces[i][1] for i in ix_ if gs_[i].intersects(S_)]
+            lo_ = min(lo_) if lo_ else None
+            for R_ in _seat_rings(S_, sg_, ang):
+                Rd_ = _seat_dense(R_, SEAT_SLOPE_STEP_M)
+                zs_ = [z_ for z_ in (gz(q) for q in Rd_) if z_ is not None]
+                if not zs_:
+                    continue
+                fl_ = lo_ if lo_ is not None else min(zs_)
+                out.append((Rd_, max(max(zs_), fl_), (lambda q, fl_=fl_: max(fl_, gz(q) if gz(q) is not None else fl_))))
+                SEAT_CHEEK_N[0] += 1
+                SEAT_CHEEK_N[1] = max(SEAT_CHEEK_N[1], max(zs_) - fl_)
+        return out
+    except Exception:
+        SEAT_CHEEK_N[2] += 1
+        return pieces
 
 
 def _seat_dense(R, step):
@@ -16871,6 +17516,18 @@ def build_site(ac, miss, log, xy, z0, tin, ox, oy, pieces):
                    u"%.2f m); %d stair(s) not built because they could not climb every row of their stretch while another "
                    u"stair of the piece does" % (SEAT_FIT_MODE, SEAT_FIT_N[2], SEAT_FIT_N[3], SEAT_FIT_N[0], SEAT_FIT_N[1],
                                                  SEAT_STUB_N[0]))
+        log.append(u"%sseating (v2.18ao SEAT_CHEEK; Desktop JOB 101: 234 m of terrace edge under higher ground with no wall): %d "
+                   u"wall piece(s) along the outlines of the terraces where the ground beside stands over %.2f m above "
+                   u"the piece there, their tops on that ground (the highest %.2f m over the lowest piece it replaces; a "
+                   u"drop left unguarded: listed for Aras, no railing added); %d terrace(s) where the walk failed" % (
+                       u"FLAG " if SEAT_CHEEK_N[2] else u"", SEAT_CHEEK_N[0], SEAT_CHEEK_MIN_M, SEAT_CHEEK_N[1],
+                       SEAT_CHEEK_N[2]))
+        log.append(u"%sseating (v2.18al SEAT_STAIR_SHIFT; Aras 2 Dec 11:07 UTC \"the stairs doesnt runs all the way\"): %d "
+                   u"stair(s) moved along the low edge (up to %.0f m, the farthest %.1f m) to where they climb every row; "
+                   u"%d piece(s) where no stair can climb every row even moved (the one that climbs most is built); %d "
+                   u"back wall(s) of lowered stretches laid on the piece's own outline, their tops following the "
+                   u"surface behind" % (u"FLAG " if SEAT_STAIR_MOVE[2] else u"", SEAT_STAIR_MOVE[0], SEAT_STAIR_SHIFT_M,
+                                        SEAT_STAIR_MOVE[1], SEAT_STAIR_MOVE[2], SEAT_FIT_N[4]))
         log.append(u"seating (v2.16ax): %d piece(s) of his that stopped under %.1f m short of his river outline carried on "
                    u"to it (%s)" % (len(SEAT_REACH_K), SEAT_REACH_M, u"; ".join(u"%.1f,%.1f %.2f m" % (k_[0] - ox, k_[1] - oy, d_)
                                                                         for k_, d_ in sorted(SEAT_REACH_K.items())) or u"none"))
@@ -17997,6 +18654,9 @@ def main():
                 g = [g0]
                 if not g0 and k_t_ not in drop_t_:        # v2.13ab: first again with its heights cleaned (no NaN, no two
                     orig_ = json.loads(json.dumps(m))     # v2.13ae: kept for the refused-tile file
+                    if m.get("holes"):                    # v2.18an: a refused tile is tried again without its terrace
+                        m.pop("holes", None)              # holes (the ground lowered under the terrace, as before)
+                        TERR_HOLE_N[4] += 1
                     if len(MESH_DUMP) < 120:
                         MESH_DUMP.append(dict(kind=u"ground tile %d,%d" % (i, j), scope=SCOPE[0], mesh=_mesh_as_sent(m)))
                     sc_ = _mesh_clean_subs(m)             # within 2 cm, none on or outside the outline)
@@ -18078,6 +18738,8 @@ def main():
                         ts_ = [t_ for k_, t_ in enumerate(ts_) if k_ == 0 or (t_ - ts_[k_ - 1]) * L_ > 0.002]
                     cs_ = [(ax + (bx_ - ax) * t_, ay + (by_ - ay) * t_) for t_ in ts_]
                     zs_e = cover_z_many(cs_ + [(bx_, by_)], [zat(c) for c in cs_ + [(bx_, by_)]])   # v1.88: lowered
+                    if TERR_HOLE and TERR_FOOT:           # v2.18an: a tile edge across a terrace lies at its bottom
+                        zs_e = [_terr_foot_z(c, z_) for c, z_ in zip(cs_ + [(bx_, by_)], zs_e)]
                     kp_ = _edge_keep(cs_ + [(bx_, by_)], zs_e, (ax, ay) > (bx_, by_))     # v1.95: bends only
                     for c, zc_, k_ in zip(cs_, zs_e, kp_):
                         if k_:
@@ -18155,13 +18817,16 @@ def main():
                         N_SURVPTS[1] += 1
                     hit_ = [False] * len(cq_)             # v2.16ab: under a cover piece only the piece's own
                     zc_ = cover_z_many(cq_, cz_, hit_)    # height points (the same places as its top's) shape the
+                    th_, in_h = _terr_holes(Pc, zat)      # v2.18an: the terrace footprints in this tile, as holes
                     sub = [{"coordinates": [dict(xy(q), z=zr(z_))]}   # ground, so it lies COVER_UNDER_M under the top
-                           for q, z_, h_ in zip(cq_, zc_, hit_) if not h_]   # everywhere and cannot come through it
+                           for q, z_, h_ in zip(cq_, zc_, hit_) if not h_ and not in_h(q)]   # everywhere and cannot come through it
                     if COVER_ON[0]:                       # v1.88: the heights that pin the cover outlines
                         sub += [{"coordinates": [dict(xy((x_, y_)), z=zr(z_))]} for x_, y_, z_ in
-                                cover_tile_pts(Pc, x0, y0, x1, y1)]
+                                cover_tile_pts(Pc, x0, y0, x1, y1) if not in_h((x_, y_))]
                     m = dict(level=round(base, 3), polygonCoordinates=poly, sublines=sub or [{"coordinates": [poly[0]]}],
                              skirtType="SolidBodyWithSkirt", skirtLevel=GROUND_BASE_M, ridges="AllSmooth", _mat="ground")
+                    if th_:
+                        m["holes"] = [{"polygonCoordinates": [dict(xy(q), z=zr(z_)) for q, z_ in h_]} for h_ in th_]
                     if not MESH or "CreateMeshes" in miss:
                         continue
                     TILE_SUBS[(i, j)] = sub                   # v1.58
@@ -18360,6 +19025,21 @@ def main():
                 log.append(u"ground tiles (v2.13ae): %d refused tile(s) written to %s" % (len(TILE_DUMP), fn_))
             except Exception as ex:
                 log.append(u"FLAG refused tiles not written (%s)" % ex)
+        log.append(u"%sground tiles (v2.18an TERR_HOLE; Aras 2 Dec 13:24 UTC \"change your approach\", 11:07 UTC \"the "
+                   u"terrain is buggy aswell\"): %d terrace footprint(s) cut out of the ground as %d hole(s) in the "
+                   u"tiles (%.1f m2; held %.2f m off the tile edges, the band there at the terrace bottom); %d ground "
+                   u"point(s) inside them not sent, %d tile edge height(s) across a terrace set to its bottom; %d "
+                   u"tile(s) refused with their holes and made again without" % (
+                       u"FLAG " if TERR_HOLE_N[4] else u"", len(TERR_FOOT), TERR_HOLE_N[0], TERR_HOLE_N[1],
+                       TERR_HOLE_EDGE_M, TERR_HOLE_N[2], TERR_HOLE_N[3], TERR_HOLE_N[4]))
+        try:
+            sp_f = os.path.join(LOG_DIR, "acbuild_shapes_%s.json" % VERSION)
+            with open(sp_f, "w", encoding="utf-8") as f_s:
+                json.dump(dict(version=VERSION, offset=[ox, oy], shapes=SHAPES), f_s)
+            log.append(u"shapes (v2.18an): the surface pieces, terrace footprints and seat plans of this build "
+                       u"written to %s (survey m; for the checks, so a cause is measured from the build's own shapes)" % sp_f)
+        except Exception as ex:
+            log.append(u"FLAG shapes (v2.18an): not written (%s)" % ex)
         if TILE_LIFT[0]:                                  # v2.13ad
             log.append(u"ground tiles (v2.13ad): %d tile(s) had heights under their level (the cover / reed bed lowering): "
                        u"their level set up to %.2f m lower, the surface unchanged" % (TILE_LIFT[0], TILE_LIFT[1]))
