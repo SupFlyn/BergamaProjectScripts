@@ -15665,6 +15665,7 @@ def sym_plan(J, in_wa, log):
     (_seat_plan); his stones as boulders (build_selinos)"""
     del SYM_PLAN[:]
     del PIC_PLAN[:]
+    PIC_N.pop("unread", None)
     SYM_N.clear()
     SEAT_LOW.clear()
     if not SYM_ON or not _shp():
@@ -15708,6 +15709,7 @@ def sym_plan(J, in_wa, log):
                     n_in += 1
             else:
                 pg_.append(["r"] + list(p_[1:]))
+                PIC_N.setdefault("unread", set()).add(p_[2])
         for pid_, ps_ in sorted(rd_.items()):
             n_r, back_ = _pic_read(lay, pid_, ps_, in_wa, cnt, log)
             n_in += n_r
@@ -15766,6 +15768,12 @@ def sym_plan(J, in_wa, log):
                 g["kind"], g["layer"], g["c"][0], g["c"][1], ex))
     SYM_N["pieces"] = len(out)
     if PIC_READ_ON:
+        ur_ = sorted(PIC_N.get("unread") or ())
+        if ur_:                                           # a new masterplan's pictures are found by their own bytes
+            log.append(u"FLAG read pictures (v2.18ai): %d picture(s) on his symbol layers have no reading yet and are "
+                       u"built the old way, by their layer only (a picture is known by its own bytes, so a reading "
+                       u"carries over to a new masterplan that places the same picture; a new or changed picture "
+                       u"needs a reading): %s" % (len(ur_), u", ".join(ur_[:40])))
         kn_ = {}
         for g in PIC_PLAN:
             kn_[g["kind"]] = kn_.get(g["kind"], 0) + 1
