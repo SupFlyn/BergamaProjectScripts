@@ -18097,7 +18097,7 @@ BR_EXT = {}                # v2.18: piece key -> the deck ring carried on to the
 BR_LVL = {}                # v2.18: piece key -> a level deck's top from its two landings
 
 
-BR_PAD = True              # v2.18bg: ON, second edition (first: v2.18bd). Research answers 5 Dec 2026, P1 steps 1-8:
+BR_PAD = False             # v2.18bg: ON, second edition (first: v2.18bd). Research answers 5 Dec 2026, P1 steps 1-8:
 #                            the level of a bridge end is the ground on the bridge AXIS beyond the end (the path / road
 #                            profile), not the highest ground along its end edge; the ground round the end is graded to
 #                            that level: level within BR_PAD_FLAT_M of the end edge, then at most 1 in BR_PAD_AXIS_RUN in
