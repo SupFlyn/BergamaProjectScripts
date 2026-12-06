@@ -15583,7 +15583,7 @@ def site_pieces(log):
                 #                                            v1.29: his bridge picture-clip shapes count as outlines
             if p[0] == "a" and len(R) == 4:
                 continue                                   # a picture's own rectangle (nodes common v8.2)
-            if ROCK_COMPACT and nm == "rock" and "kaya" not in parts and math.hypot(
+            if ROCK_COMPACT and nm == "rock" and ("kaya" not in parts or p[0] == "p") and math.hypot(
                     max(v_[0] for v_ in R) - min(v_[0] for v_ in R), max(v_[1] for v_ in R) - min(v_[1] for v_ in R)) > ROCK_L_MAX:
                 ROCK_BM_N[0] += 1                          # v2.18bm / bo: a long traced patch of his pebble bed (his
                 continue                                   # kaya rocks stay at any size: JOB 131, 43 of 73 were cut)
@@ -18104,7 +18104,7 @@ def sym_objects(xy, z0, gz, ins, free, log):
         if foot_ > 0 and "bench" in kd[0] and "bench" not in shift:
             shift["bench"] = foot_ + SYM_BENCH_D / 2.0 + 0.1
         spots = _sym_spots(g, sa_, max(sb_, g["W"] + 1.0) if SYM_BENCH_ROW and g["kind"] == "bench" else sb_)
-        if SYM_BENCH_ROW and g["kind"] == "bench" and g["W"] + 1.0 > sb_:   # v2.18bo
+        if SYM_BENCH_ROW and g["kind"] == "bench" and g["W"] >= 2.0 * sb_ - 1e-6:   # v2.18bo
             SYM_BM_N[2] += 1
         own_ = {}                                         # v2.16aj: spot of this picture -> its parasol
         for lk in kd[0]:
