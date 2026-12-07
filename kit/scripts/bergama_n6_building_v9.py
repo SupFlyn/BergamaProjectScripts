@@ -1304,6 +1304,8 @@ def make_ext_comp(ac):
         for d in bm:
             if d.get("cutFillIndex") in by_fill:
                 d["cutFillPen"], d["cutFillBackgroundPen"] = by_fill[d["cutFillIndex"]]
+            else:   # no template material with that fill (EPS): pen 174 / bg -1 like the template insulations (laptop read)
+                d["cutFillPen"], d["cutFillBackgroundPen"] = 174, -1
         log("wall material cut pens from the template: %s" % ", ".join(
             "%s %s/%s" % (d["name"], d["cutFillPen"], d["cutFillBackgroundPen"]) for d in bm))
     except Exception as ex:
