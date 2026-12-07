@@ -229,7 +229,7 @@ SIMPLE = [  # v7 (Aras 12:45 UTC "name it like WC for WC keep it simple"): zone 
     ("Conference hall", "Conference hall"), ("Stage", "Stage"), ("Dressing", "Dressing room"),
     ("Make-up", "Make-up room"), ("Projection", "Control room"), ("gallery", "Gallery"), ("Exhibition (", "Exhibition"),
     ("Atrium", "Atrium"), ("Main entrance", "Entrance"), ("entrance", "Entrance"), ("lounge", "Lounge"),
-    ("Roof terrace", "Terrace"), ("changing", "Changing room"), ("rest room", "Rest room"), ("Mescit", "Prayer room"),
+    ("Roof terrace", "Terrace"), ("changing", "Changing room"), ("rest room", "Rest room"), ("lunch", "Staff lunch room"), ("Mescit", "Prayer room"),
     ("First-aid", "First aid"), ("Baby", "Baby room"), ("play", "Play corner"), ("Cloakroom", "Cloakroom"),
     ("workshop", "Workshop"), ("Archive", "Archive"), ("Server", "Server room"), ("Security", "Security"),
     ("Janitor", "Janitor room"), ("break-out", "Study area"), ("Copy", "Copy room"), ("service", "Office service"),
@@ -248,7 +248,7 @@ ZCAT = [("N6 Public + exhibition", "F6C85F", ("Entrance", "Atrium", "Lobby", "Cl
         ("N6 Research", "7FB8E0", ("Lab", "Prep room", "Growth chambers", "Seed store", "Lab support")),
         ("N6 Offices + admin", "F4A3A3", ("Office", "Meeting room", "Copy room", "Office service", "Archive",
                                           "Server room")),
-        ("N6 Staff", "8FD3C8", ("Rest room", "Changing room", "Janitor room")),
+        ("N6 Staff", "8FD3C8", ("Rest room", "Changing room", "Janitor room", "Staff lunch room")),
         ("N6 Services", "BDBDBD", ("WC", "Store", "Plant room", "Cleaning store", "Waste store", "Shaft")),
         ("N6 Terrace", "C7A27A", ("Terrace",)),
         ("N6 Circulation", "FFFFFF", ("Corridor", "Stair", "Lift", "Exit", "Open bay", "Link from the small block"))]
@@ -387,7 +387,9 @@ LONG = {  # admin long block, 2 storeys, along -Y; A = west (small block side), 
                                                                  win=None),
                dict(PASS("Link from the small block"), at=7.5), dict(CORE("C3"), at=10.0),
                FILL("-", "Plant room (admin, ASSUMED)", win="high")],
-    (0, "B"): [R("-", "Admin entrance + reception (unprogrammed)", 30, fdoor=1.8),
+    # v9 (Aras 13:27 UTC "change this entrance ... into different function we dont need it"): the admin block's own
+    # entrance becomes a staff lunch room (unprogrammed; v5 gives staff only a 10 m2 kitchen 7.3), no outer door
+    (0, "B"): [R("-", "Staff lunch room (unprogrammed)", 30),
                R("7.2", "Worker recreation / rest room", 30), R("7.4", "Janitor + cleaning staff room", 20),
                HRUN("Staff kitchen lobby", [H("7.3", "Internal staff kitchen", 10), H("9.3", "Cleaning store", 4,
                                                                                        w=1.35, win=None)]),
