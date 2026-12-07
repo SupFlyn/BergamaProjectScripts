@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Bergama N6 research + education centre: draws the building in its own Archicad file (v9, 7 Dec 2026: v8 + labels with text, walls trimmed by every facet over them).
+"""Bergama N6 research + education centre: draws the building in its own Archicad file (v9, 7 Dec 2026: v8 + labels with text, walls trimmed by every facet over them, Bergama Turkish outer wall composite).
 
 v6 (Aras 12:31-12:32 UTC): "2story at max" -> no loggia, no stair housings, no left roof terrace: the folded roof
 sits on the 8.0 m wall tops of every wing (left + middle), Roof story only carries the roof; admin small-block
@@ -87,10 +87,16 @@ WALL_EXT = 0.30           # outer walls
 WALL_INT = 0.15           # corridor walls + partitions
 HALF_D = 8.75             # half wing depth: 7.5 room strip + 1.25 half spine (wall centre lines)
 SPINE = 1.25              # half spine width (2.5 m between wall centres, 2.35 clear)
-EXT_COMP = "215 Block Insulated Cavity Plastered"   # v7: outer wall composite from Aras.tpl (guid CD3E1302..., 0.402 m:
-EXT_COMP_GUID = "CD3E1302-B01F-4E8C-BC30-BC39C990D268"  # brick 0.100 / air 0.050 / ins 0.025 / CORE block 0.215 / plaster
-EXT_IN, EXT_OUT = 0.227, 0.175  # 0.012; laptop read 7 Dec): reference line = core outside face ON the outline, core +
-                                # plaster inside (0.227), brick + air + insulation outside (0.175); body LEFT of beg->end
+EXT_COMP = u"Bergama wall - large / public (RC frame, AAC, EPS)"  # v9 (Aras 12:54 UTC "proper composites ... used in
+# turkey"): AcBuild's own composite (COMP["wall_large"], ALL ASSUMED common Turkish practice, no source), made in the
+# file by make_ext_comp(); skins outside -> in: plaster 0.03 / EPS 0.06 / CORE AAC block 0.25 / plaster 0.02 = 0.36
+EXT_SKINS = [("Finish", "plaster", 0.03), ("Other", "eps", 0.06), ("Core", "aac", 0.25), ("Finish", "plaster", 0.02)]
+EXT_MATS = {"plaster": (u"Bergama cement plaster", "Plaster", "Stucco - White Rough", 100),
+            "eps": (u"Bergama EPS insulation", "Rigid Insulation", "Insulation - Solid Brown", 200),
+            "aac": (u"Bergama aerated concrete block", "Lightweight Concrete", "Concrete - 02", 600)}  # AcBuild MAT/CUT_FILL/REAL_SURF/MAT_PRIO
+EXT_COMP_GUID = "CD3E1302-B01F-4E8C-BC30-BC39C990D268"  # v7 fallback only: template "215 Block Insulated Cavity Plastered"
+EXT_IN, EXT_OUT = 0.27, 0.09    # reference line = core outside face ON the outline: core + plaster inside (0.27),
+                                # EPS + plaster outside (0.09); body LEFT of beg->end (laptop test 7 Dec)
 STRIP_CLR = 7.5 - WALL_INT / 2 - EXT_IN   # v7: clear room depth 7.198 (7.5 - half corridor wall - core + plaster)
 HALF_CLR = 8.75 - EXT_IN - 5.0 - 0.05   # v7: clear depth of a facade-half room (h rooms), 3.473
 H_WALL_T = 5.0            # line between the front lobby and the facade-half rooms of an h run
@@ -1010,14 +1016,14 @@ def build(ac):
     # when needed and its openings re-measured from the new start.
     comp = None
     try:
-        for at in ac.t("GetAttributesByType", {"attributeType": "Composite"}).get("attributes") or []:
-            if (at.get("name") or "") == EXT_COMP:
-                comp = at.get("attributeId") or {"guid": at.get("guid")}
+        comp = make_ext_comp(ac)
+        log("outer wall composite made (ASSUMED, common Turkish practice): %s, %.2f m" % (
+            EXT_COMP, sum(d_ for _t, _m, d_ in EXT_SKINS)))
     except Exception as ex:
-        log("composites not read (%s)" % ex)
+        log("FLAG outer wall composite not made (%s)" % ex)
     if comp is None:
         comp = {"guid": EXT_COMP_GUID}
-        log("composite %s not found by name: guid %s used" % (EXT_COMP, EXT_COMP_GUID))
+        log("FLAG composite %s missing: template guid %s used (room depths then off by 4 cm)" % (EXT_COMP, EXT_COMP_GUID))
     prio = [main, longR, smallR, linkR]
     def rank(x, y):
         for i, pg in enumerate(prio):
@@ -1173,6 +1179,32 @@ def build(ac):
     log("1.1 entrance (buffer + atrium foyer) %.0f m2 vs program 330 (%+.0f %%)" % (a11, 100.0 * (a11 - 330) / 330))
     n_flag = sum(1 for r_ in area_rows if "FLAG" in r_)
     log("area check: %d rooms over +-10 %%" % n_flag)
+
+
+def make_ext_comp(ac):
+    """v9: the Bergama materials + outer wall composite (made or overwritten by name); its attributeId or None"""
+    def heads(ty):
+        return dict((a.get("name"), a) for a in (ac.t("GetAttributesByType", {"attributeType": ty}).get("attributes") or []))
+    fl, sf = heads("Fill"), heads("Surface")
+    bm = []
+    for k, (nm, fill, surf, prio) in EXT_MATS.items():
+        d = {"name": nm, "connPriority": prio}
+        if fill in fl and fl[fill].get("index") is not None:
+            d["cutFillIndex"] = int(fl[fill]["index"])
+        if surf in sf and sf[surf].get("index") is not None:
+            d["cutSurfaceIndex"] = int(sf[surf]["index"])
+        bm.append(d)
+    ac.t("CreateBuildingMaterials", {"overwriteExisting": True, "buildingMaterialDataArray": bm})
+    bh = heads("BuildingMaterial")
+    lt = list((ac.t("GetAttributesByType", {"attributeType": "Line"}).get("attributes") or []))
+    sol = next((a for a in lt if (a.get("name") or "").lower().startswith("solid")), lt[0] if lt else None)
+    skins = [{"type": t_, "buildingMaterialId": {"attributeId": bh[EXT_MATS[m_][0]]["attributeId"]}, "framePen": 1,
+              "thickness": d_} for t_, m_, d_ in EXT_SKINS]
+    seps = [{"lineTypeId": {"attributeId": sol["attributeId"]}, "linePen": 1} for _ in range(len(skins) + 1)]
+    ac.t("CreateComposites", {"overwriteExisting": True, "compositeDataArray": [
+        {"name": EXT_COMP, "useWith": ["Wall"], "skins": skins, "separators": seps}]})
+    c = heads("Composite").get(EXT_COMP)
+    return (c.get("attributeId") or {"guid": c.get("guid")}) if c else None
 
 
 def _seg_poly(a, b, poly):
