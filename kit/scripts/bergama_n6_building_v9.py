@@ -1220,7 +1220,9 @@ def make_ext_comp(ac):
     fl, sf = heads("Fill"), heads("Surface")
     bm = []
     for k, (nm, fill, surf, prio) in EXT_MATS.items():
-        d = {"name": nm, "connPriority": prio}
+        # v9 (Aras 13:06 UTC: outer walls drawn solid black): cut fill pens were left to the defaults (black on a
+        # black window background); now AcBuild's CUT_FILL_PEN 1 on background pen 0 (transparent)
+        d = {"name": nm, "connPriority": prio, "cutFillPen": 1, "cutFillBackgroundPen": 0}
         if fill in fl and fl[fill].get("index") is not None:
             d["cutFillIndex"] = int(fl[fill]["index"])
         if surf in sf and sf[surf].get("index") is not None:
