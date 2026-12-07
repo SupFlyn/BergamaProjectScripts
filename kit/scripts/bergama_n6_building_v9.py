@@ -795,6 +795,13 @@ def build(ac):
     rw_ = wall(mid.p(xc, -SPINE), mid.p(xc, SPINE), 1, FLOOR_H - SLAB_T, tag="research access wall F1")
     op(rw_, "door", SPINE, 1.8, 2.4)
     log("research access control: wall + 1.8 m door across the F1 middle spine at s %.2f" % xc)
+    # v9 (Aras 13:34 UTC "private and public places should be divided aswell"; atrium = public entrance, buffer hall
+    # = private entrance): the GF middle spine is closed just before the end exit + escape stair E2, with one
+    # controlled 1.8 m door; so the buffer hall -> E2 -> F1 research is the private route, the atrium side public
+    xg = Xe - EXIT_W - ESC_W
+    gw_ = wall(mid.p(xg, -SPINE), mid.p(xg, SPINE), 0, FLOOR_H - SLAB_T, tag="public/private division wall GF")
+    op(gw_, "door", SPINE, 1.8, 2.4)
+    log("public/private division: wall + controlled 1.8 m door across the GF middle spine at s %.2f" % xg)
 
     # ---- foyer + atrium (joint of left and middle wings)
     foyer = [P, (FOYER_S, HALF_D), (FOYER_S, -HALF_D), Rpt, left.p(FOYER_S, -HALF_D), left.p(FOYER_S, HALF_D)]
