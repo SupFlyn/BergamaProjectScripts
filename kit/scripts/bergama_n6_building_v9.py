@@ -117,7 +117,7 @@ BAY = 7.5                 # ridge point spacing along each wing (ASSUMED, ~ the 
 LABEL_H = 2.5            # v6: label text height (mm on paper, ASSUMED)
 RISE_HI, RISE_LO = 1.8, 1.2   # ridge points over the eave, alternating (ASSUMED; 11.6 / 7.8 deg falls)
 RIB = 1.5                 # half width of the glass ribbon over each spine (3.0 m, over the 2.5 m spine)
-BEAM_STEP = 1.2           # timber beams across the ribbon, every 1.2 m (ASSUMED), 0.12 x 0.20 m
+BEAM_STEP = 1.2           # timber beams across the ribbon, every 1.2 m (ASSUMED), 0.12 wide x FACET_T deep (v9)
 FACET_T = 0.15
 COL_D = 0.30              # round steel columns under the eave / ridge points (ASSUMED)
 
@@ -939,8 +939,10 @@ def build(ac):
                 if a0 <= sb <= a1:
                     f = (sb - ridA[k][0]) / (ridA[k + 1][0] - ridA[k][0])
                     zb = ridA[k][1][2] + f * (ridA[k + 1][1][2] - ridA[k][1][2])
-                    BM.append({"begCoordinate": C(*wg.p(sb, -RIB - 0.2)), "endCoordinate": C(*wg.p(sb, RIB + 0.2)),
-                               "zCoordinate": round(zb + 0.20, 4), "width": 0.12, "height": 0.20,
+                    # v9 (Aras 12:56 UTC): beam depth = the roof thickness, top and bottom flush with the facets
+                    # (facet level = underside), ends exactly at the ribbon edges where the timber facets start
+                    BM.append({"begCoordinate": C(*wg.p(sb, -RIB)), "endCoordinate": C(*wg.p(sb, RIB)),
+                               "zCoordinate": round(zb + FACET_T, 4), "width": 0.12, "height": FACET_T,
                                "isWidthAndHeightLinked": False, "_tag": "%s timber beam" % name})
                     break
             sb += BEAM_STEP
