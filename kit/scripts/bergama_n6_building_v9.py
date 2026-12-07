@@ -1074,6 +1074,17 @@ def build(ac):
         if d.get("_glass") and glass:
             e["buildingMaterialId"] = glass
     sg_ = ac.create("CreateSlabs", "slabsData", sl_, "slabs")
+    # v9 (Aras 13:05 UTC "remove their infills on the plans so we can read the plans"): slab cover fill off
+    try:
+        fl = ac.t("GetAttributesByType", {"attributeType": "Fill"}).get("attributes") or []
+        fid = fl[0].get("attributeId") or {"guid": fl[0].get("guid")}
+        ff = {"use": False, "foregroundPen": 1, "backgroundPen": 0, "fillId": fid, "use3DHatching": False,
+              "orientation": {"type": "Global", "origin": {"x": 0.0, "y": 0.0}, "matrix00": 1.0, "matrix10": 0.0,
+                              "matrix01": 0.0, "matrix11": 1.0, "innerRadius": 0.0}}
+        ac.t("ModifySlabs", {"slabsWithDetails": [{"elementId": {"guid": g}, "floorFill": ff} for g in sg_ if g]})
+        log("slab cover fills off on the plan: %d slabs" % sum(1 for g in sg_ if g))
+    except Exception as ex:
+        log("FLAG slab cover fills not switched off: %s" % ex)
     for i, g in enumerate(sg_):
         if not g:
             log("FLAG slab not made: %s" % SL[i]["_tag"])
