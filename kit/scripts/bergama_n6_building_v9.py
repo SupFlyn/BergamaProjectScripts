@@ -1161,28 +1161,47 @@ def build(ac):
         log("slab cover fills off on the plan: %d slabs" % sum(1 for g in sg_ if g))
     except Exception as ex:
         log("FLAG slab cover fills not switched off: %s" % ex)
-    # v9 (dee15258 run: "F1 slab main" + "F1 slab long" refused, so their stair links were missing too): retry a
-    # refused slab leaving out one hole at a time; the hole that blocks it is named in the log and left out
+    # v9 (dee15258 run: "F1 slab main" + "F1 slab long" refused, so their stair links were missing too; 1c4b3e32 run:
+    # dropping one hole at a time did not save "F1 slab main"): rebuild a refused slab hole by hole - start from the
+    # bare outline, add each hole in turn, keep it only when Archicad still takes the slab; dropped holes are named
+    def _one(e):
+        try:
+            r = ac.t("CreateSlabs", {"slabsData": [e]})
+            el = (r.get("elements") or r.get("elementIds") or [{}])[0] or {}
+            return (el.get("elementId") or {}).get("guid") or el.get("guid")
+        except Exception:
+            return None
+
+    def _drop(g):
+        try:
+            ac.t("DeleteElements", {"elements": [{"elementId": {"guid": g}}]})
+        except Exception as ex:
+            log("FLAG trial slab not deleted: %s" % ex)
     for i, g in enumerate(sg_):
         hl = sl_[i].get("holes") or []
         if g or not hl:
             continue
-        for j in range(len(hl)):
+        e = dict(sl_[i])
+        e.pop("holes", None)
+        best, kept = _one(e), []
+        if not best:
+            log("FLAG slab %s refused even without holes: its outline is the problem" % SL[i]["_tag"])
+            continue
+        for j, h in enumerate(hl):
             e = dict(sl_[i])
-            e["holes"] = hl[:j] + hl[j + 1:]
-            try:
-                r = ac.t("CreateSlabs", {"slabsData": [e]})
-                el = (r.get("elements") or r.get("elementIds") or [{}])[0] or {}
-                g2 = (el.get("elementId") or {}).get("guid") or el.get("guid")
-            except Exception:
-                g2 = None
+            e["holes"] = kept + [h]
+            g2 = _one(e)
             if g2:
-                sg_[i] = g2
-                bb = hl[j]["polygonOutline"]
-                log("FLAG slab %s made without hole %d of %d (x %.2f..%.2f, y %.2f..%.2f): that hole blocked it" % (
+                _drop(best)
+                best = g2
+                kept.append(h)
+            else:
+                bb = h["polygonOutline"]
+                log("FLAG slab %s: hole %d of %d left out (x %.2f..%.2f, y %.2f..%.2f): Archicad refused it" % (
                     SL[i]["_tag"], j + 1, len(hl), min(p["x"] for p in bb), max(p["x"] for p in bb),
                     min(p["y"] for p in bb), max(p["y"] for p in bb)))
-                break
+        sg_[i] = best
+        log("slab %s made with %d of %d holes" % (SL[i]["_tag"], len(kept), len(hl)))
     for i, g in enumerate(sg_):
         if not g:
             log("FLAG slab not made: %s" % SL[i]["_tag"])
@@ -1351,20 +1370,14 @@ def invert_pens(ac):
     defaults"): the model pen table gets each pen's lightness flipped (HLS L -> 1 - L, hue + saturation kept), as done
     by hand on the laptop 13:2x UTC; layout pens untouched; skipped when pen 1 is already light (file inverted)"""
     try:
-        act = ac.t("GetActivePenTables")
-        k = [k for k in act if "model" in k.lower()]
-        mid = act[k[0]] if k else None
-        mid = (mid or {}).get("attributeId", mid)
-        pt = ac.t("GetPenTables", {"attributeIds": [{"attributeId": mid}]})
-        pens = _find(pt, lambda o: isinstance(o, list) and o and isinstance(o[0], dict) and "color" in o[0]) or []
-        name = _find(pt, lambda o: isinstance(o, dict) and isinstance(o.get("name"), str))
-        name = name["name"] if name else None
-        if not name:
-            for a in ac.t("GetAttributesByType", {"attributeType": "PenTable"}).get("attributes") or []:
-                if (a.get("attributeId") or {}).get("guid", a.get("guid")) == mid.get("guid"):
-                    name = a.get("name")
-        if not pens or not name:
-            log("FLAG pens not inverted: model pen table not read (%s)" % json.dumps(act)[:200])
+        try:
+            name = (_find(ac.t("GetCurrentPenTable"), lambda o: isinstance(o, dict) and isinstance(o.get("name"), str))
+                    or {}).get("name") or "current"
+        except Exception:
+            name = "current"
+        pens = _find(ac.t("GetPens"), lambda o: isinstance(o, list) and o and isinstance(o[0], dict) and "color" in o[0]) or []
+        if not pens:
+            log("FLAG pens not inverted: GetPens returned no pens")
             return
         p1 = [p for p in pens if p.get("index") == 1]
         if p1 and colorsys.rgb_to_hls(*(p1[0]["color"][c] for c in ("red", "green", "blue")))[1] > 0.5:
@@ -1376,8 +1389,7 @@ def invert_pens(ac):
             dark += l < 0.5
             r_, g_, b_ = colorsys.hls_to_rgb(h, 1.0 - l, s_)
             new.append({"index": p["index"], "color": {"red": round(r_, 4), "green": round(g_, 4), "blue": round(b_, 4)}})
-        ac.t("CreatePenTables", {"overwriteExisting": True, "penTableDataArray": [
-            {"attributeId": mid, "name": name, "pens": new}]})
+        ac.t("ModifyPens", {"pens": new, "target": "model"})
         log("pens inverted for the black plan background: '%s' %d pens (%d were dark)" % (name, len(new), dark))
     except Exception as ex:
         log("FLAG pens not inverted: %s" % ex)
