@@ -10763,6 +10763,10 @@ PLANT_OBJ_KIND = {"trees_hedge": "plant_hedge", "trees_flowering_shrub": "plant_
                   "trees_rosemary": "plant_perennial"}    # repo (licence not known): the hedge bushes stand in, FLAG
 PLANT_OBJ_SCALE = 2.0      # a plant object is enlarged at most this much over its model size: ASSUMED
 PLANT_OBJ_FILL = 0.85      # grid step in a planting area = this share of the plant's width: ASSUMED
+PLANT_OBJ_TRI_MAX = 4400000   # triangles of all plant objects at most (Desktop JOB 136 A, 7 Dec 2026: his shrub boxes
+#                            cover 113,832 m2, filled they would take 15-100 M triangles; today's own plants 2.96 M;
+#                            Aras 2 Dec: about 50 % heavier, so 1.5 x 2.96 M, ASSUMED reading): over it the plants of the
+#                            planting areas are thinned by one share everywhere, the first plant of every box kept
 PLANT_PARTS = {}           # objects.json kind plant_* -> [(part name, a, b, zzyzx, triangles)]
 PLANT_SP = {}              # (x, y) of a shrub to 0.01 m -> his planting key
 PLANT_OBJ_N = {}           # kind -> [objects, triangles]
@@ -11238,6 +11242,7 @@ def build_objects(ac, miss, log, xy, z0, tin, ox, oy, survey):
     trees += p_trees
     objs, n_k = [], {}
     PLANT_OBJ_N.clear()                                   # v2.18bu
+    pl_cand = []                                          # v2.18bu: (kind, triangles, first of its box, jitter, object)
     SP_, n_clash = _Spread(), [0]                         # v1.76: no object on a house or on another object
     try:                                                  # v1.89: the canopy outlines (no tree crown into a canopy)
         CAN_ = [H for H, _f in canopy_groups([])]
@@ -11287,16 +11292,13 @@ def build_objects(ac, miss, log, xy, z0, tin, ox, oy, survey):
                                     PLANT_IN_GREEN and _plant_room(q_, wm_ / 2.0) < wm_ / 2.0):
                                 continue
                             pts_.append((q_, gq_, PLANT_OBJ_SCALE * (0.8 + 0.2 * jq2_)))
-                for q_, gq_, sc_ in pts_:
+                for iq_, (q_, gq_, sc_) in enumerate(pts_):
                     jv1_, jv2_ = _jit(q_[0] * 1.7, q_[1] * 0.6)
                     v_ = vs_[int(jv1_ * len(vs_)) % len(vs_)]
-                    objs.append(dict(libraryPartName=v_[0], coordinates=dict(xy(q_), z=round(gq_ - z0, 3)),
-                                     dimensions=dict(x=round(v_[1] * sc_, 3), y=round(v_[2] * sc_, 3),
-                                                     z=round(v_[3] * sc_, 3)), angle=round(2 * math.pi * jv2_, 4)))
-                    pn_ = PLANT_OBJ_N.setdefault(pk_, [0, 0])
-                    pn_[0] += 1
-                    pn_[1] += v_[4]
-                n_k[kind] = n_k.get(kind, 0) + len(pts_)
+                    pl_cand.append((pk_, v_[4], iq_ == 0, _jit(q_[0] * 0.9, q_[1] * 2.3)[0], dict(
+                        libraryPartName=v_[0], coordinates=dict(xy(q_), z=round(gq_ - z0, 3)),
+                        dimensions=dict(x=round(v_[1] * sc_, 3), y=round(v_[2] * sc_, 3), z=round(v_[3] * sc_, 3)),
+                        angle=round(2 * math.pi * jv2_, 4))))
                 continue
             j1, j2 = _jit(c[0], c[1])
             objs.append(dict(libraryPartName=LIBN[kind], coordinates=dict(xy(c), z=round(g - z0, 3)),
@@ -11329,6 +11331,20 @@ def build_objects(ac, miss, log, xy, z0, tin, ox, oy, survey):
         n_k[kind] = n_k.get(kind, 0) + 1
     if objs:
         made += [g for g in ac.create("CreateObjects", "objectsData", objs, u"tree objects (GDL, simplified real)") if g]
+    tri_all_ = sum(e_[1] for e_ in pl_cand)               # v2.18bu: the plant triangle budget
+    tri_1_ = sum(e_[1] for e_ in pl_cand if e_[2])
+    share_ = 1.0 if tri_all_ <= PLANT_OBJ_TRI_MAX else max(0.0, (PLANT_OBJ_TRI_MAX - tri_1_) / float(
+        max(1, tri_all_ - tri_1_)))
+    for pk_, tr_, first_, jt_, o_ in pl_cand:
+        if first_ or jt_ < share_:
+            objs.append(o_)
+            pn_ = PLANT_OBJ_N.setdefault(pk_, [0, 0])
+            pn_[0] += 1
+            pn_[1] += tr_
+            n_k["shrub"] = n_k.get("shrub", 0) + 1
+    log.append(u"v2.18bu plant triangle budget: %d plant object(s) wanted, %d triangles; at most %d: %s" % (
+        len(pl_cand), tri_all_, PLANT_OBJ_TRI_MAX, u"all placed" if share_ >= 1.0 else
+        u"FLAG thinned to a share of %.3f in the planting areas (the first plant of each box kept)" % share_))
     log.append(u"v2.18bu plant objects (PLANT_OBJ %s): %s%s" % (
         PLANT_OBJ, u", ".join(u"%s %d object(s), %d triangles" % (k_, v_[0], v_[1]) for k_, v_ in sorted(
             PLANT_OBJ_N.items())) or u"none placed", u"" if PLANT_PARTS or not PLANT_OBJ else
