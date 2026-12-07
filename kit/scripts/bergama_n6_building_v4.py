@@ -77,7 +77,8 @@ TREAD = 0.28              # 2R + G = 0.613 m (Neufert 0.59-0.65)
 FLIGHT_W = 1.2
 
 BAY = 7.5                 # ridge point spacing along each wing (ASSUMED, ~ the reference's facet size)
-LOGGIA_H = 2.6           # v4: left wing walls over the roof terrace carrying the roof (ASSUMED; 2.1 m door + lintel)
+LOGGIA_H = 4.0           # v4: left wing walls over the roof terrace carrying the roof (Aras 12:22 UTC: 4 m, roof
+                          # directly on the walls)
 RISE_HI, RISE_LO = 1.8, 1.2   # ridge points over the eave, alternating (ASSUMED; 11.6 / 7.8 deg falls)
 RIB = 1.5                 # half width of the glass ribbon over each spine (3.0 m, over the 2.5 m spine)
 BEAM_STEP = 1.2           # timber beams across the ribbon, every 1.2 m (ASSUMED), 0.12 x 0.20 m
@@ -760,7 +761,7 @@ def build(ac):
     tA0, tA1 = left.p(FOYER_S, HALF_D), left.p(sEnd, HALF_D)
     tB0, tB1 = left.p(FOYER_S, -HALF_D), left.p(sEnd, -HALF_D)
     parapet(tB0, tA0, 2, "left roof terrace parapet (atrium side)")
-    # v4: loggia walls carry the left roof; openings as window bands (sill 0.9, 1.5 high, ASSUMED)
+    # v4: loggia walls carry the left roof; openings as window bands (sill 0.9, LOGGIA_H - 1.5 high, ASSUMED)
     for a_, b_, tg in ((P, left.p(sEnd, HALF_D), "north"), (Rpt, left.p(sEnd, -HALF_D), "south"),
                        (left.p(sEnd, HALF_D), left.p(sEnd, -HALF_D), "tip"), (P, Rpt, "gable on the bend")):
         lw_ = wall(a_, b_, 2, LOGGIA_H, t=WALL_EXT, tag="left loggia wall %s" % tg)
@@ -771,7 +772,7 @@ def build(ac):
         for k_ in range(n_):
             m0, m1 = L_ * k_ / n_, L_ * (k_ + 1) / n_
             if m1 - m0 > 2.4:
-                op(lw_, "window", (m0 + m1) / 2.0, min(5.0, m1 - m0 - 1.2), 1.5, 0.9)
+                op(lw_, "window", (m0 + m1) / 2.0, min(5.0, m1 - m0 - 1.2), LOGGIA_H - 1.5, 0.9)
     for a_, b_ in ((smallR[0], smallR[3]), (smallR[0], smallR[1]), (smallR[3], smallR[2])):
         parapet(a_, b_, 1, "admin roof terrace parapet")
     for (wg, sg, s0, w, tag) in HOUSINGS:
