@@ -1239,8 +1239,8 @@ def build(ac):
     # Option and labels zones with its favorite "Zone Label - Framed" (laptop read 7 Dec): one such label per zone,
     # tied to the zone, at its middle, no pointer; Symbol class first, refused -> favorite as is
     ZFAV = "Zone Label - Framed"
-    LB = [{"favoriteName": ZFAV, "parentElementId": {"guid": g}, "begCoordinate": C(x_, y_), "floorInd": fi_,
-           "labelClass": "Symbol", "leaderLine": {"hasLeaderLine": False}}
+    LB = [{"favoriteName": ZFAV, "parentElementId": {"guid": g}, "begCoordinate": C(x_, y_), "endCoordinate": C(x_, y_),
+           "floorInd": fi_, "labelClass": "Symbol", "leaderLine": {"hasLeaderLine": False}}
           for g, (x_, y_, txt, fi_) in zip(zg_, ZL) if g]
     lb_ = ac.create("CreateLabels", "labelsData", LB, "zone labels (%s)" % ZFAV)
     if LB and not any(lb_):
