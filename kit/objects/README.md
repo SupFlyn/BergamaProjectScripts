@@ -37,3 +37,23 @@ pillow, shapely, ezdwg):
   <this folder>`.
 
 Tested in a scratch Archicad 30 file on the Desktop (27 Nov 2026, logs\check_objects2_2026-11-27.txt): all four go in through AcBuild's `_setup_objects` at these sizes; the textured parasol and kiosk were looked at in the 3D window (lettering readable, the right way round) and keep their flat colours in vector views.
+
+## Plant objects (added 7 Dec 2026, AcBuild v2.18bu, switch PLANT_OBJ)
+
+Converted on 2 Dec 2026 from the models Aras downloaded (project files `archicad_objects_2026-12-02_plants/`, INDEX.md
+there has the method and the measured numbers). `gdl/objects.json` lists them with kind `plant_*`, their model size
+(`a`, `b`, `zzyzx`, m), `triangles` and `ground_z` (the author's ground level above the lowest stem point).
+AcBuild adds `MUL A / a, B / b, ZZYZX / zzyzx` in front of each script so the object follows the size it is placed at.
+
+| objects | kind | triangles | model size (m) |
+|---|---|---|---|
+| `hedge_bush_a / b / c` | plant_hedge | 222 / 354 / 420 | 0.721 x 0.531 x 0.991, 0.664 x 0.652 x 1.145, 0.605 x 0.633 x 0.920 |
+| `perennial_bush_a / b / c` | plant_perennial | 150 / 179 / 237 | 0.577 x 0.643 x 0.537, 0.710 x 0.716 x 0.577, 0.758 x 0.784 x 0.581 |
+| `tamarisk_c` | plant_large_shrub | 1,055 | 1.602 x 1.242 x 1.311 |
+
+Not tested in Archicad yet: whether the leaf cards' see-through texture (alpha) shows in the 3D window.
+Not here: the oleander objects (source and licence not known) and the reed pack (not wired in).
+
+Credits:
+- This work is based on "Bush models pack (gameready, LODs)" (https://sketchfab.com/3d-models/bush-models-pack-gameready-lods-f2d9ffd3e6a94cf0b9464ccd66a4c2f8) by LOLIPOP licensed under CC-BY-4.0.
+- This work is based on "Realistic HD French tamarisk (16/20)" (https://sketchfab.com/3d-models/realistic-hd-french-tamarisk-1620-b290cf50d8cb4cd1a479520cf063e9e7) by PlantCatalog licensed under CC-BY-4.0.
