@@ -251,7 +251,7 @@ ZCAT = [("N6 Public + exhibition", "F6C85F", ("Entrance", "Atrium", "Lobby", "Cl
         ("N6 Staff", "8FD3C8", ("Rest room", "Changing room", "Janitor room")),
         ("N6 Services", "BDBDBD", ("WC", "Store", "Plant room", "Cleaning store", "Waste store", "Shaft")),
         ("N6 Terrace", "C7A27A", ("Terrace",)),
-        ("N6 Circulation", "FFFFFF", ("Corridor", "Stair", "Lift", "Exit", "Open bay"))]
+        ("N6 Circulation", "FFFFFF", ("Corridor", "Stair", "Lift", "Exit", "Open bay", "Link from the small block"))]
 
 
 def _tint(h, f=0.5):
@@ -1278,6 +1278,26 @@ def make_ext_comp(ac):
         if surf in sf and sf[surf].get("index") is not None:
             d["cutSurfaceIndex"] = int(sf[surf]["index"])
         bm.append(d)
+    # v9 (13:09 UTC walls still black): take cut fill pens from a template material with the same cut fill
+    # (template: pens 163-177, background -1); pen 1 on bg 0 drew the dense hatches nearly solid black
+    try:
+        tm = heads("BuildingMaterial")
+        det = ac.t("GetBuildingMaterials", {"attributeIds": [{"attributeId": a.get("attributeId")}
+                                                             for n, a in tm.items() if n and not n.startswith("Bergama")],
+                                            "fields": ["cutFillIndex", "cutFillPen", "cutFillBackgroundPen"]})
+        rows = det.get("attributes") or det.get("buildingMaterials") or []
+        by_fill = {}
+        for r in rows:
+            r = r.get("buildingMaterial") or r
+            if r.get("cutFillIndex") is not None and r.get("cutFillPen") is not None:
+                by_fill.setdefault(int(r["cutFillIndex"]), (r["cutFillPen"], r.get("cutFillBackgroundPen", -1)))
+        for d in bm:
+            if d.get("cutFillIndex") in by_fill:
+                d["cutFillPen"], d["cutFillBackgroundPen"] = by_fill[d["cutFillIndex"]]
+        log("wall material cut pens from the template: %s" % ", ".join(
+            "%s %s/%s" % (d["name"], d["cutFillPen"], d["cutFillBackgroundPen"]) for d in bm))
+    except Exception as ex:
+        log("wall material pens not read from the template (%s): pen 1 / bg 0 kept" % ex)
     ac.t("CreateBuildingMaterials", {"overwriteExisting": True, "buildingMaterialDataArray": bm})
     bh = heads("BuildingMaterial")
     lt = list((ac.t("GetAttributesByType", {"attributeType": "Line"}).get("attributes") or []))
