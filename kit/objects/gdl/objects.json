@@ -34,5 +34,93 @@
   "b": 2.728,
   "zzyzx": 2.769,
   "picture": "food_kiosk.png"
+ },
+ {
+  "name": "Plant Hedge Bush A",
+  "kind": "plant_hedge",
+  "script3d": "hedge_bush_a_tex.gdl",
+  "script2d": "hedge_bush_a_2d.gdl",
+  "a": 0.721,
+  "b": 0.531,
+  "zzyzx": 0.991,
+  "picture": "hedge_bush_a.png",
+  "triangles": 222,
+  "foot": 0.081,
+  "ground_z": 0.024
+ },
+ {
+  "name": "Plant Hedge Bush B",
+  "kind": "plant_hedge",
+  "script3d": "hedge_bush_b_tex.gdl",
+  "script2d": "hedge_bush_b_2d.gdl",
+  "a": 0.664,
+  "b": 0.652,
+  "zzyzx": 1.145,
+  "picture": "hedge_bush_b.png",
+  "triangles": 354,
+  "foot": 0.08,
+  "ground_z": 0.024
+ },
+ {
+  "name": "Plant Hedge Bush C",
+  "kind": "plant_hedge",
+  "script3d": "hedge_bush_c_tex.gdl",
+  "script2d": "hedge_bush_c_2d.gdl",
+  "a": 0.605,
+  "b": 0.633,
+  "zzyzx": 0.92,
+  "picture": "hedge_bush_c.png",
+  "triangles": 420,
+  "foot": 0.077,
+  "ground_z": 0.022
+ },
+ {
+  "name": "Plant Perennial Bush A",
+  "kind": "plant_perennial",
+  "script3d": "perennial_bush_a_tex.gdl",
+  "script2d": "perennial_bush_a_2d.gdl",
+  "a": 0.577,
+  "b": 0.643,
+  "zzyzx": 0.537,
+  "picture": "perennial_bush_a.png",
+  "triangles": 150,
+  "ground_z": 0.036
+ },
+ {
+  "name": "Plant Perennial Bush B",
+  "kind": "plant_perennial",
+  "script3d": "perennial_bush_b_tex.gdl",
+  "script2d": "perennial_bush_b_2d.gdl",
+  "a": 0.71,
+  "b": 0.716,
+  "zzyzx": 0.577,
+  "picture": "perennial_bush_b.png",
+  "triangles": 179,
+  "ground_z": 0.066
+ },
+ {
+  "name": "Plant Perennial Bush C",
+  "kind": "plant_perennial",
+  "script3d": "perennial_bush_c_tex.gdl",
+  "script2d": "perennial_bush_c_2d.gdl",
+  "a": 0.758,
+  "b": 0.784,
+  "zzyzx": 0.581,
+  "picture": "perennial_bush_c.png",
+  "triangles": 237,
+  "ground_z": 0.068
+ },
+ {
+  "name": "Plant Tamarisk C",
+  "kind": "plant_large_shrub",
+  "script3d": "tamarisk_c_tex.gdl",
+  "script2d": "tamarisk_c_2d.gdl",
+  "a": 1.602,
+  "b": 1.242,
+  "zzyzx": 1.311,
+  "picture": "tamarisk_c.png",
+  "triangles": 1055,
+  "foot": 0.026,
+  "ground_z": 0.0
  }
 ]
