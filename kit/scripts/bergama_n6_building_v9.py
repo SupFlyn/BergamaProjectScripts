@@ -787,8 +787,13 @@ def build(ac):
     for fi in (0, 1):                             # end walls of the strips at the foyer (spine left open)
         for wg in (mid, left):
             for sg in (1.0, -1.0):
-                wall(wg.p(FOYER_S, sg * SPINE), wg.p(FOYER_S, sg * HALF_D), fi, FLOOR_H - SLAB_T,
-                     tag="%s foyer end F%d" % (wg.name, fi))
+                fe_ = wall(wg.p(FOYER_S, sg * SPINE), wg.p(FOYER_S, sg * HALF_D), fi, FLOOR_H - SLAB_T,
+                           tag="%s foyer end F%d" % (wg.name, fi))
+                # v9 (Aras 13:25 UTC "proper entrances into the atrium and people that use public areas should
+                # dissipate from there"): the public rooms on the plaza side open straight off the atrium (GF: cafe
+                # dining + visitors' lounge; F1: permanent exhibition off the gallery), 1.8 m double doors
+                if sg < 0 and (fi == 0 or wg is left):
+                    op(fe_, "door", (HALF_D - SPINE) / 2.0, 1.8, 2.4)
     # atrium railing on F1: 4 arcs, 1.1 m (ASSUMED, guard height)
     for k in range(4):
         a0, a1 = k * math.pi / 2, (k + 1) * math.pi / 2
@@ -804,10 +809,17 @@ def build(ac):
         return None
     mB0, mA0, lA0, lB0 = (wtag("middle outer B F0"), wtag("middle outer A F0"), wtag("left outer A F0"),
                           wtag("left outer B F0"))
-    op(mB0, "door", (FOYER_S - Rpt[0]) / 2.0, 1.8, 2.4)                          # side door to the plaza
-    op(lA0, "door", FOYER_S / 2.0, 1.8, 2.4)                                     # north entrance
+    # v9 (Aras 13:25 UTC "proper entrances into the atrium", 13:26 "make the entrances more monumental"): three
+    # portals into the atrium, each = two 3.0 m double doors 3.4 m high side by side (6.4 m wide, 0.4 m pier):
+    # both plaza facades of the foyer (7.58 m each, calc) + the north facade (sizes ASSUMED; escape widths not
+    # checked against Yangin Yonetmeligi)
+    def portal(wi, c):
+        for d_ in (-1.7, 1.7):
+            op(wi, "door", c + d_, 3.0, 3.4)
+    portal(mB0, (FOYER_S - Rpt[0]) / 2.0)                                       # plaza portal (middle side)
+    portal(lB0, (FOYER_S - sR) / 2.0)                                           # plaza portal (left side)
+    portal(lA0, FOYER_S / 2.0)                                                  # north portal
     windows_over(mA0, 0.0, FOYER_S, "wide")
-    windows_over(lB0, 0.0, FOYER_S - sR, "wide")
     for fi in (1,):
         windows_over(wtag("middle outer A F1"), 0.0, FOYER_S, "wide")
         windows_over(wtag("middle outer B F1"), 0.0, FOYER_S - Rpt[0], "wide")
