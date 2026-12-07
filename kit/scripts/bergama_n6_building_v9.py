@@ -238,18 +238,19 @@ SIMPLE = [  # v7 (Aras 12:45 UTC "name it like WC for WC keep it simple"): zone 
 
 
 # v9 (Aras 13:07 UTC "remove the zone infills and you can group them with colours"): one zone category per function
-# group, coloured from the project palette (library/examples/palettes) mixed 50 % with white so the plan stays readable
-ZCAT = [("N6 Public + exhibition", "A2B6B5", ("Entrance", "Atrium", "Lobby", "Cloakroom", "Exhibition", "Gallery",
+# group; 13:09 UTC "the colours are so close": one clearly different light hue per group (contrast scheme, allowed by
+# the colour rule where it improves clarity), black text stays readable on all
+ZCAT = [("N6 Public + exhibition", "F6C85F", ("Entrance", "Atrium", "Lobby", "Cloakroom", "Exhibition", "Gallery",
                                             "Cafe", "Kitchen", "Lounge", "Play corner", "Prayer room", "First aid",
                                             "Baby room", "Security")),
-        ("N6 Conference", "CFDBE4", ("Conference hall", "Stage", "Dressing room", "Make-up room", "Control room")),
-        ("N6 Teaching", "89986A", ("Classroom", "Seminar room", "Library", "Study area", "Workshop")),
-        ("N6 Research", "5C7A86", ("Lab", "Prep room", "Growth chambers", "Seed store", "Lab support")),
-        ("N6 Offices + admin", "A4A1A3", ("Office", "Meeting room", "Copy room", "Office service", "Archive",
+        ("N6 Conference", "C39BD3", ("Conference hall", "Stage", "Dressing room", "Make-up room", "Control room")),
+        ("N6 Teaching", "9BD08A", ("Classroom", "Seminar room", "Library", "Study area", "Workshop")),
+        ("N6 Research", "7FB8E0", ("Lab", "Prep room", "Growth chambers", "Seed store", "Lab support")),
+        ("N6 Offices + admin", "F4A3A3", ("Office", "Meeting room", "Copy room", "Office service", "Archive",
                                           "Server room")),
-        ("N6 Staff", "8B2D2D", ("Rest room", "Changing room", "Janitor room")),
-        ("N6 Services", "8E8F8A", ("WC", "Store", "Plant room", "Cleaning store", "Waste store", "Shaft")),
-        ("N6 Terrace", "70754C", ("Terrace",)),
+        ("N6 Staff", "8FD3C8", ("Rest room", "Changing room", "Janitor room")),
+        ("N6 Services", "BDBDBD", ("WC", "Store", "Plant room", "Cleaning store", "Waste store", "Shaft")),
+        ("N6 Terrace", "C7A27A", ("Terrace",)),
         ("N6 Circulation", "FFFFFF", ("Corridor", "Stair", "Lift", "Exit", "Open bay"))]
 
 
@@ -260,7 +261,7 @@ def _tint(h, f=0.5):
 def zone_categories(ac):
     """v9: make the ZCAT zone categories (by name) and give each zone of Z its category; returns how many got one"""
     ac.t("CreateZoneCategories", {"overwriteExisting": True, "zoneCategoryDataArray": [
-        {"name": n, "categoryCode": "N6-%d" % (i + 1), "color": _tint(h)} for i, (n, h, _m) in enumerate(ZCAT)]})
+        {"name": n, "categoryCode": "N6-%d" % (i + 1), "color": _tint(h, 0.0)} for i, (n, h, _m) in enumerate(ZCAT)]})
     have = {}
     for ty in ("ZoneCategory", "ZoneCategories"):
         try:
