@@ -489,9 +489,10 @@ def build(ac):
              "geometry": {"polygonCoordinates": [C(*p) for p in pts]}}
         if holes:
             g["geometry"]["holes"] = [{"polygonOutline": [C(*p) for p in hh]} for hh in holes]
-        Z.append(g)
         cx_ = sum(q[0] for q in pts) / len(pts)
         cy_ = sum(q[1] for q in pts) / len(pts)
+        g["stampPosition"] = C(cx_, cy_)           # v9 (Aras 12:57 UTC): the zone's own stamp (box), no pointer labels
+        Z.append(g)
         ZL.append((cx_, cy_, u"%s\n%.1f m2" % (nm, a), fi))      # v6: label text = zone name + drawn area
         flag = ""
         if prog:
@@ -1154,10 +1155,9 @@ def build(ac):
     zg_ = ac.create("CreateZones", "zonesData", Z, "zones")
     # v7 (Aras 12:45 UTC "use zone labels with default values"): one Label per zone with the Label tool defaults,
     # tied to its zone, placed at the zone's middle
-    # v9: Tapir refuses a label without text (v8: 123 of 123 refused) -> text = the simple zone name, rest default
-    LB = [{"parentElementId": {"guid": g}, "begCoordinate": C(x_, y_), "floorInd": fi_, "text": txt.split("\n")[0]}
-          for g, (x_, y_, txt, fi_) in zip(zg_, ZL) if g]
-    ac.create("CreateLabels", "labelsData", LB, "zone labels (defaults)")
+    # v9 (Aras 12:57 UTC "use zone labels ... a setting that uses zone label as a box"): no Label elements; each zone
+    # shows its own Zone Stamp (tool default), placed at the zone's middle
+    log("zone stamps: %d zones, stamps at the zone middles (no pointer labels)" % sum(1 for g in zg_ if g))
     # v6: solid element operations: every stair flight cuts the first floor slabs it reaches
     f1 = [g for g, d in zip(sg_, SL) if g and d["_tag"] in ("F1 slab main", "F1 slab long")]
     links = [{"targetId": {"guid": t_}, "operatorId": {"guid": o_}, "operation": "Subtraction"}
