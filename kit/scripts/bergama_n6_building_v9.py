@@ -69,7 +69,7 @@ Local plan: origin = west end of the middle wing on its spine axis, middle wing 
 plan (his picture: middle wing at about +16.3 deg; 0 = not turned, set it when it is hot-linked on the site).
 Every size not in the program is DESIGN / ASSUMED and marked in the zone names or the log.
 """
-import json, math, os, shutil, sys, time, urllib.request
+import colorsys, json, math, os, shutil, sys, time, urllib.request
 
 VERSION = "v9"
 HOME = os.path.expanduser("~")
@@ -335,7 +335,12 @@ LEFT = {  # A = outer (north-west) strip, B = inner (plaza) strip; hall + backst
     (0, "A"): [CORE("C1"),
                HRUN("Cloak + security counter (front)", [H("9.4", "Security / control room", 10),
                                                           H("1.2", "Cloakroom", 10)]),
-               R("1.10", "Public WC block (lobby, no view in)", 65, win="high"),
+               # v9 (Aras 13:21-13:22 UTC, card "Split into women / men / accessible"): 1.10 = 65 m2 in 3 rooms;
+               # v5 row 1.10: women 7 WC + 7 basins, men 5 WC + 5 basins + 7 urinals, 1 accessible WC;
+               # split 24 / 29 / ~12 m2 ASSUMED (accessible 1.85 m bay = 1.70 m clear x 7.2 m)
+               R("1.10a", "WC women (7 WC, 7 basins)", 24, win="high"),
+               R("1.10b", "WC men (5 WC, 7 urinals, 5 basins)", 29, win="high"),
+               R("1.10c", "WC accessible", None, w=1.85, win="high"),
                HRUN("Quiet rooms lobby", [H("1.9", "First-aid room", 10), H("1.7", "Baby-feeding room", 10),
                                           H("1.6", "Mescit + ablution", 15)]),
                END, ESC("E1"), EXIT("X1", w=4.27)],
@@ -354,7 +359,7 @@ MID = {  # A = north (back) strip, B = south (plaza) strip
                R("4.6", "Farmer practical workshop", 140, fdoor=3.0),
                FILL("-", "Plant room (HVAC, ASSUMED)", win=None),
                END, ESC("E2"), EXIT("X2")],
-    (0, "B"): [R("1.4", "Cafe dining (60 seats)", 80, fdoor=1.8), R("1.5", "Cafe kitchen", 60, fdoor=1.0),
+    (0, "B"): [R("1.4", "Cafe dining (60 seats)", 80, fdoor=1.8), R("1.5", "Cafe kitchen", 60, fdoor=1.0, inner=True),
                R("4.1a", "Classroom (45)", 85), R("4.1b", "Classroom (45)", 85),
                FILL("-", "Study / break-out (unprogrammed)")],
     (1, "A"): [CORE("C2"), R("5.5a", "Lab + office WC block", 20, win="high"),
@@ -629,12 +634,17 @@ def build(ac):
                     k = it["kind"]
                     # partition at the start of every bay (the first one is the foyer / end wall)
                     if it["s0"] > 1e-6:
-                        wall(wg.p(s0, sg * SPINE), wg.p(s0, sg * HALF_D), fi, FLOOR_H - SLAB_T,
-                             tag="%s part %s F%d" % (wg.name, side, fi))
+                        pw_ = wall(wg.p(s0, sg * SPINE), wg.p(s0, sg * HALF_D), fi, FLOOR_H - SLAB_T,
+                                   tag="%s part %s F%d" % (wg.name, side, fi))
+                        if it.get("inner"):   # v9 (Aras 13:22 UTC "cafe should have a kitchen in itself"): the
+                            # kitchen opens straight into the room before it (door in their shared wall), not the spine
+                            op(pw_, "door", (HALF_D - SPINE) / 2.0, 1.0, 2.1)
                     if k in ("r", "fill"):
                         zone(it.get("code"), it["name"], wg.rect(lo(s0), hi(s1), t_in, t_out), fi,
                              it.get("a") if k == "r" else None)
-                        if "WC" in it["name"]:
+                        if it.get("inner"):
+                            pass                                                 # reached from the room before it
+                        elif "WC" in it["name"]:
                             op(cw[side], "door", s0 + 0.8 - s_start, 1.0, 2.1)    # WC: door at the edge, lobby inside
                         else:
                             op(cw[side], "door", (s0 + s1) / 2.0 - s_start, 1.2 if (it.get("a") or 0) >= 60 else 1.0,
@@ -705,9 +715,13 @@ def build(ac):
             # landing (+2.0 m, 1.8 m clear), reached under flight 2 (headroom >= 1.8 m at its door, ASSUMED ok for a store)
             sw_ = wall(wg.p(s0, tf), wg.p(s0 + ESC_W, tf), 0, FLOOR_H / 2.0 - 0.2, t=0.10, tag="stair %s store" % it["tag"])
             op(sw_, "door", ESC_W - 0.15 - FLIGHT_W / 2.0, 0.8, 1.7)
-            zone("-", "Store under the stair landing %s" % it["tag"],
-                 wg.rect(s0 + 0.075, s0 + ESC_W - 0.075, tf + sg * 0.05, sg * (HALF_D - EXT_IN)), 0)
-        wall(wg.p(s0 + ESC_W, sg * SPINE), wg.p(s0 + ESC_W, sg * HALF_D), fi, FLOOR_H - SLAB_T,
+            if it.get("kind") != "core":      # escape stairs: store on its own; cores: merged with the riser (lift())
+                zone("-", "Store under the landing %s" % it["tag"],
+                     wg.rect(s0 + 0.075, s0 + ESC_W - 0.075, tf + sg * 0.05, sg * (HALF_D - EXT_IN)), 0)
+        # v9 (Aras 13:20-13:21 UTC "merge the rooms shaft and stair [store] ... into a storage", "for everywhere"):
+        # at a core the GF stair wall stops at the store wall, so the under-landing store and the riser are one room
+        t_sw = tf if (fi == 0 and it.get("kind") == "core") else sg * HALF_D
+        wall(wg.p(s0 + ESC_W, sg * SPINE), wg.p(s0 + ESC_W, t_sw), fi, FLOOR_H - SLAB_T,
              tag="stair wall %s F%d" % (it["tag"], fi))
         if fi == 1:                               # v6: guard over the open well at the arrival landing (1.1 m ASSUMED)
             wall(wg.p(s0 + 0.15, tl), wg.p(s0 + 0.15 + FLIGHT_W, tl), 1, 1.1, t=0.1,
@@ -737,8 +751,18 @@ def build(ac):
         wall(wg.p(s0, tb), wg.p(s0 + CORE_W - ESC_W, tb), fi, FLOOR_H - SLAB_T, tag="lift back %s" % tag)
         zone("-", "Lift %s (car 1.10 x 1.40 m, EN 81-70 type 2)" % tag,
              wg.rect(s0 + 0.075, s0 + CORE_W - ESC_W - 0.075, sg * (SPINE + 0.075), tb - sg * 0.075), fi)
-        zone("-", "Riser / shaft %s" % tag,
-             wg.rect(s0 + 0.075, s0 + CORE_W - ESC_W - 0.075, tb + sg * 0.075, sg * (HALF_D - EXT_IN)), fi)
+        fa = sg * (HALF_D - EXT_IN)
+        if fi == 0:   # v9: riser + store under the landing = one Store (L shape: lift column beyond the lift back
+            # wall + stair column beyond the store wall at tf); tf as in stair_bay()
+            tf = sg * (SPINE + WALL_INT / 2 + 1.4) + sg * 12 * TREAD
+            sa = s0 - ESC_W                       # start of the stair column
+            pts = [wg.p(sa + 0.075, tf + sg * 0.05), wg.p(s0 + 0.075, tf + sg * 0.05), wg.p(s0 + 0.075, tb + sg * 0.075),
+                   wg.p(s0 + CORE_W - ESC_W - 0.075, tb + sg * 0.075), wg.p(s0 + CORE_W - ESC_W - 0.075, fa),
+                   wg.p(sa + 0.075, fa)]
+            zone("-", "Store %s (riser + under the landing)" % tag, pts, 0)
+        else:         # first floor: no store under a landing here (stair well beside it), riser stays a shaft
+            zone("-", "Riser / shaft %s" % tag,
+                 wg.rect(s0 + 0.075, s0 + CORE_W - ESC_W - 0.075, tb + sg * 0.075, fa), fi)
         op(cwi, "door", s0 + 1.3 - s_start, 0.9, 2.1)
         STAIR_HOLES.append(wg.rect(s0 + 0.15, s0 + CORE_W - ESC_W - 0.15, sg * (SPINE + 0.15), tb - sg * 0.15))
         if roof:
@@ -1125,6 +1149,28 @@ def build(ac):
         log("slab cover fills off on the plan: %d slabs" % sum(1 for g in sg_ if g))
     except Exception as ex:
         log("FLAG slab cover fills not switched off: %s" % ex)
+    # v9 (dee15258 run: "F1 slab main" + "F1 slab long" refused, so their stair links were missing too): retry a
+    # refused slab leaving out one hole at a time; the hole that blocks it is named in the log and left out
+    for i, g in enumerate(sg_):
+        hl = sl_[i].get("holes") or []
+        if g or not hl:
+            continue
+        for j in range(len(hl)):
+            e = dict(sl_[i])
+            e["holes"] = hl[:j] + hl[j + 1:]
+            try:
+                r = ac.t("CreateSlabs", {"slabsData": [e]})
+                el = (r.get("elements") or r.get("elementIds") or [{}])[0] or {}
+                g2 = (el.get("elementId") or {}).get("guid") or el.get("guid")
+            except Exception:
+                g2 = None
+            if g2:
+                sg_[i] = g2
+                bb = hl[j]["polygonOutline"]
+                log("FLAG slab %s made without hole %d of %d (x %.2f..%.2f, y %.2f..%.2f): that hole blocked it" % (
+                    SL[i]["_tag"], j + 1, len(hl), min(p["x"] for p in bb), max(p["x"] for p in bb),
+                    min(p["y"] for p in bb), max(p["y"] for p in bb)))
+                break
     for i, g in enumerate(sg_):
         if not g:
             log("FLAG slab not made: %s" % SL[i]["_tag"])
@@ -1277,6 +1323,54 @@ def build(ac):
     log("area check: %d rooms over +-10 %%" % n_flag)
 
 
+def _find(o, test):
+    """first value in a nested Tapir reply that passes test"""
+    if test(o):
+        return o
+    for v in (o.values() if isinstance(o, dict) else o if isinstance(o, list) else []):
+        r = _find(v, test)
+        if r is not None:
+            return r
+    return None
+
+
+def invert_pens(ac):
+    """v9 (Aras 13:22 UTC "fix the pen colours to be visible in the black like invert the colours of the white
+    defaults"): the model pen table gets each pen's lightness flipped (HLS L -> 1 - L, hue + saturation kept), as done
+    by hand on the laptop 13:2x UTC; layout pens untouched; skipped when pen 1 is already light (file inverted)"""
+    try:
+        act = ac.t("GetActivePenTables")
+        k = [k for k in act if "model" in k.lower()]
+        mid = act[k[0]] if k else None
+        mid = (mid or {}).get("attributeId", mid)
+        pt = ac.t("GetPenTables", {"attributeIds": [{"attributeId": mid}]})
+        pens = _find(pt, lambda o: isinstance(o, list) and o and isinstance(o[0], dict) and "color" in o[0]) or []
+        name = _find(pt, lambda o: isinstance(o, dict) and isinstance(o.get("name"), str))
+        name = name["name"] if name else None
+        if not name:
+            for a in ac.t("GetAttributesByType", {"attributeType": "PenTable"}).get("attributes") or []:
+                if (a.get("attributeId") or {}).get("guid", a.get("guid")) == mid.get("guid"):
+                    name = a.get("name")
+        if not pens or not name:
+            log("FLAG pens not inverted: model pen table not read (%s)" % json.dumps(act)[:200])
+            return
+        p1 = [p for p in pens if p.get("index") == 1]
+        if p1 and colorsys.rgb_to_hls(*(p1[0]["color"][c] for c in ("red", "green", "blue")))[1] > 0.5:
+            log("pens: pen 1 already light in '%s': left as is" % name)
+            return
+        new, dark = [], 0
+        for p in pens:
+            h, l, s_ = colorsys.rgb_to_hls(*(p["color"][c] for c in ("red", "green", "blue")))
+            dark += l < 0.5
+            r_, g_, b_ = colorsys.hls_to_rgb(h, 1.0 - l, s_)
+            new.append({"index": p["index"], "color": {"red": round(r_, 4), "green": round(g_, 4), "blue": round(b_, 4)}})
+        ac.t("CreatePenTables", {"overwriteExisting": True, "penTableDataArray": [
+            {"attributeId": mid, "name": name, "pens": new}]})
+        log("pens inverted for the black plan background: '%s' %d pens (%d were dark)" % (name, len(new), dark))
+    except Exception as ex:
+        log("FLAG pens not inverted: %s" % ex)
+
+
 def make_ext_comp(ac):
     """v9: the Bergama materials + outer wall composite (made or overwritten by name); its attributeId or None"""
     def heads(ty):
@@ -1396,6 +1490,7 @@ def main():
     if len(st) != 3:
         log("FLAG stories: %d instead of 3" % len(st))
     build(ac)
+    invert_pens(ac)
     ac.t("SaveProject")
     log("saved %s" % TARGET)
     log("done in %.0f s" % (time.time() - t0))
