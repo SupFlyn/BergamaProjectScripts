@@ -343,7 +343,9 @@ LEFT = {  # A = outer (north-west) strip, B = inner (plaza) strip; hall + backst
                R("1.10c", "WC accessible", None, w=1.85, win="high"),
                HRUN("Quiet rooms lobby", [H("1.9", "First-aid room", 10), H("1.7", "Baby-feeding room", 10),
                                           H("1.6", "Mescit + ablution", 15)]),
-               END, ESC("E1"), EXIT("X1", w=4.27)],
+               # v9 fix: escape stairs sit at the SAME place on both floors (b793ccf1: the 1.8 m exit had moved the
+               # GF stairs 2.47 m off the F1 ones, so the F1 slab refused the doubled stair holes): tail = 4.27 m on GF too
+               END, ESC("E1"), EXIT("X1"), R("-", "Store (unprogrammed)", None, w=4.27 - 1.8, win=None)],
     (0, "B"): [R("1.3", "Visitors' lounge", 75), R("1.8", "Children's play / care corner", 30),
                FILL("2.1b", "Exhibition (temporary)")],
     (1, "A"): [CORE("C1"), R("5.5c", "WC block, exhibition floor (ASSUMED, +20 m2 to v5)", 20,
@@ -358,7 +360,7 @@ MID = {  # A = north (back) strip, B = south (plaza) strip
                R("4.3+4.4", "Teaching lab + prep room", 60),
                R("4.6", "Farmer practical workshop", 140, fdoor=3.0),
                FILL("-", "Plant room (HVAC, ASSUMED)", win=None),
-               END, ESC("E2"), EXIT("X2")],
+               END, EXIT("X2"), ESC("E2")],      # v9 fix: escape stair at the wing end on both floors
     (0, "B"): [R("1.4", "Cafe dining (60 seats)", 80, fdoor=1.8), R("1.5", "Cafe kitchen", 60, fdoor=1.0, inner=True),
                R("4.1a", "Classroom (45)", 85), R("4.1b", "Classroom (45)", 85),
                FILL("-", "Study / break-out (unprogrammed)")],
@@ -367,7 +369,7 @@ MID = {  # A = north (back) strip, B = south (plaza) strip
                HRUN("Lab service lobby", [H("9.2", "Chemical + biological waste store", 10, win=None),
                                           H("9.1", "Server room", 10, win=None)]),
                R("6.2", "Research open-plan office", 65),
-               END, ESC("E2"), PASS("Spine end, open bay")],
+               END, ESC("E2")],                  # v9 fix: aligned with GF; spine-end open bay dropped
     (1, "B"): [R("5.1", "Research labs (soil, water, tissue, seed)", 190),
                HRUN("Seed + chamber lobby", [H("5.3", "Growth-chamber room", 20, win=None),
                                              H("5.4", "Seed suite (3 rooms)", 20, win=None)]),
@@ -394,7 +396,7 @@ LONG = {  # admin long block, 2 storeys, along -Y; A = west (small block side), 
                HRUN("Staff kitchen lobby", [H("7.3", "Internal staff kitchen", 10), H("9.3", "Cleaning store", 4,
                                                                                        w=1.35, win=None)]),
                FILL("-", "Store (unprogrammed)", win="high"),
-               END, ESC("E3"), EXIT("X3")],
+               END, EXIT("X3"), ESC("E3")],      # v9 fix: escape stair at the wing end on both floors
     (1, "A"): [R("7.1", "Staff lounge (to the roof terrace)", 45, w=6.9),
                R("5.5d", "WC block, admin floor (ASSUMED, +20 m2 to v5)", 20, w=2.9, win="high"),
                dict(CORE("C3"), at=10.0),
@@ -406,7 +408,7 @@ LONG = {  # admin long block, 2 storeys, along -Y; A = west (small block side), 
                                                          H("6.6", "Accounting + finance", 15),
                                                          H("6.7", "Human resources + administration", 10)]),
                FILL("-", "Store (unprogrammed)", win="high"),
-               END, ESC("E3"), PASS("Spine end, open bay")],
+               END, ESC("E3")],                  # v9 fix: aligned with GF; spine-end open bay dropped
 }
 PROGRAM_EXTRA = {"1.1": 330, "3.1+3.2": 240, "3.3": 15, "3.5a": 12.5, "3.5b": 12.5, "3.6": 10, "2.1": 550}
 
