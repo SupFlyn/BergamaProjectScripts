@@ -237,6 +237,41 @@ SIMPLE = [  # v7 (Aras 12:45 UTC "name it like WC for WC keep it simple"): zone 
     ("Director", "Office"), ("secretary", "Office"), ("Accounting", "Office"), ("Human resources", "Office")]
 
 
+# v9 (Aras 13:07 UTC "remove the zone infills and you can group them with colours"): one zone category per function
+# group, coloured from the project palette (library/examples/palettes) mixed 50 % with white so the plan stays readable
+ZCAT = [("N6 Public + exhibition", "A2B6B5", ("Entrance", "Atrium", "Lobby", "Cloakroom", "Exhibition", "Gallery",
+                                            "Cafe", "Kitchen", "Lounge", "Play corner", "Prayer room", "First aid",
+                                            "Baby room", "Security")),
+        ("N6 Conference", "CFDBE4", ("Conference hall", "Stage", "Dressing room", "Make-up room", "Control room")),
+        ("N6 Teaching", "89986A", ("Classroom", "Seminar room", "Library", "Study area", "Workshop")),
+        ("N6 Research", "5C7A86", ("Lab", "Prep room", "Growth chambers", "Seed store", "Lab support")),
+        ("N6 Offices + admin", "A4A1A3", ("Office", "Meeting room", "Copy room", "Office service", "Archive",
+                                          "Server room")),
+        ("N6 Staff", "8B2D2D", ("Rest room", "Changing room", "Janitor room")),
+        ("N6 Services", "8E8F8A", ("WC", "Store", "Plant room", "Cleaning store", "Waste store", "Shaft")),
+        ("N6 Terrace", "70754C", ("Terrace",)),
+        ("N6 Circulation", "FFFFFF", ("Corridor", "Stair", "Lift", "Exit", "Open bay"))]
+
+
+def _tint(h, f=0.5):
+    return dict((k, round((int(h[i:i + 2], 16) / 255.0) * (1 - f) + f, 4)) for k, i in (("red", 0), ("green", 2), ("blue", 4)))
+
+
+def zone_categories(ac):
+    """v9: make the ZCAT zone categories (by name) and give each zone of Z its category; returns how many got one"""
+    ac.t("CreateZoneCategories", {"overwriteExisting": True, "zoneCategoryDataArray": [
+        {"name": n, "categoryCode": "N6-%d" % (i + 1), "color": _tint(h)} for i, (n, h, _m) in enumerate(ZCAT)]})
+    have = {}
+    for ty in ("ZoneCategory", "ZoneCategories"):
+        try:
+            have = dict((a.get("name"), a.get("attributeId") or {"guid": a.get("guid")}) for a in
+                        (ac.t("GetAttributesByType", {"attributeType": ty}).get("attributes") or []))
+            break
+        except Exception:
+            continue
+    return have
+
+
 def simple_name(name):
     lo = name.lower()
     for k, v in SIMPLE:
@@ -1182,6 +1217,20 @@ def build(ac):
     for i, g in enumerate(stg):
         if not g:
             log("FLAG stair flight not made: %s" % ST[i]["_tag"])
+    try:
+        have = zone_categories(ac)
+        n_c = 0
+        for z_ in Z:
+            for n, h, members in ZCAT:
+                if z_["name"] in members and n in have:
+                    z_["categoryAttributeId"] = have[n]
+                    n_c += 1
+                    break
+        log("zone categories: %d groups, %d of %d zones coloured by group (%s)" % (
+            sum(1 for n, _h, _m in ZCAT if n in have), n_c, len(Z),
+            ", ".join(sorted(set(z_["name"] for z_ in Z if "categoryAttributeId" not in z_)))[:300] or "all"))
+    except Exception as ex:
+        log("FLAG zone categories not made: %s" % ex)
     zg_ = ac.create("CreateZones", "zonesData", Z, "zones")
     # v7 (Aras 12:45 UTC "use zone labels with default values"): one Label per zone with the Label tool defaults,
     # tied to its zone, placed at the zone's middle
