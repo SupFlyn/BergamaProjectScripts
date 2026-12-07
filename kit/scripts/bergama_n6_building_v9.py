@@ -224,7 +224,7 @@ SIMPLE = [  # v7 (Aras 12:45 UTC "name it like WC for WC keep it simple"): zone 
     ("WC", "WC"), ("Stair", "Stair"), ("Lift", "Lift"), ("shaft", "Shaft"), ("Circulation spine", "Corridor"),
     ("lobby", "Lobby"), ("Plant room", "Plant room"), ("Cleaning store", "Cleaning store"),
     ("waste store", "Waste store"), ("Store", "Store"), ("Classroom", "Classroom"), ("Seminar", "Seminar room"),
-    ("Research labs", "Lab"), ("prep room", "Prep room"), ("Growth", "Growth chambers"), ("Seed", "Seed store"), ("Lab support", "Lab support"), ("lab", "Lab"),
+    ("Teaching lab", "Teaching lab"), ("Research labs", "Lab"), ("prep room", "Prep room"), ("Growth", "Growth chambers"), ("Seed", "Seed store"), ("Lab support", "Lab support"), ("lab", "Lab"),
     ("Meeting", "Meeting room"), ("Library", "Library"), ("dining", "Cafe"), ("kitchen", "Kitchen"),
     ("Conference hall", "Conference hall"), ("Stage", "Stage"), ("Dressing", "Dressing room"),
     ("Make-up", "Make-up room"), ("Projection", "Control room"), ("gallery", "Gallery"), ("Exhibition (", "Exhibition"),
@@ -244,7 +244,7 @@ ZCAT = [("N6 Public + exhibition", "F6C85F", ("Entrance", "Atrium", "Lobby", "Cl
                                             "Cafe", "Kitchen", "Lounge", "Play corner", "Prayer room", "First aid",
                                             "Baby room", "Security")),
         ("N6 Conference", "C39BD3", ("Conference hall", "Stage", "Dressing room", "Make-up room", "Control room")),
-        ("N6 Teaching", "9BD08A", ("Classroom", "Seminar room", "Library", "Study area", "Workshop")),
+        ("N6 Teaching", "9BD08A", ("Classroom", "Seminar room", "Library", "Study area", "Workshop", "Teaching lab")),
         ("N6 Research", "7FB8E0", ("Lab", "Prep room", "Growth chambers", "Seed store", "Lab support")),
         ("N6 Offices + admin", "F4A3A3", ("Office", "Meeting room", "Copy room", "Office service", "Archive",
                                           "Server room")),
@@ -357,8 +357,11 @@ LEFT = {  # A = outer (north-west) strip, B = inner (plaza) strip; hall + backst
 }
 MID = {  # A = north (back) strip, B = south (plaza) strip
     (0, "A"): [CORE("C2"), R("4.7", "Teaching WC block (lobby, no view in)", 20, win="high"),
-               R("4.3+4.4", "Teaching lab + prep room", 60),
+               # v9 (Aras 13:31 UTC "public to private change should be softer ... yellow public, then diffuse into
+               # the green areas, at the end blue and red, explicitly private with no easy access"): teaching after
+               # the public part, the teaching lab is TEACHING (green), not research
                R("4.6", "Farmer practical workshop", 140, fdoor=3.0),
+               R("4.3+4.4", "Teaching lab (with its prep room)", 60),
                FILL("-", "Plant room (HVAC, ASSUMED)", win=None),
                END, EXIT("X2"), ESC("E2")],      # v9 fix: escape stair at the wing end on both floors
     (0, "B"): [R("1.4", "Cafe dining (60 seats)", 80, fdoor=1.8), R("1.5", "Cafe kitchen", 60, fdoor=1.0, inner=True),
@@ -782,6 +785,13 @@ def build(ac):
     do_wing(long_, LONG, 0.0, Llong, (0, 1), {"A": None, "B": (0.0, Llong)}, c0=EXT_IN, c1=EXT_IN)
     # the windows / doors of the left wing outer walls beyond the strips (hall exits) are added here
     log("rooms: %d zones so far, %d walls, %d openings" % (len(Z), len(W), len(wall_ops)))
+
+    # v9 (Aras 13:31 UTC): research (F1 middle wing) is explicitly private: the C2 stair + lift land on the public
+    # side, then a wall across the spine with one 1.8 m double door (access-controlled, card reader ASSUMED)
+    xc = FOYER_S + CORE_W
+    rw_ = wall(mid.p(xc, -SPINE), mid.p(xc, SPINE), 1, FLOOR_H - SLAB_T, tag="research access wall F1")
+    op(rw_, "door", SPINE, 1.8, 2.4)
+    log("research access control: wall + 1.8 m door across the F1 middle spine at s %.2f" % xc)
 
     # ---- foyer + atrium (joint of left and middle wings)
     foyer = [P, (FOYER_S, HALF_D), (FOYER_S, -HALF_D), Rpt, left.p(FOYER_S, -HALF_D), left.p(FOYER_S, HALF_D)]
