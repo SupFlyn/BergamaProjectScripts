@@ -360,11 +360,14 @@ MID = {  # A = north (back) strip, B = south (plaza) strip
                # v9 (Aras 13:31 UTC "public to private change should be softer ... yellow public, then diffuse into
                # the green areas, at the end blue and red, explicitly private with no easy access"): teaching after
                # the public part, the teaching lab is TEACHING (green), not research
-               R("4.6", "Farmer practical workshop", 140, fdoor=3.0),
+               R("4.6", "Farmer practical workshop", 140),
                R("4.3+4.4", "Teaching lab (with its prep room)", 60),
                FILL("-", "Plant room (HVAC, ASSUMED)", win=None),
                END, EXIT("X2"), ESC("E2")],      # v9 fix: escape stair at the wing end on both floors
-    (0, "B"): [R("1.4", "Cafe dining (60 seats)", 80, fdoor=1.8), R("1.5", "Cafe kitchen", 60, fdoor=1.0, inner=True),
+    # v9 (Aras 13:34 UTC "there shouldnt be any other entrances other than atrium and this inbetween one"): no
+    # outer doors on rooms (cafe, kitchen, workshop); only the atrium portals (public) + the buffer hall (private);
+    # escape-stair exits + hall exits stay as EMERGENCY-ONLY exits (fire escape, not entrances)
+    (0, "B"): [R("1.4", "Cafe dining (60 seats)", 80), R("1.5", "Cafe kitchen", 60, inner=True),
                R("4.1a", "Classroom (45)", 85), R("4.1b", "Classroom (45)", 85),
                FILL("-", "Study / break-out (unprogrammed)")],
     (1, "A"): [CORE("C2"), R("5.5a", "Lab + office WC block", 20, win="high"),
