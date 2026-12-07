@@ -1081,6 +1081,25 @@ def build(ac):
               "height": h, "sillHeight": sill} for (wi, k, off, w, h, sill) in wall_ops if k == "door" and wg_[wi]]
     wins = [{"ownerWallId": {"guid": wg_[wi]}, "centerOffset": round(off, 3), "width": round(w, 3),
              "height": h, "sillHeight": sill} for (wi, k, off, w, h, sill) in wall_ops if k == "window" and wg_[wi]]
+    # v9 (Aras 13:01 UTC "make the doors that are bigger than the 100cm use double doors"): Tapir CreateDoors takes
+    # only a favorite, so doors wider than 1.00 m use the first Door favorite whose name says double
+    dbl = None
+    try:
+        fv = ac.t("GetFavoritesByType", {"elementType": "Door"})
+        names = fv.get("favorites") or fv.get("favoriteNames") or (fv if isinstance(fv, list) else [])
+        names = [n if isinstance(n, str) else (n.get("name") or "") for n in names]
+        dbl = next((n for n in names if "double" in n.lower() or "2-wing" in n.lower() or "2 wing" in n.lower()), None)
+        log("door favorites: %s" % ", ".join(names[:30]))
+    except Exception as ex:
+        log("door favorites not read: %s" % ex)
+    n_dbl = sum(1 for e in doors if e["width"] > 1.0 + 1e-6)
+    if dbl:
+        for e in doors:
+            if e["width"] > 1.0 + 1e-6:
+                e["favoriteName"] = dbl
+        log("double doors: %d doors wider than 1.00 m use favorite '%s'" % (n_dbl, dbl))
+    elif n_dbl:
+        log("FLAG double doors: no double Door favorite in the file: %d doors wider than 1.00 m stay single" % n_dbl)
     ac.create("CreateDoors", "doorsData", doors, "doors")
     ac.create("CreateWindows", "windowsData", wins, "windows")
     rf_ = []
