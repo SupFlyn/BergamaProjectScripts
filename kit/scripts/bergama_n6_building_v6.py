@@ -1,0 +1,1102 @@
+# -*- coding: utf-8 -*-
+"""Bergama N6 research + education centre: draws the building in its own Archicad file (v6, 7 Dec 2026).
+
+v6 (Aras 12:31-12:32 UTC): "2story at max" -> no loggia, no stair housings, no left roof terrace: the folded roof
+sits on the 8.0 m wall tops of every wing (left + middle), Roof story only carries the roof; admin small-block
+terrace (on its 1-storey block, under the admin roof on columns) stays. "add zone label for all the rooms" -> one
+text label per zone (name + drawn m2), tied to its zone. "use solid element operations ... stair subtract from the
+slab" -> every stair flight cuts the first floor slabs (Subtraction links); the stair-well holes stay for headroom.
+"attach the stairs to correct floors" + his plan shot (flights running through the bay walls) -> flights placed
+from the measured CreateStairs side rule, both inside the 3.0 m bay, homed on the ground floor, rising 0 -> 4.0.
+"build from a completely new file" -> run with --base <the empty pln>.
+Aras 12:34-12:35 UTC: "vertical circulations should be in open areas", lift next to the stairs: each stair bay opens
+onto the spine (corridor wall stops at the bay, no stair door; F1 well guard 1.1 m ASSUMED); cores keep the lift
+beside the stair; end escape stairs E1-E3 are open too (Turkish escape-stair enclosure / distance rules NOT verified).
+
+v5: the ladder takes a ridge step when the eave step would make a flat triangle (v4 left out "left 0" and
+"left 17" at the joint, where the joint point sits at the loggia top = eave height).
+
+v4 (Aras 12:09 UTC on the v2 3D view: "those are slated roofs they are not standing on columns ... [admin]
+terrace on columns is fine however left side shouldnt"): no parasol and no columns on the main building. Middle
+wing + atrium: the folded roof sits on the 8.0 m wall tops. Left wing: outer walls go on LOGGIA_H over the roof
+terrace (window bands as openings, ASSUMED) and the folded roof sits on them, so the terrace stays covered with
+every other triangle open; a gable wall on the bend line P-R closes the step between the two roofs; stair housings
+LOGGIA_H high (under the roof). Admin roofs + admin terrace columns unchanged.
+
+v3 (after the first laptop run of v2): atrium circle kept inside the joint (r 7.60), so the F1 slab, roof slab +
+terrace and gallery zone 2.1c are made; zero-length stores dropped (door left out on the long corridor); 7.1 staff
+lounge 7.0 -> 6.9 m wide, 9.3 cleaning store 1.65 -> 1.35 m wide (both were over +10 %).
+
+v2 also (Aras 11:50 UTC "a glass ... ribbon over the circulation and wooden beams on that glass to make it look a
+little bit more authentic"): the ridge is a glass ribbon over each spine, timber beams across it; the triangles
+fall from its two edges; the roof slab under the middle wing and admin spines has a glass strip.
+v2 (Aras 7 Dec 11:47-11:48 UTC, top-view roof reference: folded triangle plates, "dont change the forms ... adapt
+this roof to our building"; card "Facet all, terraces under it"; "we can remove some of the triangles on the roof
+... on the terraces side"): a folded roof of triangle facets on every wing, ridge along the spine axis turning at
+the joints, falling outward to the eaves (every roof falls from the centre out). Main building: a parasol roof,
+eave over the flat roof / left terrace on columns (v2-v3 only; v4 below). Admin L: eave at the
+long block's wall tops, the small block's terrace under it on columns. Over both terraces every other triangle is
+left out (open / shaded). Facets over the atrium in glass where the file has a glass material.
+
+Aras 7 Dec 2026 11:22-11:23 UTC: the blue bay between the middle wing and the admin small block is the buffer
+zone = main entrance where people walk in and split to the left and right buildings, not forced to be glass.
+Aras 7 Dec 2026 11:11-11:13 UTC: three wings from his sketch (left bent wing, long middle wing, admin L on the
+right), centred circulation spines 2-3 m, atrium circle at the left / middle joint, roof terrace on the left wing
+and on the left (small) part of the admin building, 1-2 storeys, rooms aligned on one edge with m2 within +-10 %
+of the program, wing sizes free but his intersections kept, vertical circulation, own .pln to hot-link later.
+Program: research/research_center_program_2026-12-04/N6_room_program_FINAL_v5_2026-12-04.md (greenhouse group 8
+stays at the greenhouses and is not drawn here).
+
+Run on the PC with Archicad 30 + Tapir open (any project, nothing unsaved):
+    python bergama_n6_building_v1.py --base "<any small .pln to copy when the target does not exist yet>"
+    (--no-open: draw into the project Archicad already has open, e.g. Archicad started with the target file)
+It opens (or first copies) Downloads\\Bergama\\output\\n6_building\\Bergama_N6_building_v1.pln, deletes what is
+in it, sets 3 stories, draws, saves. Log: Downloads\\Bergama\\logs\\n6_building_v1_<date>.txt
+
+Local plan: origin = west end of the middle wing on its spine axis, middle wing along +X. ROT_DEG turns the whole
+plan (his picture: middle wing at about +16.3 deg; 0 = not turned, set it when it is hot-linked on the site).
+Every size not in the program is DESIGN / ASSUMED and marked in the zone names or the log.
+"""
+import json, math, os, shutil, sys, time, urllib.request
+
+VERSION = "v6"
+HOME = os.path.expanduser("~")
+ROOT = os.path.join(HOME, "Downloads", "Bergama")
+OUT_DIR = os.path.join(ROOT, "output", "n6_building")
+TARGET = os.path.join(OUT_DIR, "Bergama_N6_building_v6.pln")
+PREV = os.path.join(OUT_DIR, "Bergama_N6_building_v6_base_missing.pln")   # v6: give --base <empty pln> not exist and no --base is given
+LOG_DIR = os.path.join(ROOT, "logs")
+
+ROT_DEG = 0.0             # whole-plan turn (deg); his sketch shows the middle wing at ~+16.3 deg
+BEND_DEG = 34.4           # left wing bend from the middle wing axis, measured on his picture 3 (edge directions)
+FLOOR_H = 4.0             # floor to floor (ASSUMED: labs need ducts)
+SLAB_T = 0.30             # floor / roof slab
+WALL_EXT = 0.30           # outer walls
+WALL_INT = 0.15           # corridor walls + partitions
+HALF_D = 8.75             # half wing depth: 7.5 room strip + 1.25 half spine (wall centre lines)
+SPINE = 1.25              # half spine width (2.5 m between wall centres, 2.35 clear)
+STRIP_CLR = 7.275         # clear room depth (7.5 - half corridor wall - half outer wall)
+HALF_CLR = 3.55           # clear depth of a facade-half room (h rooms)
+H_WALL_T = 5.0            # line between the front lobby and the facade-half rooms of an h run
+FOYER_S = 13.0            # foyer reach into each wing from the joint
+ATR_C = (2.76, -0.20)     # atrium centre: his picture 3 point (2.84, -1.13) moved 0.93 m to the centre of the joint (v3)
+ATR_R = 7.60              # atrium radius (v3: 8.70 ran 1.1 m out of the facade at the inner corner, so Archicad
+                          # refused the F1 slab, roof slab and gallery zone; 7.60 leaves 1.14 m clear gallery there,
+                          # Yangin Yonetmeligi Art.33(1) corridor >= 1.10 m)
+LINK_GAP = 7.8            # middle wing end -> admin small block, from his picture 3
+HALL_LEN = 14.1           # conference hall: 150 seats 180 + stage 60 = 240 m2 over 17.2 m clear width
+BACKSTAGE = 3.25          # band behind the stage: chair store, 2 dressing rooms, make-up
+CORE_W, ESC_W, PASS_W = 5.6, 3.0, 2.5
+RISER = FLOOR_H / 24.0    # 24 risers per floor, 2 flights of 12: 0.1667 m
+TREAD = 0.28              # 2R + G = 0.613 m (Neufert 0.59-0.65)
+FLIGHT_W = 1.2
+
+BAY = 7.5                 # ridge point spacing along each wing (ASSUMED, ~ the reference's facet size)
+LABEL_H = 2.5            # v6: label text height (mm on paper, ASSUMED)
+RISE_HI, RISE_LO = 1.8, 1.2   # ridge points over the eave, alternating (ASSUMED; 11.6 / 7.8 deg falls)
+RIB = 1.5                 # half width of the glass ribbon over each spine (3.0 m, over the 2.5 m spine)
+BEAM_STEP = 1.2           # timber beams across the ribbon, every 1.2 m (ASSUMED), 0.12 x 0.20 m
+FACET_T = 0.15
+COL_D = 0.30              # round steel columns under the eave / ridge points (ASSUMED)
+
+LOG = []
+
+
+def log(s):
+    LOG.append(s)
+    print(s)
+
+
+# ------------------------------------------------------------------ Archicad over its JSON port (Tapir)
+class AC(object):
+    def __init__(self):
+        self.url = None
+        for p in range(19723, 19744):
+            try:
+                r = self._post("http://127.0.0.1:%d" % p, {"command": "API.IsAlive"}, 2.0)
+                if r.get("result", {}).get("isAlive"):
+                    self.url = "http://127.0.0.1:%d" % p
+                    break
+            except Exception:
+                continue
+        if not self.url:
+            raise RuntimeError("no Archicad on ports 19723-19743: open Archicad 30 with Tapir first")
+
+    def _post(self, url, body, timeout=600.0):
+        req = urllib.request.Request(url, json.dumps(body).encode("utf-8"), {"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=timeout) as f:
+            return json.loads(f.read().decode("utf-8"))
+
+    def t(self, name, params=None, timeout=600.0):
+        p = {"addOnCommandId": {"commandNamespace": "TapirCommand", "commandName": name}}
+        if params is not None:
+            p["addOnCommandParameters"] = params
+        r = self._post(self.url, {"command": "API.ExecuteAddOnCommand", "parameters": p}, timeout)
+        if not r.get("succeeded"):
+            raise RuntimeError("%s failed: %s" % (name, json.dumps(r.get("error"))[:300]))
+        rr = (r.get("result") or {}).get("addOnCommandResponse") or {}
+        if isinstance(rr, dict) and rr.get("error"):
+            raise RuntimeError("Tapir %s: %s" % (name, json.dumps(rr["error"])[:300]))
+        return rr
+
+    def create(self, name, key, items, what):
+        """[guid or None] in input order; refusals logged as FLAG"""
+        out = []
+        for i in range(0, len(items), 200):
+            part = items[i:i + 200]
+            try:
+                r = self.t(name, {key: part})
+                lst = r.get("elements") or r.get("elementIds") or []
+            except Exception as ex:
+                log("FLAG %s: %s refused the batch: %s" % (what, name, ex))
+                lst = [None] * len(part)
+            for k, e in enumerate(lst):
+                g = None
+                if isinstance(e, dict):
+                    g = (e.get("elementId") or {}).get("guid") or e.get("guid")
+                    if not g and e.get("error"):
+                        log("FLAG %s: item %d refused: %s" % (what, i + k, json.dumps(e["error"])[:200]))
+                out.append(g)
+        n_ok = sum(1 for g in out if g)
+        log("%s: %d of %d made" % (what, n_ok, len(items)) + ("" if n_ok == len(items) else "  FLAG"))
+        return out
+
+
+# ------------------------------------------------------------------ plan geometry
+def rot(x, y):
+    a = math.radians(ROT_DEG)
+    return x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a)
+
+
+def C(x, y):
+    x2, y2 = rot(x, y)
+    return {"x": round(x2, 4), "y": round(y2, 4)}
+
+
+class Wing(object):
+    """frame: point(s, t) = o + s u + t n; +t = strip A, -t = strip B"""
+    def __init__(self, name, o, u, n):
+        self.name, self.o, self.u, self.n = name, o, u, n
+
+    def p(self, s, t):
+        return (self.o[0] + s * self.u[0] + t * self.n[0], self.o[1] + s * self.u[1] + t * self.n[1])
+
+    def st(self, x, y):
+        dx, dy = x - self.o[0], y - self.o[1]
+        return dx * self.u[0] + dy * self.u[1], dx * self.n[0] + dy * self.n[1]
+
+    def rect(self, s0, s1, t0, t1):
+        return [self.p(s0, t0), self.p(s1, t0), self.p(s1, t1), self.p(s0, t1)]
+
+
+def poly_area(pts):
+    a = 0.0
+    for i in range(len(pts)):
+        x0, y0 = pts[i]
+        x1, y1 = pts[(i + 1) % len(pts)]
+        a += x0 * y1 - x1 * y0
+    return abs(a) / 2.0
+
+
+def circle_pts(c, r, n=32):
+    return [(c[0] + r * math.cos(2 * math.pi * k / n), c[1] + r * math.sin(2 * math.pi * k / n)) for k in range(n)]
+
+
+# ------------------------------------------------------------------ the room lists (program FINAL v5 codes)
+# kinds: r = full-depth room, h = facade-half room inside an hrun, hrun = (front lobby name, [h rooms]),
+# core = stair + lift, esc = escape stair, pass = open bay, exit = exit bay with an outer door, fill = stretches.
+# keys: a = program m2 (None = unprogrammed), w = fixed width, win = wide / high / None, fdoor = outer door width
+def R(code, name, a, **k):
+    d = dict(kind="r", code=code, name=name, a=a)
+    d.update(k)
+    return d
+
+
+def H(code, name, a, **k):
+    d = dict(kind="h", code=code, name=name, a=a)
+    d.update(k)
+    return d
+
+
+def HRUN(front, rooms):
+    return dict(kind="hrun", name=front, rooms=rooms)
+
+
+def CORE(tag, roof=False):
+    return dict(kind="core", tag=tag, roof=roof)
+
+
+def ESC(tag, roof=False):
+    return dict(kind="esc", tag=tag, roof=roof)
+
+
+def PASS(name="Open bay off the spine"):
+    return dict(kind="pass", name=name)
+
+
+def EXIT(tag, w=PASS_W):
+    return dict(kind="exit", tag=tag, w=w)
+
+
+def FILL(code, name, a=None, win="wide"):
+    return dict(kind="fill", code=code, name=name, a=a, win=win)
+
+
+END = "END"
+
+LEFT = {  # A = outer (north-west) strip, B = inner (plaza) strip; hall + backstage after the strips
+    (0, "A"): [CORE("C1"),
+               HRUN("Cloak + security counter (front)", [H("9.4", "Security / control room", 10),
+                                                          H("1.2", "Cloakroom", 10)]),
+               R("1.10", "Public WC block (lobby, no view in)", 65, win="high"),
+               HRUN("Quiet rooms lobby", [H("1.9", "First-aid room", 10), H("1.7", "Baby-feeding room", 10),
+                                          H("1.6", "Mescit + ablution", 15)]),
+               END, ESC("E1"), EXIT("X1", w=4.27)],
+    (0, "B"): [R("1.3", "Visitors' lounge", 75), R("1.8", "Children's play / care corner", 30),
+               FILL("2.1b", "Exhibition (temporary)")],
+    (1, "A"): [CORE("C1"), R("5.5c", "WC block, exhibition floor (ASSUMED, +20 m2 to v5)", 20,
+                                         win="high"),
+               R("4.5", "Library + documentation", 75), R("4.2a", "Seminar room", 37.5),
+               R("4.2b", "Seminar room", 37.5),
+               END, ESC("E1"), R("3.4", "Projection / light / control room", 30, w=4.27, win=None)],
+    (1, "B"): [FILL("2.1a", "Exhibition (permanent)")],
+}
+MID = {  # A = north (back) strip, B = south (plaza) strip
+    (0, "A"): [CORE("C2"), R("4.7", "Teaching WC block (lobby, no view in)", 20, win="high"),
+               R("4.3+4.4", "Teaching lab + prep room", 60),
+               R("4.6", "Farmer practical workshop", 140, fdoor=3.0),
+               FILL("-", "Plant room (HVAC, ASSUMED)", win=None),
+               END, ESC("E2"), EXIT("X2")],
+    (0, "B"): [R("1.4", "Cafe dining (60 seats)", 80, fdoor=1.8), R("1.5", "Cafe kitchen", 60, fdoor=1.0),
+               R("4.1a", "Classroom (45)", 85), R("4.1b", "Classroom (45)", 85),
+               FILL("-", "Study / break-out (unprogrammed)")],
+    (1, "A"): [CORE("C2"), R("5.5a", "Lab + office WC block", 20, win="high"),
+               R("5.2", "Lab support (receiving, drying, instruments, wash-up)", 190),
+               HRUN("Lab service lobby", [H("9.2", "Chemical + biological waste store", 10, win=None),
+                                          H("9.1", "Server room", 10, win=None)]),
+               R("6.2", "Research open-plan office", 65),
+               END, ESC("E2"), PASS("Spine end, open bay")],
+    (1, "B"): [R("5.1", "Research labs (soil, water, tissue, seed)", 190),
+               HRUN("Seed + chamber lobby", [H("5.3", "Growth-chamber room", 20, win=None),
+                                             H("5.4", "Seed suite (3 rooms)", 20, win=None)]),
+               R("6.3", "Visiting + graduate desks", 60),
+               HRUN("Researchers' lobby", [H("6.1a", "Lead researcher office", 10),
+                                           H("6.1b", "Lead researcher office", 10)]),
+               FILL("-", "Write-up / break-out (unprogrammed)")],
+}
+SMALL = {  # admin small block, 1 storey, roof terrace; A = north, B = south
+    (0, "A"): [R("6.11a", "Meeting room (12)", 22.5), R("6.11b", "Meeting room (12)", 22.5),
+               FILL("-", "Copy + waiting (unprogrammed)")],
+    (0, "B"): [R("6.13", "Office service (copy, post, storage)", 30),
+               HRUN("Archive + IT lobby", [H("6.12", "Archive", 15, win=None), H("6.10", "IT office", 10)])],
+}
+LONG = {  # admin long block, 2 storeys, along -Y; A = west (small block side), B = east
+    (0, "A"): [R("5.5b", "Office WC block", 20, win=None), R("7.5", "Worker changing rooms F + M", 30, w=4.45,
+                                                                 win=None),
+               dict(PASS("Link from the small block"), at=7.5), dict(CORE("C3"), at=10.0),
+               FILL("-", "Plant room (admin, ASSUMED)", win="high")],
+    (0, "B"): [R("-", "Admin entrance + reception (unprogrammed)", 30, fdoor=1.8),
+               R("7.2", "Worker recreation / rest room", 30), R("7.4", "Janitor + cleaning staff room", 20),
+               HRUN("Staff kitchen lobby", [H("7.3", "Internal staff kitchen", 10), H("9.3", "Cleaning store", 4,
+                                                                                       w=1.35, win=None)]),
+               FILL("-", "Store (unprogrammed)", win="high"),
+               END, ESC("E3"), EXIT("X3")],
+    (1, "A"): [R("7.1", "Staff lounge (to the roof terrace)", 45, w=6.9),
+               R("5.5d", "WC block, admin floor (ASSUMED, +20 m2 to v5)", 20, w=2.9, win="high"),
+               dict(CORE("C3"), at=10.0),
+               HRUN("Programme office lobby", [H("6.8", "Education + outreach office", 15),
+                                               H("6.9", "Exhibition guides' office", 15)]),
+               FILL("-", "Store (unprogrammed)", win="high")],
+    (1, "B"): [HRUN("Director's suite lobby + waiting", [H("6.4", "Director (CEO)", 15),
+                                                         H("6.5", "Director's secretary", 10),
+                                                         H("6.6", "Accounting + finance", 15),
+                                                         H("6.7", "Human resources + administration", 10)]),
+               FILL("-", "Store (unprogrammed)", win="high"),
+               END, ESC("E3"), PASS("Spine end, open bay")],
+}
+PROGRAM_EXTRA = {"1.1": 330, "3.1+3.2": 240, "3.3": 15, "3.5a": 12.5, "3.5b": 12.5, "3.6": 10, "2.1": 550}
+
+
+def width_of(it):
+    k = it["kind"]
+    if it.get("w"):
+        return it["w"]
+    if k == "r":
+        return it["a"] / STRIP_CLR + WALL_INT
+    if k == "h":
+        return max(it["a"] / HALF_CLR + WALL_INT, 1.5)
+    if k == "hrun":
+        return sum(width_of(h) for h in it["rooms"])
+    return {"core": CORE_W, "esc": ESC_W, "pass": PASS_W, "exit": PASS_W, "fill": 0.0}[k]
+
+
+def lay_strip(items, length):
+    """positions: items before END flow from 0, after END back from length; 'at' pins a start; a fill (or the last
+    flowing room for a gap under 1 m) takes the gap; a bigger gap becomes a store zone"""
+    pre, post = [], []
+    cur = pre
+    for it in items:
+        if it == END:
+            cur = post
+            continue
+        cur.append(dict(it))
+    out, s = [], 0.0
+    for it in pre:
+        if it.get("at") is not None:
+            gap = it["at"] - s
+            if gap > 1e-6:
+                if out and gap < 1.0 and out[-1]["kind"] in ("r", "hrun", "fill"):
+                    out[-1]["s1"] += gap
+                else:
+                    out.append(dict(kind="fill", code="-", name="Store (unprogrammed)", a=None, win=None,
+                                    s0=s, s1=it["at"]))
+            elif gap < -1e-3:
+                log("FLAG layout: %s pinned at %.2f but the rooms before it reach %.2f" % (
+                    it.get("tag") or it.get("name"), it["at"], s))
+            s = max(s, it["at"])
+        w = width_of(it)
+        it["s0"], it["s1"] = s, s + w
+        out.append(it)
+        s += w
+    e = length
+    tail = []
+    for it in reversed(post):
+        w = width_of(it)
+        it["s0"], it["s1"] = e - w, e
+        tail.insert(0, it)
+        e -= w
+    gap = e - s
+    fills = [it for it in out if it["kind"] == "fill"]
+    if fills and gap > -1e-6:
+        f = fills[-1]
+        i = out.index(f)
+        f["s1"] = f["s0"] + gap
+        for it in out[i + 1:]:
+            it["s0"] += gap
+            it["s1"] += gap
+    elif gap > 1e-6:
+        if gap < 1.0 and out and out[-1]["kind"] in ("r", "hrun"):
+            out[-1]["s1"] += gap
+        else:
+            out.append(dict(kind="fill", code="-", name="Store (unprogrammed)", a=None, win=None, s0=s, s1=e))
+    elif gap < -1e-3:
+        log("FLAG layout: strip over its length by %.2f m" % -gap)
+    # widths of the rooms inside an hrun
+    for it in out:
+        if it["kind"] == "hrun":
+            x = it["s0"]
+            for h in it["rooms"]:
+                h["s0"], h["s1"] = x, x + width_of(h)
+                x = h["s1"]
+            it["rooms"][-1]["s1"] = it["s1"]
+    out = [it for it in out if not (it["kind"] == "fill" and it["s1"] - it["s0"] < 0.3)]   # v3: no empty stores
+    return out + tail
+
+
+def strip_len(items):
+    s = 0.0
+    for it in items:
+        if it == END:
+            continue
+        if it.get("at") is not None:
+            s = max(s, it["at"])
+        s += width_of(it)
+    return s
+
+
+# ------------------------------------------------------------------ build
+def build(ac):
+    ZL = []                                            # v6: (x, y, label text, floor) per zone
+    W, Z, D, WI, SL, ST = [], [], [], [], [], []      # walls, zones, doors, windows, slabs, stairs (data)
+    wall_ops = []                                     # (wall index, kind, offset, width, height, sill)
+    area_rows = []
+
+    def wall(a, b, fi, h, t=WALL_INT, z=0.0, tag=""):
+        W.append({"begCoordinate": C(*a), "endCoordinate": C(*b), "floorIndex": fi, "zCoordinate": z,
+                  "height": h, "thickness": t, "structureType": "Basic", "referenceLineLocation": "Center",
+                  "_tag": tag})
+        return len(W) - 1
+
+    def op(wi, kind, off, w, h, sill=0.0):
+        if isinstance(wi, list):                       # v6: a corridor wall split round the open stair bays
+            for (a_, b_, wid_) in wi:
+                if a_ - 1e-6 <= off <= b_ + 1e-6:
+                    return op(wid_, kind, off - a_, w, h, sill)
+            log("FLAG %s at %.2f falls in an open stair bay: left out" % (kind, off))
+            return
+        L = math.hypot(W[wi]["endCoordinate"]["x"] - W[wi]["begCoordinate"]["x"],
+                       W[wi]["endCoordinate"]["y"] - W[wi]["begCoordinate"]["y"])
+        if off - w / 2.0 < 0.05 or off + w / 2.0 > L - 0.05:
+            log("FLAG %s %.2f m at %.2f does not fit wall %s (%.2f m): left out" % (kind, w, off, W[wi]["_tag"], L))
+            return
+        wall_ops.append((wi, kind, off, w, h, sill))
+
+    def zone(code, name, pts, fi, prog=None, holes=None):
+        a = poly_area(pts) - sum(poly_area(hh) for hh in (holes or []))
+        nm = (u"%s %s" % (code, name)) if code and code != "-" else name
+        g = {"name": nm, "numberStr": code if code else "-", "floorIndex": fi,
+             "geometry": {"polygonCoordinates": [C(*p) for p in pts]}}
+        if holes:
+            g["geometry"]["holes"] = [{"polygonOutline": [C(*p) for p in hh]} for hh in holes]
+        Z.append(g)
+        cx_ = sum(q[0] for q in pts) / len(pts)
+        cy_ = sum(q[1] for q in pts) / len(pts)
+        ZL.append((cx_, cy_, u"%s\n%.1f m2" % (nm, a), fi))      # v6: label text = zone name + drawn area
+        flag = ""
+        if prog:
+            d = 100.0 * (a - prog) / prog
+            flag = "" if abs(d) <= 10.0 else "  FLAG over +-10 %"
+            area_rows.append(u"%-8s %-55s prog %7.1f  drawn %7.1f  %+6.1f %%%s" % (code, name[:55], prog, a, d, flag))
+        else:
+            area_rows.append(u"%-8s %-55s prog    -    drawn %7.1f" % (code, name[:55], a))
+        return a
+
+    def windows_over(wi, a, b, kind):
+        """kind wide: strip windows (<= 5 m each) over the span; high: one high window"""
+        span = b - a - 0.9
+        if kind is None or span < 0.6:
+            return
+        if kind == "high":
+            w = min(span, 2.0)
+            op(wi, "window", (a + b) / 2.0, w, 0.9, 1.8)
+            return
+        n = int(math.ceil(span / 5.0))
+        gap = 0.6
+        w = (span - (n - 1) * gap) / n
+        x = a + 0.45 + w / 2.0
+        for _ in range(n):
+            op(wi, "window", x, w, 2.4, 0.9)
+            x += w + gap
+
+    # ---- frames
+    mid = Wing("middle", (0.0, 0.0), (1.0, 0.0), (0.0, 1.0))
+    a = math.radians(180.0 + BEND_DEG)
+    uL = (math.cos(a), math.sin(a))
+    nout = (uL[1], -uL[0])                       # outer (north-west) side of the left wing
+    if nout[1] < 0:
+        nout = (-nout[0], -nout[1])
+    P = (0.0, HALF_D)
+    left = Wing("left", (P[0] - HALF_D * nout[0], P[1] - HALF_D * nout[1]), uL, nout)
+    # R: left inner edge (t = -HALF_D) meets the middle south edge (y = -HALF_D)
+    q0 = left.p(0.0, -HALF_D)
+    sR = (-HALF_D - q0[1]) / uL[1]
+    Rpt = (q0[0] + sR * uL[0], -HALF_D)
+    log("frames: bend %.1f deg; inner corner R at (%.2f, %.2f), %.2f m along the left wing" % (BEND_DEG, Rpt[0],
+                                                                                            Rpt[1], sR))
+
+    # ---- strip lengths (each wing as long as its longest strip on any floor)
+    Lmid = max(strip_len(v) for v in MID.values())
+    Lleft = max(strip_len(v) for v in LEFT.values())
+    Lsmall = max(strip_len(v) for v in SMALL.values())
+    Llong = max(strip_len(v) for v in LONG.values())
+    Xe = FOYER_S + Lmid
+    sH0 = FOYER_S + Lleft
+    sH1 = sH0 + HALL_LEN
+    sEnd = sH1 + BACKSTAGE
+    xs0 = Xe + LINK_GAP
+    xL0 = xs0 + Lsmall
+    small = Wing("small", (xs0, 0.0), (1.0, 0.0), (0.0, 1.0))
+    long_ = Wing("long", (xL0 + HALF_D, HALF_D), (0.0, -1.0), (-1.0, 0.0))
+    log("sizes: middle wing %.1f m, left wing %.1f m (hall %.1f + backstage %.2f), admin small %.1f m, "
+        "admin long %.1f m, depth 17.5 m everywhere" % (Xe, sEnd, HALL_LEN, BACKSTAGE, Lsmall, Llong))
+
+    # ---- wings: rooms, partitions, corridor walls, outer walls per floor
+    def do_wing(wg, rooms, s_start, s_len, floors, ext):
+        """ext: dict side -> (s_begin of the outer wall line, s_end) or None (no outer wall on that side)"""
+        res = {}
+        for fi in floors:
+            z_h = FLOOR_H
+            cw = {}
+            for side, sg in (("A", 1.0), ("B", -1.0)):
+                items = rooms.get((fi, side), [])
+                lay = lay_strip(items, s_len)
+                res[(fi, side)] = lay
+                # v6 (Aras 12:34 UTC "vertical circulations should be in open areas"): the corridor wall stops at
+                # every stair bay, so each stair opens onto the public spine; lifts keep their shaft walls
+                opn = sorted((it["s0"], it["s0"] + ESC_W) for it in lay if it["kind"] in ("core", "esc"))
+                pieces, a_ = [], 0.0
+                for (o0, o1) in opn + [(s_len, s_len)]:
+                    if o0 - a_ > 0.05:
+                        pieces.append((a_, o0, wall(wg.p(s_start + a_, sg * SPINE), wg.p(s_start + o0, sg * SPINE),
+                                                    fi, FLOOR_H - SLAB_T,
+                                                    tag="%s corridor %s F%d" % (wg.name, side, fi))))
+                    a_ = max(a_, o1)
+                cw[side] = pieces
+                if ext.get(side):
+                    e0, e1 = ext[side]
+                    ow = wall(wg.p(e0, sg * HALF_D), wg.p(e1, sg * HALF_D), fi, z_h, t=WALL_EXT,
+                              tag="%s outer %s F%d" % (wg.name, side, fi))
+                else:
+                    e0, ow = None, None
+                t_in, t_out = sg * (SPINE + WALL_INT / 2), sg * (HALF_D - WALL_EXT / 2)
+                for it in lay:
+                    s0, s1 = s_start + it["s0"], s_start + it["s1"]
+                    k = it["kind"]
+                    # partition at the start of every bay (the first one is the foyer / end wall)
+                    if it["s0"] > 1e-6:
+                        wall(wg.p(s0, sg * SPINE), wg.p(s0, sg * HALF_D), fi, FLOOR_H - SLAB_T,
+                             tag="%s part %s F%d" % (wg.name, side, fi))
+                    if k in ("r", "fill"):
+                        zone(it.get("code"), it["name"], wg.rect(s0 + 0.075, s1 - 0.075, t_in, t_out), fi,
+                             it.get("a") if k == "r" else None)
+                        if "WC" in it["name"]:
+                            op(cw[side], "door", s0 + 0.8 - s_start, 1.0, 2.1)    # WC: door at the edge, lobby inside
+                        else:
+                            op(cw[side], "door", (s0 + s1) / 2.0 - s_start, 1.2 if (it.get("a") or 0) >= 60 else 1.0,
+                               2.1)
+                        if ow is not None:
+                            a0, a1 = s0 - e0, s1 - e0
+                            if it.get("fdoor"):
+                                op(ow, "door", a0 + 0.3 + it["fdoor"] / 2.0, it["fdoor"], 2.4)
+                                windows_over(ow, a0 + it["fdoor"] + 0.6, a1, it.get("win", "wide"))
+                            else:
+                                windows_over(ow, a0, a1, it.get("win", "wide"))
+                    elif k == "hrun":
+                        t_h = sg * H_WALL_T
+                        hw = wall(wg.p(s0, t_h), wg.p(s1, t_h), fi, FLOOR_H - SLAB_T,
+                                  tag="%s hrun %s F%d" % (wg.name, side, fi))
+                        zone("-", it["name"], wg.rect(s0 + 0.075, s1 - 0.075, t_in, t_h - sg * 0.075), fi)
+                        op(cw[side], "door", (s0 + s1) / 2.0 - s_start, 1.2, 2.1)
+                        for h in it["rooms"]:
+                            h0, h1 = s_start + h["s0"], s_start + h["s1"]
+                            if h is not it["rooms"][0]:
+                                wall(wg.p(h0, t_h), wg.p(h0, sg * HALF_D), fi, FLOOR_H - SLAB_T,
+                                     tag="%s hpart %s F%d" % (wg.name, side, fi))
+                            zone(h["code"], h["name"], wg.rect(h0 + 0.075, h1 - 0.075, t_h + sg * 0.075, t_out), fi,
+                                 h["a"])
+                            op(hw, "door", (h0 + h1) / 2.0 - s0, 0.9 if (h1 - h0) < 2.2 else 1.0, 2.1)
+                            if ow is not None:
+                                windows_over(ow, h0 - e0, h1 - e0, h.get("win", "wide"))
+                    elif k in ("core", "esc"):
+                        stair_bay(wg, sg, s0, fi, it, cw[side], s_start)
+                        if k == "core":
+                            lift(wg, sg, s0 + ESC_W, fi, cw[side], s_start, it["tag"], it.get("roof"))
+                        if ow is not None:
+                            op(ow, "window", s0 + 1.5 - e0, 1.2, 1.2, 1.2 + (0 if fi else 0.0))
+                    elif k in ("pass", "exit"):
+                        zone("-", it.get("name") or ("Exit bay " + it["tag"]),
+                             wg.rect(s0 + 0.075, s1 - 0.075, t_in, t_out), fi)
+                        op(cw[side], "door", (s0 + s1) / 2.0 - s_start, min(1.8, s1 - s0 - 0.4), 2.1)
+                        if ow is not None:
+                            if k == "exit":
+                                op(ow, "door", (s0 + s1) / 2.0 - e0, 1.8, 2.4)
+                            else:
+                                windows_over(ow, s0 - e0, s1 - e0, "wide")
+                # spine zone
+                if side == "A":
+                    zone("-", "Circulation spine (2.35 m clear)",
+                         wg.rect(s_start, s_start + s_len, -SPINE + WALL_INT / 2, SPINE - WALL_INT / 2), fi)
+        return res
+
+    def flight_base(a, b):
+        """v6: CreateStairs keeps point 1, lays the flight to the RIGHT of the baseline (baseline = left edge) and
+        sets its length from stepNum x tread (laptop measurement of v5, 7 Dec 12:4x UTC); a, b = centre line ->
+        the baseline is the centre line moved FLIGHT_W / 2 to the left of a->b (global axes, any wing frame)"""
+        ax, ay = C(*a)["x"], C(*a)["y"]
+        bx, by = C(*b)["x"], C(*b)["y"]
+        L = math.hypot(bx - ax, by - ay)
+        lx, ly = -(by - ay) / L * FLIGHT_W / 2.0, (bx - ax) / L * FLIGHT_W / 2.0
+        return [{"x": round(ax + lx, 4), "y": round(ay + ly, 4)}, {"x": round(bx + lx, 4), "y": round(by + ly, 4)}]
+
+    def stair_bay(wg, sg, s0, fi, it, cwi, s_start):
+        """U stair: 2 flights of 12 risers, 1.2 m wide, landing at the spine and at the facade"""
+        t0 = sg * (SPINE + WALL_INT / 2)          # inner face
+        tl = sg * (SPINE + WALL_INT / 2 + 1.4)    # end of the lower landing
+        tf = tl + sg * 12 * TREAD                 # v6: end of the flights (Archicad makes 12 x tread = 3.36 m, measured)
+        zone("-", "Stair %s (2 x 12 risers %.3f / %.2f m, flights %.1f m)" % (it["tag"], RISER, TREAD, FLIGHT_W),
+             wg.rect(s0 + 0.075, s0 + ESC_W - 0.075, t0, sg * (HALF_D - WALL_EXT / 2)), fi)
+        wall(wg.p(s0 + ESC_W, sg * SPINE), wg.p(s0 + ESC_W, sg * HALF_D), fi, FLOOR_H - SLAB_T,
+             tag="stair wall %s F%d" % (it["tag"], fi))
+        if fi == 1:                               # v6: guard over the open well at the arrival landing (1.1 m ASSUMED)
+            wall(wg.p(s0 + 0.15, tl), wg.p(s0 + 0.15 + FLIGHT_W, tl), 1, 1.1, t=0.1,
+                 tag="stair %s well guard" % it["tag"])
+        for (f, z) in [(fi, fi * FLOOR_H)]:
+            if f == 0 or (f == 1 and it.get("roof")):
+                xa, xb = s0 + 0.15 + FLIGHT_W / 2.0, s0 + ESC_W - 0.15 - FLIGHT_W / 2.0
+                ST.append({"baseLinePoints": flight_base(wg.p(xa, tl), wg.p(xa, tf)), "zCoordinate": z,
+                           "floorIndex": f, "totalHeight": FLOOR_H / 2.0, "flightWidth": FLIGHT_W, "stepNum": 12,
+                           "riserHeight": RISER, "treadDepth": TREAD, "_tag": "%s F%d flight 1" % (it["tag"], f)})
+                ST.append({"baseLinePoints": flight_base(wg.p(xb, tf), wg.p(xb, tl)), "zCoordinate": z + FLOOR_H / 2.0,
+                           "floorIndex": f, "totalHeight": FLOOR_H / 2.0, "flightWidth": FLIGHT_W, "stepNum": 12,
+                           "riserHeight": RISER, "treadDepth": TREAD, "_tag": "%s F%d flight 2" % (it["tag"], f)})
+                SL.append({"level": z + FLOOR_H / 2.0, "floorIndex": f, "thickness": 0.2,
+                           "structureType": "Basic", "referencePlaneLocation": "Top",
+                           "polygonCoordinates": [C(*p) for p in wg.rect(s0 + 0.15, s0 + ESC_W - 0.15, tf,
+                                                                         sg * (HALF_D - WALL_EXT / 2))],
+                           "_tag": "%s F%d mid landing" % (it["tag"], f)})
+        STAIR_HOLES.append(wg.rect(s0 + 0.15, s0 + ESC_W - 0.15, tl, sg * (HALF_D - WALL_EXT / 2)))
+        if it.get("roof"):
+            ROOF_HOLES.append(wg.rect(s0 + 0.15, s0 + ESC_W - 0.15, tl, sg * (HALF_D - WALL_EXT / 2)))
+            if fi == 1:
+                HOUSINGS.append((wg, sg, s0, ESC_W, it["tag"]))
+
+    def lift(wg, sg, s0, fi, cwi, s_start, tag, roof=False):
+        tb = sg * (SPINE + 2.6)
+        wall(wg.p(s0, tb), wg.p(s0 + CORE_W - ESC_W, tb), fi, FLOOR_H - SLAB_T, tag="lift back %s" % tag)
+        zone("-", "Lift %s (car 1.10 x 1.40 m, EN 81-70 type 2)" % tag,
+             wg.rect(s0 + 0.075, s0 + CORE_W - ESC_W - 0.075, sg * (SPINE + 0.075), tb - sg * 0.075), fi)
+        zone("-", "Riser / shaft %s" % tag,
+             wg.rect(s0 + 0.075, s0 + CORE_W - ESC_W - 0.075, tb + sg * 0.075, sg * (HALF_D - WALL_EXT / 2)), fi)
+        op(cwi, "door", s0 + 1.3 - s_start, 0.9, 2.1)
+        STAIR_HOLES.append(wg.rect(s0 + 0.15, s0 + CORE_W - ESC_W - 0.15, sg * (SPINE + 0.15), tb - sg * 0.15))
+        if roof:
+            ROOF_HOLES.append(STAIR_HOLES[-1])
+
+    STAIR_HOLES, ROOF_HOLES, HOUSINGS = [], [], []
+
+    # middle wing: outer walls from P (A) / R (B) to its end; the end wall has the link opening on GF
+    do_wing(mid, MID, FOYER_S, Lmid, (0, 1), {"A": (0.0, Xe), "B": (Rpt[0], Xe)})
+    # left wing strips: outer walls run on to the tip (hall + backstage), so they are made with the hall below
+    lay_left = do_wing(left, LEFT, FOYER_S, Lleft, (0, 1), {"A": (0.0, sEnd), "B": (sR, sEnd)})
+    lay_small = do_wing(small, SMALL, 0.0, Lsmall, (0,), {"A": (0.0, Lsmall), "B": (0.0, Lsmall)})
+    do_wing(long_, LONG, 0.0, Llong, (0, 1), {"A": None, "B": (0.0, Llong)})
+    # the windows / doors of the left wing outer walls beyond the strips (hall exits) are added here
+    log("rooms: %d zones so far, %d walls, %d openings" % (len(Z), len(W), len(wall_ops)))
+
+    # ---- foyer + atrium (joint of left and middle wings)
+    foyer = [P, (FOYER_S, HALF_D), (FOYER_S, -HALF_D), Rpt, left.p(FOYER_S, -HALF_D), left.p(FOYER_S, HALF_D)]
+    zone("1.1b", "Atrium: gathering + conference foyer", foyer, 0)
+    atr = circle_pts(ATR_C, ATR_R)
+    zone("2.1c", "Exhibition gallery round the atrium", foyer, 1, None, holes=[atr])
+    for fi in (0, 1):                             # end walls of the strips at the foyer (spine left open)
+        for wg in (mid, left):
+            for sg in (1.0, -1.0):
+                wall(wg.p(FOYER_S, sg * SPINE), wg.p(FOYER_S, sg * HALF_D), fi, FLOOR_H - SLAB_T,
+                     tag="%s foyer end F%d" % (wg.name, fi))
+    # atrium railing on F1: 4 arcs, 1.1 m (ASSUMED, guard height)
+    for k in range(4):
+        a0, a1 = k * math.pi / 2, (k + 1) * math.pi / 2
+        wall((ATR_C[0] + ATR_R * math.cos(a0), ATR_C[1] + ATR_R * math.sin(a0)),
+             (ATR_C[0] + ATR_R * math.cos(a1), ATR_C[1] + ATR_R * math.sin(a1)), 1, 1.1, t=0.12, tag="atrium rail")
+        W[-1]["arcAngle"] = math.pi / 2
+    # foyer facades: plaza entrance (middle B, between R and the foyer end), north entrance (left A)
+    # find the outer walls by tag
+    def wtag(tag):
+        for i, w_ in enumerate(W):
+            if w_["_tag"] == tag:
+                return i
+        return None
+    mB0, mA0, lA0, lB0 = (wtag("middle outer B F0"), wtag("middle outer A F0"), wtag("left outer A F0"),
+                          wtag("left outer B F0"))
+    op(mB0, "door", (FOYER_S - Rpt[0]) / 2.0, 1.8, 2.4)                          # side door to the plaza
+    op(lA0, "door", FOYER_S / 2.0, 1.8, 2.4)                                     # north entrance
+    windows_over(mA0, 0.0, FOYER_S, "wide")
+    windows_over(lB0, 0.0, FOYER_S - sR, "wide")
+    for fi in (1,):
+        windows_over(wtag("middle outer A F1"), 0.0, FOYER_S, "wide")
+        windows_over(wtag("middle outer B F1"), 0.0, FOYER_S - Rpt[0], "wide")
+        windows_over(wtag("left outer A F1"), 0.0, FOYER_S, "wide")
+        windows_over(wtag("left outer B F1"), 0.0, FOYER_S - sR, "wide")
+
+    # ---- conference hall (double height) + backstage at the left wing tip
+    hall_pts = left.rect(sH0 + 0.075, sH1 - 0.075, -HALF_D + WALL_EXT / 2, HALF_D - WALL_EXT / 2)
+    zone("3.1+3.2", "Conference hall, 150 seats + stage (double height)", hall_pts, 0, 240)
+    hw0 = wall(left.p(sH0, HALF_D), left.p(sH0, -HALF_D), 0, 2 * FLOOR_H - SLAB_T, tag="hall front wall")
+    op(hw0, "door", HALF_D, 1.8, 2.4)                                            # from the spine
+    hw1 = wall(left.p(sH1, HALF_D), left.p(sH1, -HALF_D), 0, FLOOR_H - SLAB_T, tag="stage back wall")
+    bs = [("3.3", "Chair + equipment store", 15), ("3.5a", "Dressing room + shower + WC", 12.5),
+          ("3.5b", "Dressing room + shower + WC", 12.5), ("3.6", "Make-up / speaker preparation", 10)]
+    tot_a = sum(b[2] for b in bs)
+    clear_w = 2 * HALF_D - WALL_EXT
+    t = HALF_D - WALL_EXT / 2
+    for i, (code, nm, ar) in enumerate(bs):
+        w = clear_w * ar / tot_a
+        t1 = t - w
+        zone(code, nm, left.rect(sH1 + 0.075, sEnd - WALL_EXT / 2, t1 + 0.06, t - 0.06), 0, ar)
+        op(hw1, "door", HALF_D - (t + t1) / 2.0, 0.9, 2.1)
+        if i < len(bs) - 1:
+            wall(left.p(sH1, t1), left.p(sEnd, t1), 0, FLOOR_H - SLAB_T, t=0.12, tag="backstage part")
+        t = t1
+    zone("-", "Plant room over the backstage (ASSUMED)",
+         left.rect(sH1 + 0.075, sEnd - WALL_EXT / 2, -HALF_D + WALL_EXT / 2, HALF_D - WALL_EXT / 2), 1)
+    wall(left.p(sH1, HALF_D), left.p(sH1, -HALF_D), 1, FLOOR_H - SLAB_T, tag="hall back wall F1")
+    for fi in (0, 1):
+        wall(left.p(sEnd, HALF_D), left.p(sEnd, -HALF_D), fi, FLOOR_H, t=WALL_EXT, tag="left tip wall F%d" % fi)
+    lA, lB = wtag("left outer A F0"), wtag("left outer B F0")
+    op(lA, "door", sH0 + 3.0, 1.8, 2.4)                                          # hall exits, both sides
+    op(lB, "door", sH0 + 3.0 - sR, 1.8, 2.4)
+    op(lA, "door", sH1 - 3.0, 1.8, 2.4)
+    op(lB, "door", sH1 - 3.0 - sR, 1.8, 2.4)
+    for wi_, base in ((wtag("left outer A F1"), 0.0), (wtag("left outer B F1"), sR)):
+        for k in (-1, 1):                                                      # clerestory over the seats
+            op(wi_, "window", sH0 + HALL_LEN / 2.0 + k * 3.0 - base, 4.0, 1.0, 1.6)
+
+    # ---- end walls, link, admin outer walls
+    for fi in (0, 1):
+        if fi == 0:
+            wall(mid.p(Xe, HALF_D), mid.p(Xe, SPINE), fi, FLOOR_H, t=WALL_EXT, tag="middle end N")
+            wall(mid.p(Xe, -SPINE), mid.p(Xe, -HALF_D), fi, FLOOR_H, t=WALL_EXT, tag="middle end S")
+        else:
+            ew = wall(mid.p(Xe, HALF_D), mid.p(Xe, -HALF_D), fi, FLOOR_H, t=WALL_EXT, tag="middle end F1")
+            op(ew, "window", HALF_D, 2.2, 2.4, 0.9)
+    # BUFFER ZONE (Aras 7 Dec 11:22-11:23 UTC, blue bay): the main entrance where people first walk in and split to
+    # the left (public / teaching / research) and right (admin) buildings; full wing depth, 1 storey, solid walls with
+    # normal windows ("dont force it to be glass")
+    for sg, tg in ((1.0, "N"), (-1.0, "S")):
+        bw = wall((Xe, sg * HALF_D), (xs0, sg * HALF_D), 0, FLOOR_H, t=WALL_EXT, tag="buffer outer " + tg)
+        dw = 2.4 if sg < 0 else 1.8                                             # plaza side = main doors
+        op(bw, "door", LINK_GAP / 2.0, dw, 2.6)
+        windows_over(bw, 0.0, LINK_GAP / 2.0 - dw / 2.0 - 0.3, "wide")
+        windows_over(bw, LINK_GAP / 2.0 + dw / 2.0 + 0.3, LINK_GAP, "wide")
+    zone("1.1a", "Main entrance + reception + distribution (buffer zone)",
+         [(Xe + 0.15, -HALF_D + 0.15), (xs0 - 0.15, -HALF_D + 0.15), (xs0 - 0.15, HALF_D - 0.15),
+          (Xe + 0.15, HALF_D - 0.15)], 0)
+    wall((xs0, HALF_D), (xs0, SPINE), 0, FLOOR_H, t=WALL_EXT, tag="small west N")
+    wall((xs0, -SPINE), (xs0, -HALF_D), 0, FLOOR_H, t=WALL_EXT, tag="small west S")
+    # wall between the small block and the long block: GF with the spine opening, F1 = terrace facade
+    wall((xL0, HALF_D), (xL0, SPINE), 0, FLOOR_H, t=WALL_EXT, tag="long west GF N")
+    wall((xL0, -SPINE), (xL0, HALF_D - Llong), 0, FLOOR_H, t=WALL_EXT, tag="long west GF S")
+    lw1 = wall((xL0, HALF_D), (xL0, HALF_D - Llong), 1, FLOOR_H, t=WALL_EXT, tag="long west F1")
+    op(lw1, "door", 3.5, 1.8, 2.4)                                               # staff lounge -> roof terrace
+    windows_over(lw1, 4.5, 7.0, "wide")
+    for fi in (0, 1):
+        nw = wall((xL0, HALF_D), (xL0 + 2 * HALF_D, HALF_D), fi, FLOOR_H, t=WALL_EXT, tag="long north F%d" % fi)
+        windows_over(nw, 0.0, HALF_D - SPINE, "wide")
+        windows_over(nw, HALF_D + SPINE, 2 * HALF_D, "wide")
+        sw = wall((xL0, HALF_D - Llong), (xL0 + 2 * HALF_D, HALF_D - Llong), fi, FLOOR_H, t=WALL_EXT,
+                  tag="long south F%d" % fi)
+        op(sw, "window", HALF_D, 2.2, 2.4, 0.9)
+    # long block F1 west strip south of the terrace: windows
+    windows_over(lw1, 2 * HALF_D + 0.3, Llong, "wide")
+    # ---- slabs: ground, first floor (holes: atrium, hall, stairs, lifts), roofs
+    main = [P, (Xe, HALF_D), (Xe, -HALF_D), Rpt, left.p(sEnd, -HALF_D), left.p(sEnd, HALF_D)]
+    smallR = [(xs0, HALF_D), (xL0, HALF_D), (xL0, -HALF_D), (xs0, -HALF_D)]
+    longR = [(xL0, HALF_D), (xL0 + 2 * HALF_D, HALF_D), (xL0 + 2 * HALF_D, HALF_D - Llong), (xL0, HALF_D - Llong)]
+    linkR = [(Xe, HALF_D), (xs0, HALF_D), (xs0, -HALF_D), (Xe, -HALF_D)]
+    hall_hole = left.rect(sH0 + 0.15, sH1 - 0.15, -HALF_D + 0.15, HALF_D - 0.15)
+    log("areas: main footprint %.0f m2, small %.0f, long %.0f, buffer %.0f" % (
+        poly_area(main), poly_area(smallR), poly_area(longR), poly_area(linkR)))
+
+    def slab(pts, level, fi, tag, holes=None, t=SLAB_T):
+        d = {"level": level, "floorIndex": fi, "thickness": t, "structureType": "Basic",
+             "referencePlaneLocation": "Top", "polygonCoordinates": [C(*p) for p in pts], "_tag": tag}
+        if holes:
+            d["holes"] = [{"polygonOutline": [C(*p) for p in hh]} for hh in holes]
+        SL.append(d)
+
+    for pts, tg in ((main, "main"), (smallR, "small"), (longR, "long"), (linkR, "link")):
+        slab(pts, 0.0, 0, "ground slab " + tg)
+    def dedupe(hs):
+        seen, out = set(), []
+        for h in hs:
+            k = tuple((round(x, 2), round(y, 2)) for x, y in h)
+            if k not in seen:
+                seen.add(k)
+                out.append(h)
+        return out
+    main_st = dedupe(STAIR_HOLES)
+    ROOF_HOLES[:] = dedupe(ROOF_HOLES)
+    slab(main, FLOOR_H, 1, "F1 slab main", holes=[atr, hall_hole] + [h for h in main_st if _inside(h, main)])
+    slab(longR, FLOOR_H, 1, "F1 slab long", holes=[h for h in main_st if _inside(h, longR)])
+    slab(smallR, FLOOR_H, 1, "small roof = roof terrace (falls outward, ASSUMED 2 %)")
+    slab(linkR, FLOOR_H, 1, "buffer zone roof (falls outward, ASSUMED 2 %)")
+    mid_sp = mid.rect(FOYER_S, Xe - 0.15, -SPINE, SPINE)
+    long_sp = long_.rect(0.15, Llong - 0.15, -SPINE, SPINE)
+    slab(main, 2 * FLOOR_H, 2, "roof main (ceiling slab under the folded roof)",
+         holes=[atr, mid_sp] + [h for h in ROOF_HOLES if _inside(h, main)])
+    slab(longR, 2 * FLOOR_H, 2, "roof long", holes=[long_sp])
+    for r_, tg in ((mid_sp, "middle"), (long_sp, "admin long")):
+        slab(r_, 2 * FLOOR_H, 2, "glass strip over the %s spine (ASSUMED glass)" % tg, t=0.05)
+        SL[-1]["_glass"] = True
+    slab(atr, 2 * FLOOR_H + 0.05, 2, "atrium glass roof (ASSUMED glass, falls to the edge)", t=0.05)
+
+    # ---- roof terrace (admin small block only, v6): parapets 1.1 m (ASSUMED guard height)
+    def parapet(a, b, fi, tag):
+        wall(a, b, fi, 1.1, t=0.2, tag=tag)
+    for a_, b_ in ((smallR[0], smallR[3]), (smallR[0], smallR[1]), (smallR[3], smallR[2])):
+        parapet(a_, b_, 1, "admin roof terrace parapet")
+    zone("-", "Roof terrace (admin small block)", [(xs0 + 0.1, HALF_D - 0.1), (xL0 - 0.15, HALF_D - 0.1),
+                                                   (xL0 - 0.15, -HALF_D + 0.1), (xs0 + 0.1, -HALF_D + 0.1)], 1)
+
+    # ---- folded roof (v2)
+    RF, CL, BM = [], [], []
+
+    def facet(p1, p2, p3, tag, glass=False, more=()):
+        (x1, y1, z1), (x2, y2, z2), (x3, y3, z3) = p1, p2, p3
+        det = (x2 - x1) * (y3 - y1) - (x3 - x1) * (y2 - y1)
+        if abs(det) < 1e-6:
+            log("FLAG facet %s: no area, left out" % tag)
+            return
+        a = ((z2 - z1) * (y3 - y1) - (z3 - z1) * (y2 - y1)) / det
+        b = ((x2 - x1) * (z3 - z1) - (x3 - x1) * (z2 - z1)) / det
+        g = math.hypot(a, b)
+        allp = (p1, p2, p3) + tuple(more)
+        lo = min(allp, key=lambda q: q[2])
+        d = {"level": round(lo[2], 4), "thickness": FACET_T, "structureType": "Basic",
+             "polygonCoordinates": [C(q[0], q[1]) for q in allp], "_tag": tag, "_glass": glass}
+        if g < 1e-4:
+            log("FLAG facet %s is flat: left out" % tag)
+            return
+        hx, hy = b / g, -a / g                    # level direction; the plane rises on its left (= along the fall)
+        d["pivotLine"] = {"begCoordinate": C(lo[0], lo[1]), "endCoordinate": C(lo[0] + hx, lo[1] + hy)}
+        d["angle"] = math.atan(g)
+        RF.append(d)
+
+    def segment(name, wg, s_ridge0, s_ridge1, ridge0, eaves, z_e, end_far=True, terrace=None, glass_c=None):
+        """ridge from ridge0 (shared joint point, given) to s_ridge1 along wg's s; eaves: list of (s0, s1, t, pt0, pt1)
+        with their start / end corners; triangles by a ladder between the ridge and each eave"""
+        n = max(1, int(round((s_ridge1 - s_ridge0) / BAY)))
+        ridA, ridB = [(s_ridge0, ridge0)], [(s_ridge0, ridge0)]
+        for k in range(1, n + 1):
+            sk = s_ridge0 + (s_ridge1 - s_ridge0) * k / n
+            z = z_e + (RISE_HI if k % 2 == 0 else RISE_LO)
+            ridA.append((sk, wg.p(sk, RIB) + (z,)))
+            ridB.append((sk, wg.p(sk, -RIB) + (z,)))
+        tris = []
+        for (e0, e1, t, c0, c1) in eaves:
+            rid = ridA if t > 0 else ridB
+            pts = [(e0, c0)]
+            for k in range(len(rid) - 1):
+                sm = (rid[k][0] + rid[k + 1][0]) / 2.0
+                if e0 + 0.5 < sm < e1 - 0.5:
+                    x, y = wg.p(sm, t)
+                    pts.append((sm, (x, y, z_e)))
+            pts.append((e1, c1))
+            i = j = 0
+            while i < len(rid) - 1 or j < len(pts) - 1:
+                flat = (j < len(pts) - 1 and abs(rid[i][1][2] - pts[j][1][2]) < 1e-3
+                        and abs(rid[i][1][2] - pts[j + 1][1][2]) < 1e-3)
+                if j == len(pts) - 1 or (i < len(rid) - 1 and (flat or rid[i + 1][0] <= pts[j + 1][0])):
+                    tris.append((rid[i][1], rid[i + 1][1], pts[j][1]))
+                    i += 1
+                else:
+                    tris.append((rid[i][1], pts[j][1], pts[j + 1][1]))
+                    j += 1
+            for _, q in pts:
+                EAVE_PTS.append(q)
+        if end_far:
+            cA = [e[4] for e in eaves if e[2] > 0][0]
+            cB = [e[4] for e in eaves if e[2] < 0][0]
+            tris.append((ridA[-1][1], cA, cB))
+            tris.append((ridA[-1][1], cB, ridB[-1][1]))
+        for _, q in ridA[1:] + ridB[1:]:
+            RIDGE_PTS.append(q)
+        # glass ribbon over the spine + timber beams across it
+        facet(ridge0, ridA[1][1], ridB[1][1], "%s ribbon 0" % name, True)
+        for k in range(1, len(ridA) - 1):
+            facet(ridA[k][1], ridA[k + 1][1], ridB[k + 1][1], "%s ribbon %d" % (name, k), True, more=(ridB[k][1],))
+        lo_, hi_ = min(ridA[1][0], ridA[-1][0]), max(ridA[1][0], ridA[-1][0])
+        sb = lo_ + 0.3
+        while sb <= hi_ - 0.3:
+            for k in range(1, len(ridA) - 1):
+                a0, a1 = sorted((ridA[k][0], ridA[k + 1][0]))
+                if a0 <= sb <= a1:
+                    f = (sb - ridA[k][0]) / (ridA[k + 1][0] - ridA[k][0])
+                    zb = ridA[k][1][2] + f * (ridA[k + 1][1][2] - ridA[k][1][2])
+                    BM.append({"begCoordinate": C(*wg.p(sb, -RIB - 0.2)), "endCoordinate": C(*wg.p(sb, RIB + 0.2)),
+                               "zCoordinate": round(zb + 0.20, 4), "width": 0.12, "height": 0.20,
+                               "isWidthAndHeightLinked": False, "_tag": "%s timber beam" % name})
+                    break
+            sb += BEAM_STEP
+        n_drop = k_t = 0
+        for i, tr in enumerate(tris):
+            cx, cy = sum(q[0] for q in tr) / 3.0, sum(q[1] for q in tr) / 3.0
+            if terrace and terrace(cx, cy):
+                k_t += 1
+                if k_t % 2 == 0:
+                    n_drop += 1
+                    continue
+            gl = bool(glass_c and math.hypot(cx - glass_c[0], cy - glass_c[1]) < ATR_R + 1.0)
+            facet(tr[0], tr[1], tr[2], "%s %d" % (name, i), gl)
+        log("roof %s: %d ridge points, %d triangles, %d left out over the terrace" % (name, len(rid), len(tris),
+                                                                                       n_drop))
+
+    EAVE_PTS, RIDGE_PTS = [], []
+    zM = 2 * FLOOR_H                      # v4: middle wing roof on its wall tops
+    zL = zM                               # v6: left wing roof on its wall tops too (2 storeys)
+    J = (left.o[0] - left.o[1] * left.u[0] / left.u[1], 0.0)      # left spine axis meets the middle spine axis
+    sJ = left.st(J[0], J[1])[0]
+    Jp = (J[0], J[1], zM + RISE_HI)       # v6: joint ridge point (both wings at the same eave)
+    PpL, RpL = (P[0], P[1], zL), (Rpt[0], Rpt[1], zL)
+    PpM, RpM = (P[0], P[1], zM), (Rpt[0], Rpt[1], zM)
+    on_left_terr = lambda x, y: left.st(x, y)[0] > FOYER_S
+    segment("left", left, sJ, sEnd - BAY / 2.0, Jp,
+            [(0.0, sEnd, HALF_D, PpL, left.p(sEnd, HALF_D) + (zL,)),
+             (sR, sEnd, -HALF_D, RpL, left.p(sEnd, -HALF_D) + (zL,))], zL, glass_c=ATR_C)
+    segment("middle", mid, J[0], Xe - BAY / 2.0, Jp,
+            [(0.0, Xe, HALF_D, PpM, (Xe, HALF_D, zM)), (Rpt[0], Xe, -HALF_D, RpM, (Xe, -HALF_D, zM))], zM,
+            glass_c=ATR_C)
+    n_main_e, n_main_r = len(EAVE_PTS), len(RIDGE_PTS)
+    zA = 2 * FLOOR_H
+    K = (xL0 + HALF_D, 0.0, zA + RISE_HI)
+    Op, Qp = (xL0 + 2 * HALF_D, HALF_D, zA), (xL0, -HALF_D, zA)
+    # the small block segment runs from the joint K westward: use a reversed frame so s grows away from the joint
+    smallR_ = Wing("small reversed", (xL0 + HALF_D, 0.0), (-1.0, 0.0), (0.0, -1.0))
+    on_small_terr = lambda x, y: x < xL0
+    segment("admin small", smallR_, 0.0, (xL0 + HALF_D - xs0) - BAY / 2.0, K,
+            [(HALF_D, xL0 + HALF_D - xs0, HALF_D, Qp, (xs0, -HALF_D, zA)),
+             (-HALF_D, xL0 + HALF_D - xs0, -HALF_D, Op, (xs0, HALF_D, zA))], zA, terrace=on_small_terr)
+    segment("admin long", long_, HALF_D, Llong - BAY / 2.0, K,
+            [(0.0, Llong, -HALF_D, Op, (xL0 + 2 * HALF_D, HALF_D - Llong, zA)),
+             (2 * HALF_D, Llong, HALF_D, Qp, (xL0, HALF_D - Llong, zA))], zA)
+    # columns: every eave and ridge point of the main parasol from the flat roof; the admin small block's points
+    # from its terrace; ridge posts of the admin long block from its roof slab
+    seen = set()
+    def col(x, y, z0, z1, tag):
+        k = (round(x, 2), round(y, 2))
+        if k in seen or z1 - z0 < 0.3:
+            return
+        seen.add(k)
+        CL.append({"coordinates": {"x": C(x, y)["x"], "y": C(x, y)["y"], "z": round(z0, 4)},
+                   "height": round(z1 - z0, 4), "circleBased": True, "width": COL_D, "depth": COL_D, "_tag": tag})
+    # v4: no columns on the main building (roof on walls)
+    for q in EAVE_PTS[n_main_e:] + RIDGE_PTS[n_main_r:]:
+        if q[0] < xL0 - 0.05:
+            col(q[0], q[1], FLOOR_H, q[2] - FACET_T, "admin terrace")
+        elif abs(q[2] - zA) > 0.3:
+            col(q[0], q[1], 2 * FLOOR_H, q[2] - FACET_T, "admin ridge post")
+    log("roof: %d facets (%d glass), %d columns (round %.2f m, ASSUMED), %d timber beams" % (
+        len(RF), sum(1 for d in RF if d["_glass"]), len(CL), COL_D, len(BM)))
+
+    # ---- send
+    plain = lambda L: [dict((k, v) for k, v in d.items() if not k.startswith("_")) for d in L]
+    try:
+        ac.t("ChangeWindow", {"windowType": "FloorPlan", "storyIndex": 0})
+    except Exception as ex:
+        log("ChangeWindow: %s (going on)" % ex)
+    wg_ = ac.create("CreateWalls", "wallsData", plain(W), "walls")
+    glass = wood = None
+    try:
+        for at in ac.t("GetAttributesByType", {"attributeType": "BuildingMaterial"}).get("attributes") or []:
+            nm_ = (at.get("name") or "").lower()
+            aid = at.get("attributeId") or {"guid": at.get("guid")}
+            if glass is None and "glass" in nm_:
+                glass = aid
+                log("glass parts: building material %s" % at.get("name"))
+            if wood is None and ("timber" in nm_ or "wood" in nm_):
+                wood = aid
+                log("timber beams: building material %s" % at.get("name"))
+    except Exception as ex:
+        log("materials not read (%s): defaults" % ex)
+    sl_ = plain(SL)
+    for d, e in zip(SL, sl_):
+        if d.get("_glass") and glass:
+            e["buildingMaterialId"] = glass
+    sg_ = ac.create("CreateSlabs", "slabsData", sl_, "slabs")
+    for i, g in enumerate(sg_):
+        if not g:
+            log("FLAG slab not made: %s" % SL[i]["_tag"])
+    doors = [{"ownerWallId": {"guid": wg_[wi]}, "centerOffset": round(off, 3), "width": round(w, 3),
+              "height": h, "sillHeight": sill} for (wi, k, off, w, h, sill) in wall_ops if k == "door" and wg_[wi]]
+    wins = [{"ownerWallId": {"guid": wg_[wi]}, "centerOffset": round(off, 3), "width": round(w, 3),
+             "height": h, "sillHeight": sill} for (wi, k, off, w, h, sill) in wall_ops if k == "window" and wg_[wi]]
+    ac.create("CreateDoors", "doorsData", doors, "doors")
+    ac.create("CreateWindows", "windowsData", wins, "windows")
+    rf_ = []
+    for d in RF:
+        e = dict((k, v) for k, v in d.items() if not k.startswith("_"))
+        if d["_glass"] and glass:
+            e["buildingMaterialId"] = glass
+        rf_.append(e)
+    rg_ = ac.create("CreateRoofs", "roofsData", rf_, "roof facets")
+    for i, g in enumerate(rg_):
+        if not g:
+            log("FLAG roof facet not made: %s" % RF[i]["_tag"])
+    ac.create("CreateColumns", "columnsData", plain(CL), "roof columns")
+    bm_ = plain(BM)
+    if wood:
+        for e in bm_:
+            e["buildingMaterialId"] = wood
+    ac.create("CreateBeams", "beamsData", bm_, "timber beams on the glass ribbons")
+    stg = ac.create("CreateStairs", "stairsData", plain(ST), "stair flights")
+    for i, g in enumerate(stg):
+        if not g:
+            log("FLAG stair flight not made: %s" % ST[i]["_tag"])
+    zg_ = ac.create("CreateZones", "zonesData", Z, "zones")
+    # v6: a text label on every zone (name + drawn m2), tied to its zone, no leader line
+    LB = []
+    for g, (x_, y_, txt, fi_) in zip(zg_, ZL):
+        if not g:
+            continue
+        LB.append({"labelClass": "Text", "parentElementId": {"guid": g}, "begCoordinate": C(x_, y_),
+                   "text": txt, "floorInd": fi_, "leaderLine": {"hasLeaderLine": False},
+                   "style": {"height": LABEL_H, "anchor": "MiddleMiddle", "justification": "Center"}})
+    lb_ = ac.create("CreateLabels", "labelsData", LB, "zone labels")
+    if LB and not any(lb_):                                # fallback: plain text, no style (Tapir texts refuse some styles)
+        for e in LB:
+            e.pop("style", None)
+            e["text"] = e["text"].replace("\n", "  ")
+        ac.create("CreateLabels", "labelsData", LB, "zone labels (plain)")
+    # v6: solid element operations: every stair flight cuts the first floor slabs it reaches
+    f1 = [g for g, d in zip(sg_, SL) if g and d["_tag"] in ("F1 slab main", "F1 slab long")]
+    links = [{"targetId": {"guid": t_}, "operatorId": {"guid": o_}, "operation": "Subtraction"}
+             for o_ in stg if o_ for t_ in f1]
+    if links:
+        try:
+            rr = ac.t("CreateSolidElementLinks", {"solidLinks": links})
+            res_ = rr.get("executionResults") or []
+            ok_ = sum(1 for e in res_ if isinstance(e, dict) and e.get("success"))
+            log("solid element operations: %d of %d stair -> first floor slab links made" % (ok_, len(links))
+                + ("" if ok_ == len(links) else "  FLAG"))
+        except Exception as ex:
+            log("FLAG solid element operations refused: %s" % ex)
+    log("")
+    log("AREA CHECK (zone m2 inside the walls vs program FINAL v5):")
+    for r_ in area_rows:
+        log(r_)
+    a11 = sum(float(r_.split("drawn")[1].split()[0]) for r_ in area_rows if r_.startswith("1.1a") or r_.startswith("1.1b"))
+    a21 = sum(float(r_.split("drawn")[1].split()[0]) for r_ in area_rows if r_.startswith("2.1"))
+    log("2.1 exhibition (temporary + permanent + gallery) %.0f m2 vs program 550 (%+.0f %%)" % (a21, 100.0 * (a21 - 550) / 550))
+    log("1.1 entrance (buffer + atrium foyer) %.0f m2 vs program 330 (%+.0f %%)" % (a11, 100.0 * (a11 - 330) / 330))
+    n_flag = sum(1 for r_ in area_rows if "FLAG" in r_)
+    log("area check: %d rooms over +-10 %%" % n_flag)
+
+
+def _inside(hole, outline):
+    """every hole corner inside the outline (ray cast)"""
+    def pin(x, y, pts):
+        c = False
+        for i in range(len(pts)):
+            x0, y0 = pts[i]
+            x1, y1 = pts[(i + 1) % len(pts)]
+            if (y0 > y) != (y1 > y) and x < x0 + (y - y0) * (x1 - x0) / (y1 - y0):
+                c = not c
+        return c
+    return all(pin(x, y, outline) for x, y in hole)
+
+
+def main():
+    base = None
+    if "--base" in sys.argv:
+        base = sys.argv[sys.argv.index("--base") + 1]
+    os.makedirs(OUT_DIR, exist_ok=True)
+    os.makedirs(LOG_DIR, exist_ok=True)
+    t0 = time.time()
+    log("Bergama N6 building %s  %s" % (VERSION, time.strftime("%Y-%m-%d %H:%M:%S")))
+    ac = AC()
+    log("Archicad at %s" % ac.url)
+    if not os.path.exists(TARGET):
+        if not base and os.path.exists(PREV):
+            base = PREV
+        if not base or not os.path.exists(base):
+            raise RuntimeError("target %s does not exist yet: give --base <a .pln to copy>" % TARGET)
+        shutil.copy2(base, TARGET)
+        log("new file: copied %s -> %s" % (base, TARGET))
+    if "--no-open" in sys.argv:
+        log("--no-open: drawing into the project Archicad has open now (start Archicad with %s)" % TARGET)
+    else:
+        ac.t("OpenProject", {"projectFilePath": TARGET})
+        log("opened %s" % TARGET)
+    els = ac.t("GetAllElements").get("elements") or []
+    if els:
+        r = ac.t("DeleteElements", {"elements": els})
+        log("cleared: %d elements deleted (the file is drawn from scratch every run)" % len(els))
+    ac.t("SetStories", {"stories": [
+        {"name": "Ground floor", "level": 0.0, "dispOnSections": True},
+        {"name": "First floor", "level": FLOOR_H, "dispOnSections": True},
+        {"name": "Roof", "level": 2 * FLOOR_H, "dispOnSections": True}]})
+    st = sorted(ac.t("GetStories").get("stories") or [], key=lambda s: s.get("index", 0))
+    log("stories: " + ", ".join("%s %.2f" % (s.get("name"), s.get("level", 0.0)) for s in st))
+    if len(st) != 3:
+        log("FLAG stories: %d instead of 3" % len(st))
+    build(ac)
+    ac.t("SaveProject")
+    log("saved %s" % TARGET)
+    log("done in %.0f s" % (time.time() - t0))
+    with open(os.path.join(LOG_DIR, "n6_building_%s_%s.txt" % (VERSION, time.strftime("%Y-%m-%d_%H%M"))), "w",
+              encoding="utf-8") as f:
+        f.write("\n".join(LOG))
+
+
+if __name__ == "__main__":
+    main()
