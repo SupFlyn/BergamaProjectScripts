@@ -317,8 +317,12 @@ def PASS(name="Open bay off the spine"):
     return dict(kind="pass", name=name)
 
 
-def EXIT(tag, w=PASS_W):
-    return dict(kind="exit", tag=tag, w=w)
+EXIT_W = 1.8   # v9 (Aras 13:18 UTC "30sqm for exit huh ? that is useless"): an exit is a 1.8 m spine passage to the
+               # outer door, not a room-deep bay (was PASS_W / 4.27 m = ~30 m2)
+
+
+def EXIT(tag, w=None):
+    return dict(kind="exit", tag=tag, w=EXIT_W)
 
 
 def FILL(code, name, a=None, win="wide"):
@@ -410,7 +414,7 @@ def width_of(it):
         return max(it["a"] / HALF_CLR + WALL_INT, 1.5)
     if k == "hrun":
         return sum(width_of(h) for h in it["rooms"])
-    return {"core": CORE_W, "esc": ESC_W, "pass": PASS_W, "exit": PASS_W, "fill": 0.0}[k]
+    return {"core": CORE_W, "esc": ESC_W, "pass": PASS_W, "exit": EXIT_W, "fill": 0.0}[k]
 
 
 def lay_strip(items, length):
@@ -665,12 +669,12 @@ def build(ac):
                         if ow is not None:
                             op(ow, "window", s0 + 1.5 - e0, 1.2, 1.2, 2.2)        # v7: over the half landing
                     elif k in ("pass", "exit"):
-                        zone("-", it.get("name") or ("Exit bay " + it["tag"]),
+                        zone("-", it.get("name") or (("Circulation spine exit " if k == "exit" else "Exit bay ") + it["tag"]),
                              wg.rect(lo(s0), hi(s1), t_in, t_out), fi)
                         op(cw[side], "door", (s0 + s1) / 2.0 - s_start, min(1.8, s1 - s0 - 0.4), 2.1)
                         if ow is not None:
                             if k == "exit":
-                                op(ow, "door", (s0 + s1) / 2.0 - e0, 1.8, 2.4)
+                                op(ow, "door", (s0 + s1) / 2.0 - e0, min(1.2, s1 - s0 - 0.4), 2.4)
                             else:
                                 windows_over(ow, s0 - e0, s1 - e0, "wide")
                 # spine zone
