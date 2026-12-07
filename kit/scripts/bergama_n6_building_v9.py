@@ -1235,9 +1235,19 @@ def build(ac):
     zg_ = ac.create("CreateZones", "zonesData", Z, "zones")
     # v7 (Aras 12:45 UTC "use zone labels with default values"): one Label per zone with the Label tool defaults,
     # tied to its zone, placed at the zone's middle
-    # v9 (Aras 12:57 UTC "use zone labels ... a setting that uses zone label as a box"): no Label elements; each zone
-    # shows its own Zone Stamp (tool default), placed at the zone's middle
-    log("zone stamps: %d zones, stamps at the zone middles (no pointer labels)" % sum(1 for g in zg_ if g))
+    # v9 (Aras 12:57 + 13:10 UTC "use zone labels ... as a box"): the template hides zone stamps in every Model View
+    # Option and labels zones with its favorite "Zone Label - Framed" (laptop read 7 Dec): one such label per zone,
+    # tied to the zone, at its middle, no pointer; Symbol class first, refused -> favorite as is
+    ZFAV = "Zone Label - Framed"
+    LB = [{"favoriteName": ZFAV, "parentElementId": {"guid": g}, "begCoordinate": C(x_, y_), "floorInd": fi_,
+           "labelClass": "Symbol", "leaderLine": {"hasLeaderLine": False}}
+          for g, (x_, y_, txt, fi_) in zip(zg_, ZL) if g]
+    lb_ = ac.create("CreateLabels", "labelsData", LB, "zone labels (%s)" % ZFAV)
+    if LB and not any(lb_):
+        for e in LB:
+            e.pop("labelClass", None)
+        lb_ = ac.create("CreateLabels", "labelsData", LB, "zone labels (%s, favorite class)" % ZFAV)
+    log("zone labels: %d of %d made from favorite %s" % (sum(1 for g in lb_ if g), len(LB), ZFAV))
     # v6: solid element operations: every stair flight cuts the first floor slabs it reaches
     f1 = [g for g, d in zip(sg_, SL) if g and d["_tag"] in ("F1 slab main", "F1 slab long")]
     links = [{"targetId": {"guid": t_}, "operatorId": {"guid": o_}, "operation": "Subtraction"}
