@@ -365,7 +365,9 @@ END = "END"
 # his purple box = a wing along the upper bay (GF public services + cafe, F1 exhibition).
 # LAB building = his cyan box = the research + admin wing across the lines (2 storeys), the controlled entrance hall
 # on its west side and the teaching wing he allowed, along the upper bay (1 storey).
-PASS_AT = 9.0             # v11: research GF west strip: controlled link to the entrance hall starts here (design)
+PASS_AT = 9.1             # v11: research GF west strip: controlled link to the entrance hall starts here (design;
+                          # first build: the WC + service rooms before it reach 9.08 m, so 9.0 shifted the GF core
+                          # 8 cm off the F1 core and Archicad refused the overlapping slab holes)
 CLOAK = HRUN("Cloak + security counter (front)", [H("9.4", "Security / control room", 10), H("1.2", "Cloakroom", 10)])
 PURPLE = {  # frame runs EAST from the atrium along the upper bay; A = north strip, B = south strip; 2 storeys
     (0, "A"): [CLOAK, CORE("C1"),
