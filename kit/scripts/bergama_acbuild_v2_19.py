@@ -1837,6 +1837,79 @@ def storey(fab, btag):
     return STOREY_M
 
 
+HER_FROM_MP = True         # v2.18bv (JOB 136 D; Aras 7 Dec "still heritage buildings are slabs"): every red building
+#                            of his masterplan (a fill in HER_FILLS on a layer with a HER_KEYS part) that no kept survey
+#                            house, Kizil Avlu hall, node building or greenhouse covers is built as a heritage house (walls +
+#                            roof, masonry, heritage_red), not left as his paving (False = exactly v2.18bu)
+HER_FILLS = ("E4877A", "B8483A")   # v2.18bv (JOB 136 D): his red fills (masterplan cache; JOB 130 R14)
+HER_KEYS = ("builts2", "heritage", "heritage1", "Kizil_Avlu_outline_popped_the_reason_for_the_red_area")   # v2.18bv
+HER_COVER_F = 0.50         # v2.18bv (JOB 136 D): ASSUMED: a red building is "already a house" when kept buildings hold this share
+HER_MIN_M2 = 4.0           # v2.18bv (JOB 136 D): as the survey houses (main: abs(area(ring)) < 4.0)
+HER_H_MODE = "storey"      # v2.18bv (JOB 136 D): heights, no surveyed / published height for these buildings (ASSUMED):
+#                            "storey" = the survey floor label in the outline, else 1 floor, x STOREY["monument"] 5.0 m (the
+#                            project rule, line 28; as every MapBase monument); "label_only" = build only where the survey has
+#                            a floor label in the outline; "fixed" = HER_H_FIXED_M for every one
+HER_H_FIXED_M = 5.0        # v2.18bv (JOB 136 D): ASSUMED, used only by HER_H_MODE "fixed"
+HER_MP_N = [0, 0, 0, 0]    # v2.18bv: red pieces read, already houses, outside site_alan / too small / no label, planned
+
+
+def her_mp_plan(rings, labels, log):
+    """v2.18bv (JOB 136 D): his red buildings (masterplan fills HER_FILLS on HER_KEYS layers) that the kept buildings
+    (rings, survey m) do not already cover, as heritage houses: [dict(ring, fab, fl, h, key)]. Floors from the survey floor
+    labels standing in the outline (as the survey houses), heights by HER_H_MODE"""
+    HER_MP_N[:] = [0, 0, 0, 0]
+    S_ = _shp()
+    if not HER_FROM_MP or not S_ or not os.path.isfile(MP_FILE):
+        return []
+    sh_, sg_ = S_[0], S_[1]
+    J = _mp_json()
+    cov_ = [sg_.Polygon(R).buffer(0) for R in rings if R and len(R) >= 3]
+    out = []
+    for k_, pieces in J.get("layers", {}).items():
+        if not any(x_ in k_.split("/") for x_ in HER_KEYS):
+            continue
+        for pc in pieces:
+            if pc[0] not in ("r", "a") or str(pc[1]).upper() not in HER_FILLS or len(pc[4]) < 3:
+                continue
+            HER_MP_N[0] += 1
+            try:
+                g_ = sg_.Polygon([tuple(v[:2]) for v in pc[4]]).buffer(0)
+            except Exception:
+                continue
+            if g_.is_empty:
+                continue
+            g_ = max(getattr(g_, "geoms", [g_]), key=lambda x_: x_.area)
+            if g_.area < HER_MIN_M2 or (SITE_POLY and not all(_inpoly(q, SITE_POLY) for q in g_.exterior.coords[:-1])):
+                HER_MP_N[2] += 1
+                continue
+            c_ = [P for P in cov_ if P.intersects(g_)]
+            if c_ and sh_.union_all(c_).intersection(g_).area >= HER_COVER_F * g_.area:
+                HER_MP_N[1] += 1                          # a kept survey house / hall already stands there
+                continue
+            ring = _tidy_ring(_straighten(clean([tuple(q) for q in g_.exterior.coords[:-1]]), True))
+            if len(ring) < 3 or abs(area(ring)) < HER_MIN_M2 or _selfx(ring):
+                HER_MP_N[2] += 1
+                continue
+            if area(ring) < 0:
+                ring = ring[::-1]
+            lv_ = [int(v_) for v_, lx_, ly_ in labels if g_.contains(sg_.Point(lx_, ly_))]
+            if HER_H_MODE == "label_only" and not lv_:
+                HER_MP_N[2] += 1
+                continue
+            fl_ = max(lv_) if lv_ and max(lv_) > 0 else 1
+            h_ = HER_H_FIXED_M if HER_H_MODE == "fixed" else fl_ * STOREY["monument"]
+            out.append(dict(ring=ring, fab=u"monument", fl=fl_, h=h_, key=k_))
+            cov_.append(sg_.Polygon(ring).buffer(0))      # two red fills of one building: built once
+            HER_MP_N[3] += 1
+    log.append(u"v2.18bv HER_FROM_MP %s (mode %s): %d red building piece(s) of his masterplan read, %d already a kept house "
+               u"(%.0f %%+ covered), %d outside site_alan / under %.0f m2 / no label, %d built as heritage houses: %s" % (
+                   HER_FROM_MP, HER_H_MODE, HER_MP_N[0], HER_MP_N[1], HER_COVER_F * 100, HER_MP_N[2], HER_MIN_M2,
+                   HER_MP_N[3], u"; ".join(u"%.0f m2 at %.1f,%.1f, %d floor(s), %.1f m" % (
+                       abs(area(p["ring"])), sum(q[0] for q in p["ring"]) / len(p["ring"]),
+                       sum(q[1] for q in p["ring"]) / len(p["ring"]), p["fl"], p["h"]) for p in out) or u"none"))
+    return out
+
+
 def frame(A, B):
     L = math.hypot(B[0] - A[0], B[1] - A[1])
     u = ((B[0] - A[0]) / L, (B[1] - A[1]) / L)
@@ -11537,6 +11610,10 @@ def build_objects(ac, miss, log, xy, z0, tin, ox, oy, survey):
                 continue
             trees.append(("olive", (x, y), gz((x, y)), OLIVE_H, OLIVE_D))
     p_trees, p_benches, p_lamps, p_picnics = _park_items(log, gz) if PARK_FURNISH else ([], [], [], [])   # v2.10
+    FURN_DR_N[:] = [0, 0, 0, 0, 0]                       # v2.18bv (JOB 136 H): counts of this build
+    if FURN_DRAWN_ONLY:                                  # v2.18bv (JOB 136 H): no park furniture without a drawing
+        FURN_DR_N[1:4] = [len(p_benches), len(p_lamps), len(p_picnics)]
+        p_benches, p_lamps, p_picnics = [], [], []
     trees += p_trees
     objs, n_k = [], {}
     PLANT_OBJ_N.clear()                                   # v2.18bu
@@ -11880,6 +11957,10 @@ def build_objects(ac, miss, log, xy, z0, tin, ox, oy, survey):
         made += [g for g in ac.create("CreateObjects", "objectsData", po, u"people + cars (his assets layer)") if g]
     try:                                                  # v2.16af: his symbol layers as real-size library objects
         fur_, ppl_ = sym_objects(xy, z0, gz, ins, SP_.free, log)
+        log.append(u"v2.18bv furniture as drawn (FURN_DRAWN_ONLY %s): %d item(s) placed as his pictures show them "
+                   u"(FURN_READ, read 7 Dec 2026) instead of %d fill spot(s); park / green furnishing not placed: %d "
+                   u"bench(es) (and their litter bins), %d lamp(s), %d picnic table(s)" % (
+                       FURN_DRAWN_ONLY, FURN_DR_N[4], FURN_DR_N[0], FURN_DR_N[1], FURN_DR_N[2], FURN_DR_N[3]))
         g_f = ac.create("CreateObjects", "objectsData", fur_, u"street furniture: his symbol layers (v2.16af)") if fur_ else []
         g_p = ac.create("CreateObjects", "objectsData", ppl_, u"symbol people (sections + elevations only, v2.16af)") \
             if ppl_ else []
@@ -11903,8 +11984,8 @@ def build_objects(ac, miss, log, xy, z0, tin, ox, oy, survey):
                u"under or over it" % len(n_on))
     if OBJ_ON_TOP:                                        # v2.18bv (JOB 136 G)
         log.append(u"v2.18bv OBJ_ON_TOP: furniture / lamps / people on the highest built top under their footprint: %d level, "
-                   u"%d moved up to %.1f m to a level spot, %d left out (footprint over a step of more than %.2f m), %d survey "
-                   u"spot(s) on a step kept on the high side" % (OBJ_TOP_N[0], OBJ_TOP_N[1], OBJ_MOVE_M, OBJ_TOP_N[2],
+                   u"%d moved up to %.1f m to a level spot, %d left out (footprint over a step of more than %.2f m), %d survey / drawn "
+                   u"spot(s) on a step kept on the high side (never left out)" % (OBJ_TOP_N[0], OBJ_TOP_N[1], OBJ_MOVE_M, OBJ_TOP_N[2],
                                                             OBJ_STEP_M, OBJ_TOP_N[3]))
         OBJ_TOP_N[:] = [0, 0, 0, 0]
     log.append(u"collisions (v1.76): %d tree / furniture / person / car object(s) left out: on a house or on another "
@@ -19083,6 +19164,94 @@ SYM_BENCH_ROW = True       # v2.18bo (Aras "row of benches out of nowhere withou
 #                            all seating from 18 plainly drawn single rows): a bench picture places ONE row of benches along
 #                            its long side, never a grid (False = v2.18bl)
 SYM_BM_N = [0, 0, 0]       # v2.18bm log counts: pictures switched off, spots in the river, bench pictures left out
+# v2.18bv FURN_DRAWN_ONLY (JOB 136 H; Aras 7 Dec 2026 12:35 UTC "just draw what i drew nothing more nothing less"): the
+# furniture of his symbol pictures is what each picture shows, one object per item he drew, not a grid / row filling the
+# picture's box (v2.16af _sym_spots: one bench clip-art pasted 17.9 m long gave 6 benches, one planter 10.4 m wide 9).
+# FURN_READ = the items of each of his clip-arts, by layer and the picture's own ring count, READ by eye on 7 Dec 2026
+# from renders of his own rings in the picture's own frame (logs\trace_2026-12-02\job136\h_8*.html; t along its long
+# side, s across). An item: (kind, a, b, mode, turn, length): mode "m" = a real-size set at the picture's middle, a / b
+# in metres along / across (ASSUMED spacing); mode "f" = where he drew it, a / b as fractions of the picture's L / W
+# (composite pictures: the market, the long benches); turn = rad added to the picture's angle (None = face the middle,
+# chairs); length = a long bench's seat length as a fraction of L (AcBuild's own bench scaled to the drawn length).
+# A picture with no reading: one object at its middle for FURN_ONE_KINDS, else the v2.18bu fill (playground, courts,
+# planting). The park / green furnishing of _park_items (benches, their litter bins, lamps, picnic tables) has no
+# drawing and is not placed; its trees and shrubs stay. Survey furniture (lamps, fountains ... FURN) is unchanged.
+# False = v2.18bu
+FURN_DRAWN_ONLY = True
+FURN_ONE_KINDS = ("bench", "table", "umbrella", "planter", "lounger", "worktable", "stall", "kiosk", "truck")
+_FL_ = ("bench", 0.5, 0.0, "m", 0.0, 0), ("bench", -0.65, 1.15, "m", math.pi / 2.0, 0)   # an L-shaped bench: two
+#                            benches meeting at a corner (ASSUMED layout)
+_FC_ = lambda r: tuple(("chair", x_ * r, y_ * r, "m", None, 0) for x_, y_ in ((1, 1), (-1, 1), (-1, -1), (1, -1)))
+FURN_READ = {
+    ("bank", 14): (("longbench", 0.0, 0.0, "f", 0.0, 1.0),),
+    ("bank", 30): (("longbench", 0.0, 0.0, "f", 0.0, 1.0),),
+    ("bank", 32): (("bench", 0.0, 0.0, "m", 0.0, 0),),
+    ("bank", 40): (("bench", 0.0, 0.0, "m", 0.0, 0),),
+    ("bank", 42): (("longbench", 0.0, 0.35, "f", 0.0, 0.96), ("longbench", -0.24, -0.3, "f", 0.0, 0.28)),
+    ("bank", 44): _FL_,
+    ("bank", 63): (("bench", 0.0, 0.0, "m", 0.0, 0), ("shrub", -1.4, 0.0, "m", 0.0, 0), ("shrub", 1.4, 0.0, "m", 0.0, 0)),
+    ("bank", 64): _FL_ + (("shrub", 1.9, 0.0, "m", 0.0, 0), ("shrub", -0.65, 2.45, "m", 0.0, 0)),
+    ("bank", 73): _FL_,
+    ("bank", 52): (("picnic", 0.0, 0.0, "m", 0.0, 0),),
+    ("bank", 53): (("picnic", 0.0, 0.0, "m", 0.0, 0),),
+    ("bank", 121): (("picnic", 0.0, 0.0, "m", 0.0, 0),),
+    ("bank", 153): (("picnic", 0.0, 0.0, "m", 0.0, 0),),
+    ("bank", 97): (("bistro", 0.0, 0.0, "m", 0.0, 0),) + _FC_(0.6),     # a cafe table with four chairs
+    ("bank", 111): (("bistro", 0.0, 0.0, "m", 0.0, 0),) + _FC_(0.6),
+    ("bank", 289): (("parasol", 0.0, 0.0, "m", 0.0, 0),) + _FC_(0.9),   # a parasol, four chairs under it
+    ("bank", 185): (("planter", 0.0, 0.0, "m", 0.0, 0),),
+    ("bank", 222): (("planter", 0.0, 0.0, "m", 0.0, 0),),
+    ("bank", 223): (("planter", 0.0, 0.0, "m", 0.0, 0),),
+    ("bank", 227): (("planter", 0.0, 0.0, "m", 0.0, 0),),
+    ("bank", 224): (("planter", 0.0, 0.0, "m", 0.0, 0),),
+    ("bank", 304): (("planter", 0.25, 0.0, "f", 0.0, 0), ("bench", -0.3, 0.0, "f", 0.0, 0)),
+    ("bank", 274): (("lounger", 0.0, 0.0, "m", 0.0, 0),),
+    ("bank", 332): (("lounger", 0.0, 0.0, "m", 0.0, 0),),
+    ("dinlenme", 93): (),                                     # a person on a towel: no furniture
+    ("dinlenme", 113): (),                                    # a timber deck with a person on a towel: no furniture
+    ("pazar", 133): (("stall", 0.0, 0.0, "m", 0.0, 0),),
+    ("pazar", 199): (),                                       # people with bags only
+    ("pazar", 224): (("stall", 0.0, 0.0, "m", 0.0, 0),),
+    ("pazar", 251): (("stall", 0.0, 0.0, "m", 0.0, 0),),
+    ("pazar", 327): (("stall", 0.0, 0.0, "m", 0.0, 0),),
+    ("pazar", 406): (("stall", 0.0, 0.0, "m", 0.0, 0),),
+    ("pazar", 441): (("stall", 0.0, 0.0, "m", 0.0, 0),),
+    ("pazar", 454): (("stall", -3.1, 0.0, "m", 0.0, 0), ("stall", 3.1, 0.0, "m", 0.0, 0)),
+    ("pazar", 266): (("kiosk", 0.0, 0.0, "m", 0.0, 0),),
+    ("pazar", 283): (("truck", 0.0, 0.0, "m", 0.0, 0),),
+    ("pazar", 658): (("truck", 0.0, -1.6, "m", 0.0, 0), ("truck", 0.0, 1.6, "m", 0.0, 0)),
+    ("pazar", 387): tuple(("parasol", a_, b_, "f", 0.0, 0) for a_, b_ in ((-0.34, 0.21), (-0.02, 0.21), (0.32, 0.21))) +
+                    (("stall", -0.10, -0.18, "f", 0.0, 0),),
+    ("pazar", 465): tuple(("parasol", a_, b_, "f", 0.0, 0) for a_, b_ in ((-0.29, -0.24), (0.15, -0.21), (0.28, 0.24))) +
+                    (("stall", -0.14, 0.28, "f", 0.0, 0),),
+    ("pazar", 2299): tuple(("parasol", a_, b_, "f", 0.0, 0) for a_, b_ in (
+        (-0.386, 0.286), (-0.225, 0.310), (-0.026, 0.319), (0.289, 0.280), (0.389, 0.120), (-0.007, 0.006),
+        (-0.254, -0.313), (-0.019, -0.325), (0.284, -0.265))) + tuple(("stall", a_, b_, "f", 0.0, 0) for a_, b_ in (
+        (-0.299, -0.127), (0.164, -0.157), (0.152, 0.407), (0.353, -0.090))),
+    ("pazar", 5441): tuple(("parasol", a_, b_, "f", 0.0, 0) for a_, b_ in (
+        (-0.374, 0.391), (-0.251, 0.362), (-0.429, 0.230), (-0.168, 0.285), (-0.073, 0.417), (0.045, 0.336),
+        (-0.156, 0.162), (0.128, 0.243), (-0.007, 0.204), (-0.050, 0.034), (0.026, -0.043), (0.088, -0.089),
+        (0.147, -0.149), (0.225, 0.106), (0.339, 0.026), (0.422, -0.068), (0.287, -0.119), (0.246, -0.277),
+        (0.320, -0.353), (0.382, -0.396), (-0.069, -0.179), (-0.121, -0.285), (-0.185, -0.404))) + tuple(
+        ("stall", a_, b_, "f", 0.0, 0) for a_, b_ in ((-0.315, 0.145), (-0.156, -0.170), (0.164, 0.064), (0.448, -0.190))),
+    ("bisiklet_parki", 507): (("bikerack", -1.35, 0.0, "m", 0.0, 0), ("bikerack", 1.35, 0.0, "m", 0.0, 0)),   # 8 bikes
+    ("bisiklet_parki", 1014): tuple(("bikerack", a_, 0.0, "m", 0.0, 0) for a_ in (-2.7, 0.0, 2.7)),           # ~14 bikes
+    ("workshop_alan", 48): (("table", 0.0, 0.0, "m", 0.0, 0),),
+    ("workshop_alan", 116): (("table", 0.0, 0.0, "m", 0.0, 0),),
+    ("workshop_alan", 151): (("table", 0.0, 0.0, "m", 0.0, 0),),
+    ("workshop_alan", 197): (("table", 0.0, 0.0, "m", 0.0, 0),),
+    ("workshop_alan", 255): (("table", 0.0, 0.0, "m", 0.0, 0),),
+    ("workshop_alan", 259): (("table", 0.0, 0.0, "m", 0.0, 0),),
+    ("begum_alan", 85): (("planter", -1.0, 0.0, "m", 0.0, 0), ("planter", 1.0, 0.0, "m", 0.0, 0)),
+    ("begum_alan", 179): (("planter", 0.0, 0.0, "m", 0.0, 0),)}
+FURN_BISTRO = (u"Bistro Table 01", u"Bistro Chair")   # in the Archicad 30 library (logs\library_parts_2026-11-27.txt);
+#                            origin at the middle and sizes below ASSUMED (not measured yet)
+FURN_BOX = {u"Bistro Table 01": (0.7, 0.7), u"Bistro Chair": (0.45, 0.5)}   # m, ASSUMED
+FURN_LONG_D = (0.6, 0.85)  # m: depth, back height of a long bench (BENCH_SIZE, AcBuild's own bench scaled to its length)
+if FURN_DRAWN_ONLY:
+    SYM_LIB["bistro"] = (FURN_BISTRO[0], (0.0, 0.0))
+    SYM_LIB["chair"] = (FURN_BISTRO[1], (0.0, 0.0))
+FURN_DR_N = [0, 0, 0, 0, 0]   # v2.18bv log counts: fill spots replaced, park benches, park lamps, park picnic tables, drawn items placed
 SYM_ROW = ("stall_umb",)   # pictures whose kinds stand side by side across the row (a stall with a parasol beside it), not on one spot
 SYM_BENCH_D = 0.65         # m: depth of the Outdoor Bench (measured 27 Nov 2026, SYM_LIB): a bench under a parasol stands beside its foot
 SYM_PLAN = []              # the pictures of this run: dict(layer, n, kind, people, c, L, W, ang, U)
@@ -19762,6 +19931,72 @@ def _sym_spots(g, sa, sb):
     return out or [g["c"]]
 
 
+def _furn_read(g):
+    """v2.18bv (JOB 136 H): the read items of picture g (FURN_READ by its layer and its own ring count; else by the
+    nearest SYM_TYPES count of the same kind within its tolerance), None where the picture has no reading"""
+    if g.get("pic"):
+        return None
+    if (g["layer"], g["n"]) in FURN_READ:
+        return FURN_READ[(g["layer"], g["n"])]
+    best = None
+    for n_, k_, _p in SYM_TYPES.get(g["layer"], ()):
+        d_ = abs(n_ - g["n"])
+        if k_ == g["kind"] and d_ <= max(3, 0.015 * n_) and (g["layer"], n_) in FURN_READ and (best is None or d_ < best[0]):
+            best = (d_, n_)
+    return FURN_READ[(g["layer"], best[1])] if best else None
+
+
+def _furn_place(g, items, xy, z0, gz, ins, fur, n_k, n_miss):
+    """v2.18bv (JOB 136 H): the items he drew in picture g as library objects (FURN_READ): on the lowest surface under
+    each (_stand), none in his river / pockets (SYM_DRY) or on a house; benches facing as BENCH_FACE_VIEW turns them.
+    Drawn items may overlap each other (a parasol over a stall), so no spacing test among them"""
+    ca, sn = math.cos(g["ang"]), math.sin(g["ang"])
+    for lk, a_, b_, md_, da_, lf_ in items:
+        if lk in SYM_KIND_OFF or (lk == "lounger" and "lounger" in SYM_KIND_OFF):
+            continue
+        a2_, b2_ = (a_ * g["L"], b_ * g["W"]) if md_ == "f" else (a_, b_)
+        p = (g["c"][0] + a2_ * ca - b2_ * sn, g["c"][1] + a2_ * sn + b2_ * ca)
+        ang = g["ang"] + (math.atan2(-a2_, b2_) if da_ is None else da_)   # a chair's front (local -y) to the middle
+        dim = None
+        if lk == "longbench":
+            part, off = LIBN.get("bench"), (0.0, 0.0)
+            dim = dict(x=round(max(BENCH_SIZE[0], lf_ * g["L"]), 2), y=FURN_LONG_D[0], z=FURN_LONG_D[1])
+            box = (dim["x"], dim["y"])
+        elif lk == "shrub":
+            part, off = LIBN.get("shrub"), (0.0, 0.0)
+            dim = dict(x=SHRUB_D_M, y=SHRUB_D_M, z=SHRUB_H_M)
+            box = (SHRUB_D_M, SHRUB_D_M)
+        else:
+            part, off = SYMLIB.get(lk) if isinstance(SYMLIB.get(lk), tuple) else (None, None)
+            box = (OBJ_SIZE.get(part) or SYM_BOX.get(part) or FURN_BOX.get(part) or (0.6, 0.6))[:2]
+        if not part:
+            n_miss[lk] = n_miss.get(lk, 0) + 1
+            continue
+        if lk in ("bench", "longbench") and BENCH_FACE_VIEW:
+            ang = _bench_face_row([p], ang, gz, "sym")[0]
+            if ang is None:
+                continue
+        bf_ = OBJ_SIZE.get(part)                          # v2.18bv OBJ_ON_TOP (JOB 136 G+H): a parasol on its foot, as sym_objects
+        hb_ = (bf_[2], bf_[2]) if OBJ_ON_TOP and bf_ and len(bf_) > 2 and bf_[2] > 0 else (box[0] / 2.0, box[1] / 2.0)
+        p, z, fall_ = _stand_at(gz, p, ang, hb_[0], hb_[1]) if lk != "shrub" else (p,) + _stand(gz, p, ang, hb_[0], hb_[1])
+        if z is None and OBJ_ON_TOP and lk != "shrub" and gz(p) is not None:   # v2.18bv: he drew it (Aras "just draw what i
+            OBJ_TOP_N[2] -= 1                             # drew nothing more nothing less"): no level spot within OBJ_MOVE_M:
+            p, z, fall_ = _stand_at(gz, p, ang, hb_[0], hb_[1], False)   # kept on the highest top (counted OBJ_TOP_N[3])
+        if z is None or not ins(p) or (SYM_DRY and _can_in_bed(p)):
+            SYM_BM_N[1] += 1 if (z is not None and SYM_DRY and _can_in_bed(p)) else 0
+            continue
+        if any(_bld_clash((p[0] + x_ * math.cos(ang) - y_ * math.sin(ang), p[1] + x_ * math.sin(ang) + y_ * math.cos(ang)), 0.0)
+               for x_ in (-box[0] / 2.0, 0.0, box[0] / 2.0) for y_ in (-box[1] / 2.0, 0.0, box[1] / 2.0)):
+            continue
+        o = (p[0] - (off[0] * math.cos(ang) - off[1] * math.sin(ang)), p[1] - (off[0] * math.sin(ang) + off[1] * math.cos(ang)))
+        d_ = dict(libraryPartName=part, coordinates=dict(xy(o), z=round(z - z0, 3)), angle=round(ang, 4))
+        if dim:
+            d_["dimensions"] = dim
+        fur.append(d_)
+        n_k[lk] = n_k.get(lk, 0) + 1
+        FURN_DR_N[4] += 1
+
+
 def sym_objects(xy, z0, gz, ins, free, log):
     """v2.16af: (furniture items, people items) of his symbol layers for CreateObjects: per picture real-size library
     objects on a grid inside its footprint (SYM_KIND); people as standing figures beside the picture's middle"""
@@ -19798,6 +20033,15 @@ def sym_objects(xy, z0, gz, ins, free, log):
         if foot_ > 0 and "bench" in kd[0] and "bench" not in shift:
             shift["bench"] = foot_ + SYM_BENCH_D / 2.0 + 0.1
         spots = _sym_spots(g, sa_, max(sb_, g["W"] + 1.0) if SYM_BENCH_ROW and g["kind"] == "bench" else sb_)
+        if FURN_DRAWN_ONLY:                               # v2.18bv (JOB 136 H): what he drew, nothing more
+            rd_ = _furn_read(g)
+            if rd_ is not None:
+                FURN_DR_N[0] += len(spots)
+                _furn_place(g, rd_, xy, z0, gz, ins, fur, n_k, n_miss)
+                spots = []
+            elif g["kind"] in FURN_ONE_KINDS and len(spots) > 1:
+                FURN_DR_N[0] += len(spots) - 1
+                spots = [g["c"]]
         if SYM_BENCH_ROW and g["kind"] == "bench" and g["W"] >= 2.0 * sb_ - 1e-6:   # v2.18bo
             SYM_BM_N[2] += 1
         own_ = {}                                         # v2.16aj: spot of this picture -> its parasol
@@ -21366,6 +21610,23 @@ def main():
             _whole_set([b["ring"] for b in bld if b.get("ring") and len(b["ring"]) >= 3] + list(NB_RINGS), log)
         log.append(u"masterplan rule (v2.13): %d survey house(s) in the working area left out: his drawing shows his "
                    u"ground (paving, green, water, roads or his buildings) over them, not a house" % MPW["n"][0])
+    if HER_FROM_MP:                                       # v2.18bv (JOB 136 D): his red buildings no house covers
+        try:
+            n0_ = len(bld)
+            for p_ in her_mp_plan([b["ring"] for b in bld if b.get("ring")] + list(NB_RINGS), survey.get("_labels") or [], log):
+                ring = p_["ring"]
+                if HOUSE_ALL_IN and any(tin.z(q[0] - ox, q[1] - oy) is None for q in ring):
+                    N_OFFGROUND[0] += 1                   # v1.83: off the surveyed ground: not built
+                    continue
+                cx, cy = sum(q[0] for q in ring) / len(ring), sum(q[1] for q in ring) / len(ring)
+                zb = tin.z(cx - ox, cy - oy)
+                bld.append(dict(ring=ring, fab=p_["fab"], fl=p_["fl"], h=p_["h"], z=zb if zb is not None else zmin_all,
+                                cut=False, views=[r for r in rects if any(inside_cut(q, r) for q in ring)],
+                                _wh=any(_inpoly((cx, cy), W) for W in WORK_RINGS) if SPLIT_FILES and WORK_RINGS else None))
+            if len(bld) > n0_:                            # their walls and street ends go into their file
+                _whole_set([b["ring"] for b in bld if b.get("ring") and len(b["ring"]) >= 3] + list(NB_RINGS), log)
+        except Exception as ex:
+            log.append(u"FLAG v2.18bv HER_FROM_MP: his red buildings not added (%s: %s)" % (type(ex).__name__, ex))
     # v1.28 (Aras 15 Nov 20:10 "also please solve these kinda collisions"): footprints that overlap
     bb_ = [(min(q[0] for q in b["ring"]), min(q[1] for q in b["ring"]), max(q[0] for q in b["ring"]),
             max(q[1] for q in b["ring"])) for b in bld]
