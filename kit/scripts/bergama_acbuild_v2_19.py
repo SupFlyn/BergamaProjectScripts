@@ -132,11 +132,13 @@ LB_TABLE = {
     # 91.65 m from (30970.76, 31218.97) towards (31253.42, 30883.18), +X along it (310.090 deg CCW from survey +X), +Y = his
     # purple bay side, no mirror; rotation 0 in the files, GF story 0.00, 4.0 m floors. floor None = the no-placeholder rule
     # of diff 15 over the row's OWN footprint (layers102 dry check: public 49.380, lab 46.190)
-    "N6_public": ("n6_building/Bergama_N6_public_v12.pln", (31029.782, 31148.855), 310.090, None,
-                  u"N6 thread 8 Dec 2026, v12 public (grey box + purple wing; log of 18:35 local); frame as v11 (diff 18)"),
-    "N6_lab": ("n6_building/Bergama_N6_lab_v12.pln", (31029.782, 31148.855), 310.090, None,
-               u"N6 thread 8 Dec 2026, v12 lab (research wing + entrance hall + teaching wing EAST of it, TEACH_SIDE east; "
-               u"log of 18:35 local); frame as v11 (diff 18)"),
+    # v2.19 diff 21 (JOB 147): v13 (generator bergama_n6_building_v13.py, main ce78e822, sha256 17a9dad5...; Aras asked for
+    # one floor as much as possible: purple wing 69.9 m and teaching wing 55.2 m, both 1 storey); same frame as v11 / v12
+    "N6_public": ("n6_building/Bergama_N6_public_v13.pln", (31029.782, 31148.855), 310.090, None,
+                  u"N6 thread 8 Dec 2026, v13 public (grey box + purple wing; log of 18:47 local); frame as v11 (diff 18)"),
+    "N6_lab": ("n6_building/Bergama_N6_lab_v13.pln", (31029.782, 31148.855), 310.090, None,
+               u"N6 thread 8 Dec 2026, v13 lab (research wing + entrance hall + teaching wing EAST of it, TEACH_SIDE east; "
+               u"log of 18:46 local); frame as v11 (diff 18)"),
     "N1": (None, None, None, None, u"no file of its own (JOB 136 J search, 7 Dec 2026)"),
     "N1b": (None, None, None, None, u"no file of its own"),
     "N5": (None, None, None, None, u"no file of its own"),
@@ -149,12 +151,12 @@ LB_TABLE = {
 # in this run (1 m sample grid); else FIT_LOW, FLAG, and the generated building is kept (LB_FOOT_WINS off).
 # v2.19 diff 15: one ring, or a list of rings (one per building of the file)
 LB_FOOT = {
-    "N6_public": [(8.750, -20.000), (-8.750, -20.000), (-8.750, 19.500), (45.492, 19.500), (45.492, 2.000), (8.750, 2.000)],
-    "N6_lab": [(329.550, -29.424), (312.050, -29.424), (312.050, 19.500), (329.550, 19.500), (329.550, 17.900),
-               (377.433, 17.900), (377.433, 0.400), (329.550, 0.400)],
-    # v2.19 diff 20: N6 v12 generator (1b9e7e3c) build(): ground slab rings united per file (outer wall line); public = pubR
-    # + purR (purple 36.742), 1334.2 m2; lab = resR (48.924) + hallR (x 329.550-337.350) + teaR (40.083 east), 1694.1 m2
-    # (its logs: 1334, 1694)
+    "N6_public": [(8.750, -20.000), (-8.750, -20.000), (-8.750, 19.500), (78.677, 19.500), (78.677, 2.000), (8.750, 2.000)],
+    "N6_lab": [(329.550, -29.205), (312.050, -29.205), (312.050, 19.500), (329.550, 19.500), (329.550, 14.900),
+               (392.558, 14.900), (392.558, -2.600), (329.550, -2.600)],
+    # v2.19 diff 21: N6 v13 generator (ce78e822) build(): ground slab rings united per file (outer wall line); public = pubR
+    # + purR (purple 69.927), 1915.0 m2; lab = resR (48.705) + hallR (x 329.550-337.350, y -2.600-14.900) + teaR (55.208
+    # east), 1955.0 m2 (its logs: 1915, 1955)
 }
 # v2.19 diff 20 LB_ROWS_PER_FILE (JOB 145): the node a row serves (a key not listed serves the node of its own name). Several
 # rows may serve one node (one file per building of it, each with its own floor): each placed row stands on its own
@@ -3745,8 +3747,10 @@ CAN_BED = [None, None]     # v2.18bf: (key, prepared geometry) of his river outl
 # pocket (15 canopies; CAN_WALK lets them "simply run down to the bed"), their masts 6.96 m long at the median, up to
 # 9.11 m; feet up to 3.3 m under the surveyed ground. With CAN_DRY_HUB an umbrella whose hub (its column foot) lies inside
 # his river outline or a pocket (_can_in_bed) is left out whole (its six modules), so no column foot stands in the river;
-# the canopy keeps every umbrella on walking ground (CAN_STEP_H level parts as before). Off = v2.19 diff 18
-CAN_DRY_HUB = True
+# the canopy keeps every umbrella on walking ground (CAN_STEP_H level parts as before). Off = v2.19 diff 18.
+# v2.19 diff 21: OFF (Aras 8 Dec 2026 15:47 UTC, card: "Keep them, columns into the bed"): all drawn canopy area is roofed;
+# expected from the layers102 replay: 133 masts, 30 feet in his river / pockets, roof 7,307 m2; the mast FLAG stays
+CAN_DRY_HUB = False
 CAN_MAST_FLAG_M = 6.0      # v2.19 diff 19: m, a mast (base plate to frame) longer than this writes a FLAG line with its place
 #                            (ASSUMED = CAN_LIFT_CLR_MAX; no change to the geometry)
 CAN_DRY_N = [0, 0, 0.0, []]   # v2.19 diff 19: hubs left out, modules left out, m2 left out, [(x, y, mast m)] over CAN_MAST_FLAG_M
