@@ -133,7 +133,9 @@ def log(s):
 class AC(object):
     def __init__(self):
         self.url = None
-        for p in range(19723, 19744):
+        # --port N: talk to that Archicad only (Desktop 8 Dec: a second Archicad keeps the hub file open)
+        ports = [int(sys.argv[sys.argv.index("--port") + 1])] if "--port" in sys.argv else range(19723, 19744)
+        for p in ports:
             try:
                 r = self._post("http://127.0.0.1:%d" % p, {"command": "API.IsAlive"}, 2.0)
                 if r.get("result", {}).get("isAlive"):
@@ -1522,6 +1524,11 @@ def main():
         log("new file: copied %s -> %s" % (base, TARGET))
     if "--no-open" in sys.argv:
         log("--no-open: drawing into the project Archicad has open now (start Archicad with %s)" % TARGET)
+        # guard: never clear a project that is not the N6 target (the hub file is open in another Archicad)
+        pi = ac.t("GetProjectInfo")
+        pp = (pi.get("projectPath") or pi.get("projectLocation") or pi.get("projectName") or "")
+        if os.path.basename(TARGET).lower().replace(".pln", "") not in os.path.basename(pp).lower():
+            raise RuntimeError("STOP: the open project is %r, not %s; nothing changed" % (pp, TARGET))
     else:
         ac.t("OpenProject", {"projectFilePath": TARGET})
         log("opened %s" % TARGET)
