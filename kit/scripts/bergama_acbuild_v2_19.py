@@ -126,12 +126,14 @@ LB_DIR = os.path.join(_BG, "output")              # Downloads\Bergama\output (a 
 # key: (file under LB_DIR or None, origin = survey x, y of the file's own 0,0 or None, rotation = deg CCW of the file's +X
 #       in plan or None, floor = survey m of the file's story 0 (None = the generator's floor), source of the values)
 LB_TABLE = {
-    "N6": ("n6_building/Bergama_N6_building_v10.pln", None, None, None,
-           u"N6 thread 8 Dec 2026, v10 (generator bergama_n6_building_v10.py of 8 Dec 14:47 UTC, sha256 6c49f454...): two "
-           u"buildings in one file on one axis, file 0,0 = the atrium centre, +X along both, rotation 0 in the file, GF "
-           u"story 0.00. v2.19 diff 15 (JOB 140): NEEDS_ORIGIN: no site placement is stated in its files (its ROT_DEG is "
-           u"0; its note '~+16.3 deg' is the angle on his sketch, not a survey bearing) and B19_setB_layers102.svg has no "
-           u"N6 placeholder; the v9 fit of diff 14 (30945.054, 31249.423, 314.582 deg) is void for v10"),
+    "N6": ("n6_building/Bergama_N6_building_v11.pln", (31029.782, 31148.855), 310.090, None,
+           u"N6 thread 8 Dec 2026, v11 (generator bergama_n6_building_v11.py, main a54e1732, sha256 5ad7f895...; its log "
+           u"of 18:19 local): two buildings in one file, rotation 0 in the file, GF story 0.00, 4.0 m floors; file 0,0 = "
+           u"the middle red line of his 8 Dec sketch at s 91.65 m from its start (30970.76, 31218.97) towards (31253.42, "
+           u"30883.18) (survey m, JOB 141 registration of his sketch on GH1 / GH2, rms 1.69 m), +X along that line (bearing "
+           u"310.090 deg CCW from survey +X, calc from the two points), +Y to the left of it = his purple bay (JOB 143: his "
+           u"purple box centre lies at file y +10.6, the v11 purple wing at y 2.0 to 19.5; no mirror). v2.19 diff 18 (JOB "
+           u"143); floor None = the no-placeholder rule of diff 15 (one floor for both buildings of the file)"),
     "N1": (None, None, None, None, u"no file of its own (JOB 136 J search, 7 Dec 2026)"),
     "N1b": (None, None, None, None, u"no file of its own"),
     "N5": (None, None, None, None, u"no file of its own"),
@@ -144,12 +146,16 @@ LB_TABLE = {
 # in this run (1 m sample grid); else FIT_LOW, FLAG, and the generated building is kept (LB_FOOT_WINS off).
 # v2.19 diff 15: one ring, or a list of rings (one per building of the file)
 LB_FOOT = {
-    "N6": [[(-50.370, -8.750), (39.017, -8.750), (39.017, 8.750), (-50.370, 8.750)],   # public: grey wing + atrium + purple wing
-           [(149.017, -8.750), (245.705, -8.750), (245.705, 8.750), (149.017, 8.750)]],   # lab: teaching + entrance hall + research
-    # N6 v10 generator (a41f1f8b) build(): x from its own sizes (grey 40.570 + atrium 19.600 + purple 29.217; gap 110.000;
-    # teaching 40.083 + hall 7.800 + research 48.805), y = +-HALF_D 8.75 (the outer wall line); 1564.5 + 1692.0 m2
+    "N6": [[(8.750, -20.000), (-8.750, -20.000), (-8.750, 19.500), (45.492, 19.500), (45.492, 2.000), (8.750, 2.000)],
+           # public: grey box (atrium, conference foyer, hall, backstage) + purple wing along the upper bay
+           [(312.050, 19.500), (329.550, 19.500), (329.550, -29.424), (312.050, -29.424), (312.050, 0.400),
+            (264.167, 0.400), (264.167, 17.900), (312.050, 17.900)]],
+           # lab: research wing across the lines + entrance hall + teaching wing
+    # v2.19 diff 18: N6 v11 generator (a54e1732) build(): its ground slab rings pubR + purR and teaR + hallR + resR
+    # (outer wall line) united per building, sizes from its own strip lengths (purple 36.742, teaching 40.083, research
+    # 48.924, hall 7.800; HALF_D 8.75, YN 19.5, YS -20.0, lab centre x 320.8); 1334.2 + 1694.1 m2 (its log: 1334, 1694)
 }
-LB_FIT_MIN = 0.85                 # share of the file's footprint on the generated outline (bl fit of v9: 0.902; void for v10)
+LB_FIT_MIN = 0.85                 # share of the file's footprint on the generated outline (bl fit of v9: 0.902; void for v10 / v11)
 # v2.19 diff 15 LB_FOOT_WINS (JOB 140; Aras 8 Dec 2026 14:26 UTC "masterplan building footprints are just placeholders"):
 # a placed linked row with its own footprint stands on THAT footprint: its pad = the footprint (LB_FOOT turned + moved,
 # grown LB_FOOT_OFF_M); his placeholder outline makes no plinth; the part of it the building leaves free becomes ordinary
