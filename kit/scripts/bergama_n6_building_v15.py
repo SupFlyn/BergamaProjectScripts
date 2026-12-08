@@ -405,10 +405,13 @@ TEACH = {  # lab building, teaching wing, 1 storey, frame runs from the entrance
     # v15 (Aras 16:15 UTC "lobby infront of a kitchen is useless unless you mean recreation area for workers",
     # "cleaning storage is the janitors room"): the staff kitchen + rest room open off the staff lounge (the workers'
     # recreation + eating area); the cleaning store is the janitor's room (one room)
-    (0, "A"): [R("7.5", "Worker changing rooms F + M", 30, w=4.45, win=None),
-               R("7.4+9.3", "Janitor + cleaning staff room (cleaning supplies kept here)", 24),
-               HRUN("Staff lounge + eating area (workers' recreation, 7.1)", [H("7.3", "Internal staff kitchen", 10),
+    # v15 (Aras 16:16 UTC "also think about all adjacent rooms ... the room on the left of that room needs to make
+    # sense"): neighbours in order of use: staff lounge (kitchen + rest room) by the hall -> worker changing rooms ->
+    # janitor + cleaning -> WCs (cleaned from the janitor room) -> teaching lab -> workshop (exit to the fields)
+    (0, "A"): [HRUN("Staff lounge + eating area (workers' recreation, 7.1)", [H("7.3", "Internal staff kitchen", 10),
                                                                             H("7.2", "Worker rest room", 30)]),
+               R("7.5", "Worker changing rooms F + M", 30, w=4.45, win=None),
+               R("7.4+9.3", "Janitor + cleaning staff room (cleaning supplies kept here)", 24),
                R("4.7", "Teaching WC block (lobby, no view in)", 20, win="high"),
                R("4.3+4.4", "Teaching lab (with its prep room)", 60), R("4.6", "Farmer practical workshop", 140),
                END, EXIT("X3")],
@@ -419,8 +422,7 @@ TEACH = {  # lab building, teaching wing, 1 storey, frame runs from the entrance
 RES = {  # lab building, research + admin wing across the lines; A = the entrance hall side (moved east below);
          # v13: GF = labs (whole length), F1 = offices + admin over the first Lf m only (at most half the lab footprint)
     (0, "A"): [ESC("E3"), R("5.5a", "Lab + office WC block", 20, win="high"),
-               HRUN("Goods-in + sample receiving", [H("9.2", "Chemical + biological waste store", 10, win=None),
-                                          H("9.1", "Server room", 10, win=None)]),
+               HRUN("Goods-in + sample receiving", [H("9.2", "Chemical + biological waste store", 10, win=None)]),
                dict(PASS("Controlled link (card reader) to the entrance hall"), at=PASS_AT),
                dict(CORE("C3"), at=PASS_AT + PASS_W),
                R("5.2", "Lab support (receiving, drying, instruments, wash-up)", 190),
@@ -444,7 +446,8 @@ RES = {  # lab building, research + admin wing across the lines; A = the entranc
                                                          H("6.7", "Human resources + administration", 10)]),
                HRUN("Programme team room + visitor waiting", [H("6.8", "Education + outreach office", 15),
                                                H("6.9", "Exhibition guides' office", 15)]),
-               HRUN("Records + IT work room", [H("6.12", "Archive", 15, win=None), H("6.10", "IT office", 10)]),
+               HRUN("Records + IT work room", [H("6.12", "Archive", 15, win=None), H("6.10", "IT office", 10),
+                                               H("9.1", "Server room (next to IT)", 10, win=None)]),
                FILL("-", "Store (unprogrammed)", win="high")],
 }
 # v12 (model thread 8 Dec 15:27 UTC: the teaching wing ran 14.83 m into greenhouse GH2 west of the lab): the entrance
