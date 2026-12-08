@@ -536,8 +536,8 @@ def lay_strip(items, length):
             out.append(dict(kind="fill", code="-", name="Store (unprogrammed)", a=None, win=None, s0=s, s1=e))
     elif gap < -1e-3:
         log("FLAG layout: strip over its length by %.2f m" % -gap)
-    # widths of the rooms inside an hrun
-    for it in out:
+    # widths of the rooms inside an hrun (v16: also after END, e.g. goods-in at the research service end)
+    for it in out + tail:
         if it["kind"] == "hrun":
             x = it["s0"]
             for h in it["rooms"]:
