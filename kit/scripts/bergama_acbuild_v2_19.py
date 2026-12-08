@@ -3739,6 +3739,17 @@ CAN_WALK = True            # v2.18bh: ON (written in v2.18bf) (research answers 
 CAN_WALK_N = [0, 0.0, 0, 0]   # roof points given a neighbour's walking ground, largest raise (m), umbrella feet in the
 #                               bed left out of the level groups, canopies checked
 CAN_BED = [None, None]     # v2.18bf: (key, prepared geometry) of his river outline + pockets
+# v2.19 diff 19 CAN_DRY_HUB (JOB 142; ASSUMED, my reading, not Aras's word: his "benches inside of the river" (SYM_DRY) and
+# "terraces in the river" (R15) complaints; RIVER_IS_WATER, the outline clip, stays off until he answers). Layers102 dry
+# replay of v2.19 main (job136\dry19): 133 masts, 30 of them standing on the dug river bed inside his river outline or a
+# pocket (15 canopies; CAN_WALK lets them "simply run down to the bed"), their masts 6.96 m long at the median, up to
+# 9.11 m; feet up to 3.3 m under the surveyed ground. With CAN_DRY_HUB an umbrella whose hub (its column foot) lies inside
+# his river outline or a pocket (_can_in_bed) is left out whole (its six modules), so no column foot stands in the river;
+# the canopy keeps every umbrella on walking ground (CAN_STEP_H level parts as before). Off = v2.19 diff 18
+CAN_DRY_HUB = True
+CAN_MAST_FLAG_M = 6.0      # v2.19 diff 19: m, a mast (base plate to frame) longer than this writes a FLAG line with its place
+#                            (ASSUMED = CAN_LIFT_CLR_MAX; no change to the geometry)
+CAN_DRY_N = [0, 0, 0.0, []]   # v2.19 diff 19: hubs left out, modules left out, m2 left out, [(x, y, mast m)] over CAN_MAST_FLAG_M
 
 
 def _can_in_bed(p):
@@ -3858,6 +3869,21 @@ def _can_modules(groups, log, gfun=None):
         n_["half"] += s < CAN_MOD_M - 1e-9
         P_ = lambda i, j: (O[0] + i * e1[0] + j * e2[0], O[1] + i * e1[1] + j * e2[1])
         corn_ = lambda i, j, up: ((i, j), (i + 1, j), (i, j + 1)) if up else ((i + 1, j), (i + 1, j + 1), (i, j + 1))
+        if CAN_DRY_HUB:                                   # v2.19 diff 19: no umbrella whose hub stands in his river
+            wet_, hub_ = set(), set()
+            for c in cells:
+                lk_ = next((n for n in corn_(*c) if (n[0] - n[1] - col) % 3 == 0), None)
+                if lk_ is not None and (lk_ in hub_ or _can_in_bed(P_(*lk_))):
+                    wet_.add(c)
+                    hub_.add(lk_)
+            if wet_:
+                CAN_DRY_N[0] += len(hub_)
+                CAN_DRY_N[1] += len(wet_)
+                CAN_DRY_N[2] += len(wet_) * s * s * R3 / 4.0
+                cells = set(cells) - wet_
+            if not cells:
+                n_["clusters"] -= 1
+                continue
         UC = so_.unary_union([sg_.Polygon([P_(*n) for n in corn_(*c)]) for c in cells])
 
         def cells_of(part, cs_):
@@ -3968,6 +3994,10 @@ def _can_modules(groups, log, gfun=None):
                             cin=cin, hex=hexs, nb=nb, o=O, e2=e2))
     CAN_MOD_N.clear()
     CAN_MOD_N.update(n_)
+    if CAN_DRY_HUB:
+        log.append(u"canopies (v2.19 diff 19 CAN_DRY_HUB, ASSUMED): %d umbrella(s) whose column foot would stand inside his "
+                   u"river outline or a pocket left out whole (%d modules, %.0f m2 of roof); no canopy column stands in the "
+                   u"river" % (CAN_DRY_N[0], CAN_DRY_N[1], CAN_DRY_N[2]))
     if n_["step"]:
         log.append(u"canopies stepped (v2.18aa CAN_STEP; v2.18 QA: one roof level over a 5.6 m fall stood 10.5 m over the low "
                    u"side): %d canopies whose umbrellas' ground falls more than %.1f m built as %d level parts on the same "
@@ -4019,6 +4049,7 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
     element guids."""
     made = []
     CAN_PEAK_N.clear()
+    CAN_DRY_N[:] = [0, 0, 0.0, []]                        # v2.19 diff 19
     roofs, trunks, arms, plinths, walls, rooms, planters = [], [], [], [], [], [], []
     roofs_r, roofs_m, slats = [], [], []                                    # v1.25: Roof-tool facets, Beam-tool louvres
     frame, plates, piers, room_roofs = [], [], [], []                       # v2.16: steel frame, base plates, piers
@@ -4543,6 +4574,8 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
                 _zz=(round(top0 - z0, 3), round(top0 + CAN_PLATE_T - z0, 3))))
             zb_ = top0 + CAN_PLATE_T
             fork = zb_ + CAN_Y_FORK * (fb_ - zb_)
+            if fb_ - zb_ > CAN_MAST_FLAG_M:                   # v2.19 diff 19: long masts are listed (FLAG)
+                CAN_DRY_N[3].append((round(base[0], 1), round(base[1], 1), round(fb_ - zb_, 2)))
             if mod_ and CAN_PEAK:                              # v2.18ah: one mast from the plate to the hub (the frame
                 trunks.append(dict(coordinates=dict(xy(base), z=round(zb_ - z0, 3)), height=round(fb_ - zb_, 3),   # bottom
                                    circleBased=True, width=CAN_TRUNK_W, _zz=(round(zb_ - z0, 3), round(fb_ - z0, 3))))
@@ -4724,6 +4757,10 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
     if n_x.get("noarm"):
         log.append(u"canopies (v2.16ab): %d Y arm(s) left out: no frame member within 0.5 m of where they would end"
                    % n_x["noarm"])
+    if CAN_DRY_N[3]:                                      # v2.19 diff 19
+        log.append(u"FLAG canopies (v2.19 diff 19): %d mast(s) longer than CAN_MAST_FLAG_M %.1f m (ASSUMED), longest %.2f m: %s"
+                   % (len(CAN_DRY_N[3]), CAN_MAST_FLAG_M, max(m_[2] for m_ in CAN_DRY_N[3]), u"; ".join(
+                       u"%.1f,%.1f %.2f m" % m_ for m_ in sorted(CAN_DRY_N[3], key=lambda m_: -m_[2])[:20])))
     return made
 
 
