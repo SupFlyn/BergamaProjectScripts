@@ -378,7 +378,7 @@ END = "END"
 # his purple box = a wing along the upper bay (GF public services + cafe, F1 exhibition).
 # LAB building = his cyan box = the research + admin wing across the lines (2 storeys), the controlled entrance hall
 # on its west side and the teaching wing he allowed, along the upper bay (1 storey).
-PASS_AT = 12.0            # v13: research GF hall-side strip: controlled link to the entrance hall starts here (design;
+PASS_AT = 12.1            # v13: research GF hall-side strip: controlled link to the entrance hall starts here (design;
                           # escape stair E3 + WC + service rooms before it)
 PURPLE = {  # v13 (Aras 8 Dec 15:40 UTC "try to keep 1 floor as much as you can"): 1 storey, the exhibition moves down
     (0, "A"): [HRUN("Cloak + security counter (front)", [H("9.4", "Security / control room", 10),
@@ -643,8 +643,8 @@ def build(ac):
         teach = Wing("teaching", (xH1, yHc), (1.0, 0.0), (0.0, 1.0))    # runs east, A = north
     Lt = max(strip_len(v) for v in TEACH.values())
     log("v11 sizes: PUBLIC grey box %.1f x %.1f m (atrium %.1f + conference foyer %.1f + hall %.1f + backstage %.2f), "
-        "purple wing %.1f x %.1f m along the upper bay (2 storeys); LAB research wing %.1f x %.1f m across the lines "
-        "(2 storeys, box measured %.1f m: %+.1f m), entrance hall %.1f x %.1f m, teaching wing %.1f x %.1f m (1 storey)"
+        "purple wing %.1f x %.1f m along the upper bay (1 storey); LAB research wing %.1f x %.1f m across the lines "
+        "(GF + offices upstairs over part, box measured %.1f m: %+.1f m), entrance hall %.1f x %.1f m, teaching wing %.1f x %.1f m (1 storey)"
         % (2 * HALF_D, YN - YS, YN - yA0, FOYER_B, HALL_LEN, BACKSTAGE, Lp, 2 * HALF_D, 2 * HALF_D, Lr, YN - YS,
            Lr - (YN - YS), LINK_GAP, 2 * HALF_D, Lt, 2 * HALF_D))
     log("site: local (0,0) = middle red line at s %.2f m from its start (30970.76, 31218.97) towards (31253.42, "
@@ -904,9 +904,8 @@ def build(ac):
         if i < len(bs) - 1:
             wall((x1, YS), (x1, yH1), 0, FLOOR_H - SLAB_T, t=0.12, tag="backstage part")
         x = x1
-    zone("-", "Plant room over the backstage (ASSUMED)",
-         [(-xi, YS + EXT_IN), (xi, YS + EXT_IN), (xi, yH1 - 0.075), (-xi, yH1 - 0.075)], 1)
-    wall((-HALF_D, yH1), (HALF_D, yH1), 1, FLOOR_H - SLAB_T, tag="hall back wall F1")
+    # v13: no plant room over the backstage (it had no stair): the public building is one floor; the backstage gets a
+    # ceiling slab only
     # purple wing (v13: 1 storey): strip ends at the atrium (spine open): cloak lobby + cafe off it
     for sg in (1.0, -1.0):
         fe_ = wall(pu.p(0.0, sg * SPINE), pu.p(0.0, sg * HALF_D), 0, FLOOR_H - SLAB_T, tag="purple atrium end")
@@ -971,10 +970,10 @@ def build(ac):
         return out
     main_st = dedupe(STAIR_HOLES)
     # v13: public = one floor (only the plant room over the backstage); research F1 over 0..Lf only
-    slab([(-HALF_D, yH1), (HALF_D, yH1), (HALF_D, YS), (-HALF_D, YS)], FLOOR_H, 1, "F1 slab backstage plant")
+    slab([(-HALF_D, yH1), (HALF_D, yH1), (HALF_D, YS), (-HALF_D, YS)], FLOOR_H, 1, "backstage ceiling (no room above)")
     resR1 = [res.p(0.0, HALF_D), res.p(0.0, -HALF_D), res.p(Lf, -HALF_D), res.p(Lf, HALF_D)]
     slab(resR1, FLOOR_H, 1, "F1 slab research", holes=[h for h in main_st if _inside(h, resR1)])
-    f1_pub = 2 * HALF_D * BACKSTAGE
+    f1_pub = 0.0
     log("v13 upper floors (Aras 15:40 UTC: at most half of the ground floor): public %.0f of %.0f m2 (%.0f %%), lab "
         "%.0f of %.0f m2 (%.0f %%)" % (f1_pub, poly_area(pubR) + poly_area(purR),
                                       100.0 * f1_pub / (poly_area(pubR) + poly_area(purR)), poly_area(resR1),
