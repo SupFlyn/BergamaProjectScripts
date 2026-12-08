@@ -3308,6 +3308,12 @@ def _inpoly(p, P):
 
 
 CAN_WELD_M = 0.15       # v2.16ah: m, corners of two of his canopy outlines drawn this close are one corner (as NR_OUT_TOL)
+# v2.19 diff 17 CAN_MIN_PANEL_M2 (JOB 142; Aras's answer 8 Dec 2026: one canopy per panel): his B19_setB_layers102.svg
+# draws 131 filled kanopi rings; with the 20 m2 floor of v1.13 the 25 panels of 6.9 to 19.5 m2 (same fills as the big
+# ones: 15 beside a bigger panel, 10 alone, 9 of them one small canopy at 29704-29719, 32542-32558) were left out, 2
+# slivers of 0.0 / 0.1 m2 too. A filled ring of this size or more is one canopy (smallest real panel 6.9 m2, MEASURED;
+# the floor itself ASSUMED, it only keeps slivers out); 20.0 = up to diff 16
+CAN_MIN_PANEL_M2 = 5.0
 
 
 def canopy_groups(log):
@@ -3326,7 +3332,7 @@ def canopy_groups(log):
             continue
         for p in pieces:
             q = [tuple(v) for v in p[4]]
-            if p[0] == "r" and p[1] and len(q) >= 3 and abs(area(q)) >= 20.0:
+            if p[0] == "r" and p[1] and len(q) >= 3 and abs(area(q)) >= CAN_MIN_PANEL_M2:   # v2.19 diff 17 (was 20.0)
                 outl.append(q)
             elif p[0] in ("r", "l") and len(q) >= 2:
                 inner.append(q)
