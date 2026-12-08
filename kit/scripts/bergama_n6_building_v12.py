@@ -437,6 +437,12 @@ RES = {  # lab building, research + admin wing across the lines, 2 storeys, fram
                R("-", "Staff lunch room (unprogrammed)", 30),
                FILL("-", "Store (unprogrammed)", win="high")],
 }
+# v12 (model thread 8 Dec 15:27 UTC: the teaching wing ran 14.83 m into greenhouse GH2 west of the lab): the entrance
+# hall + teaching wing stand on the EAST side of the research wing ("west" = v11 layout); the research link + core C3
+# move to the east strip with them
+TEACH_SIDE = "east"
+if TEACH_SIDE == "east":
+    RES = dict(((fi_, "B" if sd_ == "A" else "A"), v_) for (fi_, sd_), v_ in RES.items())
 PROGRAM_EXTRA = {"1.1": 330, "3.1+3.2": 240, "3.3": 15, "3.5a": 12.5, "3.5b": 12.5, "3.6": 10, "2.1": 550}
 
 
@@ -622,9 +628,16 @@ def build(ac):
     sHc = PASS_AT + PASS_W / 2.0              # entrance hall centred on the controlled link
     sHa, sHb = sHc - HALF_D, sHc + HALF_D     # hall stretch along the research west wall
     yHc = YN - sHc
-    xH1 = XL - HALF_D                         # research west wall
-    xH0 = xH1 - LINK_GAP                      # entrance hall west side = teaching wing start
-    teach = Wing("teaching", (xH0, yHc), (-1.0, 0.0), (0.0, 1.0))       # runs west, A = north
+    tH = HALF_D if TEACH_SIDE == "west" else -HALF_D   # research strip side the hall stands against (t)
+    hS = "A" if TEACH_SIDE == "west" else "B"
+    if TEACH_SIDE == "west":
+        xH1 = XL - HALF_D                     # research west wall
+        xH0 = xH1 - LINK_GAP                  # entrance hall west side = teaching wing start
+        teach = Wing("teaching", (xH0, yHc), (-1.0, 0.0), (0.0, 1.0))   # runs west, A = north
+    else:
+        xH0 = XL + HALF_D                     # research east wall
+        xH1 = xH0 + LINK_GAP                  # entrance hall east side = teaching wing start
+        teach = Wing("teaching", (xH1, yHc), (1.0, 0.0), (0.0, 1.0))    # runs east, A = north
     Lt = max(strip_len(v) for v in TEACH.values())
     log("v11 sizes: PUBLIC grey box %.1f x %.1f m (atrium %.1f + conference foyer %.1f + hall %.1f + backstage %.2f), "
         "purple wing %.1f x %.1f m along the upper bay (2 storeys); LAB research wing %.1f x %.1f m across the lines "
@@ -817,7 +830,7 @@ def build(ac):
     do_wing(pu, PURPLE, 0.0, Lp, (0, 1), {"A": (0.0, Lp), "B": (0.0, Lp)}, c1=EXT_IN)
     do_wing(teach, TEACH, 0.0, Lt, (0,), {"A": (0.0, Lt), "B": (0.0, Lt)}, c1=EXT_IN)
     # research GF: the west outer wall starts where the entrance hall ends (the hall wall is drawn below)
-    do_wing(res, RES, 0.0, Lr, (0,), {"A": (sHb, Lr), "B": (0.0, Lr)}, c0=EXT_IN, c1=EXT_IN)
+    do_wing(res, RES, 0.0, Lr, (0,), {hS: (sHb, Lr), ("B" if hS == "A" else "A"): (0.0, Lr)}, c0=EXT_IN, c1=EXT_IN)
     do_wing(res, RES, 0.0, Lr, (1,), {"A": (0.0, Lr), "B": (0.0, Lr)}, c0=EXT_IN, c1=EXT_IN)
     log("rooms: %d zones so far, %d walls, %d openings" % (len(Z), len(W), len(wall_ops)))
     def wtag(tag):
@@ -917,19 +930,20 @@ def build(ac):
         ee = wall(res.p(Lr, HALF_D), res.p(Lr, -HALF_D), fi, FLOOR_H, t=WALL_EXT, tag="research south wall F%d" % fi)
         if fi == 1:
             op(ee, "window", HALF_D, 2.2, 2.4, 0.9)
-    wall(res.p(0.0, HALF_D), res.p(sHa, HALF_D), 0, FLOOR_H, t=WALL_EXT, tag="research west wall north end")
+    wall(res.p(0.0, tH), res.p(sHa, tH), 0, FLOOR_H, t=WALL_EXT, tag="research hall-side wall north end")
     # v9 (Aras 13:31 + 13:34 UTC "explicitly private with no easy access"): research + admin are reached from the hall
     # through ONE controlled 1.8 m door (card reader ASSUMED) at the link bay
-    hr = wall(res.p(sHa, HALF_D), res.p(sHb, HALF_D), 0, FLOOR_H - SLAB_T, t=0.25, tag="entrance hall / research wall")
+    hr = wall(res.p(sHa, tH), res.p(sHb, tH), 0, FLOOR_H - SLAB_T, t=0.25, tag="entrance hall / research wall")
     op(hr, "door", sHc - sHa, 1.8, 2.4)
     for sg, tg in ((1.0, "N"), (-1.0, "S")):
         bw = wall((xH0, yHc + sg * HALF_D), (xH1, yHc + sg * HALF_D), 0, FLOOR_H, t=WALL_EXT, tag="entrance hall " + tg)
         op(bw, "door", LINK_GAP / 2.0, 2.4, 2.6)
         windows_over(bw, 0.0, LINK_GAP / 2.0 - 1.5, "wide")
         windows_over(bw, LINK_GAP / 2.0 + 1.5, LINK_GAP, "wide")
+    xa_, xb_ = (xH0 + 0.075, xH1 - 0.125) if TEACH_SIDE == "west" else (xH0 + 0.125, xH1 - 0.075)
     zone("-", "Entrance hall (staff, teaching + research, controlled)",
-         [(xH0 + 0.075, yHc - HALF_D + EXT_IN), (xH1 - 0.125, yHc - HALF_D + EXT_IN),
-          (xH1 - 0.125, yHc + HALF_D - EXT_IN), (xH0 + 0.075, yHc + HALF_D - EXT_IN)], 0)
+         [(xa_, yHc - HALF_D + EXT_IN), (xb_, yHc - HALF_D + EXT_IN),
+          (xb_, yHc + HALF_D - EXT_IN), (xa_, yHc + HALF_D - EXT_IN)], 0)
 
     # ---- slabs
     pubR = [(-HALF_D, YN), (HALF_D, YN), (HALF_D, YS), (-HALF_D, YS)]          # grey box (2 storeys)
