@@ -1,5 +1,31 @@
 # -*- coding: utf-8 -*-
-"""Bergama N6 research + education centre: draws the buildings in their own Archicad file (v10, 8 Dec 2026).
+"""Bergama N6 research + education centre: draws the buildings in their own Archicad files (v13, 8 Dec 2026).
+
+v18 (Aras 8 Dec 16:41 UTC "Mirror the n6 right wing in vertical way on plan like create a U shape at least"): the lab
+building is mirrored on a vertical axis through the research wing: entrance hall + teaching wing on its WEST side,
+running west towards the purple wing (TEACH_SIDE "west"). File ..._v18.pln.
+
+v17 (shared-wall check of v16): mescit between the baby room and first aid (v16 put it against the accessible WC);
+teaching side B = classrooms by the entrance hall, seminar rooms, library, study (quiet end). File ..._v17.pln.
+
+v16 (Aras 8 Dec 16:16 UTC "also think about all adjacent rooms"; shared-wall check of the built v15): goods-in +
+waste store to the service end by exit X4 (away from the entrance hall and WCs); mescit away from the exhibition;
+play corner by the cafe; library at the quiet end by the study area. New file Bergama_N6_building_v16.pln (v15 is
+hotlinked by the site model and stays untouched).
+
+v13 (Aras 8 Dec 15:40 UTC "try to keep 1 floor as much as you can", "maybe you can add a floor on top however it
+should be covering the half as much square at most"): PUBLIC on one floor (the exhibition moves down into a longer
+purple wing; atrium + hall stay tall, no gallery floor; only the backstage plant room is upstairs). LAB: labs on the
+ground floor, the teaching wing takes the staff rooms, offices + admin upstairs over the first part of the research
+wing only. The log prints the upper floor share of each building.
+
+v11 (Aras 8 Dec 14:37 UTC picture placed on the site by the model thread): the red lines are 21.2-21.7 m apart, not
+8.75 m; his grey-blue and cyan boxes each cross BOTH bays (about 21 x 40 m), his purple box sits in the upper bay
+only (about 26 x 18 m), 312 m apart. So: PUBLIC = grey box across the lines (atrium + conference foyer + conference
+hall, 17.5 x 39.5 m, 2 storeys high) + purple wing along the upper bay (GF cloak, WCs, quiet rooms, cafe, lounge;
+F1 exhibition opening off the atrium gallery). LAB = cyan box = research + admin wing across the lines (2 storeys),
+the controlled entrance hall against its west side and the teaching wing along the upper bay (1 storey). Wing lengths
+come from the program (his "you can change the wing sizes"); the log says where they pass his boxes.
 
 v10 (Aras 8 Dec 14:37 UTC, top view with three cherry-red lines): the lines are the GRID (outer lines = facades,
 middle line = spine axis, 8.75 m spacing ASSUMED = the v9 section). Two buildings on one straight axis (+X):
@@ -80,11 +106,22 @@ Every size not in the program is DESIGN / ASSUMED and marked in the zone names o
 """
 import colorsys, json, math, os, shutil, sys, time, urllib.request
 
-VERSION = "v10"
+VERSION = "v18"
 HOME = os.path.expanduser("~")
 ROOT = os.path.join(HOME, "Downloads", "Bergama")
 OUT_DIR = os.path.join(ROOT, "output", "n6_building")
-TARGET = os.path.join(OUT_DIR, "Bergama_N6_building_v10.pln")
+# v12 (model thread 8 Dec 15:27 UTC: ground under the public building 48.52-49.46 m, under the lab 45.72-46.68 m; one
+# hotlink has one floor level): ONE FILE PER BUILDING. --part public | lab; both files keep the same local
+# coordinates (same origin + rotation on the site), only the hotlink floor level differs.
+# v14 (Aras 8 Dec 15:57 UTC "no merge the, keep them in the same file"): both buildings in ONE file again (--part all,
+# the default); the lab is drawn LAB_DZ lower so the single hotlink (floor = the public floor) sets each on its ground
+PART = sys.argv[sys.argv.index("--part") + 1].lower() if "--part" in sys.argv else "all"
+if PART not in ("public", "lab", "all"):
+    raise SystemExit("--part must be all, public or lab")
+LAB_DZ = -3.105           # v14: lab floor 46.129 - public floor 49.234 (model thread, v13 footprints on the 8 Dec
+                          # masterplan, 80th percentile ground + 0.15, MEASURED 15:57 UTC)
+X_SPLIT = 150.0           # v12: elements with x below this belong to the public building, above to the lab (calc)
+TARGET = os.path.join(OUT_DIR, "Bergama_N6_building_v18.pln" if PART == "all" else "Bergama_N6_%s_v18.pln" % PART)
 PREV = os.path.join(OUT_DIR, "Bergama_N6_building_v6_base_missing.pln")   # v6: give --base <empty pln> not exist and no --base is given
 LOG_DIR = os.path.join(ROOT, "logs")
 
@@ -115,6 +152,9 @@ ATR_R = 7.25              # atrium radius (v3: 8.70 ran 1.1 m out of the facade 
                           # refused the F1 slab, roof slab and gallery zone; 7.60 leaves 1.14 m clear gallery there,
                           # Yangin Yonetmeligi Art.33(1) corridor >= 1.10 m)
 FOY = 9.8                 # v10: atrium half length: (2 x 9.8 - 0.15) x 16.96 m clear = 330 m2 (program 1.1, calc)
+YN, YS = 19.5, -20.0      # v11: his grey + cyan box edges across the red lines (t, m; model thread site fit 8 Dec)
+PUB_S, LAB_S = 91.65, 412.45   # v11: grey + cyan box centres along the middle red line (s from its start, m)
+FOYER_B = 4.0             # v11: conference foyer band between the atrium and the hall (design; projection room over it)
 GAP_PUB_LAB = 110.0       # v10: public building east end -> lab building west end, his picture scaled by the 8.75 m grid (calc, ASSUMED)
 LINK_GAP = 7.8            # middle wing end -> admin small block, from his picture 3
 HALL_LEN = 14.1           # conference hall: 150 seats 180 + stage 60 = 240 m2 over 17.2 m clear width
@@ -234,6 +274,9 @@ def poly_area(pts):
 
 
 SIMPLE = [  # v7 (Aras 12:45 UTC "name it like WC for WC keep it simple"): zone name = first match, room code = number
+    ("Conference foyer", "Foyer"), ("Controlled link", "Controlled link"),   # v11
+    ("waiting area", "Waiting area"), ("Goods-in", "Goods-in"), ("team room", "Team room"),   # v15
+    ("work room", "Work room"), ("Staff lounge", "Staff lounge"), ("Janitor", "Janitor room"),
     ("WC", "WC"), ("Stair", "Stair"), ("Lift", "Lift"), ("shaft", "Shaft"), ("Circulation spine", "Corridor"),
     ("lobby", "Lobby"), ("Plant room", "Plant room"), ("Cleaning store", "Cleaning store"),
     ("waste store", "Waste store"), ("Store", "Store"), ("Classroom", "Classroom"), ("Seminar", "Seminar room"),
@@ -255,16 +298,17 @@ SIMPLE = [  # v7 (Aras 12:45 UTC "name it like WC for WC keep it simple"): zone 
 # the colour rule where it improves clarity), black text stays readable on all
 ZCAT = [("N6 Public + exhibition", "F6C85F", ("Entrance", "Atrium", "Lobby", "Cloakroom", "Exhibition", "Gallery",
                                             "Cafe", "Kitchen", "Lounge", "Play corner", "Prayer room", "First aid",
-                                            "Baby room", "Security")),
-        ("N6 Conference", "C39BD3", ("Conference hall", "Stage", "Dressing room", "Make-up room", "Control room")),
+                                            "Baby room", "Security", "Waiting area")),
+        ("N6 Conference", "C39BD3", ("Foyer", "Conference hall", "Stage", "Dressing room", "Make-up room", "Control room")),
         ("N6 Teaching", "9BD08A", ("Classroom", "Seminar room", "Library", "Study area", "Workshop", "Teaching lab")),
-        ("N6 Research", "7FB8E0", ("Lab", "Prep room", "Growth chambers", "Seed store", "Lab support")),
-        ("N6 Offices + admin", "F4A3A3", ("Office", "Meeting room", "Copy room", "Office service", "Archive",
+        ("N6 Research", "7FB8E0", ("Goods-in", "Lab", "Prep room", "Growth chambers", "Seed store", "Lab support")),
+        ("N6 Offices + admin", "F4A3A3", ("Team room", "Work room", "Office", "Meeting room", "Copy room", "Office service", "Archive",
                                           "Server room")),
         ("N6 Staff", "8FD3C8", ("Rest room", "Changing room", "Janitor room", "Staff lunch room", "Staff lounge")),
         ("N6 Services", "BDBDBD", ("WC", "Store", "Plant room", "Cleaning store", "Waste store", "Shaft")),
         ("N6 Terrace", "C7A27A", ("Terrace",)),
-        ("N6 Circulation", "FFFFFF", ("Corridor", "Stair", "Lift", "Exit", "Open bay", "Link from the small block"))]
+        ("N6 Circulation", "FFFFFF", ("Corridor", "Stair", "Lift", "Exit", "Open bay", "Link from the small block",
+                                           "Controlled link"))]
 
 
 def _tint(h, f=0.5):
@@ -344,79 +388,97 @@ def FILL(code, name, a=None, win="wide"):
 
 END = "END"
 
-# v10 (Aras 8 Dec 14:37 UTC, top-view picture with three cherry-red lines): "take those lines as a grid. Blue
-# building is the lab. The purple one with more grayish blue tone building is the public one as two wing ... you can
-# add one more wing to the lab building ... for things like teaching ... Stick to the guidelines ... You can change the
-# wing sizes". Grid: outer lines = facades, middle line = spine axis (8.75 m spacing ASSUMED = v9 section).
-# PUBLIC building (west): GREY wing (west of the atrium: public WCs, exhibition, conference hall at the tip), atrium
-# between the wings = the only public entrance, PURPLE wing (east, 1 storey: cloak, quiet rooms, cafe, lounge).
-# LAB building (east, 110 m further, calc from his picture): TEACH wing (1 storey), controlled entrance hall (the
-# private entrance), RES wing (2 storeys: research GF, research offices + admin + staff F1).
-GREY = {  # frame runs WEST from the atrium; A = north strip, B = south strip; hall + backstage after the strips
-    (0, "A"): [CORE("C1"),
+# v11 (Aras 8 Dec 14:37 UTC picture, placed on the site by the model thread: the cherry-red lines are 21.2-21.7 m
+# apart; his grey-blue box and his cyan lab box each cross BOTH bays (about 21 x 40 m, t -20.0..19.5); the purple box
+# sits in the upper bay only (about 26 x 18 m); the two boxes are 312 m apart centre to centre). "take those lines as
+# a grid ... You can change the wing sizes as long as you are sticking to the guidelines".
+# PUBLIC building = his grey box (atrium + conference foyer + conference hall, 2 storeys high, across the lines) and
+# his purple box = a wing along the upper bay (GF public services + cafe, F1 exhibition).
+# LAB building = his cyan box = the research + admin wing across the lines (2 storeys), the controlled entrance hall
+# on its west side and the teaching wing he allowed, along the upper bay (1 storey).
+PASS_AT = 12.1            # v13: research GF hall-side strip: controlled link to the entrance hall starts here (design;
+                          # escape stair E3 + WC + service rooms before it)
+PURPLE = {  # v13 (Aras 8 Dec 15:40 UTC "try to keep 1 floor as much as you can"): 1 storey, the exhibition moves down
+    (0, "A"): [HRUN("Cloak + security counter (front)", [H("9.4", "Security / control room", 10),
+                                                          H("1.2", "Cloakroom", 10)]),
                # v9 (Aras 13:21-13:22 UTC, card "Split into women / men / accessible"): 1.10 = 65 m2 in 3 rooms;
-               # v5 row 1.10: women 7 WC + 7 basins, men 5 WC + 5 basins + 7 urinals, 1 accessible WC;
                # split 24 / 29 / ~12 m2 ASSUMED (accessible 1.85 m bay = 1.70 m clear x 7.2 m)
                R("1.10a", "WC women (7 WC, 7 basins)", 24, win="high"),
                R("1.10b", "WC men (5 WC, 7 urinals, 5 basins)", 29, win="high"),
                R("1.10c", "WC accessible", None, w=1.85, win="high"),
-               END, ESC("E1"), EXIT("X1"), R("-", "Store (unprogrammed)", None, w=4.27 - 1.8, win=None)],
-    (0, "B"): [FILL("2.1b", "Exhibition (temporary)")],
-    (1, "A"): [CORE("C1"), R("5.5c", "WC block, exhibition floor (ASSUMED, +20 m2 to v5)", 20, win="high"),
-               FILL("2.1a", "Exhibition (permanent, north)"),
-               END, ESC("E1"), R("3.4", "Projection / light / control room", 30, w=4.27, win=None)],
-    (1, "B"): [FILL("2.1a", "Exhibition (permanent)")],
+               # v16 (shared-wall check of v15): the mescit no longer shares a wall with the exhibition;
+               # first aid takes that end, the mescit + ablution sits by the WC plumbing
+               HRUN("Quiet waiting area", [H("1.7", "Baby-feeding room", 10), H("1.6", "Mescit + ablution", 15),
+                                          H("1.9", "First-aid room", 10)]),   # v17: mescit between quiet rooms, not by a WC
+               FILL("2.1a", "Exhibition (permanent)"), END, EXIT("X2")],
+    # v16: the play corner leaves the exhibition (7.2 m shared wall in v15): front end, by the cafe and across
+    # the corridor from the WCs + baby room; the kitchen stays right after the cafe (it opens only into it)
+    (0, "B"): [R("1.8", "Children's play / care corner", 30), R("1.4", "Cafe dining (60 seats)", 80),
+               R("1.5", "Cafe kitchen", 60, inner=True), R("1.3", "Visitors' lounge", 75),
+               FILL("2.1b", "Exhibition (temporary)")],
 }
-PURPLE = {  # frame runs EAST from the atrium; 1 storey
-    (0, "A"): [HRUN("Cloak + security counter (front)", [H("9.4", "Security / control room", 10),
-                                                          H("1.2", "Cloakroom", 10)]),
-               HRUN("Quiet rooms lobby", [H("1.9", "First-aid room", 10), H("1.7", "Baby-feeding room", 10),
-                                          H("1.6", "Mescit + ablution", 15)]),
-               R("1.3", "Visitors' lounge", 75), END, EXIT("X2")],
-    (0, "B"): [R("1.4", "Cafe dining (60 seats)", 80), R("1.5", "Cafe kitchen", 60, inner=True),
-               R("1.8", "Children's play / care corner", 30)],
-}
-TEACH = {  # lab building, west wing, 1 storey, frame runs EAST from its west end to the entrance hall
-    (0, "A"): [EXIT("X3"), R("4.6", "Farmer practical workshop", 140),
-               R("4.3+4.4", "Teaching lab (with its prep room)", 60), R("4.2b", "Seminar room", 37.5),
+TEACH = {  # lab building, teaching wing, 1 storey, frame runs from the entrance hall; v13: staff rooms at the hall end
+    # v15 (Aras 16:15 UTC "lobby infront of a kitchen is useless unless you mean recreation area for workers",
+    # "cleaning storage is the janitors room"): the staff kitchen + rest room open off the staff lounge (the workers'
+    # recreation + eating area); the cleaning store is the janitor's room (one room)
+    # v15 (Aras 16:16 UTC "also think about all adjacent rooms ... the room on the left of that room needs to make
+    # sense"): neighbours in order of use: staff lounge (kitchen + rest room) by the hall -> worker changing rooms ->
+    # janitor + cleaning -> WCs (cleaned from the janitor room) -> teaching lab -> workshop (exit to the fields)
+    (0, "A"): [HRUN("Staff lounge + eating area (workers' recreation, 7.1)", [H("7.3", "Internal staff kitchen", 10),
+                                                                            H("7.2", "Worker rest room", 30)]),
+               R("7.5", "Worker changing rooms F + M", 30, w=4.45, win=None),
+               R("7.4+9.3", "Janitor + cleaning staff room (cleaning supplies kept here)", 24),
                R("4.7", "Teaching WC block (lobby, no view in)", 20, win="high"),
+               R("4.3+4.4", "Teaching lab (with its prep room)", 60), R("4.6", "Farmer practical workshop", 140),
+               END, EXIT("X3")],
+    # v16: the library moves to the quiet end beside the study area (v15 had it between a seminar room and a classroom)
+    # v17: classrooms by the entrance hall, seminar rooms then the library + study at the quiet end
+    (0, "B"): [R("4.1a", "Classroom (45)", 85), R("4.1b", "Classroom (45)", 85),
+               R("4.2b", "Seminar room", 37.5), R("4.2a", "Seminar room", 37.5), R("4.5", "Library + documentation", 75),
                FILL("-", "Study / break-out (unprogrammed)")],
-    (0, "B"): [R("4.1a", "Classroom (45)", 85), R("4.1b", "Classroom (45)", 85), R("4.5", "Library + documentation", 75),
-               R("4.2a", "Seminar room", 37.5)],
 }
-RES = {  # lab building, east wing, 2 storeys, frame runs EAST from the entrance hall; private
-    (0, "A"): [CORE("C3"), R("5.5a", "Lab + office WC block", 20, win="high"),
+RES = {  # lab building, research + admin wing across the lines; A = the entrance hall side (moved east below);
+         # v13: GF = labs (whole length), F1 = offices + admin over the first Lf m only (at most half the lab footprint)
+    # v16 (shared-wall check of v15): goods-in + the waste store leave the entrance hall side and go to the service
+    # end beside exit X4 (outside door for deliveries + waste collection, ASSUMED via the X4 passage); the space they
+    # leave before the controlled link becomes a store (lay_strip gap rule)
+    (0, "A"): [ESC("E3"), R("5.5a", "Lab + office WC block", 20, win="high"),
+               dict(PASS("Controlled link (card reader) to the entrance hall"), at=PASS_AT),
+               dict(CORE("C3"), at=PASS_AT + PASS_W),
                R("5.2", "Lab support (receiving, drying, instruments, wash-up)", 190),
-               HRUN("Lab service lobby", [H("9.2", "Chemical + biological waste store", 10, win=None),
-                                          H("9.1", "Server room", 10, win=None)]),
                FILL("-", "Plant room (HVAC, ASSUMED)", win=None),
-               END, EXIT("X4"), ESC("E3")],
+               END, HRUN("Goods-in + sample receiving", [H("9.2", "Chemical + biological waste store", 10, win=None)]),
+               EXIT("X4")],
     (0, "B"): [R("5.1", "Research labs (soil, water, tissue, seed)", 190),
-               HRUN("Seed + chamber lobby", [H("5.3", "Growth-chamber room", 20, win=None),
+               HRUN("Seed + growth-chamber prep room", [H("5.3", "Growth-chamber room", 20, win=None),
                                              H("5.4", "Seed suite (3 rooms)", 20, win=None)]),
                R("6.2", "Research open-plan office", 65),
                FILL("-", "Write-up / break-out (unprogrammed)")],
-    (1, "A"): [CORE("C3"), R("5.5d", "WC block, admin floor (ASSUMED, +20 m2 to v5)", 20, win="high"),
+    (1, "A"): [ESC("E3"), R("5.5d", "WC block, admin floor (ASSUMED, +20 m2 to v5)", 20, win="high"),
                R("6.3", "Visiting + graduate desks", 60),
-               HRUN("Researchers' lobby", [H("6.1a", "Lead researcher office", 10),
+               dict(CORE("C3"), at=PASS_AT + PASS_W),
+               HRUN("Research team room (shared desks)", [H("6.1a", "Lead researcher office", 10),
                                            H("6.1b", "Lead researcher office", 10)]),
-               R("7.1", "Staff lounge", 45), R("7.5", "Worker changing rooms F + M", 30, w=4.45, win=None),
-               R("7.2", "Worker recreation / rest room", 30), R("7.4", "Janitor + cleaning staff room", 20),
-               HRUN("Staff kitchen lobby", [H("7.3", "Internal staff kitchen", 10), H("9.3", "Cleaning store", 4,
-                                                                                       w=1.35, win=None)]),
-               END, ESC("E3")],
+               R("6.11a", "Meeting room (12)", 22.5), R("6.11b", "Meeting room (12)", 22.5),
+               R("6.13", "Office service (copy, post, storage)", 30)],
     (1, "B"): [HRUN("Director's suite lobby + waiting", [H("6.4", "Director (CEO)", 15),
                                                          H("6.5", "Director's secretary", 10),
                                                          H("6.6", "Accounting + finance", 15),
                                                          H("6.7", "Human resources + administration", 10)]),
-               HRUN("Programme office lobby", [H("6.8", "Education + outreach office", 15),
+               HRUN("Programme team room + visitor waiting", [H("6.8", "Education + outreach office", 15),
                                                H("6.9", "Exhibition guides' office", 15)]),
-               R("6.11a", "Meeting room (12)", 22.5), R("6.11b", "Meeting room (12)", 22.5),
-               R("6.13", "Office service (copy, post, storage)", 30),
-               HRUN("Archive + IT lobby", [H("6.12", "Archive", 15, win=None), H("6.10", "IT office", 10)]),
-               R("-", "Staff lunch room (unprogrammed)", 30),
+               HRUN("Records + IT work room", [H("6.12", "Archive", 15, win=None), H("6.10", "IT office", 10),
+                                               H("9.1", "Server room (next to IT)", 10, win=None)]),
                FILL("-", "Store (unprogrammed)", win="high")],
 }
+# v12 (model thread 8 Dec 15:27 UTC: the teaching wing ran 14.83 m into greenhouse GH2 west of the lab): the entrance
+# hall + teaching wing stand on the EAST side of the research wing ("west" = v11 layout); the research link + core C3
+# move to the east strip with them
+TEACH_SIDE = "west"   # v18 (Aras 8 Dec 16:41 UTC "Mirror the n6 right wing in vertical way on plan like create a U shape
+                      # at least"): teaching wing + entrance hall mirrored to the west of the research wing, so purple
+                      # (east from the grey box) and teaching (west from research) face each other = U open to the south
+if TEACH_SIDE == "east":
+    RES = dict(((fi_, "B" if sd_ == "A" else "A"), v_) for (fi_, sd_), v_ in RES.items())
 PROGRAM_EXTRA = {"1.1": 330, "3.1+3.2": 240, "3.3": 15, "3.5a": 12.5, "3.5b": 12.5, "3.6": 10, "2.1": 550}
 
 
@@ -484,8 +546,8 @@ def lay_strip(items, length):
             out.append(dict(kind="fill", code="-", name="Store (unprogrammed)", a=None, win=None, s0=s, s1=e))
     elif gap < -1e-3:
         log("FLAG layout: strip over its length by %.2f m" % -gap)
-    # widths of the rooms inside an hrun
-    for it in out:
+    # widths of the rooms inside an hrun (v16: also after END, e.g. goods-in at the research service end)
+    for it in out + tail:
         if it["kind"] == "hrun":
             x = it["s0"]
             for h in it["rooms"]:
@@ -493,10 +555,10 @@ def lay_strip(items, length):
                 x = h["s1"]
             it["rooms"][-1]["s1"] = it["s1"]
     # v10 (desktop run 8 Dec: a 0.9 m write-up fill at the research GF end got a door that did not fit): a fill
-    # narrower than 1.2 m is no room; its width goes to the room before it
+    # narrower than 1.2 m (v12: 2.0 m for a non-store strip, e.g. the 1.55 m study strip at the teaching end; stores keep 1.2 m) is no room; its width goes to the room before it
     for k in range(len(out) - 1, 0, -1):
         it = out[k]
-        if it["kind"] == "fill" and 0.3 <= it["s1"] - it["s0"] < 1.2 and out[k - 1]["kind"] in ("r", "hrun", "fill"):
+        if it["kind"] == "fill" and 0.3 <= it["s1"] - it["s0"] < (1.2 if "Store" in it["name"] else 2.0) and out[k - 1]["kind"] in ("r", "hrun", "fill"):
             out[k - 1]["s1"] = it["s1"]
             it["s1"] = it["s0"]
     out = [it for it in out if not (it["kind"] == "fill" and it["s1"] - it["s0"] < 0.3)]   # v3: no empty stores
@@ -512,6 +574,8 @@ def strip_len(items):
             s = max(s, it["at"])
         s += width_of(it)
     return s
+
+
 
 
 # ------------------------------------------------------------------ build
@@ -583,34 +647,52 @@ def build(ac):
             op(wi, "window", x, w, 2.4, 0.9)
             x += w + gap
 
-    # ---- frames (v10: one straight grid along +X; the atrium centre = origin)
-    grey = Wing("grey", (-FOY, 0.0), (-1.0, 0.0), (0.0, 1.0))      # runs west from the atrium, A = north
-    pur = Wing("purple", (FOY, 0.0), (1.0, 0.0), (0.0, 1.0))       # runs east from the atrium
-
-    # ---- strip lengths
-    # grey: as long as the exhibition needs: temporary (GF B) + permanent (F1 B + F1 A remainder) + gallery = 550
-    gal = (2 * FOY - 0.15) * 2 * (HALF_D - EXT_IN) - math.pi * ATR_R ** 2
-    fixA1 = strip_len([it for it in GREY[(1, "A")] if it == END or it["kind"] != "fill"])
-    Lg_ex = ((550.0 - gal) / STRIP_CLR + fixA1) / 3.0
-    Lg = max([Lg_ex] + [strip_len([it for it in v if it == END or it["kind"] != "fill"]) for v in GREY.values()])
-    log("grey wing strips %.2f m (exhibition 550 m2: gallery %.0f + %.2f m x 3 strips - %.2f m fixed, calc)" % (
-        Lg, gal, Lg_ex, fixA1))
-    Lp = max(strip_len(v) for v in PURPLE.values())
+    # ---- v11 frames. Local plan: +x along the red lines towards the lab, +y across them towards the purple bay
+    # (his t); origin = the middle red line at the centre of his grey box (site: s = PUB_S along the line).
+    yPs = YN - HALF_D                         # purple spine (upper bay), 10.75
+    pu = Wing("purple", (HALF_D, yPs), (1.0, 0.0), (0.0, 1.0))           # A = north
+    # v13: purple length = the exhibition (2.1, 550 m2) in the two strip ends after the fixed rooms (calc)
+    fixP = [strip_len([it for it in PURPLE[(0, sd)] if it == END or it["kind"] != "fill"]) for sd in ("A", "B")]
+    Lp = (550.0 / STRIP_CLR + sum(fixP)) / 2.0
+    xP1 = HALF_D + Lp
+    yH0 = YS + BACKSTAGE + HALL_LEN           # hall front wall (-2.65)
+    yH1 = yH0 - HALL_LEN                      # stage back wall (-16.75)
+    yA0 = yH0 + FOYER_B                       # atrium south edge, open to the conference foyer (1.35)
+    acc = (0.0, (yA0 + YN) / 2.0)             # atrium circle centre
+    XL = LAB_S - PUB_S                        # lab box centre line, 320.8 m east (site measurement, calc)
+    res = Wing("research", (XL, YN), (0.0, -1.0), (-1.0, 0.0))           # runs south, A = west (hall side)
+    Lr = max(strip_len(v) for (fi_, sd_), v in RES.items() if fi_ == 0)
+    Lf = max(strip_len(v) for (fi_, sd_), v in RES.items() if fi_ == 1)   # v13: offices upstairs over 0..Lf
+    sHc = PASS_AT + PASS_W / 2.0              # entrance hall centred on the controlled link
+    sHa, sHb = sHc - HALF_D, sHc + HALF_D     # hall stretch along the research west wall
+    yHc = YN - sHc
+    tH = HALF_D if TEACH_SIDE == "west" else -HALF_D   # research strip side the hall stands against (t)
+    hS = "A" if TEACH_SIDE == "west" else "B"
+    if TEACH_SIDE == "west":
+        xH1 = XL - HALF_D                     # research west wall
+        xH0 = xH1 - LINK_GAP                  # entrance hall west side = teaching wing start
+        teach = Wing("teaching", (xH0, yHc), (-1.0, 0.0), (0.0, 1.0))   # runs west, A = north
+    else:
+        xH0 = XL + HALF_D                     # research east wall
+        xH1 = xH0 + LINK_GAP                  # entrance hall east side = teaching wing start
+        teach = Wing("teaching", (xH1, yHc), (1.0, 0.0), (0.0, 1.0))    # runs east, A = north
     Lt = max(strip_len(v) for v in TEACH.values())
-    Lr = max(strip_len(v) for v in RES.values())
-    sH0 = Lg
-    sH1 = sH0 + HALL_LEN
-    sEnd = sH1 + BACKSTAGE
-    xP1 = FOY + Lp                     # purple east end
-    xT0 = xP1 + GAP_PUB_LAB            # lab building west end
-    xT1 = xT0 + Lt                     # teaching east end = entrance hall west side
-    xR0 = xT1 + LINK_GAP               # research wing west end
-    xR1 = xR0 + Lr
-    teach = Wing("teaching", (xT0, 0.0), (1.0, 0.0), (0.0, 1.0))
-    res = Wing("research", (xR0, 0.0), (1.0, 0.0), (0.0, 1.0))
-    log("sizes (depth 17.5 m everywhere): public = grey %.1f m (strips %.1f + hall %.1f + backstage %.2f) + atrium "
-        "%.1f m + purple %.1f m (1 storey); gap %.1f m; lab = teaching %.1f m (1 storey) + entrance hall %.1f m + "
-        "research %.1f m (2 storeys)" % (sEnd, Lg, HALL_LEN, BACKSTAGE, 2 * FOY, Lp, GAP_PUB_LAB, Lt, LINK_GAP, Lr))
+    log("sizes: PUBLIC grey box %.1f x %.1f m (atrium %.1f + conference foyer %.1f + hall %.1f + backstage %.2f), "
+        "purple wing %.1f x %.1f m along the upper bay (1 storey); LAB research wing %.1f x %.1f m across the lines "
+        "(GF + offices upstairs over part, box measured %.1f m: %+.1f m), entrance hall %.1f x %.1f m, teaching wing %.1f x %.1f m (1 storey)"
+        % (2 * HALF_D, YN - YS, YN - yA0, FOYER_B, HALL_LEN, BACKSTAGE, Lp, 2 * HALF_D, 2 * HALF_D, Lr, YN - YS,
+           Lr - (YN - YS), LINK_GAP, 2 * HALF_D, Lt, 2 * HALF_D))
+    log("site: local (0,0) = middle red line at s %.2f m from its start (30970.76, 31218.97) towards (31253.42, "
+        "30883.18); +x along that line; lab box centre at local x %.1f (model thread measurement, 8 Dec)" % (PUB_S, XL))
+    if YN - Lr < YS - 0.5:
+        log("NOTE research wing runs %.1f m past the lower red line edge of his box (program needs %.1f m with "
+            "storeys)" % (YS - (YN - Lr), Lr))
+    def wo(ow, e0, e1, a, b, kind):
+        """v11: windows only on the part of a room that lies along its outer wall (the research GF west wall stops
+        where the entrance hall stands against it)"""
+        a, b = max(a, 0.0), min(b, e1 - e0)
+        if b - a >= 1.0:
+            windows_over(ow, a, b, kind)
 
     # ---- wings: rooms, partitions, corridor walls, outer walls per floor
     def do_wing(wg, rooms, s_start, s_len, floors, ext, c0=0.075, c1=0.075):
@@ -668,9 +750,9 @@ def build(ac):
                             a0, a1 = s0 - e0, s1 - e0
                             if it.get("fdoor"):
                                 op(ow, "door", a0 + 0.3 + it["fdoor"] / 2.0, it["fdoor"], 2.4)
-                                windows_over(ow, a0 + it["fdoor"] + 0.6, a1, it.get("win", "wide"))
+                                wo(ow, e0, e1, a0 + it["fdoor"] + 0.6, a1, it.get("win", "wide"))
                             else:
-                                windows_over(ow, a0, a1, it.get("win", "wide"))
+                                wo(ow, e0, e1, a0, a1, it.get("win", "wide"))
                     elif k == "hrun":
                         t_h = sg * H_WALL_T
                         hw = wall(wg.p(s0, t_h), wg.p(s1, t_h), fi, FLOOR_H - SLAB_T,
@@ -686,28 +768,27 @@ def build(ac):
                                  h["a"])
                             op(hw, "door", (h0 + h1) / 2.0 - s0, 0.9 if (h1 - h0) < 2.2 else 1.0, 2.1)
                             if ow is not None:
-                                windows_over(ow, h0 - e0, h1 - e0, h.get("win", "wide"))
+                                wo(ow, e0, e1, h0 - e0, h1 - e0, h.get("win", "wide"))
                     elif k in ("core", "esc"):
                         stair_bay(wg, sg, s0, fi, it, cw[side], s_start)
                         if k == "core":
                             lift(wg, sg, s0 + ESC_W, fi, cw[side], s_start, it["tag"], it.get("roof"))
-                        if ow is not None:
+                        if ow is not None and 0.7 < s0 + 1.5 - e0 < e1 - e0 - 0.7:
                             op(ow, "window", s0 + 1.5 - e0, 1.2, 1.2, 2.2)        # v7: over the half landing
                     elif k in ("pass", "exit"):
                         zone("-", it.get("name") or (("Circulation spine exit " if k == "exit" else "Exit bay ") + it["tag"]),
                              wg.rect(lo(s0), hi(s1), t_in, t_out), fi)
                         op(cw[side], "door", (s0 + s1) / 2.0 - s_start, min(1.8, s1 - s0 - 0.4), 2.1)
-                        if ow is not None:
+                        if ow is not None and s0 >= e0 - 1e-6:
                             if k == "exit":
                                 op(ow, "door", (s0 + s1) / 2.0 - e0, min(1.2, s1 - s0 - 0.4), 2.4)
                             else:
-                                windows_over(ow, s0 - e0, s1 - e0, "wide")
+                                wo(ow, e0, e1, s0 - e0, s1 - e0, "wide")
                 # spine zone
                 if side == "A":
                     zone("-", "Circulation spine (2.35 m clear)",
                          wg.rect(s_start, s_start + s_len, -SPINE + WALL_INT / 2, SPINE - WALL_INT / 2), fi)
         return res
-
     def flight_base(a, b):
         """v6: CreateStairs keeps point 1, lays the flight to the RIGHT of the baseline (baseline = left edge) and
         sets its length from stepNum x tread (laptop measurement of v5, 7 Dec 12:4x UTC); a, b = centre line ->
@@ -784,126 +865,125 @@ def build(ac):
             ROOF_HOLES.append(STAIR_HOLES[-1])
 
     STAIR_HOLES, ROOF_HOLES, HOUSINGS = [], [], []
-    do_wing(grey, GREY, 0.0, Lg, (0, 1), {"A": (0.0, sEnd), "B": (0.0, sEnd)})
-    do_wing(pur, PURPLE, 0.0, Lp, (0,), {"A": (0.0, Lp), "B": (0.0, Lp)}, c1=EXT_IN)
-    do_wing(teach, TEACH, 0.0, Lt, (0,), {"A": (0.0, Lt), "B": (0.0, Lt)}, c0=EXT_IN)
-    do_wing(res, RES, 0.0, Lr, (0, 1), {"A": (0.0, Lr), "B": (0.0, Lr)}, c1=EXT_IN)
+    do_wing(pu, PURPLE, 0.0, Lp, (0,), {"A": (0.0, Lp), "B": (0.0, Lp)}, c1=EXT_IN)
+    do_wing(teach, TEACH, 0.0, Lt, (0,), {"A": (0.0, Lt), "B": (0.0, Lt)}, c1=EXT_IN)
+    # research GF: the west outer wall starts where the entrance hall ends (the hall wall is drawn below)
+    do_wing(res, RES, 0.0, Lr, (0,), {hS: (sHb, Lr), ("B" if hS == "A" else "A"): (0.0, Lr)}, c0=EXT_IN, c1=EXT_IN)
+    do_wing(res, RES, 0.0, Lf, (1,), {"A": (0.0, Lf), "B": (0.0, Lf)}, c0=EXT_IN, c1=EXT_IN)
     log("rooms: %d zones so far, %d walls, %d openings" % (len(Z), len(W), len(wall_ops)))
-
     def wtag(tag):
         for i, w_ in enumerate(W):
             if w_["_tag"] == tag:
                 return i
         return None
 
-    # ---- atrium (between the grey and purple wings): the only public entrance (Aras 7 Dec 13:34 UTC)
-    foyer = [(-FOY, HALF_D), (FOY, HALF_D), (FOY, -HALF_D), (-FOY, -HALF_D)]
+    # ---- grey box (v13: ONE floor, tall): atrium (the only public entrance, Aras 7 Dec 13:34 UTC) | conference foyer
+    # + projection room | hall + backstage; the atrium and the hall are open to the roof, no gallery floor
+    xi = HALF_D - EXT_IN
     zone("1.1", "Atrium: entrance, gathering + conference foyer",
-         [(-FOY + 0.075, HALF_D - EXT_IN), (FOY - 0.075, HALF_D - EXT_IN), (FOY - 0.075, -HALF_D + EXT_IN),
-          (-FOY + 0.075, -HALF_D + EXT_IN)], 0, 330)
-    atr = circle_pts((0.0, 0.0), ATR_R)
-    zone("2.1c", "Exhibition gallery round the atrium",
-         [(-FOY + 0.075, HALF_D - EXT_IN), (FOY - EXT_IN, HALF_D - EXT_IN), (FOY - EXT_IN, -HALF_D + EXT_IN),
-          (-FOY + 0.075, -HALF_D + EXT_IN)], 1, None, holes=[atr])
-    for fi in (0, 1):                      # grey strip ends at the atrium (spine open)
-        for sg in (1.0, -1.0):
-            fe_ = wall(grey.p(0.0, sg * SPINE), grey.p(0.0, sg * HALF_D), fi, FLOOR_H - SLAB_T,
-                       tag="grey atrium end F%d" % fi)
-            if sg < 0:                     # v9 (Aras 13:25 UTC): exhibition opens straight off the atrium / gallery
-                op(fe_, "door", (HALF_D - SPINE) / 2.0, 1.8, 2.4)
-    for sg in (1.0, -1.0):                 # purple strip ends at the atrium (GF, spine open): cloak + cafe off it
-        fe_ = wall(pur.p(0.0, sg * SPINE), pur.p(0.0, sg * HALF_D), 0, FLOOR_H - SLAB_T, tag="purple atrium end")
-        op(fe_, "door", (HALF_D - SPINE) / 2.0, 1.8, 2.4)
-    ew_ = wall((FOY, HALF_D), (FOY, -HALF_D), 1, FLOOR_H, t=WALL_EXT, tag="atrium east wall F1")   # over the purple roof
-    windows_over(ew_, 0.0, 2 * HALF_D, "wide")
-    for k in range(4):                     # atrium railing on F1: 4 arcs, 1.1 m (ASSUMED, guard height)
-        a0, a1 = k * math.pi / 2, (k + 1) * math.pi / 2
-        wall((ATR_R * math.cos(a0), ATR_R * math.sin(a0)), (ATR_R * math.cos(a1), ATR_R * math.sin(a1)), 1, 1.1,
-             t=0.12, tag="atrium rail")
-        W[-1]["arcAngle"] = math.pi / 2
-
-    # v9 (Aras 13:25-13:26 UTC "proper entrances into the atrium", "more monumental"): a portal in each atrium
-    # facade = two 3.0 m double doors 3.4 m high side by side (6.4 m, 0.4 m pier); sizes ASSUMED, escape widths unchecked
-    for sg, tg in ((1.0, "N"), (-1.0, "S")):
-        for fi in (0, 1):
-            fw = wall((-FOY, sg * HALF_D), (FOY, sg * HALF_D), fi, FLOOR_H, t=WALL_EXT, tag="atrium %s F%d" % (tg, fi))
-            if fi == 0:
-                for d_ in (-1.7, 1.7):
-                    op(fw, "door", FOY + d_, 3.0, 3.4)
-                windows_over(fw, 0.0, FOY - 3.5, "wide")
-                windows_over(fw, FOY + 3.5, 2 * FOY, "wide")
-            else:
-                windows_over(fw, 0.0, 2 * FOY, "wide")
-
-    # ---- conference hall (double height) + backstage at the grey wing tip
-    hall_pts = grey.rect(sH0 + 0.075, sH1 - 0.075, -HALF_D + EXT_IN, HALF_D - EXT_IN)
-    zone("3.1+3.2", "Conference hall, 150 seats + stage (double height)", hall_pts, 0, 240)
-    hw0 = wall(grey.p(sH0, HALF_D), grey.p(sH0, -HALF_D), 0, 2 * FLOOR_H - SLAB_T, tag="hall front wall")
-    op(hw0, "door", HALF_D, 1.8, 2.4)                                            # from the spine
-    hw1 = wall(grey.p(sH1, HALF_D), grey.p(sH1, -HALF_D), 0, FLOOR_H - SLAB_T, tag="stage back wall")
+         [(-xi, yA0), (xi, yA0), (xi, YN - EXT_IN), (-xi, YN - EXT_IN)], 0, 330)
+    dep = (yA0 - 0.075) - (yH0 + 0.075)
+    xp = -xi + 30.0 / dep
+    zone("3.4", "Projection / light / control room", [(-xi, yH0 + 0.075), (xp - 0.075, yH0 + 0.075),
+                                                      (xp - 0.075, yA0 - 0.075), (-xi, yA0 - 0.075)], 0, 30)
+    zone("-", "Conference foyer (open to the atrium)", [(xp + 0.075, yH0 + 0.075), (xi, yH0 + 0.075), (xi, yA0),
+                                                       (xp + 0.075, yA0)], 0)
+    pw = wall((-HALF_D, yA0), (xp, yA0), 0, FLOOR_H - SLAB_T, tag="projection north wall")
+    pp = wall((xp, yH0), (xp, yA0), 0, FLOOR_H - SLAB_T, tag="projection part")
+    op(pp, "door", dep / 2.0 + 0.075, 1.0, 2.1)
+    # outer walls of the grey box; offsets along the west / east walls = y - YS
+    oy = lambda y: y - YS
+    for fi in (0, 1):
+        ww = wall((-HALF_D, YS), (-HALF_D, YN), fi, FLOOR_H, t=WALL_EXT, tag="grey west F%d" % fi)
+        # GF: the east wall stops at the purple wing; F1: it closes the grey box above the purple roof (gable)
+        ew = wall((HALF_D, YS), (HALF_D, YN - 2 * HALF_D if fi == 0 else YN), fi, FLOOR_H, t=WALL_EXT,
+                  tag="grey east F%d" % fi)
+        nw = wall((-HALF_D, YN), (HALF_D, YN), fi, FLOOR_H, t=WALL_EXT, tag="atrium north F%d" % fi)
+        wall((-HALF_D, YS), (HALF_D, YS), fi, FLOOR_H, t=WALL_EXT, tag="grey tip F%d" % fi)
+        if fi == 0:
+            for wi_ in (ww, ew):           # hall EMERGENCY exits (not entrances), both sides
+                op(wi_, "door", oy(yH1 + 3.0), 1.8, 2.4)
+                op(wi_, "door", oy(yH0 - 3.0), 1.8, 2.4)
+                windows_over(wi_, oy(yH0), oy(yA0), "wide")                     # projection room / foyer
+            # v9 (Aras 13:25-13:26 UTC "more monumental"): portals = two 3.0 m double doors 3.4 m high (ASSUMED)
+            for d_ in (-1.7, 1.7):
+                op(ww, "door", oy(acc[1]) + d_, 3.0, 3.4)
+                op(nw, "door", HALF_D + d_, 3.0, 3.4)
+            windows_over(ww, oy(yA0), oy(acc[1]) - 3.5, "wide")
+            windows_over(ww, oy(acc[1]) + 3.5, oy(YN), "wide")
+            windows_over(nw, 0.0, HALF_D - 3.5, "wide")
+            windows_over(nw, HALF_D + 3.5, 2 * HALF_D, "wide")
+        else:
+            for wi_ in (ww, ew):           # clerestory over the seats
+                for k in (-1, 1):
+                    op(wi_, "window", oy((yH0 + yH1) / 2.0) + k * 3.0, 4.0, 1.0, 1.6)
+            windows_over(ww, oy(yA0), oy(YN), "wide")                            # high light into the atrium
+            windows_over(nw, 0.0, 2 * HALF_D, "wide")
+    # conference hall (double height) + backstage
+    zone("3.1+3.2", "Conference hall, 150 seats + stage (double height)",
+         [(-xi, yH1 + 0.075), (xi, yH1 + 0.075), (xi, yH0 - 0.075), (-xi, yH0 - 0.075)], 0, 240)
+    hw0 = wall((-HALF_D, yH0), (HALF_D, yH0), 0, 2 * FLOOR_H - SLAB_T, tag="hall front wall")
+    for d_ in (0.0, 5.5):
+        op(hw0, "door", HALF_D + d_, 1.8, 2.4)
+    op(hw0, "window", (-xi + xp) / 2.0 + HALF_D, 1.6, 0.6, 1.2)                # projection port to the hall
+    hw1 = wall((-HALF_D, yH1), (HALF_D, yH1), 0, FLOOR_H - SLAB_T, tag="stage back wall")
     bs = [("3.3", "Chair + equipment store", 15), ("3.5a", "Dressing room + shower + WC", 12.5),
           ("3.5b", "Dressing room + shower + WC", 12.5), ("3.6", "Make-up / speaker preparation", 10)]
     tot_a = sum(b[2] for b in bs)
-    clear_w = 2 * HALF_D - WALL_EXT
-    t = HALF_D - EXT_IN
+    x = -xi
     for i, (code, nm, ar) in enumerate(bs):
-        w = clear_w * ar / tot_a
-        t1 = t - w
-        zone(code, nm, grey.rect(sH1 + 0.075, sEnd - EXT_IN, t1 + 0.06, t - 0.06), 0, ar)
-        op(hw1, "door", HALF_D - (t + t1) / 2.0, 0.9, 2.1)
+        x1 = x + 2 * xi * ar / tot_a
+        zone(code, nm, [(x + 0.06, YS + EXT_IN), (x1 - 0.06, YS + EXT_IN), (x1 - 0.06, yH1 - 0.075),
+                        (x + 0.06, yH1 - 0.075)], 0, ar)
+        op(hw1, "door", (x + x1) / 2.0 + HALF_D, 0.9, 2.1)
         if i < len(bs) - 1:
-            wall(grey.p(sH1, t1), grey.p(sEnd, t1), 0, FLOOR_H - SLAB_T, t=0.12, tag="backstage part")
-        t = t1
-    zone("-", "Plant room over the backstage (ASSUMED)",
-         grey.rect(sH1 + 0.075, sEnd - EXT_IN, -HALF_D + EXT_IN, HALF_D - EXT_IN), 1)
-    wall(grey.p(sH1, HALF_D), grey.p(sH1, -HALF_D), 1, FLOOR_H - SLAB_T, tag="hall back wall F1")
-    for fi in (0, 1):
-        wall(grey.p(sEnd, HALF_D), grey.p(sEnd, -HALF_D), fi, FLOOR_H, t=WALL_EXT, tag="grey tip wall F%d" % fi)
-    lA, lB = wtag("grey outer A F0"), wtag("grey outer B F0")
-    for wi_ in (lA, lB):                   # hall EMERGENCY exits (not entrances), both sides
-        op(wi_, "door", sH0 + 3.0, 1.8, 2.4)
-        op(wi_, "door", sH1 - 3.0, 1.8, 2.4)
-    for wi_ in (wtag("grey outer A F1"), wtag("grey outer B F1")):
-        for k in (-1, 1):                                                      # clerestory over the seats
-            op(wi_, "window", sH0 + HALL_LEN / 2.0 + k * 3.0, 4.0, 1.0, 1.6)
-    wall(pur.p(Lp, HALF_D), pur.p(Lp, -HALF_D), 0, FLOOR_H, t=WALL_EXT, tag="purple end wall")
+            wall((x1, YS), (x1, yH1), 0, FLOOR_H - SLAB_T, t=0.12, tag="backstage part")
+        x = x1
+    # v13: no plant room over the backstage (it had no stair): the public building is one floor; the backstage gets a
+    # ceiling slab only
+    # purple wing (v13: 1 storey): strip ends at the atrium (spine open): cloak lobby + cafe off it
+    for sg in (1.0, -1.0):
+        fe_ = wall(pu.p(0.0, sg * SPINE), pu.p(0.0, sg * HALF_D), 0, FLOOR_H - SLAB_T, tag="purple atrium end")
+        op(fe_, "door", (H_WALL_T - SPINE) / 2.0 if sg > 0 else (HALF_D - SPINE) / 2.0, 1.8, 2.4)
+    wall(pu.p(Lp, HALF_D), pu.p(Lp, -HALF_D), 0, FLOOR_H, t=WALL_EXT, tag="purple end wall")
 
     # ---- lab building: teaching wing | entrance hall (the private entrance, Aras 7 Dec 13:34 UTC) | research wing
-    wall(teach.p(0.0, HALF_D), teach.p(0.0, -HALF_D), 0, FLOOR_H, t=WALL_EXT, tag="teaching west wall")
-    for sg in (1.0, -1.0):                 # teaching / hall: strip ends, spine open (teaching is reached from the hall)
-        wall(teach.p(Lt, sg * SPINE), teach.p(Lt, sg * HALF_D), 0, FLOOR_H - SLAB_T, tag="teaching hall end")
-        wall(res.p(0.0, sg * SPINE), res.p(0.0, sg * HALF_D), 0, FLOOR_H - SLAB_T, tag="research hall end")
-    # v9 (Aras 13:31 + 13:34 UTC "explicitly private with no easy access", "divided"): research + admin behind one
-    # controlled 1.8 m door across their spine at the hall (card reader ASSUMED)
-    cw_ = wall(res.p(0.0, -SPINE), res.p(0.0, SPINE), 0, FLOOR_H - SLAB_T, tag="research access wall")
-    op(cw_, "door", SPINE, 1.8, 2.4)
-    rw1 = wall(res.p(0.0, HALF_D), res.p(0.0, -HALF_D), 1, FLOOR_H, t=WALL_EXT, tag="research west wall F1")
-    windows_over(rw1, 0.0, 2 * HALF_D, "wide")
+    wall(teach.p(Lt, HALF_D), teach.p(Lt, -HALF_D), 0, FLOOR_H, t=WALL_EXT, tag="teaching west wall")
+    for sg in (1.0, -1.0):                 # teaching strip ends at the hall, spine open
+        wall(teach.p(0.0, sg * SPINE), teach.p(0.0, sg * HALF_D), 0, FLOOR_H - SLAB_T, tag="teaching hall end")
     for fi in (0, 1):
-        ee = wall(res.p(Lr, HALF_D), res.p(Lr, -HALF_D), fi, FLOOR_H, t=WALL_EXT, tag="research east wall F%d" % fi)
+        wall(res.p(0.0, HALF_D), res.p(0.0, -HALF_D), fi, FLOOR_H, t=WALL_EXT, tag="research north wall F%d" % fi)
+        Le_ = Lr if fi == 0 else Lf
+        ee = wall(res.p(Le_, HALF_D), res.p(Le_, -HALF_D), fi, FLOOR_H, t=WALL_EXT, tag="research south wall F%d" % fi)
         if fi == 1:
             op(ee, "window", HALF_D, 2.2, 2.4, 0.9)
+    wall(res.p(0.0, tH), res.p(sHa, tH), 0, FLOOR_H, t=WALL_EXT, tag="research hall-side wall north end")
+    # v9 (Aras 13:31 + 13:34 UTC "explicitly private with no easy access"): research + admin are reached from the hall
+    # through ONE controlled 1.8 m door (card reader ASSUMED) at the link bay
+    hr = wall(res.p(sHa, tH), res.p(sHb, tH), 0, FLOOR_H - SLAB_T, t=0.25, tag="entrance hall / research wall")
+    op(hr, "door", sHc - sHa, 1.8, 2.4)
     for sg, tg in ((1.0, "N"), (-1.0, "S")):
-        bw = wall((xT1, sg * HALF_D), (xR0, sg * HALF_D), 0, FLOOR_H, t=WALL_EXT, tag="entrance hall " + tg)
+        bw = wall((xH0, yHc + sg * HALF_D), (xH1, yHc + sg * HALF_D), 0, FLOOR_H, t=WALL_EXT, tag="entrance hall " + tg)
         op(bw, "door", LINK_GAP / 2.0, 2.4, 2.6)
         windows_over(bw, 0.0, LINK_GAP / 2.0 - 1.5, "wide")
         windows_over(bw, LINK_GAP / 2.0 + 1.5, LINK_GAP, "wide")
+    xa_, xb_ = (xH0 + 0.075, xH1 - 0.125) if TEACH_SIDE == "west" else (xH0 + 0.125, xH1 - 0.075)
     zone("-", "Entrance hall (staff, teaching + research, controlled)",
-         [(xT1 + 0.075, -HALF_D + EXT_IN), (xR0 - 0.075, -HALF_D + EXT_IN), (xR0 - 0.075, HALF_D - EXT_IN),
-          (xT1 + 0.075, HALF_D - EXT_IN)], 0)
+         [(xa_, yHc - HALF_D + EXT_IN), (xb_, yHc - HALF_D + EXT_IN),
+          (xb_, yHc + HALF_D - EXT_IN), (xa_, yHc + HALF_D - EXT_IN)], 0)
 
     # ---- slabs
-    pubR = [grey.p(sEnd, HALF_D), (FOY, HALF_D), (FOY, -HALF_D), grey.p(sEnd, -HALF_D)]   # grey + atrium (2 storeys)
-    purR = [(FOY, HALF_D), (xP1, HALF_D), (xP1, -HALF_D), (FOY, -HALF_D)]
-    teaR = [(xT0, HALF_D), (xT1, HALF_D), (xT1, -HALF_D), (xT0, -HALF_D)]
-    hallR = [(xT1, HALF_D), (xR0, HALF_D), (xR0, -HALF_D), (xT1, -HALF_D)]
-    resR = [(xR0, HALF_D), (xR1, HALF_D), (xR1, -HALF_D), (xR0, -HALF_D)]
-    hall_hole = grey.rect(sH0 + 0.15, sH1 - 0.15, -HALF_D + 0.15, HALF_D - 0.15)
-    log("areas: public footprint %.0f m2 (grey + atrium %.0f, purple %.0f), lab %.0f m2 (teaching %.0f, hall %.0f, "
+    pubR = [(-HALF_D, YN), (HALF_D, YN), (HALF_D, YS), (-HALF_D, YS)]          # grey box (2 storeys)
+    purR = [(HALF_D, YN), (xP1, YN), (xP1, YN - 2 * HALF_D), (HALF_D, YN - 2 * HALF_D)]
+    teaR = [teach.p(0.0, HALF_D), teach.p(Lt, HALF_D), teach.p(Lt, -HALF_D), teach.p(0.0, -HALF_D)]
+    hallR = [(xH0, yHc + HALF_D), (xH1, yHc + HALF_D), (xH1, yHc - HALF_D), (xH0, yHc - HALF_D)]
+    resR = [res.p(0.0, HALF_D), res.p(0.0, -HALF_D), res.p(Lr, -HALF_D), res.p(Lr, HALF_D)]
+    hall_hole = [(-HALF_D + 0.15, yH0 - 0.15), (HALF_D - 0.15, yH0 - 0.15), (HALF_D - 0.15, yH1 + 0.15),
+                 (-HALF_D + 0.15, yH1 + 0.15)]
+    log("areas: public footprint %.0f m2 (grey box %.0f, purple %.0f), lab %.0f m2 (teaching %.0f, hall %.0f, "
         "research %.0f)" % (poly_area(pubR) + poly_area(purR), poly_area(pubR), poly_area(purR),
                             poly_area(teaR) + poly_area(hallR) + poly_area(resR), poly_area(teaR), poly_area(hallR),
                             poly_area(resR)))
-
     def slab(pts, level, fi, tag, holes=None, t=SLAB_T):
         d = {"level": level, "floorIndex": fi, "thickness": t, "structureType": "Basic",
              "referencePlaneLocation": "Top", "polygonCoordinates": [C(*p) for p in pts], "_tag": tag}
@@ -924,11 +1004,18 @@ def build(ac):
                 out.append(h)
         return out
     main_st = dedupe(STAIR_HOLES)
-    slab(pubR, FLOOR_H, 1, "F1 slab public", holes=[atr, hall_hole] + [h for h in main_st if _inside(h, pubR)])
-    slab(resR, FLOOR_H, 1, "F1 slab research", holes=[h for h in main_st if _inside(h, resR)])
+    # v13: public = one floor (only the plant room over the backstage); research F1 over 0..Lf only
+    slab([(-HALF_D, yH1), (HALF_D, yH1), (HALF_D, YS), (-HALF_D, YS)], FLOOR_H, 1, "backstage ceiling (no room above)")
+    resR1 = [res.p(0.0, HALF_D), res.p(0.0, -HALF_D), res.p(Lf, -HALF_D), res.p(Lf, HALF_D)]
+    slab(resR1, FLOOR_H, 1, "F1 slab research", holes=[h for h in main_st if _inside(h, resR1)])
+    f1_pub = 0.0
+    log("v13 upper floors (Aras 15:40 UTC: at most half of the ground floor): public %.0f of %.0f m2 (%.0f %%), lab "
+        "%.0f of %.0f m2 (%.0f %%)" % (f1_pub, poly_area(pubR) + poly_area(purR),
+                                      100.0 * f1_pub / (poly_area(pubR) + poly_area(purR)), poly_area(resR1),
+                                      poly_area(teaR) + poly_area(hallR) + poly_area(resR),
+                                      100.0 * poly_area(resR1) / (poly_area(teaR) + poly_area(hallR) + poly_area(resR))))
     slab(hallR, FLOOR_H, 1, "entrance hall roof (flat, falls outward ASSUMED 2 %)")
     # v7 (Aras 12:47 UTC): no slabs at the roof story; the folded roof is the only roof
-
     # ---- folded roof (v2 rules: triangles from a glass ribbon over each spine, falling to the eaves, on the walls)
     RF, CL, BM = [], [], []
 
@@ -1024,19 +1111,7 @@ def build(ac):
                                                                                        n_drop))
 
     EAVE_PTS, RIDGE_PTS = [], []
-    zM = 2 * FLOOR_H                      # grey wing + atrium + research: roof on the 8.0 m wall tops
-    Jp = (0.0, 0.0, zM + RISE_HI)         # atrium centre: shared ridge point of the grey wing and the atrium east part
-    segment("grey", grey, -FOY, sEnd - BAY / 2.0, Jp,
-            [(-FOY, sEnd, HALF_D, (0.0, HALF_D, zM), grey.p(sEnd, HALF_D) + (zM,)),
-             (-FOY, sEnd, -HALF_D, (0.0, -HALF_D, zM), grey.p(sEnd, -HALF_D) + (zM,))], zM, glass_c=(0.0, 0.0))
-    segment("atrium east", pur, -FOY, -BAY / 2.0, Jp,
-            [(-FOY, 0.0, HALF_D, (0.0, HALF_D, zM), (FOY, HALF_D, zM)),
-             (-FOY, 0.0, -HALF_D, (0.0, -HALF_D, zM), (FOY, -HALF_D, zM))], zM, glass_c=(0.0, 0.0))
-    # purple (1 storey): from the atrium east wall (which closes its gable) to a hipped east end
-    segment("purple", pur, 0.0, Lp - BAY / 2.0, (FOY, 0.0, FLOOR_H + RISE_HI),
-            [(0.0, Lp, HALF_D, (FOY, HALF_D, FLOOR_H), pur.p(Lp, HALF_D) + (FLOOR_H,)),
-             (0.0, Lp, -HALF_D, (FOY, -HALF_D, FLOOR_H), pur.p(Lp, -HALF_D) + (FLOOR_H,))], FLOOR_H)
-
+    zM = 2 * FLOOR_H                      # tall / 2-storey parts: roof on the 8.0 m wall tops
     def wing_roof(name, wg, L, z_e):
         """free-standing wing: two halves from its middle, hipped at both ends"""
         r0 = wg.p(L / 2.0, 0.0) + (z_e + RISE_HI,)
@@ -1045,10 +1120,54 @@ def build(ac):
             segment(nm, fr, L / 2.0, L - BAY / 2.0, r0,
                     [(L / 2.0, L, HALF_D, fr.p(L / 2.0, HALF_D) + (z_e,), fr.p(L, HALF_D) + (z_e,)),
                      (L / 2.0, L, -HALF_D, fr.p(L / 2.0, -HALF_D) + (z_e,), fr.p(L, -HALF_D) + (z_e,))], z_e)
+    # v13: grey box = its own hipped roof on the 8.0 m walls; purple wing (1 storey) from the grey box east wall
+    # (the F1 gable) to a hipped east end, as in v10
+    wing_roof("grey", Wing("grey roof", (0.0, YN), (0.0, -1.0), (1.0, 0.0)), YN - YS, zM)
+    segment("purple", pu, 0.0, Lp - BAY / 2.0, (HALF_D, yPs, FLOOR_H + RISE_HI),
+            [(0.0, Lp, HALF_D, (HALF_D, YN, FLOOR_H), pu.p(Lp, HALF_D) + (FLOOR_H,)),
+             (0.0, Lp, -HALF_D, (HALF_D, YN - 2 * HALF_D, FLOOR_H), pu.p(Lp, -HALF_D) + (FLOOR_H,))], FLOOR_H)
     wing_roof("teaching", teach, Lt, FLOOR_H)
-    wing_roof("research", res, Lr, zM)
+    # v13: research wing = 2 storeys over its first Lf m (offices upstairs), 1 storey beyond (the F1 end wall = gable)
+    wing_roof("research", res, Lf, zM)
+    wing_roof("research low", Wing("research low", res.p(Lf, 0.0), res.u, res.n), Lr - Lf, FLOOR_H)
     log("roof: %d facets (%d glass), %d timber beams; no columns (roofs sit on the walls)" % (
         len(RF), sum(1 for d in RF if d["_glass"]), len(BM)))
+
+    # ---- v12: keep only the elements of this file's building (--part); openings follow their walls
+    def _x0(d):
+        for k in ("begCoordinate", "polygonCoordinates", "baseLinePoints", "geometry"):
+            v = d.get(k)
+            if v is None:
+                continue
+            if k == "geometry":
+                v = v["polygonCoordinates"]
+            return (v if isinstance(v, dict) else v[0])["x"]
+        return 0.0
+    keep = lambda d: PART == "all" or (_x0(d) < X_SPLIT) == (PART == "public")
+    wmap, W2 = {}, []
+    for i, d in enumerate(W):
+        if keep(d):
+            wmap[i] = len(W2)
+            W2.append(d)
+    wall_ops[:] = [(wmap[o[0]],) + tuple(o[1:]) for o in wall_ops if o[0] in wmap]
+    W[:] = W2
+    zz = [(z_, l_) for z_, l_ in zip(Z, ZL) if keep(z_)]
+    Z[:] = [a for a, b in zz]
+    ZL[:] = [b for a, b in zz]
+    area_rows[:] = [r_ for r_ in area_rows if r_.split()[0] in set(z_.get("numberStr") or "-" for z_ in Z)
+                    or r_.split()[0] == "-"]
+    for L_ in (SL, ST, RF, BM, CL):
+        L_[:] = [d for d in L_ if keep(d)]
+    # v14: the lab stands LAB_DZ lower (walls: z over the home story; slabs, roofs, stairs, beams: absolute)
+    n_dz = 0
+    for L_, k_ in ((W, "zCoordinate"), (SL, "level"), (RF, "level"), (ST, "zCoordinate"), (BM, "zCoordinate")):
+        for d in L_:
+            if _x0(d) >= X_SPLIT:
+                d[k_] = round(d[k_] + LAB_DZ, 4)
+                n_dz += 1
+    log("v14 lab elements lowered by %.3f m: %d" % (LAB_DZ, n_dz))
+    log("%s part %s: %d walls, %d openings, %d zones, %d slabs, %d stair flights, %d roof facets, %d beams" % (
+        VERSION, PART, len(W), len(wall_ops), len(Z), len(SL), len(ST), len(RF), len(BM)))
 
     # ---- send
     plain = lambda L: [dict((k, v) for k, v in d.items() if not k.startswith("_")) for d in L]
@@ -1298,7 +1417,7 @@ def build(ac):
         lb_ = ac.create("CreateLabels", "labelsData", LB, "zone labels (%s, favorite class)" % ZFAV)
     log("zone labels: %d of %d made from favorite %s" % (sum(1 for g in lb_ if g), len(LB), ZFAV))
     # v6: solid element operations: every stair flight cuts the first floor slabs it reaches
-    f1 = [g for g, d in zip(sg_, SL) if g and d["_tag"] in ("F1 slab public", "F1 slab research")]
+    f1 = [g for g, d in zip(sg_, SL) if g and d["_tag"] in ("F1 slab public", "F1 slab purple", "F1 slab research")]
     links = [{"targetId": {"guid": t_}, "operatorId": {"guid": o_}, "operation": "Subtraction"}
              for o_ in stg if o_ for t_ in f1]
     if links:
@@ -1454,7 +1573,7 @@ def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     os.makedirs(LOG_DIR, exist_ok=True)
     t0 = time.time()
-    log("Bergama N6 building %s  %s" % (VERSION, time.strftime("%Y-%m-%d %H:%M:%S")))
+    log("Bergama N6 building %s %s  %s" % (VERSION, PART, time.strftime("%Y-%m-%d %H:%M:%S")))
     ac = AC()
     log("Archicad at %s" % ac.url)
     if not os.path.exists(TARGET):
@@ -1491,7 +1610,7 @@ def main():
     ac.t("SaveProject")
     log("saved %s" % TARGET)
     log("done in %.0f s" % (time.time() - t0))
-    with open(os.path.join(LOG_DIR, "n6_building_%s_%s.txt" % (VERSION, time.strftime("%Y-%m-%d_%H%M"))), "w",
+    with open(os.path.join(LOG_DIR, "n6_building_%s_%s_%s.txt" % (VERSION, PART, time.strftime("%Y-%m-%d_%H%M"))), "w",
               encoding="utf-8") as f:
         f.write("\n".join(LOG))
 
