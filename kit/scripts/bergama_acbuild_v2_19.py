@@ -132,13 +132,12 @@ LB_TABLE = {
     # 91.65 m from (30970.76, 31218.97) towards (31253.42, 30883.18), +X along it (310.090 deg CCW from survey +X), +Y = his
     # purple bay side, no mirror; rotation 0 in the files, GF story 0.00, 4.0 m floors. floor None = the no-placeholder rule
     # of diff 15 over the row's OWN footprint (layers102 dry check: public 49.380, lab 46.190)
-    # v2.19 diff 21 (JOB 147): v13 (generator bergama_n6_building_v13.py, main ce78e822, sha256 17a9dad5...; Aras asked for
-    # one floor as much as possible: purple wing 69.9 m and teaching wing 55.2 m, both 1 storey); same frame as v11 / v12
-    "N6_public": ("n6_building/Bergama_N6_public_v13.pln", (31029.782, 31148.855), 310.090, None,
-                  u"N6 thread 8 Dec 2026, v13 public (grey box + purple wing; log of 18:47 local); frame as v11 (diff 18)"),
-    "N6_lab": ("n6_building/Bergama_N6_lab_v13.pln", (31029.782, 31148.855), 310.090, None,
-               u"N6 thread 8 Dec 2026, v13 lab (research wing + entrance hall + teaching wing EAST of it, TEACH_SIDE east; "
-               u"log of 18:46 local); frame as v11 (diff 18)"),
+    # v2.19 diff 22 (JOB 148; Aras 8 Dec 2026 15:57 UTC: public + lab back in ONE file; 16:02 UTC card "Each on its own
+    # ground"): v14 (generator bergama_n6_building_v14.py, main 84c280cb, sha256 a8ec8153...): the v13 buildings, the lab
+    # (file x >= 150) drawn LAB_DZ -3.105 lower; rings and their dz in LB_FOOT / LB_RING_DZ; same frame as v11-v13
+    "N6": ("n6_building/Bergama_N6_building_v14.pln", (31029.782, 31148.855), 310.090, None,
+           u"N6 thread 8 Dec 2026, v14 (public: grey box + purple wing; lab: research wing + entrance hall + teaching wing "
+           u"east, LAB_DZ -3.105; log of 19:03 local); frame as v11 (diff 18)"),
     "N1": (None, None, None, None, u"no file of its own (JOB 136 J search, 7 Dec 2026)"),
     "N1b": (None, None, None, None, u"no file of its own"),
     "N5": (None, None, None, None, u"no file of its own"),
@@ -151,23 +150,39 @@ LB_TABLE = {
 # in this run (1 m sample grid); else FIT_LOW, FLAG, and the generated building is kept (LB_FOOT_WINS off).
 # v2.19 diff 15: one ring, or a list of rings (one per building of the file)
 LB_FOOT = {
-    "N6_public": [(8.750, -20.000), (-8.750, -20.000), (-8.750, 19.500), (78.677, 19.500), (78.677, 2.000), (8.750, 2.000)],
-    "N6_lab": [(329.550, -29.205), (312.050, -29.205), (312.050, 19.500), (329.550, 19.500), (329.550, 14.900),
-               (392.558, 14.900), (392.558, -2.600), (329.550, -2.600)],
-    # v2.19 diff 21: N6 v13 generator (ce78e822) build(): ground slab rings united per file (outer wall line); public = pubR
-    # + purR (purple 69.927), 1915.0 m2; lab = resR (48.705) + hallR (x 329.550-337.350, y -2.600-14.900) + teaR (55.208
-    # east), 1955.0 m2 (its logs: 1915, 1955)
+    "N6": [[(8.750, -20.000), (-8.750, -20.000), (-8.750, 19.500), (78.677, 19.500), (78.677, 2.000), (8.750, 2.000)],
+           [(329.550, -29.205), (312.050, -29.205), (312.050, 19.500), (329.550, 19.500), (329.550, 14.900),
+            (392.558, 14.900), (392.558, -2.600), (329.550, -2.600)]],
+    # v2.19 diff 22: N6 v14 generator (84c280cb) build(): ground slab rings united per building, the same as v13 (diff 21):
+    # [public = pubR + purR (purple 69.927), 1915.0 m2; lab = resR (48.705) + hallR (x 329.550-337.350, y -2.600-14.900) +
+    # teaR (55.208 east), 1955.0 m2] (its log: 1915, 1955)
 }
 # v2.19 diff 20 LB_ROWS_PER_FILE (JOB 145): the node a row serves (a key not listed serves the node of its own name). Several
 # rows may serve one node (one file per building of it, each with its own floor): each placed row stands on its own
 # footprint with its own pad and floor (the row's floor, else the diff 15 rule over its own footprint); his placeholder of
 # that node, if any, is freed under all of them together and is not generated while any of its rows is placed
-LB_NODE = {"N6_public": "N6", "N6_lab": "N6"}
+LB_NODE = {}               # v2.19 diff 22: N6 is one row again (diff 20's {"N6_public": "N6", "N6_lab": "N6"}); code kept
 
 
 def _lb_node(key):
     """v2.19 diff 20: the node (NB name) a LB_TABLE row serves"""
     return LB_NODE.get(key, key)
+
+
+# v2.19 diff 22 LB_RING_DZ (JOB 148): one linked file may hold buildings on different ground levels. Per row, one level
+# offset (m) per ring of its LB_FOOT entry, in the same order (missing = 0.0): ring i's pad top = the row's floor + dz[i]
+# (the file's 0.00 stands at the row's floor), its pad bottom 0.5 m under the lowest ground under THAT ring. The rings
+# with dz 0 are the reference: a row with floor None takes the diff 15 rule (NR_FLOOR_UP over the 80 % highest ground,
+# 4 m samples) over them alone. No dz-0 ring: the rule over all rings, FLAG. To fill for a file: its file name (LB_TABLE),
+# its rings (LB_FOOT) and their dz here
+LB_RING_DZ = {"N6": [0.0, -3.105]}   # v2.19 diff 22: [public, lab]; = v14 LAB_DZ (lab floor 46.129 - public floor 49.234,
+#                                      both by the floor rule on the built ground, layers102 dry replay)
+
+
+def _lb_dz(key, n):
+    """v2.19 diff 22: the n ring level offsets of row key (LB_RING_DZ, missing = 0.0)"""
+    d_ = list(LB_RING_DZ.get(key) or [])
+    return [float(d_[i]) if i < len(d_) and d_[i] is not None else 0.0 for i in range(n)]
 
 
 LB_FIT_MIN = 0.85                 # share of the file's footprint on the generated outline (bl fit of v9: 0.902; void for v10 / v11)
@@ -2499,19 +2514,34 @@ def _lb_foot_win(ac, NB, SP, tin, ox, oy, log):
         if SCOPE[0] in ("master", "context") or (SCOPE[0] == "proposal" and not _in_work(
                 (org_[0] - ORIGIN[0], org_[1] - ORIGIN[1]))):
             continue
-        G_ = [sg_.Polygon(R).buffer(0) for R in _lb_place(LB_FOOT[key], org_, rot_) if len(R) >= 3]
-        if LB_FOOT_OFF_M:
-            G_ = [g.buffer(LB_FOOT_OFF_M, join_style=2) for g in G_]
-        G_ = [max(getattr(g, "geoms", [g]), key=lambda p_: p_.area) for g in G_ if not g.is_empty]
+        P_ = _lb_place(LB_FOOT[key], org_, rot_)
+        G_, D_ = [], []                                   # v2.19 diff 22: each ring with its level offset
+        for R, d_ in zip(P_, _lb_dz(key, len(P_))):
+            if len(R) < 3:
+                continue
+            g = sg_.Polygon(R).buffer(0)
+            if LB_FOOT_OFF_M:
+                g = g.buffer(LB_FOOT_OFF_M, join_style=2)
+            if g.is_empty:
+                continue
+            G_.append(max(getattr(g, "geoms", [g]), key=lambda p_: p_.area))
+            D_.append(d_)
         if not G_:
             continue
         rings = [[(round(q[0], 3), round(q[1], 3)) for q in list(g.exterior.coords)[:-1]] for g in G_]
         U = so_.unary_union(G_)
-        gs = sorted(z for z in (gz(q) for g in G_ for q in _bed_samples(g, 4.0)) if z is not None)
+        gr_ = [sorted(z for z in (gz(q) for q in _bed_samples(g, 4.0)) if z is not None) for g in G_]
+        gs = sorted(z for s_ in gr_ for z in s_)
         if not gs:
             msg.append(u"%s FLAG no survey ground under its footprint: his placeholder kept" % key)
             continue
-        rows_.setdefault(_lb_node(key), []).append((key, fz_, rings, U, gs))
+        ref_ = sorted(z for s_, d_ in zip(gr_, D_) if abs(d_) < 1e-9 for z in s_)   # v2.19 diff 22: reference rings
+        if not ref_:
+            ref_ = gs
+            if any(abs(d_) >= 1e-9 for d_ in D_):
+                msg.append(u"%s FLAG (v2.19 diff 22): no ring with dz 0 (LB_RING_DZ %s): floor rule over all rings" % (
+                    key, D_))
+        rows_.setdefault(_lb_node(key), []).append((key, fz_, rings, U, gs, ref_, D_, gr_))
     for node_ in sorted(rows_):                           # v2.19 diff 20: per node, all the rows that serve it
         rw_ = rows_[node_]
         key = u" + ".join(r_[0] for r_ in rw_)
@@ -2572,11 +2602,12 @@ def _lb_foot_win(ac, NB, SP, tin, ox, oy, log):
                        u"%.2f" % (key, len(rings), U.area, a_mp, a_out, max(0.0, a_mp - (U.area - a_out)), a_cov, n_new,
                                   u", ".join(u"%s %.1f m2" % kv for kv in sorted(kinds.items())) or u"(none)", a_bare,
                                   a_sl, LB_FREE_MIN_M2, b["ground"] + b["plinth"], gs[0], gs[-1]))
-        for key, fz_, rings, U, gs in rw_:
+        for key, fz_, rings, U, gs, ref_, D_, gr_ in rw_:
             if b0 is not None and len(rw_) == 1:
                 b = b0                                    # one row: it takes his placeholder entry (diff 15)
             else:                                         # no placeholder of his, or one of several rows: a stand-in
-                fl_ = fz_ if fz_ is not None else gs[int(0.8 * (len(gs) - 1))] + NR_FLOOR_UP
+                fl_ = fz_ if fz_ is not None else LB_PAD_FLOOR.get(key, ref_[int(0.8 * (len(ref_) - 1))] + NR_FLOOR_UP)
+                #                                 v2.19 diff 22: ref rings; LB_PAD's floor when it levelled the ground
                 b = dict(node=key, lb_node=node_, extra=True, canopy=False, nf=1, nb=1, rise=0.0, floors=[], lb_nomp=True,
                          lb_mp=b0 is not None, ground=fl_, plinth=0.0, c=[U.centroid.x, U.centroid.y])
                 if b0 is not None:
@@ -2587,12 +2618,24 @@ def _lb_foot_win(ac, NB, SP, tin, ox, oy, log):
                                key, u"no placeholder outline of his in this masterplan:" if b0 is None else
                                u"one of %d rows of node %s (his placeholder shared, freed above):" % (len(rw_), node_),
                                len(rings), U.area, fl_, u"the row's floor" if fz_ is not None else
-                               u"NR_FLOOR_UP %.2f over its 80 %% highest ground (ASSUMED)" % NR_FLOOR_UP, gs[0], gs[-1],
+                               u"NR_FLOOR_UP %.2f over its 80 %% highest ground (ASSUMED)" % NR_FLOOR_UP + (
+                                   u" of its dz-0 ring(s)" if any(abs(d_) >= 1e-9 for d_ in D_) else u""), gs[0], gs[-1],
                                len(gs)))
             b["lb_key"] = key                             # v2.19 diff 20: the row this entry stands for
             b["foot"] = [list(q) for q in rings[0]]
             b["lb_rings"] = rings
             b["gmin"] = gs[0]
+            b["lb_dz"] = list(D_)                         # v2.19 diff 22: per ring: level offset, lowest ground
+            b["lb_gmins"] = [s_[0] if s_ else gs[0] for s_ in gr_]
+            if any(abs(d_) >= 1e-9 for d_ in D_):
+                z_ = b["ground"] + b["plinth"]
+                msg.append(u"%s ring levels (v2.19 diff 22 LB_RING_DZ): %s" % (key, u"; ".join(
+                    u"ring %d (%.1f m2) dz %+.3f: pad top %.3f, ground under it %.2f to %.2f (%d samples; its own "
+                    u"rule would give %.3f)" % (i + 1, sg_.Polygon(R_).area, D_[i], z_ + D_[i],
+                                                 gr_[i][0] if gr_[i] else float("nan"),
+                                                 gr_[i][-1] if gr_[i] else float("nan"), len(gr_[i]),
+                                                 gr_[i][int(0.8 * (len(gr_[i]) - 1))] + NR_FLOOR_UP if gr_[i]
+                                                 else float("nan")) for i, R_ in enumerate(rings))))
             done.append(key)
         if b0 is not None and len(rw_) > 1:
             b0["lb_keys"] = [r_[0] for r_ in rw_]         # served by several rows: no rings, not generated if any is placed
@@ -2614,6 +2657,7 @@ def _lb_rows(ac, NB, log):
             gen_[b.get("lb_key") or b["node"]] = dict(kind=u"node", b=b, foot=[tuple(q[:2]) for q in b["foot"]],   # diff 20
                                    z=b["ground"] + b["plinth"], gmin=b.get("gmin", b["ground"]),
                                    rings=b.get("lb_rings"), nomp=bool(b.get("lb_nomp")) and not b.get("lb_mp"),   # diff 15 / 20
+                                   dz=b.get("lb_dz"), gmins=b.get("lb_gmins"),   # v2.19 diff 22
                                    fit_to=b.get("foot_mp") if b.get("lb_rings") else [tuple(q[:2]) for q in b["foot"]])
     for k_, g in enumerate(sorted(GH_PLAN, key=lambda g_: g_["c"][0])):
         if "zf" in g:
@@ -2650,8 +2694,11 @@ def _lb_rows(ac, NB, log):
         if st_ == u"ok" and LB_FOOT_WINS and key in LB_FOOT and g_.get("rings"):   # v2.19 diff 15: FLAG only
             if g_.get("nomp"):
                 log.append(u"FLAG linked building %s (v2.19 diff 15): no placeholder outline of his in this masterplan: "
-                           u"placed from its row alone, pad and floor from the terrain under its footprint (floor %.3f)"
-                           % (key, g_["z"]))
+                           u"placed from its row alone, pad and floor from the terrain under its footprint (floor %.3f%s)"
+                           % (key, g_["z"], u"; ring pad tops %s (LB_RING_DZ %s)" % (
+                               u", ".join(u"%.3f" % (g_["z"] + d_) for d_ in g_["dz"]),
+                               u", ".join(u"%+.3f" % d_ for d_ in g_["dz"])) if any(
+                               abs(d_) >= 1e-9 for d_ in (g_.get("dz") or [])) else u""))
             elif (fit_ or 0.0) < LB_FIT_MIN:
                 log.append(u"FLAG linked building %s (v2.19 diff 15): FIT_LOW: %.0f %% of its file's footprint lies on "
                            u"his placeholder outline (LB_FIT_MIN %.0f %%); placed on its own footprint all the same: check "
@@ -2663,6 +2710,9 @@ def _lb_rows(ac, NB, log):
                          floor_survey=fz_ if fz_ is not None else (round(g_["z"], 3) if g_ else None),
                          generated_floor_survey=round(g_["z"], 3) if g_ else None,
                          generated_footprint_survey=[[round(q[0], 3), round(q[1], 3)] for q in g_.get("foot", [])],
+                         ring_dz=g_.get("dz"), ring_pad_top_survey=[round(g_["z"] + d_, 3) for d_ in g_["dz"]]
+                         if g_.get("dz") else None, ring_ground_min_survey=[round(z, 3) for z in g_["gmins"]]
+                         if g_.get("gmins") else None,   # v2.19 diff 22
                          node=_lb_node(key), source=src_, state=st_))   # v2.19 diff 20: node
         if st_ == u"ok":
             ready[key] = dict(g_, key=key, path=pth_, origin=org_, rot=rot_, floor=fz_ if fz_ is not None else g_["z"])
@@ -2693,9 +2743,12 @@ def _lb_pads(ac, miss, log, xy, z0, ready):
     pl_, gb_ = [], []
     for key in sorted(ready):
         r = ready[key]
-        for R_ in (r.get("rings") or [r["foot"]]):        # v2.19 diff 15: one pad per ring of its own footprint
-            d_ = dict(level=A(r["floor"]), thickness=round(r["floor"] - r["gmin"] + 0.5, 3),
-                      polygonCoordinates=[xy(q) for q in R_], _zz=(A(r["gmin"] - 0.5), A(r["floor"])))
+        for i_, R_ in enumerate(r.get("rings") or [r["foot"]]):   # v2.19 diff 15: one pad per ring of its own footprint
+            dz_ = (r.get("dz") or [])[i_] if i_ < len(r.get("dz") or []) else 0.0   # v2.19 diff 22: its level offset
+            gm_ = (r.get("gmins") or [])[i_] if i_ < len(r.get("gmins") or []) else r["gmin"]   # and its own ground
+            zt_ = r["floor"] + dz_
+            d_ = dict(level=A(zt_), thickness=round(zt_ - gm_ + 0.5, 3),
+                      polygonCoordinates=[xy(q) for q in R_], _zz=(A(gm_ - 0.5), A(zt_)))
             if r["kind"] == u"greenhouse":
                 d_["_mat"] = "rc"
                 gb_.append(d_)
@@ -2707,7 +2760,9 @@ def _lb_pads(ac, miss, log, xy, z0, ready):
             gs = ac.create("CreateSlabs", "slabsData", items, lab)
             made += [g for g in _reg_ops(gs, items) if g]
     log.append(u"linked buildings (v2.19): %d level pad(s) made under the linked buildings (%s)" % (
-        len(made), u", ".join(u"%s floor %.2f" % (k_, ready[k_]["floor"]) for k_ in sorted(ready))))
+        len(made), u", ".join(u"%s floor %.2f%s" % (k_, ready[k_]["floor"], u" (ring tops %s)" % u", ".join(
+            u"%.2f" % (ready[k_]["floor"] + d_) for d_ in ready[k_]["dz"]) if any(
+            abs(d_) >= 1e-9 for d_ in (ready[k_].get("dz") or [])) else u"") for k_ in sorted(ready))))
     return made
 
 
@@ -21079,9 +21134,55 @@ SOLID_PAD_HOUSE_M = 3.0    # v2.18bv (JOB 136 K): m; a pad that holds any non-co
 #                            ASSUMED width), so no house stands on moved ground (dry replay: 686 m2 under 2 houses moved)
 
 
-def _court_pad(tin, ox, oy, SP, log):
-    """v2.18bs COURT_PAD (see there): wraps tin.z as _br_pad does; True when at least one group of courts got a pad"""
+LB_PAD = True              # v2.19 diff 22 (JOB 148; Aras 8 Dec 2026 16:02 UTC, card "Each on its own ground" and "however
+#                            make sure it fits with our smoothed ground"): every linked-building ring that will be placed
+#                            (_lb_foot_win's tests) gets the court pad of COURT_PAD on the built ground: the ground under the
+#                            ring set level at its pad top - LB_PAD_UNDER, held level COURT_PAD_FLAT_M round it, then at most
+#                            1:COURT_PAD_RUN, fading back by COURT_PAD_R_M (the courts' constants, reused); nothing inside his
+#                            river outline; laid after his sym_* pads (the building wins where they meet) and not faded at
+#                            houses. Floor (row floor None) = NR_FLOOR_UP over the 80 % highest built ground under the dz-0
+#                            ring(s), sampled after his sym_* pads (LB_RING_DZ). False = diff 22 without the levelling
+LB_PAD_UNDER = NR_FLOOR_UP  # m, ground under a linked ring this far under its pad top (= the floor rule's own step; no new
+#                            number): the pad edge shows this much over the levelled ground
+LB_PAD_FLOOR = {}          # v2.19 diff 22: row -> floor fixed by LB_PAD in this run (read by _lb_foot_win)
+LB_PAD_N = [0, 0]          # v2.19 diff 22: rows, rings levelled
+
+
+def _lb_level_rows(lb_ok, sg_):
+    """v2.19 diff 22 LB_PAD: the linked rows _lb_foot_win will place (same tests), each as (key, the row's floor or None,
+    [(ring polygon in survey m, dz)])"""
+    out = []
+    if not (LB_PAD and lb_ok and LINKED_BUILDINGS and LB_FOOT_WINS):
+        return out
+    for key in sorted(LB_FOOT):
+        fn_, org_, rot_, fz_, src_ = LB_TABLE.get(key) or (None, None, None, None, u"")
+        pth_ = os.path.join(LB_DIR, fn_) if fn_ else None
+        if not pth_ or not os.path.isfile(pth_) or org_ is None or rot_ is None:
+            continue
+        if SCOPE[0] in ("master", "context") or (SCOPE[0] == "proposal" and not _in_work(
+                (org_[0] - ORIGIN[0], org_[1] - ORIGIN[1]))):
+            continue
+        P_ = _lb_place(LB_FOOT[key], org_, rot_)
+        G_ = []
+        for R, d_ in zip(P_, _lb_dz(key, len(P_))):
+            if len(R) < 3:
+                continue
+            g = sg_.Polygon(R).buffer(0)
+            if LB_FOOT_OFF_M:
+                g = g.buffer(LB_FOOT_OFF_M, join_style=2)
+            if not g.is_empty:
+                G_.append((max(getattr(g, "geoms", [g]), key=lambda p_: p_.area), d_))
+        if G_:
+            out.append((key, fz_, G_))
+    return out
+
+
+def _court_pad(tin, ox, oy, SP, log, lb_ok=False):
+    """v2.18bs COURT_PAD (see there): wraps tin.z as _br_pad does; True when at least one group of courts got a pad.
+    v2.19 diff 22: + LB_PAD (lb_ok = Tapir can place hotlinks)"""
     COURT_PAD_N[:] = [0, 0, 0.0, 0.0, 0.0, 0.0, 0]
+    LB_PAD_FLOOR.clear()
+    LB_PAD_N[:] = [0, 0]
     S_ = _shp()
     if not COURT_PAD or not S_:
         return False
@@ -21097,7 +21198,8 @@ def _court_pad(tin, ox, oy, SP, log):
             continue
         cs_.append(G_)
         cn_.append(nm_)
-    if not cs_:
+    lbr_ = _lb_level_rows(lb_ok, sg_)                     # v2.19 diff 22 LB_PAD
+    if not cs_ and not lbr_:
         return False
     HP_, HT_ = [], None                                   # v2.18bv SOLID_PAD_HOUSE_M: his MapBase house outlines
     if SOLID_PAD and SOLID_PAD_HOUSE_M > 0.0:
@@ -21152,9 +21254,22 @@ def _court_pad(tin, ox, oy, SP, log):
             hf_.add(id(U_))                               # v2.18bv: a pad with a non-court piece fades at houses
         COURT_PAD_N[0] += 1
         COURT_PAD_N[1] += len(mem_)
-    if not pads:
+    if not pads and not lbr_:
         return False
     cache = {}
+    lbp_ = []                                             # v2.19 diff 22: (ring, level, bounds, row) of LB_PAD
+
+    def pad1_(out, U_, L_, pt):                           # v2.19 diff 22: the court rule for one linked ring
+        d_ = U_.distance(pt)
+        if d_ >= COURT_PAD_R_M:
+            return out
+        if d_ <= COURT_PAD_FLAT_M:
+            return L_
+        lim_ = (d_ - COURT_PAD_FLAT_M) / COURT_PAD_RUN
+        zc_ = min(max(out, L_ - lim_), L_ + lim_)
+        w_ = max(0.0, min(1.0, (COURT_PAD_R_M - d_) / COURT_PAD_FADE_M))
+        w_ = w_ * w_ * (3.0 - 2.0 * w_)
+        return out + w_ * (zc_ - out)
 
     def z_(x, y):
         z0_ = z_old(x, y)
@@ -21162,7 +21277,8 @@ def _court_pad(tin, ox, oy, SP, log):
             return None
         qx, qy = x + ox, y + oy
         hit = [P_ for P_ in pads if P_[2][0] <= qx <= P_[2][2] and P_[2][1] <= qy <= P_[2][3]]
-        if not hit:
+        hitl = [P_ for P_ in lbp_ if P_[2][0] <= qx <= P_[2][2] and P_[2][1] <= qy <= P_[2][3]]   # v2.19 diff 22
+        if not hit and not hitl:
             return z0_
         key = (round(qx, 2), round(qy, 2))
         if key in cache:
@@ -21188,13 +21304,32 @@ def _court_pad(tin, ox, oy, SP, log):
                 if dh_ < SOLID_PAD_HOUSE_M:
                     u_ = dh_ / SOLID_PAD_HOUSE_M
                     out = z0_ + u_ * u_ * (3.0 - 2.0 * u_) * (out - z0_)
+            if hitl and not (RVp is not None and RVp.contains(pt)):   # v2.19 diff 22 LB_PAD: last, not faded at houses
+                for U_, L_, _bx, _k in hitl:
+                    out = pad1_(out, U_, L_, pt)
         except Exception:
             out = z0_
         cache[key] = out
         return out
     tin.z = z_
+    for key, fz_, G_ in lbr_:                             # v2.19 diff 22 LB_PAD: floors on the built ground (his pads in)
+        ref_ = sorted(z for g, d_ in G_ if abs(d_) < 1e-9 for q in _bed_samples(g, 4.0)
+                      for z in [z_(q[0] - ox, q[1] - oy)] if z is not None)
+        if not ref_:
+            ref_ = sorted(z for g, d_ in G_ for q in _bed_samples(g, 4.0) for z in [z_(q[0] - ox, q[1] - oy)]
+                          if z is not None)
+        if not ref_:
+            log.append(u"FLAG linked building %s (v2.19 diff 22 LB_PAD): no survey ground under it: not levelled" % key)
+            continue
+        fl_ = fz_ if fz_ is not None else ref_[int(0.8 * (len(ref_) - 1))] + NR_FLOOR_UP
+        LB_PAD_FLOOR[key] = fl_
+        LB_PAD_N[0] += 1
+        for g, d_ in G_:
+            lbp_.append((g, fl_ + d_ - LB_PAD_UNDER, g.buffer(COURT_PAD_R_M).bounds, key))
+            LB_PAD_N[1] += 1
+    cache.clear()                                         # samples above were taken before the linked rings
     seen_ = set()                                         # the earthwork, once, on the grid over every pad
-    for _U, _L, bx_, _n in pads:
+    for _U, _L, bx_, _n in pads + lbp_:
         i0, i1 = int(math.floor(bx_[0] / st_)), int(math.ceil(bx_[2] / st_))
         j0, j1 = int(math.floor(bx_[1] / st_)), int(math.ceil(bx_[3] / st_))
         for i in range(i0, i1):
@@ -21219,6 +21354,13 @@ def _court_pad(tin, ox, oy, SP, log):
                    COURT_PAD_N[0], COURT_PAD_N[1], u" / ".join(SOLID_PAD_KEYS if SOLID_PAD else COURT_PAD_KEYS), u", ".join(u"%.2f" % P_[1] for P_ in pads),
                    COURT_PAD_FLAT_M, COURT_PAD_RUN, COURT_PAD_R_M, st_, COURT_PAD_N[2], COURT_PAD_N[3], COURT_PAD_N[4],
                    COURT_PAD_N[5], COURT_PAD_N[6]))
+    if lbr_:                                              # v2.19 diff 22 LB_PAD (earthwork counted in the line above)
+        log.append(u"linked buildings (v2.19 diff 22 LB_PAD): %d row(s), %d ring(s): ground under each ring level at its pad "
+                   u"top - LB_PAD_UNDER %.2f, level %.1f m round it, then at most 1:%.0f, fading out at %.0f m (COURT_PAD "
+                   u"constants): %s" % (LB_PAD_N[0], LB_PAD_N[1], LB_PAD_UNDER, COURT_PAD_FLAT_M, COURT_PAD_RUN,
+                                        COURT_PAD_R_M, u"; ".join(u"%s floor %.3f, ground %s" % (
+                                            k_, LB_PAD_FLOOR[k_], u" / ".join(u"%.3f" % P_[1] for P_ in lbp_ if P_[3] == k_))
+                                            for k_ in sorted(LB_PAD_FLOOR))))
     return True
 
 
@@ -22094,7 +22236,8 @@ def main():
         log.append(u"FLAG v2.18bb bridge pads not made (%s)" % ex)
     if COURT_PAD:                                         # v2.18bs COURT_PAD: the ground round his sport courts
         try:
-            if _court_pad(tin, ox, oy, SP, log):
+            if _court_pad(tin, ox, oy, SP, log, lb_ok=not [c_ for c_ in ("CreateHotlinkNodes", "CreateHotlinkInstances",
+                                                                         "UpdateHotlinks") if not ac.has(c_)]):   # diff 22
                 pts = [(p[0], p[1], tin.z(p[0] - ox, p[1] - oy) if tin.z(p[0] - ox, p[1] - oy) is not None else p[2])
                        for p in pts]
         except Exception as ex:
