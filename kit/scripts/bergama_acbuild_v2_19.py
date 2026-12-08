@@ -11648,6 +11648,16 @@ PLANT_FILL_SCALE_MIN = 1.0     # a plant is never drawn smaller than its model
 PLANT_FILL_SCALE_MAX = 8.0     # ASSUMED: over this the species is placed at it and FLAGged (over its share)
 PLANT_FILL_PASSES = 9          # bisection passes per species
 PLANT_FILL_H_JIT = 0.15        # +-15 % height (ASSUMED)
+# v2.19 diff 24 PLANT_FILL_SHAPE (JOB 145; Aras 8 Dec 2026 16:50 UTC "bush objects are 3d with no height"): PLANT_FILL scales
+# a plant's WIDTH to fill his circles (up to PLANT_FILL_SCALE_MAX) but sent its HEIGHT as his species height, so a plant
+# grew flat: v2.19 build (GDL A / ZZYZX of all 15,611 plants, medians) perennials A 3.2-3.6 m at 0.60 m (width / height 6.0,
+# model 1.2-1.35), hedges 4.3-4.5 m at 1.50 m (2.9, model 0.6-0.7), tamarisk 6.5 m at 2.46 m (2.5, model 1.2); ZZYZX itself
+# is applied (3D box height = ZZYZX within 0.01 m). With PLANT_FILL_SHAPE a plant keeps its model's shape:
+# height = the larger of his species height and the model height x the same scale as its width (+-PLANT_FILL_H_JIT), so
+# the enlarged bush is the model enlarged whole ("bushes enlarged", card 7 Dec). Widths, places and triangles unchanged.
+# Off = v2.19 diff 23
+PLANT_FILL_SHAPE = True
+PLANT_SHAPE_N = {}             # kind -> [objects, raised over the species height, lowest, highest height] (log)
 PLANT_FILL_STEP = 0.7          # grid step = this share of the plant's width: a square grid leaves no hole between four plants
 #                                only when the step is under 0.707 of the width (bu PLANT_OBJ_FILL 0.85: 94 % at best), ASSUMED
 PLANT_FILL_EDGE = 0.2          # a plant's middle keeps this share of its width inside his circle (ASSUMED)
@@ -11665,6 +11675,7 @@ def _plant_fill(boxes, gz, xy, z0, log):
     PLANT_FILL_N.clear()
     PLANT_FILL_LOOSE[:] = [0, 0]
     PLANT_OBJ_N.clear()
+    PLANT_SHAPE_N.clear()                            # v2.19 diff 24
     tri_ = lambda v_: v_[4] if v_[4] > 0 else PLANT_TRI_DEFAULT
     wid_ = lambda v_: max(v_[1], v_[2])
 
@@ -11672,7 +11683,12 @@ def _plant_fill(boxes, gz, xy, z0, log):
         jv1_, jv2_ = _jit(q_[0] * 1.7, q_[1] * 0.6)
         v_ = vs_[int(jv1_ * len(vs_)) % len(vs_)]
         s_ = w_ / wid_(v_)
-        h_ = H_ * (1.0 - PLANT_FILL_H_JIT + 2.0 * PLANT_FILL_H_JIT * _jit(q_[0] * 0.9, q_[1] * 2.3)[0])
+        hb_ = max(H_, v_[3] * s_) if PLANT_FILL_SHAPE else H_   # v2.19 diff 24: the model's own shape
+        h_ = hb_ * (1.0 - PLANT_FILL_H_JIT + 2.0 * PLANT_FILL_H_JIT * _jit(q_[0] * 0.9, q_[1] * 2.3)[0])
+        n_ = PLANT_SHAPE_N.setdefault(vs_[0][0], [0, 0, 1e9, 0.0])
+        n_[0] += 1
+        n_[1] += 1 if hb_ > H_ + 1e-6 else 0
+        n_[2], n_[3] = min(n_[2], h_), max(n_[3], h_)
         return dict(libraryPartName=v_[0], coordinates=dict(xy(q_), z=round(gq_ - z0, 3)),
                     dimensions=dict(x=round(v_[1] * s_, 3), y=round(v_[2] * s_, 3), z=round(h_, 3)),
                     angle=round(2 * math.pi * jv2_, 4)), tri_(v_)
@@ -11764,6 +11780,14 @@ def _plant_fill(boxes, gz, xy, z0, log):
         n_ = PLANT_OBJ_N.setdefault(pk_, [0, 0])
         n_[0] += 1
         n_[1] += t_
+    hs_ = {}                                         # v2.19 diff 24: the heights as sent, per plant kind
+    for pk_, o_, t_ in res_:
+        hs_.setdefault(pk_, []).append(o_["dimensions"]["z"] / max(1e-6, max(o_["dimensions"]["x"], o_["dimensions"]["y"])))
+    log.append(u"v2.19 PLANT_FILL_SHAPE %s (JOB 145): %s; height / width as sent, median per kind: %s" % (
+        PLANT_FILL_SHAPE, u"; ".join(
+            u"%s group %d plant(s), %d taller than the species height, heights %.2f-%.2f m" % (k_, v_[0], v_[1], v_[2], v_[3])
+            for k_, v_ in sorted(PLANT_SHAPE_N.items())) or u"none",
+        u", ".join(u"%s %.2f" % (k_, sorted(v_)[len(v_) // 2]) for k_, v_ in sorted(hs_.items())) or u"none"))
     t_all_ = sum(v_[2] for v_ in PLANT_FILL_N.values())
     log.append(u"v2.18bv plant fill (PLANT_FILL, even cover): %s; his planting areas %d triangles of at most %d%s; %d park / "
                u"green shrub(s) with no planting box of his, one plant each, %d triangles outside that budget" % (
