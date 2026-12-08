@@ -11712,7 +11712,7 @@ PLANT_FILL_H_JIT = 0.15        # +-15 % height (ASSUMED)
 # the enlarged bush is the model enlarged whole ("bushes enlarged", card 7 Dec). Widths, places and triangles unchanged.
 # Off = v2.19 diff 23
 PLANT_FILL_SHAPE = True
-PLANT_FILL_H_CAP = 2.0         # v2.19 diff 27 (Aras's card 8 Dec 2026, default until he picks; the 2.0 is ASSUMED): an enlarged
+PLANT_FILL_H_CAP = 0.0         # v2.19 diff 27 (off: Aras chose "Whole bush enlarged" on the card 8 Dec 2026 17:39 UTC): an enlarged
 #                                plant is at most this many times its species height (whole-shape scaling made hedges 6-8 m
 #                                tall, max 12.4 m, dry figures of JOB 145); 0 = no cap
 PLANT_SHAPE_N = {}             # kind -> [objects, raised over the species height, lowest, highest height] (log)
