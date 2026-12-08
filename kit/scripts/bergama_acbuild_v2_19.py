@@ -126,10 +126,12 @@ LB_DIR = os.path.join(_BG, "output")              # Downloads\Bergama\output (a 
 # key: (file under LB_DIR or None, origin = survey x, y of the file's own 0,0 or None, rotation = deg CCW of the file's +X
 #       in plan or None, floor = survey m of the file's story 0 (None = the generator's floor), source of the values)
 LB_TABLE = {
-    "N6": ("n6_building/Bergama_N6_building_v9.pln", None, None, None,
+    "N6": ("n6_building/Bergama_N6_building_v9.pln", (30945.054, 31249.423), 314.582, None,
            u"N6 thread 8 Dec 2026: file origin on the middle wing's spine at the joint with the bent left wing, +X along "
-           u"the middle wing to the admin block, GF story 0.00, rotation 0 in the file; NEEDS_ORIGIN: no survey placement "
-           u"stated (his sketch: middle wing about +16.3 deg, not applied)"),
+           u"the middle wing to the admin block, GF story 0.00, rotation 0 in the file. v2.19 diff 14 (JOB 139, Desktop 8 Dec "
+           u"2026): origin + rotation = MEASURED rigid 2D fit (not mirrored) of the v9 footprint (its generator's own "
+           u"outline, 3064.9 m2) to the generated N6 plinth of v2.18bl (4518.6 m2): 90.2 % of the v9 footprint on it, "
+           u"61.2 % of it covered, IoU 0.573, Hausdorff 15.34 m; floor None = the generator's floor (bl 50.332 MEASURED)"),
     "N1": (None, None, None, None, u"no file of its own (JOB 136 J search, 7 Dec 2026)"),
     "N1b": (None, None, None, None, u"no file of its own"),
     "N5": (None, None, None, None, u"no file of its own"),
@@ -137,6 +139,13 @@ LB_TABLE = {
     "GH1": (None, None, None, None, u"greenhouse, west stamp (smaller survey x); no file of its own"),
     "GH2": (None, None, None, None, u"greenhouse, east stamp; no file of its own"),
 }
+# v2.19 diff 14 (JOB 139): a row's own footprint in its file's coordinates (m, file 0,0 = the row's origin): placed only
+# when at least LB_FIT_MIN of it (row origin + rotation applied) lies on the outline the generator made for that building
+# in this run (1 m sample grid); else FIT_LOW, FLAG, and the generated building is kept
+LB_FOOT = {
+    "N6": [(-57.397, -30.550), (-0.000, 8.750), (103.847, 8.750), (103.847, -15.896), (86.347, -15.896), (86.347, -8.760), (5.420, -8.750), (-47.510, -44.990)],   # N6 v9 generator: main + small + long + buffer slabs, union
+}
+LB_FIT_MIN = 0.85                 # share of the file's footprint on the generated outline (bl fit: 0.902, MEASURED)
 LB_JSON = os.path.join(_BG, "output", "linked_buildings", "placements.json")   # the table + each row's state, every run
 LB_REC_NAME = "linked_buildings_placed.json"      # in this file's cache folder: key -> file, node and instance guids
 LB_FILTER_FAIL = [False]                          # v2.19: the IsEditable filter failed: no purge of unlabelled elements
@@ -2359,6 +2368,36 @@ def _hotlinks(ac, log):
                    u"Content > Place Hotlink, at 0,0, all stories)" % ex)
 
 
+def _lb_fit(foot_file, org_, rot_, foot_gen, step=1.0):
+    """v2.19 diff 14: share of a file footprint (file m; turned rot_ deg CCW, moved to org_) that lies on foot_gen (survey
+    m), from a step x step sample grid over the footprint; None when either outline is missing"""
+    if not foot_file or not foot_gen or len(foot_file) < 3 or len(foot_gen) < 3:
+        return None
+    c_, s_ = math.cos(math.radians(rot_)), math.sin(math.radians(rot_))
+    P_ = [(org_[0] + x * c_ - y * s_, org_[1] + x * s_ + y * c_) for x, y in foot_file]
+    G_ = [tuple(q[:2]) for q in foot_gen]
+
+    def pin(x, y, R):
+        k_, n_ = False, len(R)
+        for i in range(n_):
+            (x1, y1), (x2, y2) = R[i - 1], R[i]
+            if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
+                k_ = not k_
+        return k_
+    xs, ys = [q[0] for q in P_], [q[1] for q in P_]
+    n_in = n_on = 0
+    x = min(xs) + step / 2.0
+    while x < max(xs):
+        y = min(ys) + step / 2.0
+        while y < max(ys):
+            if pin(x, y, P_):
+                n_in += 1
+                n_on += 1 if pin(x, y, G_) else 0
+            y += step
+        x += step
+    return float(n_on) / n_in if n_in else None
+
+
 def _lb_rows(ac, NB, log):
     """v2.19 LINKED_BUILDINGS: {key: row} of the buildings to place as hotlinks in this file (file on this PC, origin and
     rotation known, Tapir able to place it); every other row keeps its generated building (FLAG). Writes LB_JSON"""
@@ -2387,13 +2426,19 @@ def _lb_rows(ac, NB, log):
             st_ = u"MISSING: %s not on this PC" % pth_
         elif org_ is None or rot_ is None:
             st_ = u"NEEDS_ORIGIN"
+        elif key in LB_FOOT and (_lb_fit(LB_FOOT[key], org_, rot_, gen_[key]["foot"]) or 0.0) < LB_FIT_MIN:
+            st_ = u"FIT_LOW: %.0f %% of its file's footprint lies on the generated outline (LB_FIT_MIN %.0f %%): the " \
+                  u"masterplan outline moved; refit the row" % (100.0 * (_lb_fit(LB_FOOT[key], org_, rot_, gen_[key]["foot"])
+                                                                         or 0.0), 100.0 * LB_FIT_MIN)
         elif need_:
             st_ = u"Tapir lacks %s" % u", ".join(need_)
         elif SCOPE[0] in ("master", "context") or (SCOPE[0] == "proposal" and not _in_work(
                 (org_[0] - ORIGIN[0], org_[1] - ORIGIN[1]))):
             st_ = u"belongs to another file of the split (scope %s)" % SCOPE[0]
         g_ = gen_.get(key) or {}
+        fit_ = _lb_fit(LB_FOOT.get(key), org_, rot_, g_.get("foot")) if (org_ is not None and rot_ is not None) else None
         rep_.append(dict(key=key, file=pth_, origin_survey=org_, rotation_deg=rot_,
+                         fit_share=round(fit_, 3) if fit_ is not None else None,
                          floor_survey=fz_ if fz_ is not None else (round(g_["z"], 3) if g_ else None),
                          generated_floor_survey=round(g_["z"], 3) if g_ else None,
                          generated_footprint_survey=[[round(q[0], 3), round(q[1], 3)] for q in g_.get("foot", [])],
