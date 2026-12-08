@@ -519,10 +519,10 @@ def lay_strip(items, length):
                 x = h["s1"]
             it["rooms"][-1]["s1"] = it["s1"]
     # v10 (desktop run 8 Dec: a 0.9 m write-up fill at the research GF end got a door that did not fit): a fill
-    # narrower than 1.2 m is no room; its width goes to the room before it
+    # narrower than 1.2 m (v12: 2.0 m, a 1.55 m study strip at the teaching end) is no room; its width goes to the room before it
     for k in range(len(out) - 1, 0, -1):
         it = out[k]
-        if it["kind"] == "fill" and 0.3 <= it["s1"] - it["s0"] < 1.2 and out[k - 1]["kind"] in ("r", "hrun", "fill"):
+        if it["kind"] == "fill" and 0.3 <= it["s1"] - it["s0"] < 2.0 and out[k - 1]["kind"] in ("r", "hrun", "fill"):
             out[k - 1]["s1"] = it["s1"]
             it["s1"] = it["s0"]
     out = [it for it in out if not (it["kind"] == "fill" and it["s1"] - it["s0"] < 0.3)]   # v3: no empty stores
