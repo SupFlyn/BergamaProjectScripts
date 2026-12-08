@@ -2921,12 +2921,51 @@ def _whole_side(q):
     return None if best is None else best[1]
 
 
+# v2.19 diff 25 TILE_WORK_TOUCH (JOB 146; Aras 8 Dec 2026 16:51 UTC "please draw all of our proposal area in the proposal
+# file some tiles are getting missed in the drawing please make it include all"): a 50 m ground tile went to the file its
+# MIDDLE falls in, so the tiles crossing his working-area border with the middle outside it were built only in the context
+# file. v2.19 proposal build (dump, his 'calisma' rings 491,254 m2): 279 tile squares touch the working area, 194 with the
+# middle inside, 205 tiles built; 77 squares touching it built elsewhere hold 32,187 m2 of it; 31,189 m2 of the working
+# area has no ground mesh, 9,542 m2 neither ground nor any cover (59 holes, all 9,542 m2 in those 77 squares, 0 m2 in the
+# squares built here). With TILE_WORK_TOUCH a ground tile belongs to the proposal file when any of it (over
+# TILE_WORK_MIN_M2) lies in the working area, else to the context file; so the proposal file has ground under all of its
+# area (and up to one tile beyond it), the context file the tiles wholly outside (the master hotlinks both: each tile
+# once). Off = v2.19 diff 24 (by the tile's middle)
+TILE_WORK_TOUCH = True
+TILE_WORK_MIN_M2 = 0.01        # m2 of a tile inside the working area that makes it a proposal tile (round-off only)
+WORK_U = [None, None]          # (key, union of WORK_RINGS) for TILE_WORK_TOUCH
+TILE_TOUCH_N = [0, 0]          # tiles given to the proposal file by TILE_WORK_TOUCH, tiles that touch it in all (log)
+
+
+def _work_touch(it):
+    """v2.19 diff 25: True when the item's outline (Archicad m) has more than TILE_WORK_MIN_M2 inside his working area
+    (no outline / no working area: by its middle, as before)"""
+    pc = it.get("polygonCoordinates") if isinstance(it, dict) else None
+    if not WORK_RINGS or not isinstance(pc, list) or len(pc) < 3:
+        c = _item_c(it)
+        return True if c is None else _in_work(c)
+    P = [(v["x"] + ORIGIN[0], v["y"] + ORIGIN[1]) for v in pc]
+    S_ = _shp()
+    if S_ is not None:
+        try:
+            key = (id(WORK_RINGS), len(WORK_RINGS))
+            if WORK_U[0] != key:
+                WORK_U[:] = [key, S_[2].unary_union([S_[1].Polygon(R).buffer(0) for R in WORK_RINGS if len(R) >= 3])]
+            return S_[1].Polygon(P).buffer(0).intersection(WORK_U[1]).area > TILE_WORK_MIN_M2
+        except Exception:
+            pass
+    return (any(_inpoly(q, R) for q in P for R in WORK_RINGS)      # no shapely: a corner of either inside the other
+            or any(_inpoly(q, P) for R in WORK_RINGS for q in R))
+
+
 def _in_scope(items, what):
     """v2.10: indices of the items this file builds: the master only the section helpers; the proposal file the
     others whose middle lies in the working area, the context file the rest. An item with no position (a window,
-    a door: they follow their wall) is built wherever it is asked for"""
+    a door: they follow their wall) is built wherever it is asked for. v2.19 diff 25 TILE_WORK_TOUCH: a ground tile
+    by any part of it in the working area"""
     w_ = (what or u"").lower()
     sec_ = w_.startswith(MASTER_WORDS)
+    tile_ = TILE_WORK_TOUCH and w_.startswith(u"ground tiles") and bool(WORK_RINGS)   # v2.19 diff 25
     out = []
     for k, it in enumerate(items):
         if SCOPE[0] == "master":
@@ -2937,6 +2976,11 @@ def _in_scope(items, what):
             c = _item_c(it)
             if c is None:
                 ok = True
+            elif tile_:                                   # v2.19 diff 25: a ground tile by any part of it (no house side)
+                t_ = _work_touch(it)
+                TILE_TOUCH_N[1] += 1 if t_ else 0
+                TILE_TOUCH_N[0] += 1 if (t_ and not _in_work(c)) else 0
+                ok = t_ == (SCOPE[0] == "proposal")
             else:
                 wh_ = _whole_side((c[0] + ORIGIN[0], c[1] + ORIGIN[1])) if WHOLE["rings"] else None   # v2.11ab
                 if it.get("_wh") is not None:             # v2.16ab: a house wall says which house it belongs to (a
@@ -3785,6 +3829,16 @@ CAN_SLOT_M = 0.0          # v2.18ap (Aras 2 Dec 17:08 UTC "canopy top cover and 
 #                           JOB 102: with the 0.20 m open joint 267 rim members had no skin above and 1,048 louvre ends stopped
 #                           12-14 mm short of the frame): the skin and louvres run to the rim member; was 0.20 (v2.18ah)
 CAN_PEAK_N = dict()       # log counts of the last build
+# v2.19 diff 26 CAN_FRAME_FACE (JOB 147; Aras 8 Dec 2026 16:52 UTC "canopies top covers are still flying"; standing rule 2 Dec:
+# cover, beams and columns face to face): the steel frame stood one louvre depth (CAN_SLAT_H 0.30) under the skin, the
+# louvres between them; v2.19 build (dump, 414 skin facets in this file): every louvre top on the skin underside (worst
+# 7 mm), every mast top on the frame bottom (worst 6 mm), but every facet's edge and ring members 0.30-0.31 m under the
+# skin, bridged only by the louvre ends (80 mm every 1.2 m): along every member edge the cover shows an open 0.30 m band.
+# With CAN_FRAME_FACE the frame top IS the skin underside: the skin rests on every frame member along its whole length,
+# the louvres stay as they are (top on the skin, now hung between the members, their ends inside the members' width);
+# the arms, ring members and masts follow the frame (0.30 m longer); skin heights and headroom rules unchanged (the
+# clear height under the frame grows by 0.30). Off = v2.19 diff 25
+CAN_FRAME_FACE = True
 
 
 CAN_WALK = True            # v2.18bh: ON (written in v2.18bf) (research answers 5 Dec 2026, P5 steps 1-4 and 6b; Desktop JOB 121: 7 of 13 canopies
@@ -4285,7 +4339,8 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
         # EVERY facet edge (members meet at the facet corners); Y arms end inside the frame members; trunks stand on a
         # steel base plate on the deck (on a concrete pier where there is no deck). Sizes ASSUMED.
         zu = [z_ - CAN_T for z_ in zv]                             # skin underside at each corner
-        zf = [z_ - CAN_SLAT_H for z_ in zu]                        # frame top at each corner (louvres rest on it)
+        zf = [z_ - (0.0 if CAN_FRAME_FACE else CAN_SLAT_H) for z_ in zu]   # frame top at each corner (louvres rest
+        #                                                          on it; v2.19 diff 26 CAN_FRAME_FACE: the skin rests on it)
         fedge = {}
         if mod_:                                                   # v2.18: slats so that a whole number fits one
             hm_ = sp_["s"] * math.sqrt(3.0) / 2.0                  # module height: every module the same panel
@@ -11648,6 +11703,19 @@ PLANT_FILL_SCALE_MIN = 1.0     # a plant is never drawn smaller than its model
 PLANT_FILL_SCALE_MAX = 8.0     # ASSUMED: over this the species is placed at it and FLAGged (over its share)
 PLANT_FILL_PASSES = 9          # bisection passes per species
 PLANT_FILL_H_JIT = 0.15        # +-15 % height (ASSUMED)
+# v2.19 diff 24 PLANT_FILL_SHAPE (JOB 145; Aras 8 Dec 2026 16:50 UTC "bush objects are 3d with no height"): PLANT_FILL scales
+# a plant's WIDTH to fill his circles (up to PLANT_FILL_SCALE_MAX) but sent its HEIGHT as his species height, so a plant
+# grew flat: v2.19 build (GDL A / ZZYZX of all 15,611 plants, medians) perennials A 3.2-3.6 m at 0.60 m (width / height 6.0,
+# model 1.2-1.35), hedges 4.3-4.5 m at 1.50 m (2.9, model 0.6-0.7), tamarisk 6.5 m at 2.46 m (2.5, model 1.2); ZZYZX itself
+# is applied (3D box height = ZZYZX within 0.01 m). With PLANT_FILL_SHAPE a plant keeps its model's shape:
+# height = the larger of his species height and the model height x the same scale as its width (+-PLANT_FILL_H_JIT), so
+# the enlarged bush is the model enlarged whole ("bushes enlarged", card 7 Dec). Widths, places and triangles unchanged.
+# Off = v2.19 diff 23
+PLANT_FILL_SHAPE = True
+PLANT_FILL_H_CAP = 2.0         # v2.19 diff 27 (Aras's card 8 Dec 2026, default until he picks; the 2.0 is ASSUMED): an enlarged
+#                                plant is at most this many times its species height (whole-shape scaling made hedges 6-8 m
+#                                tall, max 12.4 m, dry figures of JOB 145); 0 = no cap
+PLANT_SHAPE_N = {}             # kind -> [objects, raised over the species height, lowest, highest height] (log)
 PLANT_FILL_STEP = 0.7          # grid step = this share of the plant's width: a square grid leaves no hole between four plants
 #                                only when the step is under 0.707 of the width (bu PLANT_OBJ_FILL 0.85: 94 % at best), ASSUMED
 PLANT_FILL_EDGE = 0.2          # a plant's middle keeps this share of its width inside his circle (ASSUMED)
@@ -11665,6 +11733,7 @@ def _plant_fill(boxes, gz, xy, z0, log):
     PLANT_FILL_N.clear()
     PLANT_FILL_LOOSE[:] = [0, 0]
     PLANT_OBJ_N.clear()
+    PLANT_SHAPE_N.clear()                            # v2.19 diff 24
     tri_ = lambda v_: v_[4] if v_[4] > 0 else PLANT_TRI_DEFAULT
     wid_ = lambda v_: max(v_[1], v_[2])
 
@@ -11672,7 +11741,14 @@ def _plant_fill(boxes, gz, xy, z0, log):
         jv1_, jv2_ = _jit(q_[0] * 1.7, q_[1] * 0.6)
         v_ = vs_[int(jv1_ * len(vs_)) % len(vs_)]
         s_ = w_ / wid_(v_)
-        h_ = H_ * (1.0 - PLANT_FILL_H_JIT + 2.0 * PLANT_FILL_H_JIT * _jit(q_[0] * 0.9, q_[1] * 2.3)[0])
+        hb_ = max(H_, v_[3] * s_) if PLANT_FILL_SHAPE else H_   # v2.19 diff 24: the model's own shape
+        if PLANT_FILL_SHAPE and PLANT_FILL_H_CAP > 0:           # v2.19 diff 27: capped at a multiple of the species height
+            hb_ = min(hb_, H_ * PLANT_FILL_H_CAP)
+        h_ = hb_ * (1.0 - PLANT_FILL_H_JIT + 2.0 * PLANT_FILL_H_JIT * _jit(q_[0] * 0.9, q_[1] * 2.3)[0])
+        n_ = PLANT_SHAPE_N.setdefault(vs_[0][0], [0, 0, 1e9, 0.0])
+        n_[0] += 1
+        n_[1] += 1 if hb_ > H_ + 1e-6 else 0
+        n_[2], n_[3] = min(n_[2], h_), max(n_[3], h_)
         return dict(libraryPartName=v_[0], coordinates=dict(xy(q_), z=round(gq_ - z0, 3)),
                     dimensions=dict(x=round(v_[1] * s_, 3), y=round(v_[2] * s_, 3), z=round(h_, 3)),
                     angle=round(2 * math.pi * jv2_, 4)), tri_(v_)
@@ -11764,6 +11840,14 @@ def _plant_fill(boxes, gz, xy, z0, log):
         n_ = PLANT_OBJ_N.setdefault(pk_, [0, 0])
         n_[0] += 1
         n_[1] += t_
+    hs_ = {}                                         # v2.19 diff 24: the heights as sent, per plant kind
+    for pk_, o_, t_ in res_:
+        hs_.setdefault(pk_, []).append(o_["dimensions"]["z"] / max(1e-6, max(o_["dimensions"]["x"], o_["dimensions"]["y"])))
+    log.append(u"v2.19 PLANT_FILL_SHAPE %s (JOB 145): %s; height / width as sent, median per kind: %s" % (
+        PLANT_FILL_SHAPE, u"; ".join(
+            u"%s group %d plant(s), %d taller than the species height, heights %.2f-%.2f m" % (k_, v_[0], v_[1], v_[2], v_[3])
+            for k_, v_ in sorted(PLANT_SHAPE_N.items())) or u"none",
+        u", ".join(u"%s %.2f" % (k_, sorted(v_)[len(v_) // 2]) for k_, v_ in sorted(hs_.items())) or u"none"))
     t_all_ = sum(v_[2] for v_ in PLANT_FILL_N.values())
     log.append(u"v2.18bv plant fill (PLANT_FILL, even cover): %s; his planting areas %d triangles of at most %d%s; %d park / "
                u"green shrub(s) with no planting box of his, one plant each, %d triangles outside that budget" % (
@@ -23310,6 +23394,9 @@ def main():
             cg_ = _C(a_[0] for a_ in ACC)
             log.append(u"ground grid (v2.13): %d tile(s) in the working area on one even %.1f m grid (not thinned); the "
                        u"others the coarsest grid within the tolerance of the smoothed ground" % (N_WAGRID[0], WA_GRID_M))
+            log.append(u"v2.19 TILE_WORK_TOUCH %s (JOB 146): %d ground tile(s) touch his working area, %d of them with the "
+                       u"middle outside it now built in the proposal file (was the context file)" % (
+                           TILE_WORK_TOUCH, TILE_TOUCH_N[1], TILE_TOUCH_N[0]))
             log.append(u"ground accuracy (v1.45): %d tiles; grid %s; deviation from the survey max %.3f m, mean of the "
                        u"tile maxima %.3f m; tolerance +-%.0f %% of each tile's height range, at least %.2f m; %d tile(s) "
                        u"over it even at %.0f m (FLAG)" % (
