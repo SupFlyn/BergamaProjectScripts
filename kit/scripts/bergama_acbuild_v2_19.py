@@ -133,11 +133,12 @@ LB_TABLE = {
     # purple bay side, no mirror; rotation 0 in the files, GF story 0.00, 4.0 m floors. floor None = the no-placeholder rule
     # of diff 15 over the row's OWN footprint (layers102 dry check: public 49.380, lab 46.190)
     # v2.19 diff 22 (JOB 148; Aras 8 Dec 2026 15:57 UTC: public + lab back in ONE file; 16:02 UTC card "Each on its own
-    # ground"): v14 (generator bergama_n6_building_v14.py, main 84c280cb, sha256 a8ec8153...): the v13 buildings, the lab
-    # (file x >= 150) drawn LAB_DZ -3.105 lower; rings and their dz in LB_FOOT / LB_RING_DZ; same frame as v11-v13
-    "N6": ("n6_building/Bergama_N6_building_v14.pln", (31029.782, 31148.855), 310.090, None,
-           u"N6 thread 8 Dec 2026, v14 (public: grey box + purple wing; lab: research wing + entrance hall + teaching wing "
-           u"east, LAB_DZ -3.105; log of 19:03 local); frame as v11 (diff 18)"),
+    # ground"): one file, the lab (file x >= 150) drawn LAB_DZ -3.105 lower; rings and their dz in LB_FOOT / LB_RING_DZ.
+    # v2.19 diff 23 (JOB 148 BUILD): v15 (generator bergama_n6_building_v15.py, kit dl_n6_v15_17a121d4, sha256
+    # 5c48722e...): teaching wing 52.9 m (v14: 55.2), LAB_DZ -3.105 and frame (PUB_S 91.65, LAB_S 412.45) unchanged
+    "N6": ("n6_building/Bergama_N6_building_v15.pln", (31029.782, 31148.855), 310.090, None,
+           u"N6 thread 8 Dec 2026, v15 (public: grey box + purple wing; lab: research wing + entrance hall + teaching wing "
+           u"east 52.9 m, LAB_DZ -3.105; log of 19:17 local); frame as v11 (diff 18)"),
     "N1": (None, None, None, None, u"no file of its own (JOB 136 J search, 7 Dec 2026)"),
     "N1b": (None, None, None, None, u"no file of its own"),
     "N5": (None, None, None, None, u"no file of its own"),
@@ -152,10 +153,10 @@ LB_TABLE = {
 LB_FOOT = {
     "N6": [[(8.750, -20.000), (-8.750, -20.000), (-8.750, 19.500), (78.677, 19.500), (78.677, 2.000), (8.750, 2.000)],
            [(329.550, -29.205), (312.050, -29.205), (312.050, 19.500), (329.550, 19.500), (329.550, 14.900),
-            (392.558, 14.900), (392.558, -2.600), (329.550, -2.600)]],
-    # v2.19 diff 22: N6 v14 generator (84c280cb) build(): ground slab rings united per building, the same as v13 (diff 21):
-    # [public = pubR + purR (purple 69.927), 1915.0 m2; lab = resR (48.705) + hallR (x 329.550-337.350, y -2.600-14.900) +
-    # teaR (55.208 east), 1955.0 m2] (its log: 1915, 1955)
+            (390.264, 14.900), (390.264, -2.600), (329.550, -2.600)]],
+    # v2.19 diff 23: N6 v15 generator (dl_n6_v15_17a121d4) build(): ground slab rings united per building: [public = pubR
+    # + purR (purple 69.927), 1915.0 m2 (as v13 / v14); lab = resR (48.705) + hallR (x 329.550-337.350, y -2.600-14.900) +
+    # teaR (52.914 east, v14: 55.208), 1914.8 m2] (its log: 1915, 1915)
 }
 # v2.19 diff 20 LB_ROWS_PER_FILE (JOB 145): the node a row serves (a key not listed serves the node of its own name). Several
 # rows may serve one node (one file per building of it, each with its own floor): each placed row stands on its own
@@ -176,7 +177,8 @@ def _lb_node(key):
 # 4 m samples) over them alone. No dz-0 ring: the rule over all rings, FLAG. To fill for a file: its file name (LB_TABLE),
 # its rings (LB_FOOT) and their dz here
 LB_RING_DZ = {"N6": [0.0, -3.105]}   # v2.19 diff 22: [public, lab]; = v14 LAB_DZ (lab floor 46.129 - public floor 49.234,
-#                                      both by the floor rule on the built ground, layers102 dry replay)
+#                                      both by the floor rule on the built ground, layers102 dry replay); diff 23: = v15
+#                                      LAB_DZ (unchanged)
 
 
 def _lb_dz(key, n):
