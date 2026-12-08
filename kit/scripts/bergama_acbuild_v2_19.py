@@ -3829,6 +3829,16 @@ CAN_SLOT_M = 0.0          # v2.18ap (Aras 2 Dec 17:08 UTC "canopy top cover and 
 #                           JOB 102: with the 0.20 m open joint 267 rim members had no skin above and 1,048 louvre ends stopped
 #                           12-14 mm short of the frame): the skin and louvres run to the rim member; was 0.20 (v2.18ah)
 CAN_PEAK_N = dict()       # log counts of the last build
+# v2.19 diff 26 CAN_FRAME_FACE (JOB 147; Aras 8 Dec 2026 16:52 UTC "canopies top covers are still flying"; standing rule 2 Dec:
+# cover, beams and columns face to face): the steel frame stood one louvre depth (CAN_SLAT_H 0.30) under the skin, the
+# louvres between them; v2.19 build (dump, 414 skin facets in this file): every louvre top on the skin underside (worst
+# 7 mm), every mast top on the frame bottom (worst 6 mm), but every facet's edge and ring members 0.30-0.31 m under the
+# skin, bridged only by the louvre ends (80 mm every 1.2 m): along every member edge the cover shows an open 0.30 m band.
+# With CAN_FRAME_FACE the frame top IS the skin underside: the skin rests on every frame member along its whole length,
+# the louvres stay as they are (top on the skin, now hung between the members, their ends inside the members' width);
+# the arms, ring members and masts follow the frame (0.30 m longer); skin heights and headroom rules unchanged (the
+# clear height under the frame grows by 0.30). Off = v2.19 diff 25
+CAN_FRAME_FACE = True
 
 
 CAN_WALK = True            # v2.18bh: ON (written in v2.18bf) (research answers 5 Dec 2026, P5 steps 1-4 and 6b; Desktop JOB 121: 7 of 13 canopies
@@ -4329,7 +4339,8 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
         # EVERY facet edge (members meet at the facet corners); Y arms end inside the frame members; trunks stand on a
         # steel base plate on the deck (on a concrete pier where there is no deck). Sizes ASSUMED.
         zu = [z_ - CAN_T for z_ in zv]                             # skin underside at each corner
-        zf = [z_ - CAN_SLAT_H for z_ in zu]                        # frame top at each corner (louvres rest on it)
+        zf = [z_ - (0.0 if CAN_FRAME_FACE else CAN_SLAT_H) for z_ in zu]   # frame top at each corner (louvres rest
+        #                                                          on it; v2.19 diff 26 CAN_FRAME_FACE: the skin rests on it)
         fedge = {}
         if mod_:                                                   # v2.18: slats so that a whole number fits one
             hm_ = sp_["s"] * math.sqrt(3.0) / 2.0                  # module height: every module the same panel
@@ -11701,6 +11712,9 @@ PLANT_FILL_H_JIT = 0.15        # +-15 % height (ASSUMED)
 # the enlarged bush is the model enlarged whole ("bushes enlarged", card 7 Dec). Widths, places and triangles unchanged.
 # Off = v2.19 diff 23
 PLANT_FILL_SHAPE = True
+PLANT_FILL_H_CAP = 2.0         # v2.19 diff 27 (Aras's card 8 Dec 2026, default until he picks; the 2.0 is ASSUMED): an enlarged
+#                                plant is at most this many times its species height (whole-shape scaling made hedges 6-8 m
+#                                tall, max 12.4 m, dry figures of JOB 145); 0 = no cap
 PLANT_SHAPE_N = {}             # kind -> [objects, raised over the species height, lowest, highest height] (log)
 PLANT_FILL_STEP = 0.7          # grid step = this share of the plant's width: a square grid leaves no hole between four plants
 #                                only when the step is under 0.707 of the width (bu PLANT_OBJ_FILL 0.85: 94 % at best), ASSUMED
@@ -11728,6 +11742,8 @@ def _plant_fill(boxes, gz, xy, z0, log):
         v_ = vs_[int(jv1_ * len(vs_)) % len(vs_)]
         s_ = w_ / wid_(v_)
         hb_ = max(H_, v_[3] * s_) if PLANT_FILL_SHAPE else H_   # v2.19 diff 24: the model's own shape
+        if PLANT_FILL_SHAPE and PLANT_FILL_H_CAP > 0:           # v2.19 diff 27: capped at a multiple of the species height
+            hb_ = min(hb_, H_ * PLANT_FILL_H_CAP)
         h_ = hb_ * (1.0 - PLANT_FILL_H_JIT + 2.0 * PLANT_FILL_H_JIT * _jit(q_[0] * 0.9, q_[1] * 2.3)[0])
         n_ = PLANT_SHAPE_N.setdefault(vs_[0][0], [0, 0, 1e9, 0.0])
         n_[0] += 1
