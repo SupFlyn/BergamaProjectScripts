@@ -126,12 +126,12 @@ LB_DIR = os.path.join(_BG, "output")              # Downloads\Bergama\output (a 
 # key: (file under LB_DIR or None, origin = survey x, y of the file's own 0,0 or None, rotation = deg CCW of the file's +X
 #       in plan or None, floor = survey m of the file's story 0 (None = the generator's floor), source of the values)
 LB_TABLE = {
-    "N6": ("n6_building/Bergama_N6_building_v9.pln", (30945.054, 31249.423), 314.582, None,
-           u"N6 thread 8 Dec 2026: file origin on the middle wing's spine at the joint with the bent left wing, +X along "
-           u"the middle wing to the admin block, GF story 0.00, rotation 0 in the file. v2.19 diff 14 (JOB 139, Desktop 8 Dec "
-           u"2026): origin + rotation = MEASURED rigid 2D fit (not mirrored) of the v9 footprint (its generator's own "
-           u"outline, 3064.9 m2) to the generated N6 plinth of v2.18bl (4518.6 m2): 90.2 % of the v9 footprint on it, "
-           u"61.2 % of it covered, IoU 0.573, Hausdorff 15.34 m; floor None = the generator's floor (bl 50.332 MEASURED)"),
+    "N6": ("n6_building/Bergama_N6_building_v10.pln", None, None, None,
+           u"N6 thread 8 Dec 2026, v10 (generator bergama_n6_building_v10.py of 8 Dec 14:47 UTC, sha256 6c49f454...): two "
+           u"buildings in one file on one axis, file 0,0 = the atrium centre, +X along both, rotation 0 in the file, GF "
+           u"story 0.00. v2.19 diff 15 (JOB 140): NEEDS_ORIGIN: no site placement is stated in its files (its ROT_DEG is "
+           u"0; its note '~+16.3 deg' is the angle on his sketch, not a survey bearing) and B19_setB_layers102.svg has no "
+           u"N6 placeholder; the v9 fit of diff 14 (30945.054, 31249.423, 314.582 deg) is void for v10"),
     "N1": (None, None, None, None, u"no file of its own (JOB 136 J search, 7 Dec 2026)"),
     "N1b": (None, None, None, None, u"no file of its own"),
     "N5": (None, None, None, None, u"no file of its own"),
@@ -141,11 +141,27 @@ LB_TABLE = {
 }
 # v2.19 diff 14 (JOB 139): a row's own footprint in its file's coordinates (m, file 0,0 = the row's origin): placed only
 # when at least LB_FIT_MIN of it (row origin + rotation applied) lies on the outline the generator made for that building
-# in this run (1 m sample grid); else FIT_LOW, FLAG, and the generated building is kept
+# in this run (1 m sample grid); else FIT_LOW, FLAG, and the generated building is kept (LB_FOOT_WINS off).
+# v2.19 diff 15: one ring, or a list of rings (one per building of the file)
 LB_FOOT = {
-    "N6": [(-57.397, -30.550), (-0.000, 8.750), (103.847, 8.750), (103.847, -15.896), (86.347, -15.896), (86.347, -8.760), (5.420, -8.750), (-47.510, -44.990)],   # N6 v9 generator: main + small + long + buffer slabs, union
+    "N6": [[(-50.370, -8.750), (39.017, -8.750), (39.017, 8.750), (-50.370, 8.750)],   # public: grey wing + atrium + purple wing
+           [(149.017, -8.750), (245.705, -8.750), (245.705, 8.750), (149.017, 8.750)]],   # lab: teaching + entrance hall + research
+    # N6 v10 generator (a41f1f8b) build(): x from its own sizes (grey 40.570 + atrium 19.600 + purple 29.217; gap 110.000;
+    # teaching 40.083 + hall 7.800 + research 48.805), y = +-HALF_D 8.75 (the outer wall line); 1564.5 + 1692.0 m2
 }
-LB_FIT_MIN = 0.85                 # share of the file's footprint on the generated outline (bl fit: 0.902, MEASURED)
+LB_FIT_MIN = 0.85                 # share of the file's footprint on the generated outline (bl fit of v9: 0.902; void for v10)
+# v2.19 diff 15 LB_FOOT_WINS (JOB 140; Aras 8 Dec 2026 14:26 UTC "masterplan building footprints are just placeholders"):
+# a placed linked row with its own footprint stands on THAT footprint: its pad = the footprint (LB_FOOT turned + moved,
+# grown LB_FOOT_OFF_M); his placeholder outline makes no plinth; the part of it the building leaves free becomes ordinary
+# ground of the kind beside it (_lb_foot_win); FIT_LOW only writes a FLAG with the fit share; a row also works with no
+# placeholder in the masterplan. Off = diff 14 (pad on his placeholder, FIT_LOW keeps the generated building)
+LB_FOOT_WINS = True
+LB_FOOT_OFF_M = 0.0               # m, pad edge outside the file footprint: ASSUMED 0 (the file's own outline)
+LB_FREE_SKIP = ("rock", "su_bitkii", "sazlik")    # kinds a freed part never takes (rock, water plants); his terraces
+#                                   (TIER_KEYS) and symbol pieces (sym_*) neither: they are not ground kinds
+LB_FREE_EDGE_TOL = 0.05           # m, a piece this close to a freed part's outline shares that run (ASSUMED)
+LB_FREE_EDGE_MIN_M = 0.5          # m, shortest shared run that gives a freed part a kind; else bare survey ground (ASSUMED)
+LB_FREE_MIN_M2 = 0.5              # m2, freed slivers under this stay bare survey ground (ASSUMED)
 LB_JSON = os.path.join(_BG, "output", "linked_buildings", "placements.json")   # the table + each row's state, every run
 LB_REC_NAME = "linked_buildings_placed.json"      # in this file's cache folder: key -> file, node and instance guids
 LB_FILTER_FAIL = [False]                          # v2.19: the IsEditable filter failed: no purge of unlabelled elements
@@ -2368,13 +2384,25 @@ def _hotlinks(ac, log):
                    u"Content > Place Hotlink, at 0,0, all stories)" % ex)
 
 
+def _lb_rings(foot):
+    """v2.19 diff 15: a LB_FOOT entry as a list of rings (one ring, or one per building of the file)"""
+    if not foot:
+        return []
+    return [foot] if isinstance(foot[0][0], (int, float)) else list(foot)
+
+
+def _lb_place(foot, org_, rot_):
+    """v2.19 diff 15: the rings of a LB_FOOT entry turned rot_ deg CCW about the file's 0,0 and moved to org_ (survey m)"""
+    c_, s_ = math.cos(math.radians(rot_)), math.sin(math.radians(rot_))
+    return [[(org_[0] + x * c_ - y * s_, org_[1] + x * s_ + y * c_) for x, y in R] for R in _lb_rings(foot)]
+
+
 def _lb_fit(foot_file, org_, rot_, foot_gen, step=1.0):
     """v2.19 diff 14: share of a file footprint (file m; turned rot_ deg CCW, moved to org_) that lies on foot_gen (survey
-    m), from a step x step sample grid over the footprint; None when either outline is missing"""
-    if not foot_file or not foot_gen or len(foot_file) < 3 or len(foot_gen) < 3:
+    m), from a step x step sample grid over the footprint; None when either outline is missing. v2.19 diff 15: over all
+    rings of the footprint"""
+    if not foot_file or not foot_gen or len(foot_gen) < 3:
         return None
-    c_, s_ = math.cos(math.radians(rot_)), math.sin(math.radians(rot_))
-    P_ = [(org_[0] + x * c_ - y * s_, org_[1] + x * s_ + y * c_) for x, y in foot_file]
     G_ = [tuple(q[:2]) for q in foot_gen]
 
     def pin(x, y, R):
@@ -2384,18 +2412,153 @@ def _lb_fit(foot_file, org_, rot_, foot_gen, step=1.0):
             if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
                 k_ = not k_
         return k_
-    xs, ys = [q[0] for q in P_], [q[1] for q in P_]
     n_in = n_on = 0
-    x = min(xs) + step / 2.0
-    while x < max(xs):
-        y = min(ys) + step / 2.0
-        while y < max(ys):
-            if pin(x, y, P_):
-                n_in += 1
-                n_on += 1 if pin(x, y, G_) else 0
-            y += step
-        x += step
+    for P_ in _lb_place(foot_file, org_, rot_):
+        if len(P_) < 3:
+            continue
+        xs, ys = [q[0] for q in P_], [q[1] for q in P_]
+        x = min(xs) + step / 2.0
+        while x < max(xs):
+            y = min(ys) + step / 2.0
+            while y < max(ys):
+                if pin(x, y, P_):
+                    n_in += 1
+                    n_on += 1 if pin(x, y, G_) else 0
+                y += step
+            x += step
     return float(n_on) / n_in if n_in else None
+
+
+def _lb_noholes(g, sg_, so_):
+    """v2.19 diff 15: the polygon parts of g, each part with a hole cut in two by a north-south line through the hole
+    (as site_pieces cuts his pieces), until no part has a hole"""
+    out, todo, n_ = [], [q for q in getattr(g, "geoms", [g]) if q.geom_type == "Polygon" and not q.is_empty], 0
+    while todo and n_ < 500:
+        n_ += 1
+        q = todo.pop()
+        if not q.interiors:
+            out.append(q)
+            continue
+        hx = sg_.Polygon(q.interiors[0]).representative_point().x
+        todo += [r_ for r_ in so_.split(q, sg_.LineString([(hx, q.bounds[1] - 1.0), (hx, q.bounds[3] + 1.0)])).geoms
+                 if r_.geom_type == "Polygon" and r_.area > 1e-6]
+    return out + [q for q in todo if not q.interiors]
+
+
+def _lb_foot_win(ac, NB, SP, tin, ox, oy, log):
+    """v2.19 diff 15 LB_FOOT_WINS (JOB 140; Aras 8 Dec 2026 14:26 UTC "masterplan building footprints are just
+    placeholders"): a linked row that will be placed (file on this PC, origin + rotation known, Tapir able, in this
+    file of the split: the tests of _lb_rows) and has its own footprint (LB_FOOT) stands on THAT footprint: b["foot"]
+    (first ring) and b["lb_rings"] (all) = the file's rings turned + moved (grown LB_FOOT_OFF_M), so the pad, the
+    clash checks and the cover cut (NB_RINGS) follow the building; b["gmin"] = the lowest ground under them; his
+    placeholder outline is kept as b["foot_mp"] (fit check only) and makes no plinth. The part of the placeholder the
+    building leaves free and no piece of his covers becomes ordinary ground: one new site piece per free part (parts
+    with a hole cut in two), of the kind of the piece of his it shares the longest outline run with (not LB_FREE_SKIP,
+    not his terraces TIER_KEYS, not symbols sym_*), built like his own pieces of that kind on the terrain; no such run
+    of LB_FREE_EDGE_MIN_M = bare survey ground. A row with no placeholder in this masterplan gets a stand-in entry
+    (lb_nomp; extra = no views, no stories, never generated): floor = the row's floor, else NR_FLOOR_UP over the 80 %
+    highest ground under the footprint (4 m samples), the rule his drawn buildings get in _nb_take_roofs (ASSUMED for a
+    file footprint). Returns the keys handled"""
+    if not (LINKED_BUILDINGS and LB_FOOT_WINS):
+        return []
+    S_ = _shp()
+    if not S_:
+        log.append(u"FLAG v2.19 LB_FOOT_WINS: shapely missing: linked buildings keep his placeholder outlines")
+        return []
+    sg_, so_ = S_[1], S_[2]
+    need_ = [c_ for c_ in ("CreateHotlinkNodes", "CreateHotlinkInstances", "UpdateHotlinks") if not ac.has(c_)]
+    gz = lambda q: tin.z(q[0] - ox, q[1] - oy)
+    done, msg = [], []
+    for key in sorted(LB_FOOT):
+        fn_, org_, rot_, fz_, src_ = LB_TABLE.get(key) or (None, None, None, None, u"")
+        pth_ = os.path.join(LB_DIR, fn_) if fn_ else None
+        if not pth_ or not os.path.isfile(pth_) or org_ is None or rot_ is None or need_:
+            continue                                      # MISSING / NEEDS_ORIGIN / Tapir: _lb_rows flags it
+        if SCOPE[0] in ("master", "context") or (SCOPE[0] == "proposal" and not _in_work(
+                (org_[0] - ORIGIN[0], org_[1] - ORIGIN[1]))):
+            continue
+        G_ = [sg_.Polygon(R).buffer(0) for R in _lb_place(LB_FOOT[key], org_, rot_) if len(R) >= 3]
+        if LB_FOOT_OFF_M:
+            G_ = [g.buffer(LB_FOOT_OFF_M, join_style=2) for g in G_]
+        G_ = [max(getattr(g, "geoms", [g]), key=lambda p_: p_.area) for g in G_ if not g.is_empty]
+        if not G_:
+            continue
+        rings = [[(round(q[0], 3), round(q[1], 3)) for q in list(g.exterior.coords)[:-1]] for g in G_]
+        U = so_.unary_union(G_)
+        gs = sorted(z for z in (gz(q) for g in G_ for q in _bed_samples(g, 4.0)) if z is not None)
+        if not gs:
+            msg.append(u"%s FLAG no survey ground under its footprint: his placeholder kept" % key)
+            continue
+        b = next((b_ for b_ in NB if b_.get("node") == key), None)
+        if b is None:                                     # no placeholder of his: a stand-in
+            fl_ = fz_ if fz_ is not None else gs[int(0.8 * (len(gs) - 1))] + NR_FLOOR_UP
+            b = dict(node=key, extra=True, canopy=False, nf=1, nb=1, rise=0.0, floors=[], lb_nomp=True, ground=fl_,
+                     plinth=0.0, c=[U.centroid.x, U.centroid.y])
+            NB.append(b)
+            msg.append(u"%s: no placeholder outline of his in this masterplan: placed on its own footprint (%d ring(s), "
+                       u"%.1f m2); floor %.3f = %s; ground under it %.2f to %.2f (%d samples)" % (
+                           key, len(rings), U.area, fl_, u"the row's floor" if fz_ is not None else
+                           u"NR_FLOOR_UP %.2f over its 80 %% highest ground (ASSUMED)" % NR_FLOOR_UP, gs[0], gs[-1], len(gs)))
+        else:
+            M_ = _poly_ok(sg_.Polygon([tuple(q[:2]) for q in b.get("foot") or []]).buffer(0), so_) if len(
+                b.get("foot") or []) >= 3 else None
+            b["foot_mp"] = [tuple(q[:2]) for q in b.get("foot") or []]
+            kinds, a_cov, a_bare, a_sl, n_new = {}, 0.0, 0.0, 0.0, 0
+            a_mp = M_.area if M_ is not None else 0.0
+            a_out = _poly_ok(U.difference(M_), so_).area if M_ is not None else U.area
+            if M_ is not None and not M_.is_empty:
+                F_ = _poly_ok(M_.difference(U), so_)
+                box_ = M_.buffer(1.0).bounds
+                near_ = []
+                for nm, R, H in SP:
+                    if len(H) < 3:
+                        continue
+                    xs_, ys_ = [q[0] for q in H], [q[1] for q in H]
+                    if max(xs_) < box_[0] or min(xs_) > box_[2] or max(ys_) < box_[1] or min(ys_) > box_[3]:
+                        continue
+                    g_ = _poly_ok(sg_.Polygon([tuple(q[:2]) for q in H]).buffer(0), so_)
+                    if not g_.is_empty:
+                        near_.append((nm, H, g_))
+                a_f0 = F_.area
+                if near_ and not F_.is_empty:
+                    F_ = _poly_ok(F_.difference(so_.unary_union([g_ for _n, _h, g_ in near_])), so_)
+                a_cov = a_f0 - F_.area
+                for p_ in _lb_noholes(F_, sg_, so_):
+                    if p_.area < LB_FREE_MIN_M2:
+                        a_sl += p_.area
+                        continue
+                    best = None
+                    for nm, H, g_ in near_:
+                        if nm in LB_FREE_SKIP or nm in TIER_KEYS or nm.startswith(u"sym_"):
+                            continue
+                        l_ = p_.exterior.intersection(g_.buffer(LB_FREE_EDGE_TOL)).length
+                        if l_ > 0.0 and (best is None or l_ > best[0]):
+                            best = (l_, nm, H)
+                    Hn = clean([(round(q[0], 3), round(q[1], 3)) for q in list(p_.exterior.coords)[:-1]])
+                    if best is None or best[0] < LB_FREE_EDGE_MIN_M or len(Hn) < 3:
+                        a_bare += p_.area
+                        continue
+                    SP.append((best[1], list(Hn) + [Hn[0]], Hn))
+                    PIECE_KEY[id(Hn)] = PIECE_KEY.get(id(best[2]))
+                    if id(best[2]) in PIC_H:
+                        PIC_H.add(id(Hn))
+                    kinds[best[1]] = kinds.get(best[1], 0.0) + p_.area
+                    n_new += 1
+            b["foot_mp_m2"] = a_mp
+            msg.append(u"%s: on its own footprint (%d ring(s), %.1f m2), not on his placeholder (%.1f m2); footprint "
+                       u"outside the placeholder %.1f m2 (pad there, cut out of the covers); placeholder left free %.1f "
+                       u"m2: %.1f under pieces of his already, %d new ground piece(s) %s, %.1f bare survey ground, %.1f "
+                       u"slivers under %.1f m2; floor %.3f (generator, unchanged); ground under the footprint %.2f to "
+                       u"%.2f" % (key, len(rings), U.area, a_mp, a_out, max(0.0, a_mp - (U.area - a_out)), a_cov, n_new,
+                                  u", ".join(u"%s %.1f m2" % kv for kv in sorted(kinds.items())) or u"(none)", a_bare,
+                                  a_sl, LB_FREE_MIN_M2, b["ground"] + b["plinth"], gs[0], gs[-1]))
+        b["foot"] = [list(q) for q in rings[0]]
+        b["lb_rings"] = rings
+        b["gmin"] = gs[0]
+        done.append(key)
+    log.append(u"linked buildings (v2.19 diff 15 LB_FOOT_WINS on, LB_FOOT_OFF_M %.2f): %s" % (
+        LB_FOOT_OFF_M, u"; ".join(msg) if msg else u"no row placed on its own footprint in this run"))
+    return done
 
 
 def _lb_rows(ac, NB, log):
@@ -2407,7 +2570,9 @@ def _lb_rows(ac, NB, log):
     for b in NB:
         if len(b.get("foot") or []) >= 3:
             gen_[b["node"]] = dict(kind=u"node", b=b, foot=[tuple(q[:2]) for q in b["foot"]],
-                                   z=b["ground"] + b["plinth"], gmin=b.get("gmin", b["ground"]))
+                                   z=b["ground"] + b["plinth"], gmin=b.get("gmin", b["ground"]),
+                                   rings=b.get("lb_rings"), nomp=bool(b.get("lb_nomp")),   # v2.19 diff 15
+                                   fit_to=b.get("foot_mp") if b.get("lb_rings") else [tuple(q[:2]) for q in b["foot"]])
     for k_, g in enumerate(sorted(GH_PLAN, key=lambda g_: g_["c"][0])):
         if "zf" in g:
             gen_[u"GH%d" % (k_ + 1)] = dict(kind=u"greenhouse", g=g, foot=[tuple(q[:2]) for q in g["ring"]], z=g["zf"],
@@ -2426,7 +2591,8 @@ def _lb_rows(ac, NB, log):
             st_ = u"MISSING: %s not on this PC" % pth_
         elif org_ is None or rot_ is None:
             st_ = u"NEEDS_ORIGIN"
-        elif key in LB_FOOT and (_lb_fit(LB_FOOT[key], org_, rot_, gen_[key]["foot"]) or 0.0) < LB_FIT_MIN:
+        elif key in LB_FOOT and not LB_FOOT_WINS and (_lb_fit(LB_FOOT[key], org_, rot_, gen_[key]["foot"]) or 0.0
+                                                      ) < LB_FIT_MIN:
             st_ = u"FIT_LOW: %.0f %% of its file's footprint lies on the generated outline (LB_FIT_MIN %.0f %%): the " \
                   u"masterplan outline moved; refit the row" % (100.0 * (_lb_fit(LB_FOOT[key], org_, rot_, gen_[key]["foot"])
                                                                          or 0.0), 100.0 * LB_FIT_MIN)
@@ -2436,9 +2602,20 @@ def _lb_rows(ac, NB, log):
                 (org_[0] - ORIGIN[0], org_[1] - ORIGIN[1]))):
             st_ = u"belongs to another file of the split (scope %s)" % SCOPE[0]
         g_ = gen_.get(key) or {}
-        fit_ = _lb_fit(LB_FOOT.get(key), org_, rot_, g_.get("foot")) if (org_ is not None and rot_ is not None) else None
+        fit_ = _lb_fit(LB_FOOT.get(key), org_, rot_, g_.get("fit_to")) if (org_ is not None and rot_ is not None) else None
+        if st_ == u"ok" and LB_FOOT_WINS and key in LB_FOOT and g_.get("rings"):   # v2.19 diff 15: FLAG only
+            if g_.get("nomp"):
+                log.append(u"FLAG linked building %s (v2.19 diff 15): no placeholder outline of his in this masterplan: "
+                           u"placed from its row alone, pad and floor from the terrain under its footprint (floor %.3f)"
+                           % (key, g_["z"]))
+            elif (fit_ or 0.0) < LB_FIT_MIN:
+                log.append(u"FLAG linked building %s (v2.19 diff 15): FIT_LOW: %.0f %% of its file's footprint lies on "
+                           u"his placeholder outline (LB_FIT_MIN %.0f %%); placed on its own footprint all the same: check "
+                           u"the row" % (key, 100.0 * (fit_ or 0.0), 100.0 * LB_FIT_MIN))
         rep_.append(dict(key=key, file=pth_, origin_survey=org_, rotation_deg=rot_,
                          fit_share=round(fit_, 3) if fit_ is not None else None,
+                         footprint_rings_survey=[[[round(q[0], 3), round(q[1], 3)] for q in R_] for R_ in g_.get("rings")
+                                                 or []], placeholder=not g_.get("nomp") if g_ else None,
                          floor_survey=fz_ if fz_ is not None else (round(g_["z"], 3) if g_ else None),
                          generated_floor_survey=round(g_["z"], 3) if g_ else None,
                          generated_footprint_survey=[[round(q[0], 3), round(q[1], 3)] for q in g_.get("foot", [])],
@@ -2472,13 +2649,14 @@ def _lb_pads(ac, miss, log, xy, z0, ready):
     pl_, gb_ = [], []
     for key in sorted(ready):
         r = ready[key]
-        d_ = dict(level=A(r["floor"]), thickness=round(r["floor"] - r["gmin"] + 0.5, 3),
-                  polygonCoordinates=[xy(q) for q in r["foot"]], _zz=(A(r["gmin"] - 0.5), A(r["floor"])))
-        if r["kind"] == u"greenhouse":
-            d_["_mat"] = "rc"
-            gb_.append(d_)
-        else:
-            pl_.append(d_)
+        for R_ in (r.get("rings") or [r["foot"]]):        # v2.19 diff 15: one pad per ring of its own footprint
+            d_ = dict(level=A(r["floor"]), thickness=round(r["floor"] - r["gmin"] + 0.5, 3),
+                      polygonCoordinates=[xy(q) for q in R_], _zz=(A(r["gmin"] - 0.5), A(r["floor"])))
+            if r["kind"] == u"greenhouse":
+                d_["_mat"] = "rc"
+                gb_.append(d_)
+            else:
+                pl_.append(d_)
     made = []
     for items, lab in ((pl_, u"node buildings: stone plinths (his buildings)"), (gb_, u"greenhouses: concrete bases")):
         if items:
@@ -21837,7 +22015,14 @@ def main():
         _nb_off_streets(NB, SP, tin, ox, oy, bld, log)    # v2.10: never on a street
     except Exception as ex:
         log.append(u"FLAG node buildings vs streets (v2.10) not checked (%s: %s)" % (type(ex).__name__, ex))
-    NB_RINGS[:] = [[tuple(q[:2]) for q in b["foot"]] for b in NB if len(b.get("foot") or []) >= 3]   # v2.10
+    try:                                                  # v2.19 diff 15: linked buildings on their own footprints
+        _lb_foot_win(ac, NB, SP, tin, ox, oy, log)
+    except Exception as ex:
+        if _ac_gone(ex):
+            raise
+        log.append(u"FLAG v2.19 LB_FOOT_WINS not applied (%s: %s)" % (type(ex).__name__, ex))
+    NB_RINGS[:] = [[tuple(q[:2]) for q in R_] for b in NB for R_ in (b.get("lb_rings") or [b.get("foot") or []])
+                   if len(R_) >= 3]                       # v2.10; v2.19 diff 15: every ring of a linked footprint
     try:
         gh_ground(tin, ox, oy, log)                       # v2.16an: greenhouses are buildings for every clash check
     except Exception as ex:
@@ -21849,9 +22034,9 @@ def main():
         b_["_wh"] = WHOLE["side"][k_] if SPLIT_FILES and WORK_RINGS else None           # knows its file
     if NB:                                                # v1.33: a node building replaces the survey building under it
         n0 = len(bld)
-        bld = [b for b in bld if b["fl"] < 0 or not any(_overlap_frac(b["ring"], [tuple(q[:2]) for q in nb["foot"]], (
+        bld = [b for b in bld if b["fl"] < 0 or not any(_overlap_frac(b["ring"], [tuple(q[:2]) for q in (R_ or nb["foot"])], (
             min(q[0] for q in b["ring"]), min(q[1] for q in b["ring"]), max(q[0] for q in b["ring"]),
-            max(q[1] for q in b["ring"]))) > COL_HALL_F for nb in NB)]
+            max(q[1] for q in b["ring"]))) > COL_HALL_F for nb in NB for R_ in (nb.get("lb_rings") or [None]))]
         log.append(u"node buildings: %d survey building(s) under a node building left out (it takes their place)" % (
             n0 - len(bld)))
     if GH_PLAN:                                           # v2.16an: his greenhouses take the place of survey houses too
@@ -23475,7 +23660,13 @@ def main():
             LB_READY = {}
             log.append(u"FLAG linked buildings (v2.19) not planned (%s: %s): all generated" % (type(ex).__name__, ex))
         NB_ALL, GH_ALL = NB, list(GH_PLAN)
-        NB = [b for b in NB if b["node"] not in LB_READY]   # v2.19: a linked building is not generated
+        for b in NB:                                      # v2.19 diff 15: a footprint swap whose row is not placed
+            if (b.get("lb_rings") or b.get("lb_nomp")) and b["node"] not in LB_READY:
+                log.append(u"FLAG v2.19 diff 15: %s stood on its own footprint but its row is not placed: %s" % (
+                    b["node"], u"not built (no placeholder of his)" if b.get("lb_nomp") else
+                    u"its generated building is built on that footprint"))
+        NB = [b for b in NB if b["node"] not in LB_READY and not b.get("lb_nomp")]   # v2.19: a linked building is not
+        #                                                   generated; diff 15: nor a stand-in (no placeholder of his)
         GH_PLAN[:] = [g for k_, g in enumerate(sorted(GH_ALL, key=lambda g_: g_["c"][0])) if u"GH%d" % (k_ + 1) not in LB_READY]
         try:                                              # v1.14: the node buildings
             _progress(u"python step (v2.18ag timing): build_nodes")
