@@ -5777,6 +5777,17 @@ def build_nodes(ac, miss, log, xy, z0, NB):
 # set, so the facets share their edges), a steel frame member under every facet edge, glass facets with his mullion
 # lines as mullions, steel columns under the frame. Heights are NOT in the drawing: ALL ASSUMED (below).
 NR_KEY = u"desings"
+# v2.19 diff 16 PROPOSED_GROUPS (JOB 141; coordinator 8 Dec 2026 14:51 UTC with Aras's answers: begum plans = N5
+# footprints, nil plans = N1 / N1b footprints; general rule: an outline under _proposed_buildings/<name> is that
+# building's footprint, the plan linework is drawing only and never paving): each group desings/<name> gives its
+# buildings: its own filled, not blue rings of NR_MIN_OUT m2 or more (not inside a bigger one) are the outlines; a group
+# with none of its own takes one outline per sub-layer whose name holds one of NR_PLAN_WORDS: the outer ring of the
+# union of that plan's filled rings (merged across gaps of NR_PLAN_JOIN_M), its biggest part. Every other sub-layer
+# (roofs, plan linework) is drawing only. Outlines only: no glass, facets or folds from the groups (his roof is the
+# generator's own fold mesh on the outline). Off = v2.19 diff 15 (only the desings root is read)
+PROPOSED_GROUPS = True
+NR_PLAN_WORDS = (u"plan",)        # a sub-layer of a group whose name holds this is one building's floor plan
+NR_PLAN_JOIN_M = 0.25             # m, gaps between the filled rings of one plan closed before its outer ring is taken (ASSUMED)
 NR_OUT_TOL = 0.15                                 # m, the built outline within this of his drawn line (curves as chords)
 NR_WELD = 0.7                                     # m, drawn points closer than this to another / to the outline are one point
 NR_MIN_OUT, NR_MIN_GLASS, NR_MIN_FOLD = 200.0, 20.0, 6.0   # m2 a building outline, m2 a glass / facet area, m a fold line
@@ -6047,6 +6058,64 @@ def design_roofs(log, S_):
     for a, g, f in rings:
         if a >= NR_MIN_OUT and f and not _bluish(f) and not any(o.contains(g.representative_point()) for o in outl):
             outl.append(g)
+    if PROPOSED_GROUPS:                                   # v2.19 diff 16: his building groups desings/<name>/...
+        grp_ = {}
+        for key, pieces in (_mp_json().get("layers") or {}).items():
+            k_ = key.split("/")
+            if NR_KEY in k_[:-1]:
+                i_ = k_.index(NR_KEY)
+                grp_.setdefault(k_[i_ + 1], {}).setdefault(k_[i_ + 2] if len(k_) > i_ + 2 else u"", []).extend(pieces)
+        msg_ = []
+
+        def fr_(pcs):                                     # the filled, not blue rings of pieces (area, polygon)
+            o_ = []
+            for p in pcs:
+                q = [tuple(v[:2]) for v in p[4]]
+                if p[0] == "r" and len(q) >= 3 and p[1] and not _bluish(p[1]):
+                    try:
+                        g = sg_.Polygon(q).buffer(0)
+                    except Exception:
+                        continue
+                    for x_ in getattr(g, "geoms", [g]):
+                        if x_.geom_type == "Polygon" and not x_.is_empty:
+                            o_.append((x_.area, x_))
+            return sorted(o_, key=lambda r: -r[0])
+        for nm_ in sorted(grp_):
+            sub_ = grp_[nm_]
+            got_, how_ = [], u"its own outline"
+            for a, g in fr_(sub_.get(u"", [])):
+                if a >= NR_MIN_OUT and not any(o.contains(g.representative_point()) for o in got_):
+                    got_.append(g)
+            if not got_:
+                how_ = u"its plan layer(s)"
+                for s_ in sorted(sub_):
+                    if not s_ or not any(w_ in s_.lower() for w_ in NR_PLAN_WORDS):
+                        continue
+                    rs_ = [g for a, g in fr_(sub_[s_])]
+                    if not rs_:
+                        continue
+                    u_ = sg_.Polygon()
+                    try:
+                        from shapely.ops import unary_union as uu_
+                        u_ = uu_([g.buffer(NR_PLAN_JOIN_M / 2.0, join_style=2) for g in rs_]).buffer(
+                            -NR_PLAN_JOIN_M / 2.0, join_style=2)
+                    except Exception:
+                        pass
+                    ps_ = [x_ for x_ in getattr(u_, "geoms", [u_]) if x_.geom_type == "Polygon" and not x_.is_empty]
+                    if ps_:
+                        b_ = max(ps_, key=lambda x_: x_.area)
+                        b_ = sg_.Polygon(b_.exterior)
+                        if b_.area >= NR_MIN_OUT:
+                            got_.append(b_)
+            new_ = [g for g in got_ if not any(o.contains(g.representative_point()) for o in outl)]
+            outl += new_
+            msg_.append(u"%s: %d outline(s) from %s (%s)%s" % (
+                nm_, len(new_), how_, u", ".join(u"%.0f m2 at %.0f,%.0f" % (g.area, g.centroid.x, g.centroid.y)
+                                                for g in new_) or u"none",
+                u"; drawing only: %s" % u", ".join(s_ for s_ in sorted(sub_) if s_ and (
+                    how_ == u"its own outline" or not any(w_ in s_.lower() for w_ in NR_PLAN_WORDS))) if any(sub_) else u""))
+        log.append(u"his buildings (v2.19 diff 16 PROPOSED_GROUPS): %d group(s) under %s: %s" % (
+            len(grp_), NR_KEY, u"; ".join(msg_) or u"none"))
     n_cut_, a_cut_ = 0, 0.0
     org_ = list(outl)                                     # the rings as he drew them (not pieces of themselves below)
     for k_, g in enumerate(outl):                         # each outline as it is built (curves as chords), so the cut
