@@ -1,5 +1,74 @@
 # -*- coding: utf-8 -*-
-"""Bergama N6 research centre, building script v40 (10 Dec 2026): 6 x 6 m GRID, ONE CORRIDOR, NEW ROOFS, NO STRUCTURE.
+"""Bergama N6 research centre, building script v48 (10 Dec 2026): 6 x 6 m GRID, ONE CORRIDOR, NEW ROOFS, NO STRUCTURE.
+
+v48 (Aras 10 Dec 11:51-11:53 UTC: "left and right side should match the grid. Like the grid should be applied to the
+whole building"; "the left band and right band should match their frequencies can differ however the main thing is
+every 6meter try to align them somehow if you can't someplaces that is fine"): CROSS WALLS ON THE 6 m GRID LINES, the
+two bands of every corridor lined up where the rooms allow it. Room sizes follow (DESIGN, the log lists the area rows).
+  research west band : 18 | 6 | -6 | -12 | -18 | -24 | -30 | -39 | -42 | -51   (visiting desks end on -30, was -31.5)
+  research east band : 18 | 15 | 12 | 6 | 3 | 0 | -6 | -9 | -12 | -24 | -27 | -30 | -36 | -45 | -48 | -51
+      changing rooms 18..12 at the wing's north door, sample receiving 12..6, cleaning store 6..3, controlled link
+      3..0, chemical store 0..-6, plant | waste -6..-12, administration -12..-24, lead | director -24..-30, office
+      service -30..-36, meeting -36..-45, WCs -45..-51
+  teaching south band: 12 | 15 | 18 | 24 | 33 | 42 | 45 | 51 | 57  against the north band 12 | 24 | 33 | 42 | 57
+  public north band  : 258 | 270 | 276 | 282 | 285 | 288 | 291 | 294 | 300 | 312 (play corner 294..300, cafe kitchen
+      300..312, the 4.5 m exhibition alcove is gone); south hall zones: exhibition to 300, lounge 300..306, cafe 306..312
+Off-grid walls that stay: 3 m subdivisions inside a bay (two small rooms per bay) and -39 / -45 / 33 / 45 / 51.
+
+v47 (Aras 10 Dec 11:49 UTC, 3D picture of a fold joint + Roof Settings "Roof Edge Angle: Vertical 90": "use the
+setting i attached and make them match on their section faces"): every roof plate gets VERTICAL edges (Tapir
+ModifyRoofs "edgeTrims", four x {"trimType": "Vertical"}, right after the plates are made and before the walls are
+trimmed; field read on the laptop 10 Dec, first real use here: FLAG if refused) and neighbouring planes END EXACTLY ON
+THE FOLD LINE (no 0.10 m lap any more), so their vertical faces meet flush. Nothing else changed against v46.
+
+v46 (Aras 10 Dec 11:46 UTC: "try to keep the top covers around the same sizes for example RT - 017 is too extreme",
+"RT - 019 seems like the target"; RT-017 = the 18 m public plane, RT-019 = a 6 m plane of the hall box): EVERY roof
+plane is ONE GRID BAY (6 m) wide, pitch 1 in 6 as before, so every fold is 1.00 m high. Fold lines on every 6 m grid
+line across the wing; underside alternates +4.00 / +3.00 on the wings (rooms 3 to 4 m high), +6.20 / +5.20 on the hall
+box (unchanged), the lab entrance hall plane rises +4.20 -> +5.20. Research wing 11 planes + a 3 m end piece, teaching
+wing 7 + a 3 m end piece, public wing 9, hall box 4. Layout and doors unchanged against v45. Heights are DESIGN values.
+
+v45 (laptop read of the v44 doors, 10 Dec 14:05 local: 64 of 71 doors were the sliding door part, only 7 hinged):
+the favorite named in CreateDoors becomes the Door tool default and stays for the doors after it, so the hinged doors
+inherited 'Sliding Door'. Every door now names its own favorite (hinged: the "Internal" favorite, else "Generic");
+after the doors are made the log counts them by library part (door parts read back: N hinged, N sliding).
+
+v44 (same ask, second half: "when i open a door they should rest against the wall"): SWING SIDE of the hinged doors.
+Fields the laptop's Tapir takes in CreateDoors (probed 10 Dec): reflected, oSide. Measured on v43: a door with both
+false swings to the RIGHT of its wall's beg -> end direction. Rule: an inner door opens INTO the room it belongs to, an
+outer door opens OUTWARD; the hinge is on the jamb next to the corner wall. oSide = True puts the swing on the left of
+the wall direction. ASSUMED (not measurable from reads): with reflected false the hinge is at the jamb nearer the
+wall's beginning, and oSide keeps the hinge jamb. If the leaves rest on the wrong jamb, run again with --hinge-flip
+(all hinged doors) or --hinge-flip-oside (only the doors that swing left).
+
+v43 (Aras 10 Dec 10:42 UTC: "try to fix door opening sides, try to merge them with walls like when i open a door they
+should rest against the wall if the space requires enterance from middle than it should be a sliding door"): DOOR RULE.
+A single door (up to 1.00 m) stands in a CORNER of its room, its jamb 0.25 m from the wall axis, so the open leaf can
+rest against the side wall: doors without a given position take the first corner whose wall run takes them, doors with
+a given position move to the corner when it is within 1.5 m. Every other door (given position in the middle of a wall,
+and all doors wider than 1.00 m) is a mid-wall door and gets a Sliding Door favorite when the file has one (FLAG if
+not; wide doors then keep the double-door favorite). NOT set: the hinge side / swing direction of the hinged doors
+(the door command fields for it are not known on the laptop's Tapir; the log lists what a door reports).
+
+v42 (laptop run of v41, 10 Dec 13:39 local): two faults fixed, nothing else changed. (1) four doors stood exactly on a
+new roof fold line where the wall run is cut and were left out: a door that finds no wall run is now moved along its
+wall by half its width + 0.2 m (or + 0.6 m) and logged. (2) the board data rule texts start with "lab" / "public"
+again (the board script picks the wings by that word; v41's texts stopped it).
+
+v41 (Aras 10 Dec 10:33-10:34 UTC, with a 3D picture of the lab: "make the top more sloped like 3-4 slopes are fine",
+"right now just 2 wings being looks weird", "like example building that we sent to you has 4-5 wings", "steepness is
+not a problem", "it looks really basic", "it looks like a shed"): NEW ROOFS, the butterfly with its long straight eave
+is gone. Every wing roof is a FOLDED CHAIN ALONG THE WING (the hub's roof idea): planes tilt along the wing axis and
+alternate down / up, fold lines run across the wing on 6 m grid lines, ONE pitch 1 in 6 (9.5 deg) for every plane.
+  research wing (y 18..-51): fold lines y 18 / 6 / -6 / -18 / -30 / -42 / -51, underside +5.00 / +3.00 / +5.00 / +3.00
+    / +5.00 / +3.00 / +4.50 = 6 planes;
+  teaching wing (x 12..57): fold lines x 12 / 24 / 36 / 48 / 57, underside +5.00 / +3.00 / +5.00 / +3.00 / +4.50 = 4
+    planes; the entrance hall plane between the wings rises +5.20 -> +6.20;
+  public wing: fold lines x 258 / 270 / 282 / 294 / 312, underside +5.00 / +3.00 / +5.00 / +3.00 / +6.00 = 4 planes;
+  hall box: fold lines x 312 / 318 / 324 / 330 / 336, underside +6.20 / +5.20 / +6.20 / +5.20 / +6.20 = 4 planes.
+Rooms are 3.0 to 5.0 m high under the folds (mean 4.0 m); the 2.70 m ceiling stays in small rooms and goes into a room
+only when its whole roof is above 4.05 m. All heights are DESIGN values. Layout unchanged against v40. Older text below
+that speaks of the butterfly and of 1 in 10 describes v36-v40.
 
 v40 (Aras 10 Dec 10:14-10:28 UTC):
 - "changing room need to be on the lab side or enterance to the lab side": both changing rooms sit in the research wing
@@ -58,13 +127,13 @@ What v36 is (all sizes not from the room program are DESIGN / ASSUMED):
 Frame: file x along the red lines, y across. LAB on the west, PUBLIC on the east, both on floor 0.00 (--site-levels:
 public 2.758 m lower). The footprints moved a little against v35 (grid): the site model link must be refitted later.
 
-Run on the PC with Archicad 30 + Tapir, the target file open:  python bergama_n6_building_v40.py --no-open --port N
-Target Downloads\\Bergama\\output\\n6_building\\Bergama_N6_building_v40.pln = a fresh copy of the empty template
-(--base <file>; nothing is renamed or moved by this script). Log: Downloads\\Bergama\\logs\\n6_building_v40_<date>.txt
+Run on the PC with Archicad 30 + Tapir, the target file open:  python bergama_n6_building_v48.py --no-open --port N
+Target Downloads\\Bergama\\output\\n6_building\\Bergama_N6_building_v48.pln = a fresh copy of the empty template
+(--base <file>; nothing is renamed or moved by this script). Log: Downloads\\Bergama\\logs\\n6_building_v48_<date>.txt
 """
 import colorsys, json, math, os, shutil, sys, time, urllib.request
 
-VERSION = "v40"
+VERSION = "v48"
 HOME = os.path.expanduser("~")
 ROOT = os.path.join(HOME, "Downloads", "Bergama")
 OUT_DIR = os.path.join(ROOT, "output", "n6_building")
@@ -102,10 +171,10 @@ LAP = 0.10                # neighbouring roof plates lap this far over each toot
 TERR = 3.0                # covered terrace depth (public south face) and entrance canopy
 VER = 3.0                 # lab veranda depth (teaching south face) = half a grid bay
 GRID = 6.0                # structural grid 6 x 6 m (Aras 10 Dec 09:21 UTC); walls on grid or half-grid lines
-S10 = 0.10                # ONE pitch for every N6 roof plane: 1 in 10 (5.7 deg)
+S10 = 1.0 / 6.0           # v41: ONE pitch for every N6 roof plane: 1 in 6 (9.5 deg); was 1 in 10
 EAVE = 1.5                # eave overhang on the long sides of the lab wings
 Z_EAVE = 4.0              # lab eave: roof underside on the facade line (normal rooms to 4 m)
-Z_VAL = 3.2               # public: roof underside in the lowest valley
+Z_VAL = 3.0               # roof underside in every valley (v41; was 3.2, public only)
 EXT_COMP = u"Bergama wall - large / public (RC frame, AAC, EPS)"  # v9 (Aras 12:54 UTC "proper composites ... used in
 # turkey"): AcBuild's own composite (COMP["wall_large"], ALL ASSUMED common Turkish practice, no source), made in the
 # file by make_ext_comp(); skins outside -> in: plaster 0.03 / EPS 0.06 / CORE AAC block 0.25 / plaster 0.02 = 0.36
@@ -373,7 +442,7 @@ def layout():
         (-12.0, "instr", "Instrument + balance room", {"code": "5.2", "kind": "lab"}),
         (-18.0, "wash", "Wash-up + drying room", {"code": "5.2", "kind": "lab"}),
         (-24.0, "grow", "Growth chambers + seed suite", {"code": "5.3/5.4", "kind": "store", "win": "high"}),
-        (-31.5, "visit", "Visiting + graduate desks", {"code": "6.3", "cat": "off", "kind": "office"}),
+        (-30.0, "visit", "Visiting + graduate desks", {"code": "6.3", "cat": "off", "kind": "office"}),
         (-39.0, "roff", "Research office", {"code": "6.2", "cat": "off", "kind": "office", "open_to": ("cor",), "doors": [],
                                              "free": True})], d="E", cat="res")
     # kitchen on the facade, its only door into the lounge (Aras 8 Dec 17:27 UTC); server room behind it on the corridor
@@ -384,20 +453,20 @@ def layout():
       doors=[("E", None, 1.0), ("W", None, 1.0)])
     R("cor", "Corridor", RXC0, RY0, RXC1, LY1, doors=[("N", None, 1.0), ("S", None, 1.0)])
     # east band 6 m deep. Along the entrance hall (y 0..18, no facade): sample receiving, cleaning store, controlled link
-    R("samp", "Sample receiving + prep", RXC1, 9.0, RX1, LY1, code="5.2", cat="res", kind="lab",
-      doors=[("W", None, 0.9), ("N", None, 1.0)])
-    # v40 (Aras 10 Dec 10:28 UTC): the changing rooms at the entrance to the lab side, beside the controlled link
-    R("chW", "Changing room women", RXC1, 6.0, RX1, 9.0, code="7.5", cat="staff", kind="change", doors=[("W", None, 0.9)], win="none")
-    R("chM", "Changing room men", RXC1, 3.0, RX1, 6.0, code="7.5", cat="staff", kind="change", doors=[("W", None, 0.9)], win="none")
+    # v48: cross walls on the grid lines. Changing rooms at the wing's north door (the lab entrance), then sample
+    # receiving, cleaning store and the controlled link to the entrance hall
+    R("chW", "Changing room women", RXC1, 15.0, RX1, LY1, code="7.5", cat="staff", kind="change", doors=[("W", None, 0.9)], win="none")
+    R("chM", "Changing room men", RXC1, 12.0, RX1, 15.0, code="7.5", cat="staff", kind="change", doors=[("W", None, 0.9)], win="none")
+    R("samp", "Sample receiving + prep", RXC1, 6.0, RX1, 12.0, code="5.2", cat="res", kind="lab", doors=[("W", None, 0.9), ("E", None, 0.9)], win="none")
+    R("cln1", "Cleaning store", RXC1, 3.0, RX1, 6.0, code="9.3", cat="serv", kind="store", doors=[("W", None, 0.9)], win="none")
     R("link", "Controlled link", RXC1, 0.0, RX1, 3.0, open_to=("cor",), doors=[("E", None, 1.8)])
     col(RXC1, RX1, 0.0, [
-        (-4.5, "chem", "Chemical store", {"code": "5.2", "kind": "store", "win": "high"}),
-        (-6.0, "cln1", "Cleaning store", {"code": "9.3", "cat": "serv", "kind": "store", "win": "none"}),
+        (-6.0, "chem", "Chemical store", {"code": "5.2", "kind": "store", "win": "high"}),
         (-9.0, "plant", "Plant room", {"cat": "serv", "kind": "store", "doors": [("W", None, 0.9), ("E", None, 1.0)], "win": "none"}),
         (-12.0, "waste", "Waste store", {"code": "9.2", "cat": "serv", "kind": "store", "doors": [("E", None, 0.9)], "win": "none"}),
-        (-21.0, "admin", "Administration office", {"code": "6.5-6.10", "cat": "off", "kind": "office"}),
-        (-25.5, "lead", "Lead researchers' office", {"code": "6.1", "cat": "off", "kind": "single"}),
-        (-28.5, "dir", "Director", {"code": "6.4", "cat": "off", "kind": "single"}),
+        (-24.0, "admin", "Administration office", {"code": "6.5-6.10", "cat": "off", "kind": "office"}),
+        (-27.0, "lead", "Lead researchers' office", {"code": "6.1", "cat": "off", "kind": "single"}),
+        (-30.0, "dir", "Director", {"code": "6.4", "cat": "off", "kind": "single"}),
         (-36.0, "osrv", "Office service + archive", {"code": "6.12/6.13", "cat": "off", "kind": "store"}),
         (-45.0, "meet", "Meeting room", {"code": "6.11", "cat": "off", "kind": "table"}),
         (-48.0, "wcW1", "WC women", {"code": "5.5", "cat": "serv", "kind": "wc", "win": "high"}),
@@ -413,9 +482,9 @@ def layout():
         d="S", cat="teach", win="big")
     R("tcor", "Corridor", RX1 + GRID, 6.0, LAB_XE, 9.0, doors=[("E", None, 1.0)])
     row(0.0, 6.0, RX1 + GRID, [   # 6 m band on the veranda: WCs at the hall (they also serve the research wing), seminar
-        (15.75, "wcW2", "WC women", {"code": "4.7/5.5", "cat": "serv", "kind": "wc", "win": "high"}),      # rooms, staff
-        (19.5, "wcM2", "WC men", {"code": "4.7/5.5", "cat": "serv", "kind": "wc", "win": "high"}),
-        (25.5, "sem1", "Seminar room", {"code": "4.2", "kind": "table"}),
+        (15.0, "wcW2", "WC women", {"code": "4.7/5.5", "cat": "serv", "kind": "wc", "win": "high"}),      # rooms, staff
+        (18.0, "wcM2", "WC men", {"code": "4.7/5.5", "cat": "serv", "kind": "wc", "win": "high"}),
+        (24.0, "sem1", "Seminar room", {"code": "4.2", "kind": "table"}),
         (33.0, "sem2", "Seminar room", {"code": "4.2", "kind": "table"}),
         (42.0, "tlab", "Teaching lab", {"code": "4.3", "kind": "lab", "doors": [("N", 35.0, 1.0), ("E", None, 0.9)]}),
         (45.0, "prep", "Prep room", {"code": "4.4", "kind": "store"}),
@@ -425,24 +494,23 @@ def layout():
     # ---------------------------------------------------------------- PUBLIC wing x 258..312, y 0..18
     # north band (6 m) from the atrium westward; cafe kitchen opens into the cafe (Aras 7 Dec 13:20 UTC); baby room
     # next to the WCs (Aras 10 Dec 09:17 UTC); no prayer room (Aras 10 Dec 09:13 UTC)
-    R("pkit", "Cafe kitchen", 301.5, 12.0, PX1, LY1, code="1.5", cat="pub", kind="kitchen", win="high",
-      doors=[("S", 308.25, 1.0), ("N", 303.0, 1.0)])
-    R("play", "Play corner", 297.0, 12.0, 301.5, LY1, code="1.8", cat="pub", kind="play", grp="phall")
-    R("exD", "Exhibition", 292.5, 12.0, 297.0, LY1, code="2.1", cat="pub", kind="strip", grp="phall", free=True, win="big")
+    R("pkit", "Cafe kitchen", 300.0, 12.0, PX1, LY1, code="1.5", cat="pub", kind="kitchen", win="high",
+      doors=[("S", 309.0, 1.0), ("N", 303.0, 1.0)])
+    R("play", "Play corner", 294.0, 12.0, 300.0, LY1, code="1.8", cat="pub", kind="play", grp="phall")
     row(12.0, LY1, 270.0, [
         (276.0, "wcM3", "WC men", {"code": "1.10", "cat": "serv", "kind": "wc", "win": "high"}),
         (282.0, "wcW3", "WC women", {"code": "1.10", "cat": "serv", "kind": "wc", "win": "high"}),
         (285.0, "baby", "Baby room", {"code": "1.7", "kind": "rest"}),
         (288.0, "aid", "First aid", {"code": "1.9", "kind": "single"}),
         (291.0, "guide", "Guides' office", {"code": "6.9", "cat": "off", "kind": "single"}),
-        (292.5, "cln3", "Cleaning store", {"code": "9.3", "cat": "serv", "kind": "store", "win": "none"})], d="S", cat="pub")
+        (294.0, "cln3", "Cleaning store", {"code": "9.3", "cat": "serv", "kind": "store", "win": "none"})], d="S", cat="pub")
     R("exB", "Exhibition", PX0, 12.0, 270.0, LY1, code="2.1", cat="pub", kind="exh", grp="phall", win="big")
     # south open hall (2 bays deep) behind the glass facade to the covered terrace: exhibition, lounge, cafe (no walls)
-    R("exA", "Exhibition", PX0, 0.0, 298.5, 12.0, code="2.1", cat="pub", kind="exh", grp="phall", glass="S", win="big", free=True)
-    R("vlng", "Visitors' lounge", 298.5, 0.0, 304.5, 12.0, code="1.3", cat="pub", kind="lounge", grp="phall", glass="S",
-      doors=[("S", 301.5, 1.8)])
-    R("cafe", "Cafe", 304.5, 0.0, PX1, 12.0, code="1.4", cat="pub", kind="cafe", grp="phall", glass="S",
-      open_to=("atr",), doors=[("S", 308.25, 1.8)])
+    R("exA", "Exhibition", PX0, 0.0, 300.0, 12.0, code="2.1", cat="pub", kind="exh", grp="phall", glass="S", win="big", free=True)
+    R("vlng", "Visitors' lounge", 300.0, 0.0, 306.0, 12.0, code="1.3", cat="pub", kind="lounge", grp="phall", glass="S",
+      doors=[("S", 303.0, 1.8)])
+    R("cafe", "Cafe", 306.0, 0.0, PX1, 12.0, code="1.4", cat="pub", kind="cafe", grp="phall", glass="S",
+      open_to=("atr",), doors=[("S", 309.0, 1.8)])
     # ---------------------------------------------------------------- PUBLIC hall box x 312..336, y -9..18
     # the atrium is the foyer of the conference hall (no foyer rooms, Aras 10 Dec 09:16 UTC); no direct exit, no
     # dressing / make-up rooms (backstage does it), technical room at stage left, security + control in one room
@@ -529,17 +597,44 @@ def side_line(r, sd):
     return "h", (r["y1"] if sd == "N" else r["y0"]), r["x0"], r["x1"]
 
 
+DOORM = {}      # v44: (wall axis, wall line, position) -> (side of its room the door is on, corner at the low end)
+SLIDE = set()   # v43: (wall axis, wall line, position) of the mid-wall doors = sliding doors
+
+
 def gen_openings():
     nd = nw = 0
     for r in ROOMS:
         for sd, pos, w in r["doors"]:
             ax, c, lo, hi = side_line(r, sd)
             p = (lo + hi) / 2.0 if pos is None else pos
+            slide = w > 1.0 + 1e-6                     # v43 door rule: corner = hinged, middle of a wall = sliding
+            if not slide:
+                cl, ch = lo + 0.25 + w / 2.0, hi - 0.25 - w / 2.0
+                if ch - cl >= 0.6:
+                    if pos is None or min(abs(p - cl), abs(p - ch)) <= 1.5:
+                        for q in ([cl, ch] if pos is None else sorted((cl, ch), key=lambda q_: abs(q_ - p))):
+                            if seg_on(ax, c, q, w / 2.0 + 0.08) is not None:
+                                p = q
+                                break
+                        else:
+                            slide = True
+                    else:
+                        slide = True
             s = seg_on(ax, c, p, w / 2.0 + 0.08)
+            if s is None:      # v42: a door on a roof fold line (wall run cut there) moves aside along its wall
+                for d_ in (w / 2.0 + 0.2, -(w / 2.0 + 0.2), w / 2.0 + 0.6, -(w / 2.0 + 0.6)):
+                    if lo + w / 2.0 <= p + d_ <= hi - w / 2.0 and seg_on(ax, c, p + d_, w / 2.0 + 0.08) is not None:
+                        log("door %.2f m of %s (%s side) moved from %.2f to %.2f, off a wall cut line" % (w, r["name"], sd, p, p + d_))
+                        p += d_
+                        s = seg_on(ax, c, p, w / 2.0 + 0.08)
+                        break
             if s is None:
                 log("FLAG door %.2f m of %s (%s side at %.2f) finds no wall run that takes it: left out" % (w, r["name"], sd, p))
                 continue
             s["ops"].append(("door", p, w, 2.1, 0.0))
+            if slide:
+                SLIDE.add((ax, round(c, 3), round(p, 3)))
+            DOORM[(ax, round(c, 3), round(p, 3))] = (sd, p - lo <= hi - p)      # v44: room side, hinge at the low end
             DP.append((c, p) if ax == "v" else (p, c))
             nd += 1
     WIN = {"std": (1.5, 1.5, 0.9, 0.9), "big": (2.4, 1.9, 0.5, 0.6), "high": (1.2, 0.5, 1.9, 1.2)}   # w, h, sill, gap
@@ -600,49 +695,70 @@ def under(x, y):
     return max(zs) if zs else None
 
 
-FOLD = [PX0, 270.0, 288.0, 297.0, PX1]      # public fold lines (grid lines): eave, valley, ridge, valley, ridge
-ZF = [Z_VAL + S10 * (FOLD[1] - FOLD[0]), Z_VAL, 0.0, 0.0, 0.0]
-ZF[2] = ZF[1] + S10 * (FOLD[2] - FOLD[1])
-ZF[3] = ZF[2] - S10 * (FOLD[3] - FOLD[2])
-ZF[4] = ZF[3] + S10 * (FOLD[4] - FOLD[3])
+Z_RDG = Z_VAL + S10 * GRID                  # v46: every plane is one 6 m bay wide, so every ridge is 1.00 m over the valley
+
+
+def _chain(a, b, z_first):
+    """fold lines every GRID from a towards b (+ the end b) and the underside on each: alternating ridge / valley"""
+    sg = 1.0 if b > a else -1.0
+    q = [a + sg * GRID * k for k in range(int(abs(b - a) / GRID + 1e-6) + 1)]
+    z = [z_first if k % 2 == 0 else (Z_VAL + Z_RDG - z_first) for k in range(len(q))]
+    if abs(q[-1] - b) > 1e-6:
+        z.append(z[-1] + (S10 if z[-1] < Z_RDG - 1e-6 else -S10) * abs(b - q[-1]))
+        q.append(b)
+    return q, z
+
+
+FOLD, ZF = _chain(PX0, PX1, Z_VAL)          # public fold lines (x): valley on the west end, ridge at the atrium
 HXM = (PX1 + HXE) / 2.0                     # valley of the hall box
-# wall runs are cut where the roof plate over them changes: (axis of the WALL, cut coordinate along it, range of the
-# wall line coordinate where the cut holds)
-CUTS = [("h", RXC0, RY0, LY1), ("h", RXC1, RY0, LY1), ("h", RX1, 0.0, LY1), ("h", RX1 + GRID, 0.0, LY1),
-        ("v", 6.0, RX1 + GRID + 0.1, LAB_XE), ("v", 9.0, RX1 + GRID + 0.1, LAB_XE),
-        ("h", FOLD[1], 0.0, LY1), ("h", FOLD[2], 0.0, LY1), ("h", FOLD[3], 0.0, LY1),
-        ("h", PX1, HALL_Y0, LY1), ("h", HXM, HALL_Y0, LY1)]
+RFY, RFZ = _chain(LY1, RY0, Z_RDG)          # research wing fold lines (y), north -> south, ridge at the north end
+TFX, TFZ = _chain(RX1 + GRID, LAB_XE, Z_RDG)   # teaching wing fold lines (x), hall -> east end
+HFX = [PX1, 318.0, HXM, 330.0, HXE]         # hall box fold lines (x)
+H_TOP = 6.2                                 # hall box ridge underside (v41 value kept)
+# wall runs are cut where the plate over them changes: (axis of the wall run, cut position along it, range of the
+# wall's own line it applies to)
+CUTS = ([("v", q, RX0, RX1) for q in sorted(set(RFY[1:-1] + [-VER]))]
+        + [("h", RX1, 0.0, LY1), ("h", RX1 + GRID, 0.0, LY1)]
+        + [("h", q, -VER - 0.5, LY1) for q in TFX[1:-1]]
+        + [("h", q, 0.0, LY1) for q in FOLD[1:-1]]
+        + [("h", q, HALL_Y0, LY1) for q in HFX[:-1]])
+
+
+FLAP = 0.0                # v47: planes end exactly on the fold lines (vertical edges meet flush); was LAP
 
 
 def roofs():
-    # LAB research wing: butterfly across the wing, valley over the corridor (a 2 cm fall across it)
-    zv = Z_EAVE - S10 * (RXC0 - RX0)
-    ze = zv + 0.02 + S10 * (RX1 - RXC1)
-    plate(RX0 - EAVE, RY0 - OV, RXC0 + LAP, LY1 + OV, "x", RX0, Z_EAVE, RXC0, zv, "research west plane")
-    plate(RXC0, RY0 - OV, RXC1, LY1 + OV, "x", RXC0, zv, RXC1, zv + 0.02, "research valley over the corridor")
-    plate(RXC1 - LAP, RY0 - OV, RX1 + EAVE, -VER, "x", RXC1, zv + 0.02, RX1, ze, "research east plane")
-    plate(RXC1 - LAP, -VER, RX1 + 0.1, LY1 + OV, "x", RXC1, zv + 0.02, RX1, ze, "research east plane (hall side)")
-    # LAB entrance hall: one plane 1 m above the research east eave, canopy to the north, over the veranda to the south
+    # LAB research wing: folded chain along the wing (planes tilt along y). North of the veranda line the east edge
+    # stops at the entrance hall, south of it the plane has its eave overhang
+    for i in range(len(RFY) - 1):
+        ya, yb = RFY[i], RFY[i + 1]                           # ya > yb
+        top = ya + (OV if i == 0 else FLAP)
+        bot = yb - (OV if i == len(RFY) - 2 else 0.0)
+        for j, (y_hi, y_lo, xe) in enumerate(((top, max(bot, -VER), RX1 + 0.1), (min(top, -VER), bot, RX1 + EAVE))):
+            if y_hi - y_lo > 0.05:
+                plate(RX0 - EAVE, y_lo, xe, y_hi, "y", yb, RFZ[i + 1], ya, RFZ[i],
+                      "research fold %d%s" % (i + 1, "" if xe > RX1 + 0.2 else " (hall side)"))
+    # LAB entrance hall: one plane above both wings, canopy to the north, over the veranda to the south
     hx = RX1 + GRID
-    zh0 = ze + 1.0
+    zh0 = RFZ[0] + PLATE_T
     zh1 = zh0 + S10 * GRID
-    plate(RX1 - 0.1, -LAP, hx + 0.1, LY1 + TERR, "x", RX1, zh0, hx, zh1, "lab entrance hall plane")
-    plate(RX1 + 0.15, -VER - 0.3, hx + 0.1, -LAP, "x", RX1, zh0, hx, zh1, "lab entrance hall plane over the veranda")
-    # LAB teaching wing: the same butterfly, the south plane runs on over the veranda up to the eave height
-    x0t = hx - 0.07
-    zc = Z_EAVE - S10 * (LY1 - 9.0)
-    plate(x0t, 9.0 - LAP, LAB_XE + OV, LY1 + EAVE, "y", 9.0, zc + 0.02, LY1, Z_EAVE, "teaching north plane")
-    plate(x0t, 6.0, LAB_XE + OV, 9.0, "y", 6.0, zc, 9.0, zc + 0.02, "teaching valley over the corridor")
-    plate(x0t, -VER - 0.3, LAB_XE + OV, 6.0 + LAP, "y", -VER, zc + S10 * (6.0 + VER), 6.0, zc, "teaching south plane + veranda")
-    # PUBLIC wing: folds along the wing rising towards the atrium; the terrace is under the same planes
-    for i in range(4):
-        plate(FOLD[i] - (OV if i == 0 else LAP), -TERR - 0.3, FOLD[i + 1] + (LAP if i < 3 else 0.05), LY1 + OV, "x",
+    plate(RX1 - 0.1, -FLAP, hx + 0.1, LY1 + TERR, "x", RX1, zh0, hx, zh1, "lab entrance hall plane")
+    plate(RX1 + 0.15, -VER - 0.3, hx + 0.1, -FLAP, "x", RX1, zh0, hx, zh1, "lab entrance hall plane over the veranda")
+    # LAB teaching wing: the same chain along x, every plane runs on over the veranda
+    for i in range(len(TFX) - 1):
+        xa, xb = TFX[i], TFX[i + 1]
+        plate(xa - (0.07 if i == 0 else 0.0), -VER - 0.3, xb + (OV if i == len(TFX) - 2 else FLAP), LY1 + EAVE, "x",
+              xa, TFZ[i], xb, TFZ[i + 1], "teaching fold %d" % (i + 1))
+    # PUBLIC wing: folds along the wing, the last one rises to the atrium; the terrace is under the same planes
+    for i in range(len(FOLD) - 1):
+        plate(FOLD[i] - (OV if i == 0 else FLAP), -TERR - 0.3, FOLD[i + 1] + (FLAP if i < len(FOLD) - 2 else 0.05), LY1 + OV, "x",
               FOLD[i], ZF[i], FOLD[i + 1], ZF[i + 1], "public fold %d" % (i + 1))
-    # PUBLIC hall box: one V over the atrium and the conference hall, its edge one plate above the wing ridge
-    h0 = ZF[4] + PLATE_T
-    hv = h0 - S10 * (HXM - PX1)
-    plate(PX1 - 0.12, HALL_Y0 - OV, HXM + LAP, HALL_Y1 + TERR, "x", PX1, h0, HXM, hv, "hall fold 1")
-    plate(HXM - LAP, HALL_Y0 - OV, HXE + OV, HALL_Y1 + TERR, "x", HXM, hv, HXE, h0, "hall fold 2")
+    # PUBLIC hall box: four planes over the atrium and the conference hall, one plate above the wing ridge
+    h0 = H_TOP
+    hz = [h0, h0 - S10 * GRID, h0, h0 - S10 * GRID, h0]
+    for i in range(4):
+        plate(HFX[i] - (0.12 if i == 0 else FLAP), HALL_Y0 - OV, HFX[i + 1] + (OV if i == 3 else 0.0), HALL_Y1 + TERR, "x",
+              HFX[i], hz[i], HFX[i + 1], hz[i + 1], "hall fold %d" % (i + 1))
 
 
 def wall_tops():
@@ -890,7 +1006,7 @@ def build(ac):
     for r in ROOMS:   # no wells: a walled room with more than 4 m of roof over it gets the 2.70 m ceiling too
         zc = [under(x, y) for x in (r["cx0"], r["cx1"]) for y in (r["cy0"], r["cy1"])]
         zc = [z for z in zc if z is not None]
-        if zc and max(zc) > FLOOR_H + 0.05 and r["cat"] != "circ" and not r["grp"] and r["kind"] not in ("strip", "atrium", "hall", "exh", ""):
+        if zc and min(zc) > FLOOR_H + 0.05 and r["cat"] != "circ" and not r["grp"] and r["kind"] not in ("strip", "atrium", "hall", "exh", ""):
             r["ceil"] = True
     log("layout: %d rooms, %d wall runs (%d outer, %d glass, %d inner), %d doors, %d windows" % (
         len(ROOMS), len(SEG), sum(1 for s in SEG if s["k"][0] == "ex"), sum(1 for s in SEG if s["k"][0] == "gl"),
@@ -992,8 +1108,20 @@ def build(ac):
         for kind, p, w, h, sill in s["ops"]:
             e = {"ownerWallId": {"guid": s["guid"]}, "centerOffset": round((s["b"] - p) if s["rev"] else (p - s["a"]), 3),
                  "width": round(w, 3), "height": h, "sillHeight": sill}
+            if kind == "door" and (s["ax"], round(s["c"], 3), round(p, 3)) in SLIDE:
+                e["_slide"] = True
+            elif kind == "door" and w <= 1.0 + 1e-6 and (s["ax"], round(s["c"], 3), round(p, 3)) in DOORM:
+                sd_, at_lo = DOORM[(s["ax"], round(s["c"], 3), round(p, 3))]
+                room_left = ((sd_ == "E") == (not s["rev"])) if s["ax"] == "v" else ((sd_ == "S") == (not s["rev"]))
+                e["oSide"] = bool(room_left and s["k"][0] == "in")        # inner door into its room, outer door outward
+                refl = at_lo != (not s["rev"])                             # hinge wanted at the jamb away from the wall's beginning
+                if "--hinge-flip" in sys.argv:
+                    refl = not refl
+                if e["oSide"] and "--hinge-flip-oside" in sys.argv:
+                    refl = not refl
+                e["reflected"] = bool(refl)
             (doors if kind == "door" else wins).append(e)
-    dbl = None
+    dbl, names = None, []
     try:
         fv_ = ac.t("GetFavoritesByType", {"elementType": "Door"})
         names = fv_.get("favorites") or fv_.get("favoriteNames") or (fv_ if isinstance(fv_, list) else [])
@@ -1009,7 +1137,43 @@ def build(ac):
         log("double doors: %d doors wider than 1.00 m use favorite '%s'" % (n_dbl, dbl))
     elif n_dbl:
         log("FLAG double doors: no double Door favorite in the file: %d doors wider than 1.00 m stay single" % n_dbl)
-    ac.create("CreateDoors", "doorsData", doors, "doors")
+    sld = next((n for n in names if "sliding" in n.lower()), None)
+    n_sl = sum(1 for e in doors if e.get("_slide"))
+    for e in doors:
+        if e.pop("_slide", False) and sld:
+            e["favoriteName"] = sld
+    log("door rule: %d hinged doors in room corners, %d mid-wall doors%s" % (
+        len(doors) - n_sl, n_sl, (" use the sliding favorite '%s'" % sld) if sld else
+        ("  FLAG no Sliding Door favorite in the file: they stay hinged / double" if n_sl else "")))
+    hin = next((n for n in names if "internal" in n.lower()), None) or next((n for n in names if "generic" in n.lower()), None)
+    n_h = 0
+    for e in doors:        # v45: a favorite stays the tool default for the doors after it, so every door names its own
+        if "favoriteName" not in e and hin:
+            e["favoriteName"] = hin
+            n_h += 1
+    log("hinged doors: %d use favorite '%s'" % (n_h, hin) if hin else
+        "FLAG hinged doors: no Internal / Generic Door favorite in the file: they take the tool default")
+    log("door swing: %d hinged doors set (%d swing left of the wall direction, %d reflected)%s" % (
+        sum(1 for e in doors if "oSide" in e), sum(1 for e in doors if e.get("oSide")), sum(1 for e in doors if e.get("reflected")),
+        "".join("  [%s]" % f for f in ("--hinge-flip", "--hinge-flip-oside") if f in sys.argv)))
+    dg = retry("CreateDoors", "doorsData", doors, "doors", ("oSide", "reflected"))
+    try:        # v45 proof line: door parts as Archicad reports them
+        dd_ = ac.t("GetDetailsOfElements", {"elements": [{"elementId": {"guid": g}} for g in dg if g]}).get("detailsOfElements") or []
+        cnt = {}
+        for q in dd_:
+            nm_ = (((q or {}).get("details") or {}).get("libPart") or {}).get("name") or "?"
+            cnt[nm_] = cnt.get(nm_, 0) + 1
+        n_slp = sum(v for k_, v in cnt.items() if "sliding" in k_.lower())
+        log("door parts read back: %s" % ", ".join("%d x %s" % (v, k_) for k_, v in sorted(cnt.items()))
+            + ("" if n_slp == (n_sl if sld else 0) else "  FLAG %d sliding parts, %d expected" % (n_slp, n_sl if sld else 0)))
+    except Exception as ex:
+        log("door parts not read back: %s" % str(ex)[:160])
+    try:        # what a door reports (for setting the swing side in a later version)
+        g0 = next((g for g in dg if g), None)
+        if g0:
+            log("door details sample: %s" % json.dumps(ac.t("GetDetailsOfElements", {"elements": [{"elementId": {"guid": g0}}]}))[:900])
+    except Exception as ex:
+        log("door details not read: %s" % str(ex)[:160])
     ac.create("CreateWindows", "windowsData", wins, "windows")
 
     # ---- roofs: plates only
@@ -1035,6 +1199,16 @@ def build(ac):
         log("FLAG roof plates: the storey visibility fields were refused, plates made without them (roof plan stays incomplete)")
         RF = [dict((k_, v_) for k_, v_ in q.items() if k_ not in ("isAutoOnStoryVisibility", "visibility")) for q in RF]
         rg = retry("CreateRoofs", "roofsData", RF, "roof plates", ("buildingMaterialId",))
+    try:        # v47 (Aras 10 Dec 11:49 UTC): vertical plate edges, set before the walls are trimmed to the plates
+        ac.t("ModifyRoofs", {"roofsWithDetails": [{"elementId": {"guid": g}, "edgeTrims": [{"trimType": "Vertical"}] * 4}
+                                                  for g in rg if g]})
+        d0 = ac.t("GetDetailsOfElements", {"elements": [{"elementId": {"guid": g}} for g in rg if g]}).get("detailsOfElements") or []
+        n_v = sum(1 for q in d0 if all(t_.get("trimType") == "Vertical"
+                                       for t_ in (((q or {}).get("details") or {}).get("edgeTrims") or [{}])))
+        log("roof plate edges vertical (read back): %d of %d plates" % (n_v, sum(1 for g in rg if g))
+            + ("" if n_v == sum(1 for g in rg if g) else "  FLAG"))
+    except Exception as ex:
+        log("FLAG roof plate edges not set vertical: %s" % str(ex)[:300])
     RR = []
     # ---- trim the raised walls to every plate over them (one call per plate), read back, link fallback
     need = {}
@@ -1217,11 +1391,11 @@ def build(ac):
         # perpendecular to building always": the first run gave the board a point 1.2 m off, section N2 came out diagonal)
         wings = []
         for n, ru, a, b_, sg, ze, zt in (
-                ("research", "lab butterfly 1:10", (RXM, LY1), (RXM, RY0), 1.0, Z_EAVE - S10 * 9.0, Z_EAVE + 0.4),
-                ("teaching", "lab butterfly 1:10", (RX1 + GRID, 9.0), (LAB_XE, 9.0), 1.0, Z_EAVE - S10 * 9.0, Z_EAVE + 0.4),
-                ("purple", "public rising folds 1:10", (PX0, 9.0), (PX1, 9.0), 1.0, Z_VAL, ZF[4] + 0.2),
-                ("grey", "public rising folds 1:10 (hall box)", ((PX1 + HXE) / 2.0, HALL_Y1), ((PX1 + HXE) / 2.0, HALL_Y0), -1.0,
-                 ZF[4] - S10 * 12.0, ZF[4] + 0.6)):
+                ("research", "lab folded chain along the wing 1:6", (RXM, LY1), (RXM, RY0), 1.0, Z_VAL, Z_RDG + 0.2),
+                ("teaching", "lab folded chain along the wing 1:6", (RX1 + GRID, 9.0), (LAB_XE, 9.0), 1.0, Z_VAL, Z_RDG + 0.2),
+                ("purple", "public folded chain along the wing 1:6", (PX0, 9.0), (PX1, 9.0), 1.0, Z_VAL, Z_RDG + 0.2),
+                ("grey", "public folded chain 1:6 (hall box)", ((PX1 + HXE) / 2.0, HALL_Y1), ((PX1 + HXE) / 2.0, HALL_Y0), -1.0,
+                 H_TOP - S10 * GRID, H_TOP + 0.2)):
             L_ = math.hypot(b_[0] - a[0], b_[1] - a[1])
             ux, uy = (b_[0] - a[0]) / L_, (b_[1] - a[1]) / L_
             mx, my = (a[0] + b_[0]) / 2.0, (a[1] + b_[1]) / 2.0
