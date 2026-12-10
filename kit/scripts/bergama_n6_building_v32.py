@@ -1,6 +1,49 @@
 # -*- coding: utf-8 -*-
 """Bergama N6 research + education centre: draws the buildings in their own Archicad files (v13, 8 Dec 2026).
 
+v32 (10 Dec): v31 + writes Downloads/Bergama/cached/n6_building/n6_board_data.json (wing axes, roof heights, zones in
+file coordinates) for the board script bergama_n6_board_v1.py, so the board reads the building live. Layout + roofs = v31.
+
+v31 (Aras 10 Dec 07:17 UTC: same design language as Nil's hub ("same firm") but the functions must read different;
+"those slopes on the roofs should have a rule and should follow that rule"; research and public centre each follow a rule).
+Layout = v30. The folded triangle roof, glass ribbons and timber beams are replaced by one rule per building:
+- shared (firm): flat timber planes FACET_T on the walls, one pitch PITCH_DEG everywhere, every plane drains to an outer
+  edge (Aras 2 Dec "roofs fall from the centre outward"); the roof runs OV past the most southern long face over a
+  covered terrace on timber posts POST_D (hub language, professor's section); outer walls rise to the roof and are trimmed.
+- PUBLIC (grey box, purple): stepped gable chain: one gable per bay (~BAY), every second bay LIFT higher, the steps
+  glazed (glass walls trimmed to the higher roof, cut below the lower roof); posts lean POST_LEAN deg, alternating.
+- LAB (research, teaching): north-light cascade: two sheds per wing falling to the most northern long face, the
+  southern shed STEP_H higher with a glass clerestory over the corridor; posts vertical on the bay grid.
+North = survey +y (ASSUMED) turned into the file by the site placement SITE_ROT.
+
+v30 (Aras 9 Dec 06:17 UTC "dont create a new file each modification", "rename and update the most current file"): when
+the target does not exist, the NEWEST N6 file in output\n6_building (highest vN of the same part) is RENAMED to the
+target (its .bpn backup too) and redrawn inside it; no copy is left behind. Only when no N6 file exists at all is a
+new one copied from --base. Layout = v29.
+
+v29 (model thread 8 Dec 19:38 UTC, measured on the layers102 ground after the v26 swap): LAB_DZ -3.105 -> -2.758.
+The public part (east, x >= X_SPLIT) needs floor 46.744 against the lab 49.502, by the 0.15 m over 80 % highest ground rule.
+
+v28 (Aras 8 Dec 17:48-17:50 UTC "keep the meeting room and office next to each other", "office area should be as squaer
+as possible ... with it's subfunctions ... recreation room, kitchen and etc."): the research office group becomes one
+block across the corridor at the south end of the research wing: labs side = WC women | meeting room | open-plan office
+(end corner); hall side = WC men | recreation room | staff kitchen (opens only into it) | exit X4. Block about
+14.8 x 17.5 m (calc). The plant room moves to the labs side after the seed rooms, with a store between it and the WCs.
+
+v27 (Aras 8 Dec 17:48 UTC "it should be next to storage where the adjacent units doesnt effect from the sound"): the
+plant room moves from the office / meeting end to the service cluster: goods-in | waste store | plant room | lab support.
+
+v26 (Aras 8 Dec 17:44-17:45 UTC "no move it to the left building", "we want right building to be more public"): the two
+buildings swap sites: the whole plan is mirrored about x = XL / 2 (MIRROR), so the LAB (research wing + entrance hall +
+teaching wing) stands on the west (left) site with the teaching wing running east, and the PUBLIC building (grey box +
+purple wing) on the east (right) site with the purple wing running west. The U stays (research = west leg, teaching +
+purple = top, grey box = east leg); y is not mirrored, so the NE / SW faces keep their rooms. Elements east of
+X_SPLIT (now the public building) stay LAB_DZ lower: the floors follow the site (west 49.234, east 46.129), to be
+refitted by the model thread for the swapped footprints.
+
+v25 (v24 build check): office end reordered office | WC women | WC men | recreation room | staff kitchen: the
+recreation room is a real room (5.6 m wide, ~40 m2, ASSUMED) and the kitchen no longer shares a wall with a WC.
+
 v24 (v22 build check): research staff kitchen 2.4 m wide (was a 1.2 m strip); the two new WCs 2.6 m wide each (one
 standard + one accessible cubicle, ASSUMED size) and moved beside the kitchen (wet rooms together, away from the meeting
 room and lab support); goods-in + waste store get their own outside doors (1.5 m / 1.0 m) and start where the entrance
@@ -142,7 +185,7 @@ Every size not in the program is DESIGN / ASSUMED and marked in the zone names o
 """
 import colorsys, json, math, os, shutil, sys, time, urllib.request
 
-VERSION = "v24"
+VERSION = "v32"
 HOME = os.path.expanduser("~")
 ROOT = os.path.join(HOME, "Downloads", "Bergama")
 OUT_DIR = os.path.join(ROOT, "output", "n6_building")
@@ -154,10 +197,10 @@ OUT_DIR = os.path.join(ROOT, "output", "n6_building")
 PART = sys.argv[sys.argv.index("--part") + 1].lower() if "--part" in sys.argv else "all"
 if PART not in ("public", "lab", "all"):
     raise SystemExit("--part must be all, public or lab")
-LAB_DZ = -3.105           # v14: lab floor 46.129 - public floor 49.234 (model thread, v13 footprints on the 8 Dec
+LAB_DZ = -2.758   # v29: public east 46.744 vs lab west 49.502 (layers102 ground); was -3.105. v14: lab floor 46.129 - public floor 49.234 (model thread, v13 footprints on the 8 Dec
                           # masterplan, 80th percentile ground + 0.15, MEASURED 15:57 UTC)
 X_SPLIT = 150.0           # v12: elements with x below this belong to the public building, above to the lab (calc)
-TARGET = os.path.join(OUT_DIR, "Bergama_N6_building_v24.pln" if PART == "all" else "Bergama_N6_%s_v24.pln" % PART)
+TARGET = os.path.join(OUT_DIR, "Bergama_N6_building_v32.pln" if PART == "all" else "Bergama_N6_%s_v32.pln" % PART)
 PREV = os.path.join(OUT_DIR, "Bergama_N6_building_v6_base_missing.pln")   # v6: give --base <empty pln> not exist and no --base is given
 LOG_DIR = os.path.join(ROOT, "logs")
 
@@ -202,11 +245,18 @@ FLIGHT_W = 1.2
 
 BAY = 7.5                 # ridge point spacing along each wing (ASSUMED, ~ the reference's facet size)
 LABEL_H = 2.5            # v6: label text height (mm on paper, ASSUMED)
-RISE_HI, RISE_LO = 1.8, 1.2   # ridge points over the eave, alternating (ASSUMED; 11.6 / 7.8 deg falls)
-RIB = 1.5                 # half width of the glass ribbon over each spine (3.0 m, over the 2.5 m spine)
-BEAM_STEP = 1.2           # timber beams across the ribbon, every 1.2 m (ASSUMED), 0.12 wide x FACET_T deep (v9)
-FACET_T = 0.15
-COL_D = 0.30              # round steel columns under the eave / ridge points (ASSUMED)
+FACET_T = 0.25            # v31: timber roof plane thickness (hub v2: 0.25)
+PITCH_DEG = 10.0          # v31: ONE pitch for every N6 roof plane (design; hub east folds ~9-10 deg, calc)
+LIFT = 1.5                # v31 public: every second bay of the gable chain sits this much higher (design)
+STEP_H = 1.2              # v31 lab: clerestory step between the two sheds over the corridor (design)
+DRIP = 0.4                # v31 lab: the higher shed runs this far past the step over the lower one (cascade)
+OV = 3.0                  # v31: roof overhang over the covered terrace on the most southern long face (design)
+EAVE_OV = 0.6             # v31: overhang on the other long face (design)
+POST_D = 0.25             # v31: round timber posts (hub WOOD_POST 0.25)
+POST_LEAN = 10.0          # v31 public: posts lean this many degrees off vertical (hub v2: 10)
+TRIM_UP = 9.0             # v31: raised walls go this far over their story before Trim to Roof (research south shed ~12.8 m, calc)
+BOARD_JSON = os.path.join(ROOT, "cached", "n6_building", "n6_board_data.json")   # v32: read by the board script
+SITE_ROT = 310.090        # v31: hotlink rotation of the N6 file in the site model (model thread, 8 Dec); north = survey +y ASSUMED
 
 LOG = []
 
@@ -279,8 +329,16 @@ def rot(x, y):
     return x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a)
 
 
+MIRROR = True   # v26: buildings swap sites (mirror about x = MIRROR_X / 2)
+MIRROR_X = LAB_S - PUB_S   # lab box centre (local x of the east site) = 320.8
+
+
+def mir(x, y):
+    return (MIRROR_X - x, y) if MIRROR else (x, y)
+
+
 def C(x, y):
-    x2, y2 = rot(x, y)
+    x2, y2 = rot(*mir(x, y))
     return {"x": round(x2, 4), "y": round(y2, 4)}
 
 
@@ -525,20 +583,25 @@ RES = {  # lab building, research + admin wing across the lines; A = the entranc
                     at=PASS_AT + PASS_W / 2.0 + HALF_D),
                R("9.2", "Chemical + biological waste store (collection door)", 10, w=1.5, fdoor=1.0, win=None),
                R("5.2", "Lab support (receiving, drying, instruments, wash-up)", 190),
-               FILL("-", "Plant room (HVAC, ASSUMED)", win=None),
-               # v22 (Aras 17:29 UTC): 2-person WCs for women + men, one accessible cubicle in each (12 m2 ASSUMED)
-               END, R("-", "Meeting room (8, research)", 20), EXIT("X4")],
+               # v28 (Aras 17:48-17:50 UTC): office group = one square block across the corridor at the wing end;
+               # hall side: WC men | recreation | staff kitchen (opens only into the recreation room) | exit X4
+               END, R("-", "WC men (2 WC, 1 of them accessible)", None, w=2.6, win="high"),
+               R("-", "Recreation room (research staff, unprogrammed)", None, w=5.6),
+               R("-", "Staff kitchen (research)", None, w=2.4, inner=True, win="high"), EXIT("X4")],
     (0, "B"): [R("5.1", "Research labs (soil, water, tissue, seed)", 190),
                HRUN("Seed + growth-chamber prep room", [H("5.3", "Growth-chamber room", 20, win=None),
                                              H("5.4", "Seed suite (3 rooms)", 20, win=None)]),
-               R("6.2", "Research open-plan office", 65),
-               # v21 (Aras 17:27-17:28 UTC): office end = recreation room + staff kitchen next to each other (the
+               # v28: plant room (2.9 m as v27, ASSUMED) beside the seed rooms + a store, away from occupied rooms;
+               # the gap before the office block becomes a store (lay_strip gap rule)
+               R("-", "Plant room (HVAC, ASSUMED)", None, w=2.9, win=None),
+               # labs side of the office block: WC women | meeting room | open-plan office at the end corner
+               END, R("-", "WC women (2 WC, 1 of them accessible)", None, w=2.6, win="high"),
+               R("-", "Meeting room (8, research)", 20),
+               R("6.2", "Research open-plan office", 65)],
+    # v21 (Aras 17:27-17:28 UTC): office end = recreation room + staff kitchen next to each other (the
                # kitchen opens only into the recreation room); the study / write-up area is removed
-               FILL("-", "Recreation room (research staff, unprogrammed)"),
-               R("-", "Staff kitchen (research)", None, w=2.4, inner=True, win="high"),
-               # v24: 2-person WCs beside the kitchen (2.6 m wide: 1 standard + 1 accessible cubicle, ASSUMED)
-               R("-", "WC women (2 WC, 1 of them accessible)", None, w=2.6, win="high"),
-               R("-", "WC men (2 WC, 1 of them accessible)", None, w=2.6, win="high")],
+               # v24: 2-person WCs (2.6 m wide: 1 standard + 1 accessible cubicle, ASSUMED); v25: before the
+               # recreation room, so the kitchen (last, opening only into the recreation room) touches no WC
     (1, "A"): [ESC("E3"), R("5.5d", "WC block, admin floor (ASSUMED, +20 m2 to v5)", 20, win="high"),
                R("6.3", "Visiting + graduate desks", 60),
                dict(CORE("C3"), at=PASS_AT + PASS_W),
@@ -674,7 +737,7 @@ def build(ac):
 
     def wall(a, b, fi, h, t=WALL_INT, z=0.0, tag=""):
         if fi == 1 and abs(t - WALL_EXT) > 1e-6 and h >= FLOOR_H - SLAB_T - 1e-6 and z == 0.0:
-            h, trim = 2 * FLOOR_H + RISE_HI + 0.5 - FLOOR_H, True   # v8: up past the roof, then trimmed to it
+            h, trim = TRIM_UP, True   # v8: up past the roof, then trimmed to it
         else:
             trim = False
         W.append({"begCoordinate": C(*a), "endCoordinate": C(*b), "floorIndex": fi, "zCoordinate": z,
@@ -1124,7 +1187,7 @@ def build(ac):
                                       100.0 * poly_area(resR1) / (poly_area(teaR) + poly_area(legR) + poly_area(hallR) + poly_area(resR))))
     slab(hallR, FLOOR_H, 1, "entrance hall roof (flat, falls outward ASSUMED 2 %)")
     # v7 (Aras 12:47 UTC): no slabs at the roof story; the folded roof is the only roof
-    # ---- folded roof (v2 rules: triangles from a glass ribbon over each spine, falling to the eaves, on the walls)
+    # ---- v31 roofs: one pitch, one rule per building (see the v31 note at the top)
     RF, CL, BM = [], [], []
 
     def facet(p1, p2, p3, tag, glass=False, more=()):
@@ -1139,112 +1202,156 @@ def build(ac):
         allp = (p1, p2, p3) + tuple(more)
         lo = min(allp, key=lambda q: q[2])
         d = {"level": round(lo[2], 4), "thickness": FACET_T, "structureType": "Basic",
-             "polygonCoordinates": [C(q[0], q[1]) for q in allp], "_tag": tag, "_glass": glass}
+             "polygonCoordinates": [C(q[0], q[1]) for q in allp], "_tag": tag, "_glass": glass,
+             "_zmax": max(q[2] for q in allp)}
         if g < 1e-4:
             log("FLAG facet %s is flat: left out" % tag)
             return
         hx, hy = b / g, -a / g                    # level direction; the plane rises on its left (= along the fall)
+        if MIRROR:   # v26: a mirror turns the rise side over: run the pivot line the other way
+            hx, hy = -hx, -hy
         d["pivotLine"] = {"begCoordinate": C(lo[0], lo[1]), "endCoordinate": C(lo[0] + hx, lo[1] + hy)}
         d["angle"] = math.atan(g)
         RF.append(d)
-    def segment(name, wg, s_ridge0, s_ridge1, ridge0, eaves, z_e, end_far=True, terrace=None, glass_c=None):
-        """ridge from ridge0 (shared joint point, given) to s_ridge1 along wg's s; eaves: list of (s0, s1, t, pt0, pt1)
-        with their start / end corners; triangles by a ladder between the ridge and each eave"""
-        n = max(1, int(round((s_ridge1 - s_ridge0) / BAY)))
-        ridA, ridB = [(s_ridge0, ridge0)], [(s_ridge0, ridge0)]
-        for k in range(1, n + 1):
-            sk = s_ridge0 + (s_ridge1 - s_ridge0) * k / n
-            z = z_e + (RISE_HI if k % 2 == 0 else RISE_LO)
-            ridA.append((sk, wg.p(sk, RIB) + (z,)))
-            ridB.append((sk, wg.p(sk, -RIB) + (z,)))
-        tris = []
-        for (e0, e1, t, c0, c1) in eaves:
-            rid = ridA if t > 0 else ridB
-            pts = [(e0, c0)]
-            for k in range(len(rid) - 1):
-                sm = (rid[k][0] + rid[k + 1][0]) / 2.0
-                if e0 + 0.5 < sm < e1 - 0.5:
-                    x, y = wg.p(sm, t)
-                    pts.append((sm, (x, y, z_e)))
-            pts.append((e1, c1))
-            i = j = 0
-            while i < len(rid) - 1 or j < len(pts) - 1:
-                flat = (j < len(pts) - 1 and abs(rid[i][1][2] - pts[j][1][2]) < 1e-3
-                        and abs(rid[i][1][2] - pts[j + 1][1][2]) < 1e-3)
-                if j == len(pts) - 1 or (i < len(rid) - 1 and (flat or rid[i + 1][0] <= pts[j + 1][0])):
-                    tris.append((rid[i][1], rid[i + 1][1], pts[j][1]))
-                    i += 1
-                else:
-                    tris.append((rid[i][1], pts[j][1], pts[j + 1][1]))
-                    j += 1
-            for _, q in pts:
-                EAVE_PTS.append(q)
-        if end_far:
-            cA = [e[4] for e in eaves if e[2] > 0][0]
-            cB = [e[4] for e in eaves if e[2] < 0][0]
-            tris.append((ridA[-1][1], cA, cB))
-            tris.append((ridA[-1][1], cB, ridB[-1][1]))
-        for _, q in ridA[1:] + ridB[1:]:
-            RIDGE_PTS.append(q)
-        # glass ribbon over the spine + timber beams across it
-        facet(ridge0, ridA[1][1], ridB[1][1], "%s ribbon 0" % name, True)
-        for k in range(1, len(ridA) - 1):
-            facet(ridA[k][1], ridA[k + 1][1], ridB[k + 1][1], "%s ribbon %d" % (name, k), True, more=(ridB[k][1],))
-        lo_, hi_ = min(ridA[1][0], ridA[-1][0]), max(ridA[1][0], ridA[-1][0])
-        sb = lo_ + 0.3
-        while sb <= hi_ - 0.3:
-            for k in range(1, len(ridA) - 1):
-                a0, a1 = sorted((ridA[k][0], ridA[k + 1][0]))
-                if a0 <= sb <= a1:
-                    f = (sb - ridA[k][0]) / (ridA[k + 1][0] - ridA[k][0])
-                    zb = ridA[k][1][2] + f * (ridA[k + 1][1][2] - ridA[k][1][2])
-                    # v9 (Aras 12:56 UTC): beam depth = the roof thickness, top and bottom flush with the facets
-                    # (facet level = underside), ends exactly at the ribbon edges where the timber facets start
-                    BM.append({"begCoordinate": C(*wg.p(sb, -RIB)), "endCoordinate": C(*wg.p(sb, RIB)),
-                               "zCoordinate": round(zb + FACET_T, 4), "width": 0.12, "height": FACET_T,
-                               "isWidthAndHeightLinked": False, "_tag": "%s timber beam" % name})
-                    break
-            sb += BEAM_STEP
-        n_drop = k_t = 0
-        for i, tr in enumerate(tris):
-            cx, cy = sum(q[0] for q in tr) / 3.0, sum(q[1] for q in tr) / 3.0
-            if terrace and terrace(cx, cy):
-                k_t += 1
-                if k_t % 2 == 0:
-                    n_drop += 1
-                    continue
-            gl = bool(glass_c and math.hypot(cx - glass_c[0], cy - glass_c[1]) < ATR_R + 1.0)
-            facet(tr[0], tr[1], tr[2], "%s %d" % (name, i), gl)
-        log("roof %s: %d ridge points, %d triangles, %d left out over the terrace" % (name, len(rid), len(tris),
-                                                                                       n_drop))
+    TANP = math.tan(math.radians(PITCH_DEG))
+    NORTH = (math.sin(math.radians(SITE_ROT)), math.cos(math.radians(SITE_ROT)))   # survey +y seen in the file
 
-    EAVE_PTS, RIDGE_PTS = [], []
-    zM = 2 * FLOOR_H                      # tall / 2-storey parts: roof on the 8.0 m wall tops
-    def wing_roof(name, wg, L, z_e):
-        """free-standing wing: two halves from its middle, hipped at both ends"""
-        r0 = wg.p(L / 2.0, 0.0) + (z_e + RISE_HI,)
-        for nm, fr in ((name + " a", wg),
-                       (name + " b", Wing(name + " reversed", wg.p(L, 0.0), (-wg.u[0], -wg.u[1]), wg.n))):
-            segment(nm, fr, L / 2.0, L - BAY / 2.0, r0,
-                    [(L / 2.0, L, HALF_D, fr.p(L / 2.0, HALF_D) + (z_e,), fr.p(L, HALF_D) + (z_e,)),
-                     (L / 2.0, L, -HALF_D, fr.p(L / 2.0, -HALF_D) + (z_e,), fr.p(L, -HALF_D) + (z_e,))], z_e)
-    # v13: grey box = its own hipped roof on the 8.0 m walls; purple wing (1 storey) from the grey box east wall
-    # (the F1 gable) to a hipped east end, as in v10
-    wing_roof("grey", Wing("grey roof", (0.0, YN), (0.0, -1.0), (1.0, 0.0)), YN - YS, zM)
-    segment("purple", pu, 0.0, Lp - BAY / 2.0, (HALF_D, yPs, FLOOR_H + RISE_HI),
-            [(0.0, Lp, HALF_D, (HALF_D, YN, FLOOR_H), pu.p(Lp, HALF_D) + (FLOOR_H,)),
-             (0.0, Lp, -HALF_D, (HALF_D, YN - 2 * HALF_D, FLOOR_H), pu.p(Lp, -HALF_D) + (FLOOR_H,))], FLOOR_H)
-    wing_roof("teaching", teach, Lt, FLOOR_H)
+    def fvec(wg, du, dt):
+        a, b = C(*wg.p(0.0, 0.0)), C(*wg.p(du, dt))
+        return b["x"] - a["x"], b["y"] - a["y"]
+
+    def north_sign(wg):
+        nx, ny = fvec(wg, 0.0, 1.0)
+        return 1.0 if nx * NORTH[0] + ny * NORTH[1] >= 0 else -1.0
+
+    def posts(name, wg, ss_, t_edge, z_of, lean, skip=None):
+        """timber posts under the terrace overhang at the given s; skip = (s0, s1) where another wing abuts"""
+        ux, uy = fvec(wg, 1.0, 0.0)
+        ang = math.atan2(uy, ux)
+        n = 0
+        for k, s_ in enumerate(ss_):
+            if skip and skip[0] <= s_ <= skip[1]:
+                continue
+            c = C(*wg.p(s_, t_edge))
+            e = {"coordinates": {"x": c["x"], "y": c["y"], "z": 0.0}, "height": round(z_of(s_) - 0.05, 4),
+                 "width": POST_D, "circleBased": True, "floorIndex": 0, "_x": c["x"], "_tag": "%s post %d" % (name, k)}
+            if lean:
+                e.update({"slantAngle": math.radians(90.0 - POST_LEAN),
+                          "slantDirectionAngle": ang + (0.0 if k % 2 else math.pi)})
+            CL.append(e)
+            n += 1
+        return n
+
+    def terrace(name, wg, s0, s1, ss, skip=None):
+        """covered terrace slab under the OV overhang at floor level (ASSUMED: ground at the floor level)"""
+        parts = [(s0, s1)] if not skip else [(s0, max(s0, skip[0])), (min(s1, skip[1]), s1)]
+        for a_, b_ in parts:
+            if b_ - a_ > 1.0:
+                slab(wg.rect(a_, b_, ss * HALF_D, ss * (HALF_D + OV)), 0.0, 0, "covered terrace " + name)
+
+    def gable_chain(name, wg, L, z_e, ext0=EAVE_OV, ext1=EAVE_OV, glass_c=None):
+        """PUBLIC rule: one gable per bay at PITCH_DEG, every second bay LIFT higher, glazed steps on the bay lines"""
+        sn = north_sign(wg)
+        ss = -sn
+        ovt = {sn: EAVE_OV, ss: OV}
+        n = max(1, int(round(L / BAY)))
+        b = L / n
+        rise = HALF_D * TANP
+        bays = []
+        for k in range(n):
+            ze = z_e + (LIFT if k % 2 else 0.0)
+            lower = k % 2 == 0
+            s0 = k * b - (0.15 if lower and k > 0 else 0.0) - (ext0 if k == 0 else 0.0)
+            s1 = (k + 1) * b + (0.15 if lower and k < n - 1 else 0.0) + (ext1 if k == n - 1 else 0.0)
+            tags = []
+            for sg in (1.0, -1.0):
+                te = sg * (HALF_D + ovt[sg])
+                ze_o, zr = ze - ovt[sg] * TANP, ze + rise
+                mx, my = wg.p((s0 + s1) / 2.0, sg * HALF_D / 2.0)
+                gl = bool(glass_c and math.hypot(mx - glass_c[0], my - glass_c[1]) < ATR_R)
+                tag = "%s bay %d %s" % (name, k, "A" if sg > 0 else "B")
+                facet(wg.p(s0, 0.0) + (zr,), wg.p(s1, 0.0) + (zr,), wg.p(s1, te) + (ze_o,), tag, gl,
+                      more=(wg.p(s0, te) + (ze_o,),))
+                tags.append(tag)
+            bays.append((ze, tags))
+        for k in range(1, n):
+            lo_k = k if k % 2 == 0 else k - 1
+            sw = k * b + (0.06 if lo_k == k - 1 else -0.06)     # just inside the higher bay
+            wi = wall(wg.p(sw, HALF_D), wg.p(sw, -HALF_D), 0, LIFT + rise + 0.5, t=0.12, z=bays[lo_k][0],
+                      tag="%s glass step %d" % (name, k))
+            W[wi].update({"_trim": True, "_glass": True, "_sub_down": bays[lo_k][1]})
+        t_p = ss * (HALF_D + OV - 0.3)
+        z_of = lambda s_: z_e + (LIFT if int(s_ // b) % 2 else 0.0) + rise - (HALF_D + OV - 0.3) * TANP
+        n_p = posts(name, wg, [(k + 0.5) * b for k in range(n)], t_p, z_of, True)
+        terrace(name, wg, 0.0, L, ss)
+        WINGS.append({"name": name, "rule": "public gable chain", "p0": C(*wg.p(0.0, 0.0)), "p1": C(*wg.p(L, 0.0)),
+                      "south": C(*wg.p(L / 2.0, ss * (HALF_D + OV))), "z_eave": z_e, "z_top": z_e + LIFT + rise})
+        log("roof %s (public gable chain): %d bays of %.2f m, pitch %.1f deg, lift %.2f, %d glass steps, terrace + "
+            "%d leaning posts on the %s side" % (name, n, b, PITCH_DEG, LIFT, n - 1, n_p, "A" if ss > 0 else "B"))
+
+    def cascade(name, wg, L, z_e, ext0=EAVE_OV, ext1=EAVE_OV, skip=None):
+        """LAB rule: two sheds at PITCH_DEG falling to the northern long face; the southern shed STEP_H higher,
+        DRIP past the spine over the northern one; glass clerestory on the spine faces north"""
+        sn = north_sign(wg)
+        ss = -sn
+        rise = HALF_D * TANP
+        a_, b_ = -ext0, L + ext1
+        zn_o, zn_s = z_e - EAVE_OV * TANP, z_e + rise
+        facet(wg.p(a_, sn * (HALF_D + EAVE_OV)) + (zn_o,), wg.p(b_, sn * (HALF_D + EAVE_OV)) + (zn_o,),
+              wg.p(b_, 0.0) + (zn_s,), name + " north shed", more=(wg.p(a_, 0.0) + (zn_s,),))
+        z0 = zn_s + STEP_H
+        zd, zs_o = z0 - DRIP * TANP, z0 + (HALF_D + OV) * TANP
+        facet(wg.p(a_, sn * DRIP) + (zd,), wg.p(b_, sn * DRIP) + (zd,), wg.p(b_, ss * (HALF_D + OV)) + (zs_o,),
+              name + " south shed", more=(wg.p(a_, ss * (HALF_D + OV)) + (zs_o,),))
+        wi = wall(wg.p(0.0, 0.0), wg.p(L, 0.0), 0, STEP_H - FACET_T, t=0.12, z=zn_s + FACET_T,
+                  tag="%s clerestory" % name)
+        W[wi]["_glass"] = True
+        n_g = max(1, int(round(L / BAY)))
+        t_p = ss * (HALF_D + OV - 0.3)
+        n_p = posts(name, wg, [min(max(L * k / n_g, 0.3), L - 0.3) for k in range(n_g + 1)], t_p,
+                    lambda s_: z0 + (HALF_D + OV - 0.3) * TANP, False, skip)
+        terrace(name, wg, 0.0, L, ss, skip)
+        WINGS.append({"name": name, "rule": "lab north-light cascade", "p0": C(*wg.p(0.0, 0.0)), "p1": C(*wg.p(L, 0.0)),
+                      "south": C(*wg.p(L / 2.0, ss * (HALF_D + OV))), "z_eave": z_e, "z_top": zs_o})
+        log("roof %s (lab north-light cascade): eave %.2f, spine %.2f / %.2f, south edge %.2f, pitch %.1f deg, "
+            "clerestory %.2f m, terrace + %d posts on the %s side" % (name, z_e, zn_s, z0, zs_o, PITCH_DEG,
+                                                                      STEP_H - FACET_T, n_p, "A" if ss > 0 else "B"))
+
+    WINGS = []
+    zM = 2 * FLOOR_H                      # 2-storey parts: roof on the 8.0 m wall tops
+    gable_chain("grey", Wing("grey roof", (0.0, YN), (0.0, -1.0), (1.0, 0.0)), YN - YS, zM, glass_c=ATR_C)
+    gable_chain("purple", pu, Lp, FLOOR_H, ext0=0.0)
+    hall_s = (sHc - HALF_D - 0.5, sHc + HALF_D + 0.5)   # entrance hall on the research A side: no posts / terrace
+    cascade("teaching", teach, Lt, FLOOR_H, ext0=0.0)
     if LEG:
-        wing_roof("teaching leg", leg, Lg, FLOOR_H)   # v19 (its north hip meets the top roof: corner not resolved)
-    # v13: research wing = 2 storeys over its first Lf m (offices upstairs), 1 storey beyond (the F1 end wall = gable)
-    wing_roof("research", res, Lf, zM)
-    wing_roof("research low", Wing("research low", res.p(Lf, 0.0), res.u, res.n), Lr - Lf, FLOOR_H)
-    log("roof: %d facets (%d glass), %d timber beams; no columns (roofs sit on the walls)" % (
-        len(RF), sum(1 for d in RF if d["_glass"]), len(BM)))
+        cascade("teaching leg", leg, Lg, FLOOR_H)
+    cascade("research", res, Lf, zM, skip=hall_s)
+    cascade("research low", Wing("research low", res.p(Lf, 0.0), res.u, res.n), Lr - Lf, FLOOR_H, ext0=0.0,
+            skip=(hall_s[0] - Lf, hall_s[1] - Lf))
+    log("roof: %d planes (%d glass), %d posts; one pitch %.1f deg; roofs sit on the walls, posts only under "
+        "the terrace overhangs" % (len(RF), sum(1 for d in RF if d["_glass"]), len(CL), PITCH_DEG))
+
+    # v31: top-story outer walls rise to the roof over them and are trimmed to it (gables, lifted bays, sheds)
+    n_up = 0
+    for d in W:
+        if abs(d["thickness"] - WALL_EXT) > 1e-6 or d.get("_trim"):
+            continue
+        a_, b_ = d["begCoordinate"], d["endCoordinate"]
+        over = [r for r in RF if _seg_poly(a_, b_, [(q["x"], q["y"]) for q in r["polygonCoordinates"]])]
+        if not over:
+            continue
+        base = d["floorIndex"] * FLOOR_H + d["zCoordinate"]
+        if base + d["height"] < min(r["level"] for r in over) - 1.0:
+            continue
+        d["height"] = round(max(r["_zmax"] for r in over) + 0.5 - base, 3)
+        d["_trim"] = True
+        n_up += 1
+    log("outer walls raised to the roof for Trim to Roof: %d" % n_up)
 
     # ---- v12: keep only the elements of this file's building (--part); openings follow their walls
     def _x0(d):
+        if "_x" in d:
+            return d["_x"]
         for k in ("begCoordinate", "polygonCoordinates", "baseLinePoints", "geometry"):
             v = d.get(k)
             if v is None:
@@ -1275,10 +1382,25 @@ def build(ac):
             if _x0(d) >= X_SPLIT:
                 d[k_] = round(d[k_] + LAB_DZ, 4)
                 n_dz += 1
+    for d in CL:   # v31: terrace posts (z inside "coordinates")
+        if _x0(d) >= X_SPLIT:
+            d["coordinates"]["z"] = round(d["coordinates"]["z"] + LAB_DZ, 4)
+            n_dz += 1
     log("v14 lab elements lowered by %.3f m: %d" % (LAB_DZ, n_dz))
     log("%s part %s: %d walls, %d openings, %d zones, %d slabs, %d stair flights, %d roof facets, %d beams" % (
         VERSION, PART, len(W), len(wall_ops), len(Z), len(SL), len(ST), len(RF), len(BM)))
 
+    # ---- v32: board data (file coordinates; elements with x >= X_SPLIT stand LAB_DZ lower)
+    try:
+        os.makedirs(os.path.dirname(BOARD_JSON), exist_ok=True)
+        with open(BOARD_JSON, "w", encoding="utf-8") as f:
+            json.dump({"version": VERSION, "x_split": X_SPLIT, "dz_x_split": LAB_DZ, "floor_h": FLOOR_H,
+                       "half_d": HALF_D, "ov": OV, "wings": WINGS,
+                       "zones": [{"name": z_["name"], "fi": z_["floorIndex"],
+                                  "poly": z_["geometry"]["polygonCoordinates"]} for z_ in Z]}, f, indent=1)
+        log("board data: %s (%d wings, %d zones)" % (BOARD_JSON, len(WINGS), len(Z)))
+    except Exception as ex:
+        log("FLAG board data not written: %s" % ex)
     # ---- send
     plain = lambda L: [dict((k, v) for k, v in d.items() if not k.startswith("_")) for d in L]
     try:
@@ -1300,7 +1422,7 @@ def build(ac):
     if comp is None:
         comp = {"guid": EXT_COMP_GUID}
         log("FLAG composite %s missing: template guid %s used (room depths then off by 4 cm)" % (EXT_COMP, EXT_COMP_GUID))
-    prio = [pubR, purR, resR, teaR, hallR, legR]
+    prio = [[mir(*q) for q in pg] for pg in (pubR, purR, resR, teaR, hallR, legR)]   # v26: global (mirrored) frame
     def rank(x, y):
         for i, pg in enumerate(prio):
             if _pin(x, y, pg):
@@ -1328,7 +1450,6 @@ def build(ac):
         n_ext += 1
     log("outer walls: %d composite (%s, core outside on the outline), %d turned round; inner walls Basic" % (
         n_ext, EXT_COMP, n_rev))
-    wg_ = ac.create("CreateWalls", "wallsData", plain(W), "walls")
     glass = wood = None
     try:
         for at in ac.t("GetAttributesByType", {"attributeType": "BuildingMaterial"}).get("attributes") or []:
@@ -1342,6 +1463,15 @@ def build(ac):
                 log("timber beams: building material %s" % at.get("name"))
     except Exception as ex:
         log("materials not read (%s): defaults" % ex)
+    w_ = plain(W)
+    n_gw = 0
+    for d, e in zip(W, w_):
+        if d.get("_glass") and glass:
+            e["buildingMaterialId"] = glass
+            n_gw += 1
+    wg_ = ac.create("CreateWalls", "wallsData", w_, "walls")
+    log("v31 glass walls (public steps, lab clerestories): %d of %d" % (n_gw, sum(1 for d in W if d.get("_glass")))
+        + ("" if n_gw or not any(d.get("_glass") for d in W) else "  FLAG no glass material"))
     sl_ = plain(SL)
     for d, e in zip(SL, sl_):
         if d.get("_glass") and glass:
@@ -1476,6 +1606,16 @@ def build(ac):
             log("FLAG %d walls not fully trimmed: %d SubtractionUpwards links added instead" % (len(short), len(links)))
         except Exception as ex:
             log("FLAG %d walls not fully trimmed and links refused: %s" % (len(short), ex))
+    # v31: glass steps keep only their part above the lower bay roof (Subtraction with downward extrusion)
+    tagg = dict((d["_tag"], g) for g, d in zip(rg_, RF) if g)
+    dl = [{"targetId": {"guid": g}, "operatorId": {"guid": tagg[t_]}, "operation": "SubtractionDownwards"}
+          for g, d in zip(wg_, W) if g and d.get("_sub_down") for t_ in d["_sub_down"] if t_ in tagg]
+    if dl:
+        try:
+            ac.t("CreateSolidElementLinks", {"solidLinks": dl})
+            log("glass steps cut below the lower roofs: %d SubtractionDownwards links" % len(dl))
+        except Exception as ex:
+            log("FLAG glass steps not cut below the lower roofs (%d links refused): %s" % (len(dl), ex))
     # v8 (Aras 12:49 UTC "use vertical angle for roof edges"): Tapir has no roof edge-trim setting, so the script
     # leaves every roof facet SELECTED: Roof Selection Settings (Ctrl+T) -> Vertical edge button, OK = all at once
     try:
@@ -1486,7 +1626,7 @@ def build(ac):
     for i, g in enumerate(rg_):
         if not g:
             log("FLAG roof facet not made: %s" % RF[i]["_tag"])
-    ac.create("CreateColumns", "columnsData", plain(CL), "roof columns")
+    ac.create("CreateColumns", "columnsData", plain(CL), "terrace posts")
     bm_ = plain(BM)
     if wood:
         for e in bm_:
@@ -1676,6 +1816,18 @@ def _inside(hole, outline):
     return all(pin(x, y, outline) for x, y in hole)
 
 
+def newest_n6():
+    """v30: the newest N6 pln of this part in OUT_DIR (highest version number), or None"""
+    import re
+    stem = "Bergama_N6_building_v" if PART == "all" else "Bergama_N6_%s_v" % PART
+    best = None
+    for fn in os.listdir(OUT_DIR):
+        m = re.fullmatch(re.escape(stem) + r"(\d+)\.pln", fn, flags=re.I)
+        if m and (best is None or int(m.group(1)) > best[0]):
+            best = (int(m.group(1)), os.path.join(OUT_DIR, fn))
+    return best[1] if best else None
+
+
 def main():
     base = None
     if "--base" in sys.argv:
@@ -1686,6 +1838,20 @@ def main():
     log("Bergama N6 building %s %s  %s" % (VERSION, PART, time.strftime("%Y-%m-%d %H:%M:%S")))
     ac = AC()
     log("Archicad at %s" % ac.url)
+    if not os.path.exists(TARGET):
+        cur = newest_n6()
+        if cur:
+            # v30 (Aras 9 Dec 06:17 UTC "rename and update the most current file")
+            try:
+                os.rename(cur, TARGET)
+            except OSError as e:
+                raise RuntimeError("STOP: cannot rename %s -> %s (open in Archicad? close it first): %s; nothing "
+                                   "changed" % (cur, TARGET, e))
+            for ext in (".bpn",):
+                b0, b1 = cur[:-4] + ext, TARGET[:-4] + ext
+                if os.path.exists(b0) and not os.path.exists(b1):
+                    os.rename(b0, b1)
+            log("renamed the current file %s -> %s (no new file)" % (os.path.basename(cur), os.path.basename(TARGET)))
     if not os.path.exists(TARGET):
         if not base and os.path.exists(PREV):
             base = PREV
