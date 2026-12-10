@@ -144,7 +144,8 @@ LB_TABLE = {
     # only change against v28: LAB_DZ -2.758 = the public ring's own floor rule found by the diff 28 ring fit, MEASURED
     # on the laptop dry replay: public floor rule 46.744 vs lab floor 49.502); same frame, same rings. When the v29 pln is
     # not on this PC the row falls back to v28 with its own -3.105 (LB_FALLBACK, FLAG)
-    "N6": ("n6_building/Bergama_N6_building_v29.pln", (31029.782, 31148.855), 310.090, None,
+    # 10 Dec 2026 (laptop): link now Bergama_N6_building_v34.pln (generator v34, main 6ac4a064; frame kept from v29: origin, rotation, LAB_DZ)
+    "N6": ("n6_building/Bergama_N6_building_v34.pln", (31029.782, 31148.855), 310.090, None,
            u"N6 thread 8 Dec 2026, v29 (as v28, mirrored: lab west at file 0.00 = research wing 65.7 m + entrance hall + "
            u"teaching wing 52.9 m; public east = purple wing 69.8 m + grey box, file -2.758); frame as v11 (diff 18)"),
     "N1": (None, None, None, None, u"no file of its own (JOB 136 J search, 7 Dec 2026)"),
@@ -2190,7 +2191,7 @@ SPLIT_FILES = True        # v2.10 (Aras 24 Nov 17:42-17:45 UTC: "lets keep all o
                           # drawings we should get should be in the master"): a project named ..._proposal.pln builds what
                           # lies inside his working area, ..._context.pln what lies outside, any other name is the master:
                           # section helpers, sections, views, publishing, and both files as hotlinks. False = one file
-MASTER_WORDS = ("registration", "section", "ground view", "ground strips")   # v2.10: labels built only in the master
+MASTER_WORDS = ("sections",)   # 10 Dec 2026 (Aras 08:53 UTC "nothing should have been drawn there other than the viewpoints"): the master builds only the section views; no registration blocks, section slots, ground view meshes or ground strips (was ("registration", "section", "ground view", "ground strips"))
 SITE_BUILDINGS = True                             # v1.83 (Aras 19 Nov 09:05 "buildings and areas from our masterplan is not
                                                   # built"): our node buildings + canopies are built in the site file too
                                                   # (Bergama_buildings.pln was never made, so they were built nowhere)
