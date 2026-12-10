@@ -31,7 +31,7 @@ What v35 is (all sizes not from the room program are DESIGN / ASSUMED):
   or longer than 2 x its width (WCs, stores, circulation excepted) or off its program area by more than 10 %.
 
 Frame: file x along the red lines, y across. LAB on the west (x -10.8..70.75, floor 0.00), PUBLIC on the east
-(x 257.5..332.5), drawn PUB_DZ lower. North = survey +y turned by the site rotation 310.090 (ASSUMED): the lab glass
+(x 257.5..332.5), both on floor 0.00 (--site-levels: public 2.758 m lower). North = survey +y turned by the site rotation 310.090 (ASSUMED): the lab glass
 strips face file +y (about north-east).
 
 Run on the PC with Archicad 30 + Tapir, the target file open:  python bergama_n6_building_v35.py --no-open --port N
@@ -49,7 +49,11 @@ TARGET = os.path.join(OUT_DIR, "Bergama_N6_building_%s.pln" % VERSION)
 BOARD_JSON = os.path.join(ROOT, "cached", "n6_building", "n6_board_data.json")
 BASES = [os.path.join(ROOT, "Project Files", "archicad", "Bergama_empty_2026-11-30_1542.pln"),
          r"C:\Program Files\Graphisoft\Archicad 30\Defaults\Archicad\Aras.tpl"]
-PUB_DZ = -2.758           # public floor 46.744 vs lab floor 49.502 (model thread 8 Dec, layers102 ground)
+# public floor 46.744 vs lab floor 49.502 (model thread 8 Dec, layers102 ground) = 2.758 m lower on the site. First v35
+# run (10 Dec): drawn that much lower, the public wing roof (+3..+4 over its floor) sits at the floor plan cut height of
+# the file, so its plan showed the roof instead of the rooms. Default now: both buildings on floor 0.00 (drawings
+# right); --site-levels draws the public building 2.758 m lower for the site link.
+PUB_DZ = -2.758 if "--site-levels" in sys.argv else 0.0
 X_SPLIT = 150.0           # elements east of this belong to the public building
 SITE_ROT = 310.090        # hotlink rotation of the N6 file in the site model (model thread, 8 Dec)
 FLOOR_H = 4.0             # storey height (Aras 10 Dec "story heights should be the same")
@@ -69,6 +73,8 @@ WALL_INT = 0.15
 GLASS_T = 0.12
 CEIL_H = 2.7              # ceiling of small rooms
 OV = 0.6                  # eave overhang
+LAP = 0.10                # neighbouring roof plates lap this far over each tooth / fold line. First v35 run: plates that
+                          # only met on the line left a thin strip of every crossing wall untrimmed (33 walls 0.30 m too high)
 TERR = 3.0                # covered terrace depth (public south face) and entrance canopy
 VER = 2.4                 # lab veranda depth (teaching south face)
 EXT_COMP = u"Bergama wall - large / public (RC frame, AAC, EPS)"  # v9 (Aras 12:54 UTC "proper composites ... used in
@@ -595,11 +601,11 @@ def roofs():
     for k in range(8):
         yh, yl = LAB_Y[k], LAB_Y[k + 1]
         if k < 2:
-            plate(-10.8 - OV, yl, LAB_XE + OV, yh + (OV if k == 0 else 0.0), "y", yl, Z_LO, yh, Z_HI, "lab tooth %d" % (k + 1))
+            plate(-10.8 - OV, yl - LAP, LAB_XE + OV, yh + (OV if k == 0 else LAP), "y", yl, Z_LO, yh, Z_HI, "lab tooth %d" % (k + 1))
         else:
-            plate(-10.8 - OV, yl - (OV if k == 7 else 0.0), 10.8 + OV, yh, "y", yl, Z_LO, yh, Z_HI, "lab tooth %d" % (k + 1))
+            plate(-10.8 - OV, yl - (OV if k == 7 else LAP), 10.8 + OV, yh + LAP, "y", yl, Z_LO, yh, Z_HI, "lab tooth %d" % (k + 1))
     yv = LAB_Y[2] - VER
-    plate(10.8 + OV, yv - 0.3, LAB_XE + OV, LAB_Y[2], "y", LAB_Y[2], Z_LO, LAB_Y[1], Z_HI, "lab veranda (tooth 2 goes on)")
+    plate(10.8 + OV, yv - 0.3, LAB_XE + OV, LAB_Y[2] + LAP, "y", LAB_Y[2], Z_LO, LAB_Y[1], Z_HI, "lab veranda (tooth 2 goes on)")
     for k, y in enumerate(LAB_Y):
         xe = LAB_XE if k < 2 else 10.8
         if k < 8:
@@ -616,7 +622,7 @@ def roofs():
     for i in range(7):
         xa, xb = WING_X[i], WING_X[i + 1]
         za, zb = (Z_LO, Z_HI) if i % 2 == 0 else (Z_HI, Z_LO)
-        plate(xa - (OV if i == 0 else 0.0), 1.5 - TERR - 0.3, xb - (0.15 if i == 6 else 0.0), 19.5 + OV, "x", xa, za, xb, zb,
+        plate(xa - (OV if i == 0 else LAP), 1.5 - TERR - 0.3, xb - (0.15 if i == 6 else -LAP), 19.5 + OV, "x", xa, za, xb, zb,
               "public fold %d" % (i + 1))
         beam("y", xa, 1.5 - TERR, 19.5, za, posts=(1.5, 12.9), vpair=0.0, tag="public fold line %d beam" % (i + 1))
     beam("y", 310.0, 1.5, 12.9, Z_HI, cap=False, tag="public fold line 8 beam (cafe opening)")
@@ -626,7 +632,7 @@ def roofs():
     for i in range(3):
         xa, xb = HALL_X[i], HALL_X[i + 1]
         za, zb = (Z_HI, Z_LO) if i % 2 == 0 else (Z_LO, Z_HI)
-        plate(xa - (0.3 if i == 0 else 0.0), HALL_Y0 - OV, xb + (OV if i == 2 else 0.0), HALL_Y1 + TERR, "x",
+        plate(xa - (0.3 if i == 0 else LAP), HALL_Y0 - OV, xb + (OV if i == 2 else LAP), HALL_Y1 + TERR, "x",
               xa, za + HALL_UP, xb, zb + HALL_UP, "hall fold %d" % (i + 1))
     beam("y", 317.5, HALL_Y0 - OV, HALL_Y1 + TERR, Z_LO + HALL_UP, d=HALL_BEAM_D, w=HALL_BEAM_W, posts=(19.5,), maxrun=16.0,
          tag="hall valley beam")
@@ -1165,7 +1171,9 @@ def build(ac):
         e = {"coordinates": {"x": round(q["x"], 4), "y": round(q["y"], 4), "z": round(dz(q["x"]), 4)},
              "height": round(q["h"], 4), "width": POST_D, "circleBased": True, "floorIndex": 0}
         if q["lean"]:
-            e.update({"slantAngle": math.radians(90.0 - POST_LEAN), "slantDirectionAngle": q["lean"] * math.pi / 2.0})
+            # measured on the laptop 10 Dec (first v35 run): slantDirectionAngle +pi/2 leans to -x, -pi/2 to +x, so the
+            # lean direction is the angle turned a quarter on: 0 leans to +y, pi to -y (the fold beams run along y)
+            e.update({"slantAngle": math.radians(90.0 - POST_LEAN), "slantDirectionAngle": 0.0 if q["lean"] > 0 else math.pi})
         CL.append(e)
     pg = ac.create("CreateColumns", "columnsData", CL, "timber posts (%d of them leaning V posts)" % sum(1 for q in PO if q["lean"]))
     # ---- zones + framed labels
@@ -1257,11 +1265,19 @@ def build(ac):
               (s["exp"] - s["exp_lo"]) / 2.0 + 0.12)]) for s in WS if "exp" in s])
     # ---- board data (file coordinates; keys as board v4 reads them; one storey: every zone on floor 0)
     try:
-        wings = [("research", "lab saw-tooth", (0.0, 19.5), (0.0, -40.5), (-1.0, -10.5), Z_LO, Z_HI + 0.2),
-                 ("teaching", "lab saw-tooth", (18.6, 12.0), (LAB_XE, 12.0), (43.5, 11.0), Z_LO, Z_HI + 0.2),
-                 ("purple", "public folded chain", (257.5, 10.5), (310.0, 10.5), (283.7, 9.5), Z_LO, Z_HI + 0.2),
-                 ("grey", "public folded chain (hall box)", (321.25, 19.5), (321.25, HALL_Y0), (322.25, 3.9),
-                  Z_LO + HALL_UP, Z_HI + HALL_UP + 0.2)]
+        # (name, rule, start, end of the wing axis, +1/-1 = side of the axis the cross sections start from, eave, top);
+        # the "south" point is put EXACTLY square to the axis at its middle (Aras 10 Dec 09:02 UTC "run the sections
+        # perpendecular to building always": the first run gave the board a point 1.2 m off, section N2 came out diagonal)
+        wings = []
+        for n, ru, a, b_, sg, ze, zt in (
+                ("research", "lab saw-tooth", (0.0, 19.5), (0.0, -40.5), 1.0, Z_LO, Z_HI + 0.2),
+                ("teaching", "lab saw-tooth", (18.6, 12.0), (LAB_XE, 12.0), 1.0, Z_LO, Z_HI + 0.2),
+                ("purple", "public folded chain", (257.5, 10.5), (310.0, 10.5), 1.0, Z_LO, Z_HI + 0.2),
+                ("grey", "public folded chain (hall box)", (321.25, 19.5), (321.25, HALL_Y0), -1.0, Z_LO + HALL_UP, Z_HI + HALL_UP + 0.2)):
+            L_ = math.hypot(b_[0] - a[0], b_[1] - a[1])
+            ux, uy = (b_[0] - a[0]) / L_, (b_[1] - a[1]) / L_
+            mx, my = (a[0] + b_[0]) / 2.0, (a[1] + b_[1]) / 2.0
+            wings.append((n, ru, a, b_, (mx + sg * uy, my - sg * ux), ze, zt))
         os.makedirs(os.path.dirname(BOARD_JSON), exist_ok=True)
         with open(BOARD_JSON, "w", encoding="utf-8") as f_:
             json.dump({"version": VERSION, "x_split": X_SPLIT, "dz_x_split": PUB_DZ, "floor_h": FLOOR_H, "half_d": 11.25,
