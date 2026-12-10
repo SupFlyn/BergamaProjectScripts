@@ -221,7 +221,7 @@ if PART not in ("public", "lab", "all"):
 LAB_DZ = -2.758   # v29: public east 46.744 vs lab west 49.502 (layers102 ground); was -3.105. v14: lab floor 46.129 - public floor 49.234 (model thread, v13 footprints on the 8 Dec
                           # masterplan, 80th percentile ground + 0.15, MEASURED 15:57 UTC)
 X_SPLIT = 150.0           # v12: elements with x below this belong to the public building, above to the lab (calc)
-TARGET = os.path.join(OUT_DIR, "Bergama_N6_building_v33.pln" if PART == "all" else "Bergama_N6_%s_v33.pln" % PART)
+TARGET = os.path.join(OUT_DIR, "Bergama_N6_building_%s.pln" % VERSION if PART == "all" else "Bergama_N6_%s_%s.pln" % (PART, VERSION))   # v34: from VERSION
 PREV = os.path.join(OUT_DIR, "Bergama_N6_building_v6_base_missing.pln")   # v6: give --base <empty pln> not exist and no --base is given
 LOG_DIR = os.path.join(ROOT, "logs")
 
