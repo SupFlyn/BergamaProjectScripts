@@ -1,5 +1,97 @@
 # -*- coding: utf-8 -*-
-"""Bergama N6 research centre, building script v53 (10 Dec 2026): v52 + ROOF LANGUAGE from Aras's three reference buildings.
+"""Bergama N6 research centre, building script v61 (10 Dec 2026): v60 + the research lantern roof replaced by two more sheds.
+
+v61 (Aras 10 Dec 19:38 UTC on a view of the research body from the west: "all the other parts of the roofs are decent
+however this part is weird"): MY READING = the 12 m lantern plate over the staff lounge + glass box (y -6..-18,
++11.00 -> +7.00). It is replaced by two sheds like the others (+8.50 -> +7.00 over 6 m), so the research roof is one
+even sawtooth of six sheds; the glass steps between them stay.
+
+
+v60 (Aras 10 Dec 19:35 UTC on a 3D shot of the four plates: "draw this as a single roof"): his roof is ONE roof element,
+outline x 281.94..328.87, y -3.30..19.06, with the hole x 294.09..325.959, y -0.05..18.06 cut out of it (CreateRoofs
+field "holes"). The script first tries a small test roof with a hole far from the building and reads it back; only if
+the file's Tapir cannot make or show the hole does it fall back to the four plates of v59, with a FLAG line.
+NOT TESTED: the "holes" field of CreateRoofs.
+
+
+v59 (Aras 10 Dec 19:22 UTC "i have modified the roof in v58 with the walls please involve those fixes aswell", "v54",
+"i made the changes", "it is on the right building mainly"; 19:27 on a plan shot of a thin wall standing half outside
+the corner of the composite wall: "outside face"). His edits were read on the Desktop by comparing his saved v54 with
+a rebuild of the v54 script (output\\n6_building\\_aras_edits\\diff_v54_aras_vs_script.txt):
+- PUBLIC ROOF = HIS ONE PLANE (his roof RT-020): underside +4.007 on the line x = 312, rising west at 0.244 rad
+  (about 14 deg) to +11.48 over x = 282 and falling east to the ground at x 328.87; outline x 281.94..328.87,
+  y -3.30..19.06 with a hole x 294.09..325.959, y -0.05..18.06 = solid over the atrium, a FRAME of three strips
+  round the roof terrace and the east terrace. Drawn as four plates in that one plane. The walls under it follow by
+  the roof rule (his cuts of SW-137 / 198 / 176 and his 0.12 wall on x = 294 come out of the same rule).
+- south ground slab y -3..0 of the public wing runs on to x 338.052 (his SLA-005).
+- LIFT = his "Elevator" object (2.5 x 2.0 x 6.6 m) standing in the well of every stair, placed against the well as
+  in his sample; the lift shaft walls and lift doors of v57 are gone (his sample has none).
+- EVERY wall on the building outline or on a floor edge (glass walls, roof infill pieces, guard rails): reference
+  line "Outside", its outside face on the line like the composite walls (was Center: half the wall stood outside;
+  Aras 19:28 UTC "this goes for everything"). Walls between two rooms stay centred.
+- v58 run: the first floor slab cut eight ground floor outer walls at 3.70 once their body lay inside the outline.
+  Now the first floor slabs and decks stop at the inner face of a ground floor outer wall below their edge.
+- NOT TESTED: the Elevator object (origin taken as a corner, front = local -y like the other parts), Basic walls
+  with the Outside reference line, roof plates whose low edge lies under 0.00.
+
+
+v58 (Aras 10 Dec 19:19 UTC: "use the outside referance line core outside is not available"): the composite outer
+walls take referenceLineLocation "Outside" instead of "CoreOutside"; the outside face now lies ON the building
+outline and the whole 0.36 m wall inside it (was: 0.09 m of insulation + plaster outside the outline).
+
+v57 (Aras 10 Dec 19:07 UTC on a plan shot of the two far-apart flights and his own stair: "stairs are just wrong,
+draw it as a single stair, just like this"; "you can find all of these in the file"; "saved into v54"; 19:12 "you can
+copy from v54 directly with the lift in the middle"):
+- his stair, read from the Desktop v54 file (STAIR - 010): ONE element, U baseline of three 2.24 m sides, flights
+  2.00 m wide outside the baseline, 25 risers of 0.16 m over 4.00 m, landings at the corners; footprint 6.24 x 4.24 m.
+- Desktop probe 10 Dec: CreateStairs draws exactly this stair from a 4-point baseline ONLY in a file whose stair
+  DEFAULTS are his stair (a copy of his saved v54); in a fresh Aras.tpl the same call is refused, and a favorite
+  cannot be carried over by script. So v57 starts from STAIR_BASE (a copy of his v54 with the template's pens put
+  back, made once on the Desktop), not from the empty template; the script still deletes every element first.
+- every core = lift shaft 2.24 x 2.24 m (wall centre lines) with the stair wrapping three sides, the lift door and
+  both stair ends on the open side: research opens WEST to the corridor, education WEST to a 1.6 m lobby strip,
+  public SOUTH to the atrium. MY CHOICES: positions; the stores under the half landings are gone (no half landing);
+  research WC store = x 0..6, y -2.4..0; the separate exhibition stair is gone (the exhibition's upper floor is
+  reached by the atrium stair + lift through the gallery door).
+- NOT TESTED: the stair with zCoordinate 0.00 (his stands on 0.10), stairs with the baseline turned 90 degrees.
+
+
+v56 (Aras 10 Dec 19:09 UTC: "also return to the default colours i have turned back to using white background as it
+is problematic right now"; "return inverted everything to archicad defaults"): the pen table is no longer inverted;
+the file keeps the pens of the template. Nothing else changed against v55.
+
+v55 (Aras 10 Dec 18:58 UTC on a plan shot of the cafe kitchen + play corner: "merge these two places into cafe and
+make the furnishing according to that, make the outside right side furnished for cafe aswell"; 18:59 "the terrace
+furnishing is too overkill"):
+- the cafe is ONE room x 294..312, y 0..9 (the former cafe + cafe kitchen + play corner), open to the atrium, glass
+  to the south and east, a sliding door 1.60 m to a new EAST TERRACE x 312..318, y -3..9 with cafe tables.
+- MY CHOICES (not his words): the cafe kitchen moves to the janitor's place x 309..312, y 9..18 (27 m2 calc 3 x 9;
+  doors to the corridor end and into the cafe); the janitor + cleaning store becomes x 307.5..309, y 12..18 and the
+  two WCs are 3.75 m wide each; the play corner is no longer a room (program row 1.8 will FLAG "not drawn").
+- terraces (18:59 "there is no circulattion path or anything this is too unrealistic"): a 2.4 m route from the door
+  and a cross route stay free, table groups 3.6 m apart in the fields between; the cafe rooms keep their middle free
+  (tables in rows along the long walls).
+
+v54 (still in it):
+
+v54 (Aras 10 Dec 18:43 UTC on a 3D view of v53: "this is still too basic and too far from what the examples shows so
+improve on it please be creative, diffrentiate different parts of the roof that will make it look unique"). Each part
+now has its own roof section, taken from what the reference photos and sections show (research/
+n6_precedents_2026-12-10/roof_images/); every level below is DESIGN (mine), undersides, valleys stay +7.00:
+- RESEARCH work rooms (y 18..-6) = strong SAWTOOTH (Bella Vista): four 6 m sheds, +8.50 -> +7.00 (1 in 4), a 1.30 m
+  glass band in every step, facing model +y.
+- RESEARCH lounge + glass box + deck (y -6..-18) = ONE big LANTERN (Koffler): a single 12 m plate +7.00 -> +11.00
+  (1 in 3), its 4 m tall north side glazed, standing over the sawtooth as the body's marker.
+- EDUCATION = ASYMMETRIC FOLDED RIBBON (Anthony Timberlands): long shallow plane 9 m (+7.00 -> +8.50, 1 in 6) +
+  short steep plane 3 m back to the valley (1 in 2), ridges on the 3 m half-grid (x 21, 39), valleys on x 24, 30,
+  42; over the entrance core x 24..30 a steep LANTERN +11.50 -> +7.00 with a 4.3 m glazed side facing model -x.
+- PUBLIC = the same asymmetric fold over the exhibition (ridges x 270, 282; valley x 273) and ONE steep roof over the
+  atrium, +12.00 at x 282 falling to +7.50 at x 294, with a 3.3 m glazed wall above the exhibition roof; the long
+  wall triangles stay glass (v53). The flat atrium roof ribbon is gone (the glazed wall lights the void).
+- This sets aside "planes about 6 m wide" (9 m + 3 m + 12 m planes) and "ONE pitch" (1 in 6, 1 in 4, 1 in 3, 1 in 2,
+  about 1 in 2.7): the examples differentiate by exactly these two things.
+
+v53 (superseded where v54 says otherwise):
 
 v53 (Aras 10 Dec 15:32 UTC, links to Agricultural School Bella Vista / Anthony Timberlands Center / Koffler Scientific
 Reserve: "these are some good examples that are similar to our building", "please learn from these deeper about how
@@ -94,28 +186,28 @@ with 3 m and 1.5 m sub lines; storey 4.00 m):
   SKYLIGHTS (Aras 13:57 UTC "make some skylights into it"): a glass ribbon 2 m wide in the roof follows the first
   floor corridors (research x -2.5..-0.5, education y 6.5..8.5), a 5 m ribbon lies over the atrium void. Glass plates
   with the glass building material of the file (no frames drawn).
-- STAIRS: Tapir CreateStairs, flights of 12 risers (0.1667 / 0.28 m, 1.20 m wide), half landing slab at +2.00, a
-  store under every half landing (wall to the stair 1.80 m high). Lifts: shaft room + door only (no lift object).
+- STAIRS: see v57 at the top (one U stair round the lift per core). Lifts: shaft room + door only (no lift object).
 - Folding partitions: see v52 above. Guard rails = 0.10 m walls 1.10 m.
 - No beams, columns or structure (Aras places them). No board in this version (board v8 reads one storey).
 - NOT VERIFIED: escape distances / number of exits with one outside door per body, ramp rules, stair rules.
 
-Run on the PC with Archicad 30 + Tapir, the target file open:  python bergama_n6_building_v53.py --no-open --port N
-Target Downloads\\Bergama\\output\\n6_building\\Bergama_N6_building_v53.pln = a fresh copy of the empty template
-(--base <file>; nothing is renamed or moved by this script). Log: Downloads\\Bergama\\logs\\n6_building_v53_<date>.txt
+Run on the PC with Archicad 30 + Tapir, the target file open:  python bergama_n6_building_v61.py --no-open --port N
+Target Downloads\\Bergama\\output\\n6_building\\Bergama_N6_building_v61.pln = a fresh copy of STAIR_BASE
+(--base <file>; nothing is renamed or moved by this script). Log: Downloads\\Bergama\\logs\\n6_building_v61_<date>.txt
 Keep Archicad free of clicks while it runs (SaveProject fails on "ongoing user input").
 """
 import colorsys, json, math, os, shutil, sys, time, urllib.request
 
-VERSION = "v53"
+VERSION = "v61"
 HOME = os.path.expanduser("~")
 ROOT = os.path.join(HOME, "Downloads", "Bergama")
 OUT_DIR = os.path.join(ROOT, "output", "n6_building")
 LOG_DIR = os.path.join(ROOT, "logs")
 TARGET = os.path.join(OUT_DIR, "Bergama_N6_building_%s.pln" % VERSION)
 BOARD_JSON = os.path.join(ROOT, "cached", "n6_building", "n6_board_data.json")
-BASES = [os.path.join(ROOT, "Project Files", "archicad", "Bergama_empty_2026-11-30_1542.pln"),
-         r"C:\Program Files\Graphisoft\Archicad 30\Defaults\Archicad\Aras.tpl"]
+# v57: the file must carry Aras's stair as its Stair default (see the docstring): a copy of his saved v54
+STAIR_BASE = os.path.join(OUT_DIR, "N6_stair_base.pln")
+BASES = [STAIR_BASE]
 # public floor 46.744 vs lab floor 49.502 (model thread 8 Dec, layers102 ground) = 2.758 m lower on the site. First v35
 # run (10 Dec): drawn that much lower, the public wing roof (+3..+4 over its floor) sits at the floor plan cut height of
 # the file, so its plan showed the roof instead of the rooms. Default now: both buildings on floor 0.00 (drawings
@@ -157,8 +249,8 @@ EXT_MATS = {"plaster": (u"Bergama cement plaster", "Plaster", "Stucco - White Ro
             "eps": (u"Bergama EPS insulation", "Rigid Insulation", "Insulation - Solid Brown", 200),
             "aac": (u"Bergama aerated concrete block", "Lightweight Concrete", "Concrete - 02", 600)}  # AcBuild MAT/CUT_FILL/REAL_SURF/MAT_PRIO
 EXT_COMP_GUID = "CD3E1302-B01F-4E8C-BC30-BC39C990D268"  # v7 fallback only: template "215 Block Insulated Cavity Plastered"
-EXT_IN, EXT_OUT = 0.27, 0.09    # reference line = core outside face ON the outline: core + plaster inside (0.27),
-                                # EPS + plaster outside (0.09); body LEFT of beg->end (laptop test 7 Dec)
+EXT_IN, EXT_OUT = 0.36, 0.0     # v58: reference line = OUTSIDE face on the outline, the whole wall inside it;
+                                # body LEFT of beg->end (laptop test 7 Dec, measured with CoreOutside)
 
 
 LOG = []
@@ -358,6 +450,9 @@ PROG = {"1.1": 330, "1.3": 75, "1.4": 80, "1.5": 30, "1.7": 10, "1.8": 30, "1.9"
 FLIGHT_W, TREAD, N_RISE = 1.2, 0.28, 12       # stair flights: 12 risers each, 2R + G = 0.613 m (as v29)
 RISER = FLOOR_H / (2.0 * N_RISE)
 FLIGHT_L = N_RISE * TREAD                     # 3.36 m (Archicad makes stepNum x tread, measured on the laptop 7 Dec)
+ROOF_HOLE = [False]                            # v60: set by the test roof at the start of build()
+ARAS_X, ARAS_Z, ARAS_A = 312.0, 4.007, 0.244   # v59 his roof plane: underside ARAS_Z on x = ARAS_X, slope (rad) up to the west
+LIFT_S, STAIR_W = 2.24, 2.0                     # v57 Aras's stair: lift shaft side = baseline side, flight width
 LIFT = 1.0                                    # v51 roof rule, v53: public atrium only: the chain is this much higher there
 LANT_RISE = 3.0                               # v53 lantern over a gathering bay: +7.00 -> +10.00 over one 6 m bay (1 in 2)
 RAIL_H = 1.1                                  # guard rails (ASSUMED)
@@ -404,28 +499,28 @@ DECKS = [("deck between the bodies", 6.0, -9.0, 12.0, 0.0), ("gallery deck", 12.
          ("cafe terrace on the roof", PXB, 0.0, PX1, LY1)]
 GFSLAB = [("lab floor research", RX0, -30.0, RX1, LY1), ("lab floor education", EX0, 0.0, EX1, LY1),
           ("lab porch under the glass box", 6.0, -18.0, 12.0, -9.0), ("public floor", PX0, 0.0, PX1, LY1),
-          ("public terrace", PXA, -3.0, PX1, 0.0)]
+          ("public terrace", PXA, -3.0, 338.052, 0.0), ("public east cafe terrace", PX1, -3.0, PX1 + 6.0, 9.0)]
 # first floor slabs inside the bodies (stair wells, lift shafts and the atrium void left open)
 F1SLAB = [("research west band + corridor", -12.0, -18.0, 0.0, 18.0), ("research east band", 0.0, 0.0, 6.0, 18.0),
-          ("research WC store", 3.0, -3.0, 6.0, 0.0), ("research stair arrival", 0.0, -9.0, 1.0, -3.0),
+          ("research WC store", 0.0, -2.4, 6.0, 0.0), ("research stair lobby", 0.0, -9.0, 1.3, -2.4),
           ("research lounge + glass box", 0.0, -18.0, 12.0, -9.0),
           ("education west", 12.0, 0.0, 24.0, 18.0), ("education coffee bar + lobby", 24.0, 0.0, 30.0, 9.0),
-          ("education lift lobby", 24.0, 9.0, 27.0, 12.0), ("education stair arrival", 24.0, 12.0, 30.0, 12.8),
+          ("education lift lobby", 24.0, 9.0, 30.0, 11.3), ("education stair lobby", 24.0, 11.3, 25.6, 18.0),
           ("education east", 30.0, 0.0, 48.0, 18.0),
-          ("exhibition", 264.0, 0.0, 282.0, 18.0), ("exhibition south-west", 261.0, 0.0, 264.0, 9.0),
-          ("exhibition stair arrival", 261.0, 16.92, 264.0, 18.0), ("gallery", 282.0, 9.0, 288.0, 15.0),
-          ("gallery north", 282.0, 15.0, 285.0, 18.0), ("gallery east", 288.0, 9.0, 294.0, 12.0),
-          ("public stair arrival", 288.0, 12.0, 294.0, 12.8)]
+          ("exhibition", 261.0, 0.0, 282.0, 18.0), ("gallery", 282.0, 9.0, 287.6, 18.0),
+          ("gallery east", 287.6, 9.0, 294.0, 13.3)]
 # folding partitions (Aras 13:17 + 13:45 UTC; v52: normal walls with folding doors in them): (floor, axis, line, from, to)
 FOLDW = [(1, "v", 39.0, 9.0, 18.0), (1, "v", 19.5, 9.0, 18.0)]
 # guard rails on the first floor: (axis, line, from, to)
-RAILS = [("v", 1.0, -8.9, -4.35), ("h", 0.0, 6.0, 12.0), ("v", 12.0, -9.0, -6.0), ("h", -3.0, 12.0, 30.0),
-         ("v", 30.0, -3.0, 0.0), ("h", 12.8, 25.35, 29.85), ("h", 12.8, 289.35, 293.85), ("v", 288.0, 12.8, 15.0),
-         ("v", 264.0, 9.0, 16.92), ("h", 9.0, 261.0, 264.0), ("h", 9.0, 282.0, 294.0),
+# v57: round every stair well the sides without a wall, except the arrival end of the stair
+RAILS = [("v", 1.3, -4.5, -2.5), ("h", -9.0, 1.3, 5.6), ("h", 0.0, 6.0, 12.0), ("v", 12.0, -9.0, -6.0),
+         ("h", -3.0, 12.0, 30.0), ("v", 30.0, -3.0, 0.0), ("v", 25.6, 15.62, 17.5), ("h", 11.3, 25.6, 29.9),
+         ("v", 287.6, 13.3, 17.6), ("h", 13.3, 287.6, 289.52), ("h", 9.0, 282.0, 294.0),
          ("h", 18.0, 294.0, 312.0), ("v", 312.0, 0.0, 18.0), ("h", 0.0, 294.0, 312.0)]
 # outdoor seating (Aras 13:14 UTC): (name, floor, x0, y0, x1, y1, furniture kind)
 OUTSEAT = [("gallery deck", 1, 12.3, -2.8, 27.0, -0.2, "bench"), ("cafe terrace on the roof", 1, 294.4, 0.4, 311.6, 17.6, "terrace"),
-           ("public terrace in front of the cafe", 0, 294.4, -2.8, 311.6, -0.2, "bench")]
+           ("public terrace in front of the cafe", 0, 294.4, -2.8, 311.6, -0.2, "bench"),
+           ("east cafe terrace", 0, 312.6, -2.6, 317.6, 8.6, "terrace")]
 
 
 def layout():
@@ -445,10 +540,13 @@ def layout():
     R(b, 0, "chem", "Chemical store", 0, 6, 6, 9, "serv", "5.2", [("W", None, 1.0)], kind="store")
     R(b, 0, "wcW0", "WC women", 0, 3, 6, 6, "serv", "5.5", [("W", None, 0.9)], kind="wc")
     R(b, 0, "wcM0", "WC men", 0, 0, 6, 3, "serv", "5.5", [("W", None, 0.9)], kind="wc")
-    R(b, 0, "lift0", "Lift", 0, -3, 3, 0, doors=[("W", -1.5, 1.0, "slide")], kind="lift")
-    R(b, 0, "cup0", "WC store", 3, -3, 6, 0, "serv", "9.3", [("N", None, 0.9)], kind="store")
-    R(b, 0, "st0", "Stair", 0, -9, 4.5, -3, grp="rcore0", kind="stair")
-    R(b, 0, "sst0", "Store under the stair", 4.5, -9, 6, -3, "serv", "S", [("W", -6.0, 0.8)], kind="ustore")
+    # v57 core: lobby strip x 0..1.3 | lift 1.3..3.54 with the stair round it (opens west), WC store north of it
+    R(b, 0, "cup0", "WC store", 0, -2.4, 6, 0, "serv", "9.3", [("W", None, 0.9)], kind="store")
+    R(b, 0, "slb0", "Stair lobby", 0, -9, 1.3, -2.4, grp="rcore0")
+    R(b, 0, "lift0", "Lift", 1.3, -6.82, 3.54, -4.58, grp="rcore0", kind="lift")
+    R(b, 0, "st0", "Stair", 1.3, -4.58, 6, -2.4, grp="rcore0", kind="stair")
+    R(b, 0, "st0e", "Stair", 3.54, -6.82, 6, -4.58, grp="rcore0", kind="stair", free=True)
+    R(b, 0, "st0s", "Stair", 1.3, -9, 6, -6.82, grp="rcore0", kind="stair", free=True)
     R(b, 0, "hall0", "Entrance hall", 0, -15, 6, -9, doors=[("E", None, 1.8)], grp="rcore0", kind="foyer", win="none")
     R(b, 0, "chW", "Changing room women", 0, -21, 3, -15, "staff", "7.5", [("N", None, 0.9)], kind="change")
     R(b, 0, "chM", "Changing room men", 3, -21, 6, -15, "staff", "7.5", [("N", None, 0.9)], kind="change")
@@ -464,9 +562,12 @@ def layout():
     R(b, 1, "dir", "Director", 0, 6, 6, 9, "off", "6.4", [("W", None, 0.9)], kind="single")
     R(b, 1, "wcW1", "WC women", 0, 3, 6, 6, "serv", "5.5", [("W", None, 0.9)], kind="wc")
     R(b, 1, "wcM1", "WC men", 0, 0, 6, 3, "serv", "5.5", [("W", None, 0.9)], kind="wc")
-    R(b, 1, "lift1", "Lift", 0, -3, 3, 0, doors=[("W", -1.5, 1.0, "slide")], kind="lift")
-    R(b, 1, "cup1", "WC store", 3, -3, 6, 0, "serv", "9.3", [("N", None, 0.9)], kind="store")
-    R(b, 1, "st1", "Stair", 0, -9, 6, -3, kind="stair", open_to=("cor1",))
+    R(b, 1, "cup1", "WC store", 0, -2.4, 6, 0, "serv", "9.3", [("W", None, 0.9)], kind="store")
+    R(b, 1, "slb1", "Stair lobby", 0, -9, 1.3, -2.4, grp="lng")
+    R(b, 1, "lift1", "Lift", 1.3, -6.82, 3.54, -4.58, grp="lng", kind="lift")
+    R(b, 1, "st1", "Stair", 1.3, -4.58, 6, -2.4, grp="lng", kind="stair")
+    R(b, 1, "st1e", "Stair", 3.54, -6.82, 6, -4.58, grp="lng", kind="stair", free=True)
+    R(b, 1, "st1s", "Stair", 1.3, -9, 6, -6.82, grp="lng", kind="stair", free=True)
     R(b, 1, "lngA", "Staff lounge + recreation", -12, -15, 6, -9, "staff", "7.1/7.2", grp="lng", kind="lounge", win="big")
     R(b, 1, "lngB", "Staff lounge + recreation", -7.5, -18, 6, -15, "staff", "7.1/7.2", grp="lng", win="big", free=True)
     R(b, 1, "kit", "Staff kitchen", -12, -18, -7.5, -15, "staff", "7.3", [("E", None, 0.9)], kind="kitchen", win="high")
@@ -484,10 +585,13 @@ def layout():
     R(b, 0, "esec", "Security", 24, 0, 27, 3, "serv", "9.4", [("E", None, 0.9)], kind="single")
     R(b, 0, "ehA", "Entrance hall", 27, 0, 30, 9, doors=[("S", None, 1.8)], grp="ecore0", win="none")
     R(b, 0, "ehB", "Entrance hall", 24, 3, 27, 9, grp="ecore0", kind="foyer", win="none")
-    R(b, 0, "elB0", "Lobby", 24, 9, 27, 12, grp="ecore0")
-    R(b, 0, "elift0", "Lift", 27, 9, 30, 12, doors=[("W", 10.5, 1.0, "slide")], kind="lift")
-    R(b, 0, "est0", "Stair", 24, 12, 30, 16.5, grp="ecore0", kind="stair")
-    R(b, 0, "esst", "Store under the stair", 24, 16.5, 30, 18, "serv", "S", [("W", 17.25, 0.8)], kind="ustore")
+    # v57 core: lobby y 9..11.3 + strip x 24..25.6 | lift 25.6..27.84 with the stair round it (opens west)
+    R(b, 0, "elB0", "Lobby", 24, 9, 30, 11.3, grp="ecore0")
+    R(b, 0, "elS0", "Lobby", 24, 11.3, 25.6, 18, grp="ecore0", free=True)
+    R(b, 0, "elift0", "Lift", 25.6, 13.3, 27.84, 15.54, grp="ecore0", kind="lift")
+    R(b, 0, "est0", "Stair", 25.6, 15.54, 30, 18, grp="ecore0", kind="stair")
+    R(b, 0, "est0e", "Stair", 27.84, 13.3, 30, 15.54, grp="ecore0", kind="stair", free=True)
+    R(b, 0, "est0s", "Stair", 25.6, 11.3, 30, 13.3, grp="ecore0", kind="stair", free=True)
     R(b, 0, "ecor0", "Corridor", 30, 6, 42, 9, grp="ecore0")
     R(b, 0, "jan", "Janitor room", 30, 9, 33, 18, "serv", "7.4", [("S", None, 0.9)], kind="store")
     R(b, 0, "wshop", "Farmer workshop", 33, 9, 48, 18, "teach", "4.6", [("S", 37.5, W)], kind="workshop", win="big")
@@ -501,9 +605,12 @@ def layout():
     R(b, 1, "sem1", "Seminar room 1", 15, 9, 19.5, 18, "teach", "4.2", [("S", 16, 1.0)], kind="table")
     R(b, 1, "sem2", "Seminar room 2", 19.5, 9, 24, 18, "teach", "4.2", [("S", 23, 1.0)], kind="table")
     R(b, 1, "elA", "Coffee bar + lobby", 24, 0, 30, 9, "pub", "1.4", [("S", None, 1.8)], grp="ecore1", kind="cafe", glass="S")
-    R(b, 1, "elB", "Lobby", 24, 9, 27, 12, grp="ecore1")
-    R(b, 1, "elift1", "Lift", 27, 9, 30, 12, doors=[("W", 10.5, 1.0, "slide")], kind="lift")
-    R(b, 1, "est1", "Stair", 24, 12, 30, 18, grp="ecore1", kind="stair")
+    R(b, 1, "elB", "Lobby", 24, 9, 30, 11.3, grp="ecore1")
+    R(b, 1, "elS1", "Lobby", 24, 11.3, 25.6, 18, grp="ecore1", free=True)
+    R(b, 1, "elift1", "Lift", 25.6, 13.3, 27.84, 15.54, grp="ecore1", kind="lift")
+    R(b, 1, "est1", "Stair", 25.6, 15.54, 30, 18, grp="ecore1", kind="stair")
+    R(b, 1, "est1e", "Stair", 27.84, 13.3, 30, 15.54, grp="ecore1", kind="stair", free=True)
+    R(b, 1, "est1s", "Stair", 25.6, 11.3, 30, 13.3, grp="ecore1", kind="stair", free=True)
     R(b, 1, "ecor1", "Corridor", 30, 6, 42, 9, grp="ecore1")
     R(b, 1, "clsA", "Classroom A", 30, 9, 39, 18, "teach", "4.1", [("S", 31.5, 1.0)], kind="class", win="big")
     R(b, 1, "clsB", "Classroom B", 39, 9, 48, 18, "teach", "4.1", [("S", 40.5, 1.0)], kind="class", win="big")
@@ -514,39 +621,43 @@ def layout():
     R(b, 1, "tlab", "Teaching lab", 42, 0, 48, 9, "teach", "4.3", [("W", 7.5, 1.0)], kind="lab")
     # ------------------------------------------------ PUBLIC building, single wing x 261..312, y 0..18
     b = "public"
-    R(b, 0, "xst0", "Exhibition stair (up)", 261, 9, 264, 18, "pub", "2.1", grp="ex0", kind="stair")
-    R(b, 0, "ex0b", "Exhibition, ground floor", 261, 0, 264, 9, "pub", "2.1", grp="ex0", win="high", free=True)
+    R(b, 0, "ex0b", "Exhibition, ground floor", 261, 0, 264, 18, "pub", "2.1", grp="ex0", win="high", free=True)
     R(b, 0, "ex0", "Exhibition, ground floor", 264, 0, 279, 18, "pub", "2.1", grp="ex0", kind="exh", win="high")
     R(b, 0, "exin", "Entry control", 279, 6, 282, 12, "pub", "2.1", [("E", None, W)], grp="ex0")
     R(b, 0, "sec", "Security", 279, 0, 282, 6, "serv", "9.4", [("E", None, 0.9)], kind="single")
     R(b, 0, "xsto", "Exhibition store", 279, 12, 282, 18, "serv", "S", [("W", None, W), ("E", None, W)], kind="store")
     R(b, 0, "atrA", "Atrium", 282, 0, 294, 12, "pub", "1.1", [("S", None, 1.8)], grp="atr0", kind="atrium", glass="S")
-    R(b, 0, "atrB", "Atrium", 282, 12, 285, 18, "pub", "1.1", grp="atr0", free=True)
-    R(b, 0, "atrC", "Atrium", 285, 12, 288, 15, "pub", "1.1", grp="atr0", free=True)
-    R(b, 0, "plift0", "Lift", 285, 15, 288, 18, doors=[("S", 286.5, 1.0, "slide")], kind="lift")
-    R(b, 0, "pst0", "Stair", 288, 12, 294, 16.5, grp="atr0", kind="stair")
-    R(b, 0, "psst", "Store under the stair", 288, 16.5, 294, 18, "serv", "S", [("S", 291.0, 0.8)], kind="ustore")
+    # v57 core against the north wall: lift x 289.6..291.84 with the stair round it (opens south to the atrium)
+    R(b, 0, "atrB", "Atrium", 282, 12, 287.6, 18, "pub", "1.1", grp="atr0", free=True)
+    R(b, 0, "atrC", "Atrium", 287.6, 12, 294, 13.3, "pub", "1.1", grp="atr0", free=True)
+    R(b, 0, "plift0", "Lift", 289.6, 13.3, 291.84, 15.54, grp="atr0", kind="lift")
+    R(b, 0, "pst0", "Stair", 287.6, 13.3, 289.6, 18, grp="atr0", kind="stair")
+    R(b, 0, "pst0n", "Stair", 289.6, 15.54, 291.84, 18, grp="atr0", kind="stair", free=True)
+    R(b, 0, "pst0e", "Stair", 291.84, 13.3, 294, 18, grp="atr0", kind="stair", free=True)
     R(b, 0, "pcor", "Side corridor", 294, 9, 309, 12, grp="atr0")
     R(b, 0, "faid", "First aid", 294, 12, 297, 18, "pub", "1.9", [("S", None, 0.9)], kind="aid")
     R(b, 0, "baby", "Baby room", 297, 12, 300, 18, "pub", "1.7", [("S", None, 0.9)], kind="rest")
-    R(b, 0, "pwcW", "WC women", 300, 12, 304.5, 18, "serv", "1.10", [("S", None, 0.9)], kind="wc")
-    R(b, 0, "pwcM", "WC men", 304.5, 12, 309, 18, "serv", "1.10", [("S", None, 0.9)], kind="wc")
-    R(b, 0, "pjan", "Janitor + cleaning store", 309, 9, 312, 18, "serv", "9.3", [("W", 10.5, 0.9)], kind="store")
-    R(b, 0, "cafe", "Cafe (open to the atrium)", 294, 0, 303, 9, "pub", "1.4", [("S", None, W)], grp="atr0", kind="cafe",
-      glass="S")
-    R(b, 0, "pkit", "Cafe kitchen", 303, 0, 307.5, 9, "pub", "1.5", [("N", None, 1.0), ("W", None, 0.9)], kind="kitchen",
-      win="high")
-    R(b, 0, "play", "Play corner", 307.5, 0, 312, 9, "pub", "1.8", [("N", None, 1.0)], kind="play", win="big")
-    R(b, 1, "xst1", "Exhibition stair", 261, 9, 264, 18, "pub", "2.1", grp="ex1", kind="stair")
-    R(b, 1, "ex1b", "Exhibition, first floor", 261, 0, 264, 9, "pub", "2.1", grp="ex1", win="high", free=True)
+    # v55 (Aras 18:58 UTC): ONE cafe x 294..312 (former cafe + kitchen + play corner); kitchen in the janitor's place,
+    # janitor between the WCs and the kitchen (my choices)
+    R(b, 0, "pwcW", "WC women", 300, 12, 303.75, 18, "serv", "1.10", [("S", None, 0.9)], kind="wc")
+    R(b, 0, "pwcM", "WC men", 303.75, 12, 307.5, 18, "serv", "1.10", [("S", None, 0.9)], kind="wc")
+    R(b, 0, "pjan", "Janitor + cleaning store", 307.5, 12, 309, 18, "serv", "9.3", [("S", None, 0.9)], kind="store")
+    # (cafe first: its own south door, near the atrium, decides where the serving counter goes = the east end, by the
+    # kitchen door; the terrace door sits south of the counter)
+    R(b, 0, "cafe", "Cafe (open to the atrium)", 294, 0, 312, 9, "pub", "1.4", [("S", 298.5, W), ("E", 1.5, W)], grp="atr0",
+      kind="cafe", glass="SE")
+    R(b, 0, "pkit", "Cafe kitchen", 309, 9, 312, 18, "pub", "1.5", [("W", 10.5, 0.9), ("S", 310.5, 1.0, "slide")],
+      kind="kitchen", win="high")
+    R(b, 1, "ex1b", "Exhibition, first floor", 261, 0, 264, 18, "pub", "2.1", grp="ex1", win="high", free=True)
     R(b, 1, "ex1", "Exhibition, first floor", 264, 0, 282, 18, "pub", "2.1", [("E", 13.5, W)], grp="ex1", kind="exh",
       win="high")
     R(b, 1, "void", "Void over the atrium", 282, 0, 294, 9, grp="gal", kind="void", glass="S")
-    R(b, 1, "galA", "Gallery + visitors' lounge", 282, 9, 288, 15, "pub", "1.3", grp="gal", kind="lounge")
-    R(b, 1, "galB", "Gallery + visitors' lounge", 282, 15, 285, 18, "pub", "1.3", grp="gal", free=True)
-    R(b, 1, "galC", "Gallery + visitors' lounge", 288, 9, 294, 12, "pub", "1.3", [("E", None, W)], grp="gal", free=True)
-    R(b, 1, "plift1", "Lift", 285, 15, 288, 18, doors=[("S", 286.5, 1.0, "slide")], kind="lift")
-    R(b, 1, "pst1", "Stair", 288, 12, 294, 18, grp="gal", kind="stair")
+    R(b, 1, "galA", "Gallery + visitors' lounge", 282, 9, 287.6, 18, "pub", "1.3", grp="gal", kind="lounge")
+    R(b, 1, "galC", "Gallery + visitors' lounge", 287.6, 9, 294, 13.3, "pub", "1.3", [("E", 11.0, W)], grp="gal", free=True)
+    R(b, 1, "plift1", "Lift", 289.6, 13.3, 291.84, 15.54, grp="gal", kind="lift")
+    R(b, 1, "pst1", "Stair", 287.6, 13.3, 289.6, 18, grp="gal", kind="stair")
+    R(b, 1, "pst1n", "Stair", 289.6, 15.54, 291.84, 18, grp="gal", kind="stair", free=True)
+    R(b, 1, "pst1e", "Stair", 291.84, 13.3, 294, 18, grp="gal", kind="stair", free=True)
 
 
 # ====================================================================== geometry from the rooms
@@ -748,11 +859,12 @@ def clear_rects():
 
 
 # ---------------------------------------------------------------------- roofs: plates only, no structure
-def plate(x0, y0, x1, y1, ax, c0, z0, c1, z1, tag, lvl, gl=False):
-    """one roof plane piece over a rectangle: underside z0 on the line ax = c0 and z1 on ax = c1 (ax x: tilts along x)"""
+def plate(x0, y0, x1, y1, ax, c0, z0, c1, z1, tag, lvl, gl=False, hole=None):
+    """one roof plane piece over a rectangle: underside z0 on the line ax = c0 and z1 on ax = c1 (ax x: tilts along x);
+    v60: hole = a rectangle (x0, y0, x1, y1) cut out of it"""
     if x1 - x0 > 0.05 and y1 - y0 > 0.05:
         PL.append({"x0": x0, "y0": y0, "x1": x1, "y1": y1, "ax": ax, "c0": c0, "z0": z0, "c1": c1, "z1": z1, "tag": tag,
-                   "lvl": lvl, "gl": gl})
+                   "lvl": lvl, "gl": gl, "hole": hole})
 
 
 def plane(x0, y0, x1, y1, ax, c0, z0, c1, z1, tag, lvl, ribs=()):
@@ -779,7 +891,8 @@ def zpl(p, x, y):
 def under(x, y, lvl):
     """lowest roof underside of that level over a point (floor 0.00 = 0); None where no plate is"""
     zs = [zpl(p, x, y) for p in PL if p["lvl"] == lvl and p["x0"] - 1e-6 <= x <= p["x1"] + 1e-6
-          and p["y0"] - 1e-6 <= y <= p["y1"] + 1e-6]
+          and p["y0"] - 1e-6 <= y <= p["y1"] + 1e-6
+          and not (p.get("hole") and p["hole"][0] < x < p["hole"][2] and p["hole"][1] < y < p["hole"][3])]
     return min(zs) if zs else None
 
 
@@ -809,60 +922,70 @@ def roofs():
       2 LIGHT : a glass ribbon 2 m wide in the roof follows the first floor corridors, a 5 m one lies over the atrium;
                 v52: 1.5 m ribbons over the inner part of the 9 m deep bands, 2 m along the middle of the exhibition;
       3 COVER : the planes run on over the decks, the gallery and the upper part of the ramp (Aras 13:07 UTC)."""
-    # v53 SAWTOOTH (rules R1, R2, R5, R11 of the roof image study): each bay = ONE plate, high on the side the chain
-    # starts from, low at the next grid line; on every inner grid line a glass strip closes the step
-    def saw(a_, b_):
-        sg = 1.0 if b_ > a_ else -1.0
-        return [a_ + sg * GRID * k_ for k_ in range(int(round(abs(b_ - a_) / GRID)))] + [b_]
-    # RESEARCH first floor, sheds along y 18 -> -18: high edge on the +y side, steps face +y. Lounge + glass box bays
-    # (y -6..-18) = two lanterns. South of y 0 the plates run on to x 12.6 over the deck and the glass box
-    q = saw(LY1, -18.0)
-    for i in range(len(q) - 1):
-        ya, yb = q[i], q[i + 1]
-        lant = ya <= -6.0 + 1e-6
-        zh = Z1V + (LANT_RISE if lant else S10 * abs(ya - yb))
+    # v54: a roof SECTION per part. Each row = one plate along the chain: (from, underside there, to, underside there).
+    # Where two neighbours meet at different levels a glass strip closes the step (the roof glass stands, never lies).
+    def steps(P, i):
+        """(low, high) of the step between plate i-1 and plate i, or None when they meet level"""
+        z_prev, z_here = P[i - 1][3], P[i][1]
+        return None if abs(z_prev - z_here) < 0.05 else (min(z_prev, z_here), max(z_prev, z_here))
+    # RESEARCH first floor along y 18 -> -18: sawtooth over the work rooms, ONE lantern over lounge + glass box + deck.
+    # South of y 0 the plates run on to x 12.6 over the deck and the glass box
+    P = [(18.0, 8.5, 12.0, 7.0), (12.0, 8.5, 6.0, 7.0), (6.0, 8.5, 0.0, 7.0), (0.0, 8.5, -6.0, 7.0), (-6.0, 8.5, -12.0, 7.0),
+         (-12.0, 8.5, -18.0, 7.0)]      # v61: the lantern (-6, 11.0 -> -18, 7.0) is gone (Aras: "this part is weird")
+    for i, (ya, za, yb, zb) in enumerate(P):
         top = ya + (OV if i == 0 else 0.0)
-        bot = yb - (OV if i == len(q) - 2 else 0.0)
-        tag = "research %s %d" % ("lantern" if lant else "shed", i + 1)
-        plate(RX0 - EAVE, bot, RX1 + EAVE, top, "y", yb, Z1V, ya, zh, tag, 1)
+        bot = yb - (OV if i == len(P) - 1 else 0.0)
+        tag = "research %s %d" % ("lantern" if za > 9.0 else "shed", i + 1)
+        plate(RX0 - EAVE, bot, RX1 + EAVE, top, "y", yb, zb, ya, za, tag, 1)
         if ya <= 1e-6:
-            plate(RX1 + EAVE, bot, 12.0 + OV, min(top, -0.3), "y", yb, Z1V, ya, zh, tag + " (over the deck + glass box)", 1)
-        if i > 0:
-            step_strip("h", ya, RX0 - EAVE, (12.0 + OV) if lant else RX1 + EAVE, Z1V, zh)
-    # RESEARCH ground floor tail y -18..-30: its own low sheds +3.00 / +4.00
-    q = saw(-18.0, -30.0)
-    for i in range(len(q) - 1):
-        ya, yb = q[i], q[i + 1]
-        plate(RX0 - EAVE, yb - (OV if i == len(q) - 2 else 0.0), RX1 + EAVE, ya, "y", yb, Z_VAL, ya, Z_VAL + S10 * abs(ya - yb),
+            plate(RX1 + EAVE, bot, 12.0 + OV, min(top, -0.3), "y", yb, zb, ya, za, tag + " (over the deck + glass box)", 1)
+        st = steps(P, i) if i else None
+        if st:
+            step_strip("h", ya, RX0 - EAVE, (12.0 + OV) if ya <= -6.0 + 1e-6 else RX1 + EAVE, st[0], st[1])
+    # RESEARCH ground floor tail y -18..-30: its own low sheds +4.00 -> +3.00
+    P = [(-18.0, 4.0, -24.0, 3.0), (-24.0, 4.0, -30.0, 3.0)]
+    for i, (ya, za, yb, zb) in enumerate(P):
+        plate(RX0 - EAVE, yb - (OV if i == len(P) - 1 else 0.0), RX1 + EAVE, ya, "y", yb, zb, ya, za,
               "research tail shed %d" % (i + 1), 0)
-        if i > 0:
-            step_strip("h", ya, RX0 - EAVE, RX1 + EAVE, Z_VAL, Z_VAL + S10 * abs(ya - yb), 0)
-    # EDUCATION first floor, sheds along x 12 -> 48: high edge on the -x side, steps face -x; the plates run on over
-    # the gallery deck and the ramp top (to y -6.6). The entrance core bay x 24..30 (coffee bar, lobby, stair) = lantern
-    q = saw(EX0, EX1)
-    for i in range(len(q) - 1):
-        xa, xb = q[i], q[i + 1]
-        core = abs(xa - 24.0) < 1e-6
-        zh = Z1V + (LANT_RISE if core else S10 * abs(xb - xa))
-        x_hi = xb + (OV if i == len(q) - 2 else 0.0)
-        tag = "education %s %d" % ("lantern" if core else "shed", i + 1)
+        st = steps(P, i) if i else None
+        if st:
+            step_strip("h", ya, RX0 - EAVE, RX1 + EAVE, st[0], st[1], 0)
+    # EDUCATION first floor along x 12 -> 48: asymmetric folded ribbon (9 m shallow up, 3 m steep down), the lantern over
+    # the entrance core x 24..30 with its tall glazed side on x 24. The plates run on over the gallery deck and the
+    # ramp top (to y -6.6)
+    P = [(12.0, 7.0, 21.0, 8.5), (21.0, 8.5, 24.0, 7.0), (24.0, 11.5, 30.0, 7.0), (30.0, 7.0, 39.0, 8.5), (39.0, 8.5, 42.0, 7.0),
+         (42.0, 7.0, 48.0, 8.0)]
+    for i, (xa, za, xb, zb) in enumerate(P):
+        x_hi = xb + (OV if i == len(P) - 1 else 0.0)
+        tag = "education %s %d" % ("lantern" if za > 9.0 else "fold", i + 1)
         if i == 0:      # west overhang only north of the deck (the research plates cover the deck)
-            plate(xa - OV, -0.3, x_hi, LY1 + EAVE, "x", xa, zh, xb, Z1V, tag, 1)
-            plate(xa + OV, -6.6, x_hi, -0.3, "x", xa, zh, xb, Z1V, tag + " (over the gallery + ramp)", 1)
+            plate(xa - OV, -0.3, x_hi, LY1 + EAVE, "x", xa, za, xb, zb, tag, 1)
+            plate(xa + OV, -6.6, x_hi, -0.3, "x", xa, za, xb, zb, tag + " (over the gallery + ramp)", 1)
         else:
-            plate(xa, -6.6, x_hi, LY1 + EAVE, "x", xa, zh, xb, Z1V, tag, 1)
-            step_strip("v", xa, -6.6, LY1 + EAVE, Z1V, zh)
-    # PUBLIC: chain along x from the atrium's east face (294) westwards over atrium + exhibition; the two atrium bays
-    # lifted, with the skylight over the void. NO roof over the cafe terrace x 294..312 (Aras's own design)
-    q, z = _chain(PXB, PX0, Z1R, Z1V)
-    for i in range(len(q) - 1):
-        xa, xb = q[i], q[i + 1]                       # xa > xb
-        atr = xb >= PXA - 1e-6
-        up = LIFT if atr else 0.0
-        plane(xb - (OV if i == len(q) - 2 else 0.0), (-3.3 if atr else -OV), xa + (OV if i == 0 else 0.0), LY1 + OV, "x",
-              xb, z[i + 1] + up, xa, z[i] + up, "public fold %d" % (i + 1), 1, [(2.0, 7.0)] if atr else [])
-        if abs(xb - PXA) < 1e-6:
-            step_strip("v", xb, 0.0, LY1, z[i + 1], z[i + 1] + LIFT)
+            plate(xa, -6.6, x_hi, LY1 + EAVE, "x", xa, za, xb, zb, tag, 1)
+            st = steps(P, i)
+            if st:
+                step_strip("v", xa, -6.6, LY1 + EAVE, st[0], st[1])
+    # PUBLIC along x 261 -> 294: asymmetric fold over the exhibition, ONE steep roof over the atrium with a glazed wall
+    # above the exhibition roof on x 282. NO roof over the cafe terrace x 294..312 (Aras's own design)
+    P = [(PX0, 7.0, 270.0, 8.5), (270.0, 8.5, 273.0, 7.0), (273.0, 7.0, PXA, 8.5)]
+    for i, (xa, za, xb, zb) in enumerate(P):
+        plate(xa - (OV if i == 0 else 0.0), -OV, xb, LY1 + OV, "x", xa, za, xb, zb, "public fold %d" % (i + 1), 1)
+        st = steps(P, i) if i else None
+        if st:
+            step_strip("v", xa, -OV, LY1 + OV, st[0], st[1])
+    # v59: ARAS'S OWN ROOF (his hand edit of v54, roof RT-020): one plane, solid over the atrium, a frame round the
+    # roof terrace and the east terrace, down to the ground at x 328.87
+    zw = ARAS_Z + (ARAS_X - PXA) * math.tan(ARAS_A)          # underside over x = 282
+    if ROOF_HOLE[0]:    # v60 (Aras 19:35 UTC "draw this as a single roof"): ONE roof element with the opening cut out
+        plate(281.94, -3.30, 328.87, 19.06, "x", PXA, zw, ARAS_X, ARAS_Z, "public roof by Aras (one roof, one opening)", 1,
+              hole=(294.09, -0.05, 325.959, 18.06))
+    else:
+        for tag, x0, y0, x1, y1 in (("atrium", 281.94, -3.30, 294.09, 19.06), ("south frame strip", 294.09, -3.30, 328.87, -0.05),
+                                    ("north frame strip", 294.09, 18.06, 328.87, 19.06),
+                                    ("east frame strip", 325.959, -0.05, 328.87, 18.06)):
+            plate(x0, y0, x1, y1, "x", PXA, zw, ARAS_X, ARAS_Z, "public roof by Aras, %s" % tag, 1)
+    step_strip("v", PXA, -OV, LY1 + OV, P[-1][3], zw)
     # RAMP x 60 -> 12, y -6..-3: a sloped plate, top 0.00 -> +4.00 (1 in 12, ASSUMED)
     plate(12.0, -6.0, 60.0, -3.0, "x", 60.0, -PLATE_T, 12.0, FLOOR_H - PLATE_T, "ramp 1 in 12", 9)
 
@@ -910,8 +1033,13 @@ def wall_tops():
                 XW.append({"fl": fl, "ax": s["ax"], "c": s["c"], "a": lo, "b": hi,
                            "k": (("gl", GLASS_T, s["k"][2]) if pub_gl else s["k"][:3]) + ("infill",), "ops": [],
                            "z0": s["top"], "top": zmax + 0.3, "exp": zmax, "trim": [i], "tag": "roof infill"})
+    def floor1(x, y):
+        return any(x0 < x < x1 and y0 < y < y1 for _t, x0, y0, x1, y1 in F1SLAB + DECKS)
     for ax, c, a, b in RAILS:
-        XW.append({"fl": 1, "ax": ax, "c": c, "a": a, "b": b, "k": ("in", 0.10, 0, "fixed"), "ops": [],
+        # v59 (Aras 19:28 UTC "this goes for everything"): a rail on a floor edge keeps its outside face on the edge
+        m_ = (a + b) / 2.0
+        lo_, hi_ = (floor1(c - 0.05, m_), floor1(c + 0.05, m_)) if ax == "v" else (floor1(m_, c - 0.05), floor1(m_, c + 0.05))
+        XW.append({"fl": 1, "ax": ax, "c": c, "a": a, "b": b, "k": ("in", 0.10, 0 if lo_ == hi_ else (-1 if lo_ else 1), "fixed"), "ops": [],
                    "z0": FLOOR_H, "top": FLOOR_H + RAIL_H, "tag": "guard rail"})
     return n_f1, n_roof
 
@@ -930,24 +1058,29 @@ def flight(tag, ax, lat, s_a, s_b, z):
                "riserHeight": RISER, "treadDepth": TREAD, "_tag": tag})
 
 
+def ustair(tag, lx0, ly0, opens):
+    """v57: Aras's stair round a lift shaft whose low corner is (lx0, ly0): U baseline = three sides of the shaft,
+    walked clockwise, the open side (lift door, first and last step) facing opens = "S" or "W"; the flights lie
+    outside the baseline (his stair: baseline x 288.70..290.94, element x 286.70..292.94). Riser count, flight width
+    and landings come from the Stair defaults of the file (his stair); stepNum is ignored there (Desktop probe)"""
+    x1, y1 = lx0 + LIFT_S, ly0 + LIFT_S
+    pts = {"S": [(lx0, ly0), (lx0, y1), (x1, y1), (x1, ly0)], "W": [(lx0, y1), (x1, y1), (x1, ly0), (lx0, ly0)]}[opens]
+    ST.append({"baseLinePoints": [P(*q) for q in pts], "zCoordinate": round(dz(lx0), 4), "floorIndex": 0,
+               "totalHeight": FLOOR_H, "flightWidth": STAIR_W, "_tag": tag,
+               "_box": ((lx0 - STAIR_W, ly0, x1 + STAIR_W, y1 + STAIR_W) if opens == "S" else
+                        (lx0, ly0 - STAIR_W, x1 + STAIR_W, y1 + STAIR_W))})
+
+
 def stairs():
-    h = FLOOR_H / 2.0
-    # research: flights along x from x 1.0, half landing over the store at the east wall
-    flight("research flight 1", "x", -8.25, 1.0, 1.0 + FLIGHT_L, 0.0)
-    flight("research flight 2", "x", -3.75, 1.0 + FLIGHT_L, 1.0, h)
-    LAND.append((1.0 + FLIGHT_L, -8.85, 5.73, -3.15))
-    # education: flights along y from y 12.8, half landing over the store at the north wall
-    flight("education flight 1", "y", 29.25, 12.8, 12.8 + FLIGHT_L, 0.0)
-    flight("education flight 2", "y", 24.75, 12.8 + FLIGHT_L, 12.8, h)
-    LAND.append((24.15, 12.8 + FLIGHT_L, 29.85, 17.73))
-    # public atrium stair: the same
-    flight("public flight 1", "y", 293.25, 12.8, 12.8 + FLIGHT_L, 0.0)
-    flight("public flight 2", "y", 288.75, 12.8 + FLIGHT_L, 12.8, h)
-    LAND.append((288.15, 12.8 + FLIGHT_L, 293.85, 17.73))
-    # exhibition: straight, two flights in line with a 1.2 m landing between them, arrival at the north wall
-    flight("exhibition flight 1", "y", 261.9, 9.0, 9.0 + FLIGHT_L, 0.0)
-    flight("exhibition flight 2", "y", 261.9, 10.2 + FLIGHT_L, 10.2 + 2 * FLIGHT_L, h)
-    LAND.append((261.3, 9.0 + FLIGHT_L, 262.5, 10.2 + FLIGHT_L))
+    for tag, lx0, ly0, opens in (("research", 1.3, -6.82, "W"), ("education", 25.6, 13.3, "W"), ("public atrium", 289.6, 13.3, "S")):
+        ustair(tag + " stair", lx0, ly0, opens)
+        # v59: Aras's "Elevator" object in the well, placed as in his sample (footprint centre 0.14 m to the left of the
+        # well centre and 0.19 m towards its back, seen from the open side), front to the open side
+        cx, cy = lx0 + LIFT_S / 2.0, ly0 + LIFT_S / 2.0
+        ex_, ey_, face = (cx - 0.14, cy + 0.19, 270.0) if opens == "S" else (cx + 0.19, cy + 0.14, 180.0)
+        e_ = put("Elevator", ex_, ey_, face, round(dz(lx0), 4))
+        e_["floorIndex"] = 0
+        OBJ.append(e_)
 
 
 # ---------------------------------------------------------------------- furniture (Archicad 30 library parts)
@@ -960,7 +1093,7 @@ PART_FP = {"Armchair 04": ("k", 0.70, 0.60, 0.80), "Bar Stool": ("c", 0.40, 0.40
            "Bookshelf 02": ("k", 1.20, 0.35, 1.80), "Chair 05": ("k", 0.52, 0.50, 0.80), "Coffee Table 02": ("k", 1.20, 0.70, 0.45),
            "Cooktop + Oven Built-in": ("k", 0.60, 0.60, 0.90), "Cupboard": ("k", 1.20, 0.60, 2.10),
            "Designer Sofa 03": ("k", 2.00, 0.80, 0.80), "Dining Chair 01": ("k", 0.40, 0.40, 0.80),
-           "Dining Table 03": ("k", 1.30, 0.75, 0.74), "Dishwasher Built-in": ("k", 0.60, 0.62, 0.90),
+           "Dining Table 03": ("k", 1.30, 0.75, 0.74), "Dishwasher Built-in": ("k", 0.60, 0.62, 0.90), "Elevator": ("k", 2.50, 2.00, 6.60),
            "Hospital Bed": ("k", 0.90, 2.00, 1.00), "Houseplant Model": ("c", 0.40, 0.40, 0.80), "Kiddie Chair": ("k", 0.32, 0.30, 0.53),
            "Laboratory Workstation": ("k", 1.40, 0.82, 1.50), "Lockers": ("k", 0.90, 0.30, 2.00),
            "Metal Garden Chair": ("k", 0.40, 0.40, 0.80), "Office Cabinet": ("k", 0.80, 0.60, 2.00),
@@ -1195,6 +1328,32 @@ def furnish(r):
             o("Chair 05", L / 2.0 + du, Wd / 2.0 - 0.75, VP)
         for du in (-1.5, -0.5, 0.5, 1.5):
             o("Projector Screen", L / 2.0 + du, 0.2, VP, up=0.9)
+    elif k == "terrace":
+        # v55 (Aras 18:59 UTC "the terrace furnishing is too overkill", "there is no circulattion path or anything this is
+        # too unrealistic"): a 2.4 m route runs from the door along the terrace, a 2.0 m cross route at mid length; table
+        # groups of four 3.6 m apart sit in the fields between, 1.8 m off every edge; planters mark the crossing. A
+        # narrow terrace (under 8 m) gets ONE row of tables on the far side, the rest is the route
+        ch = "Metal Garden Chair"
+        if Wd < 8.0:
+            u = 1.8
+            while u + 1.5 <= L + 1e-6:
+                round_set(u, Wd - 1.6, ch)
+                u += 3.6
+        else:
+            vd = min(max(drs[0][1], 3.5), Wd - 3.5) if drs else Wd / 2.0
+            f_u = [(0.0, L / 2.0 - 1.0), (L / 2.0 + 1.0, L)] if L > 10.0 else [(0.0, L)]
+            for a_, b_ in f_u:
+                for c_, d_ in ((0.0, vd - 1.2), (vd + 1.2, Wd)):
+                    u = a_ + 1.8
+                    while u + 1.5 <= b_ + 1e-6:
+                        v = c_ + 1.8
+                        while v + 1.5 <= d_ + 1e-6:
+                            round_set(u, v, ch)
+                            v += 3.6
+                        u += 3.6
+            for du in (-1.3, 1.3):
+                for dv in (-1.5, 1.5):
+                    o("Houseplant Model", L / 2.0 + du, vd + dv, VP)
     elif k in ("cafe", "terrace"):
         # about 1.4 m2 per seat; tables of four; the cafe has a serving counter with stools 0.6 m apart
         chair = "Metal Garden Chair" if k == "terrace" else "Dining Chair 01"
@@ -1207,16 +1366,16 @@ def furnish(r):
                 o("Bar Stool", mu(L - 2.2), v + 0.3, f_in, seat=1)
                 v += 0.6
             across("Refrigerator", far, 0.3, 1.6)
+        # v55 (Aras 18:59 UTC "there is no circulattion path"): tables in rows along the long walls only, 3.0 m apart;
+        # the middle of the room stays free as the route (one row when the room is under 7.5 m wide)
         cap, n = int(r.get("area", L * Wd) / 1.4), 0
         u = 1.6
         while u <= u_end:
-            v = 1.6
-            while v <= Wd - 1.5:
+            for v in ([1.5, Wd - 1.5] if Wd >= 7.5 else [Wd - 1.5]):
                 if (n + 1) * 4 <= cap:
                     round_set(mu(u), v, chair)
                     n += 1
-                v += 2.7
-            u += 2.7
+            u += 3.0
         o("Houseplant Model", mu(0.4), 0.4, VP)
     elif k == "bench":
         # outdoor: benches against the wall side, small tables with two chairs along the rail side
@@ -1349,7 +1508,41 @@ def furnish(r):
 
 
 # ====================================================================== build + send
+def roof_hole_test(ac):
+    """v60: can this Archicad + Tapir make a roof with a hole? A 4 x 4 m test roof with a 2 x 2 m hole, 900 m from the
+    building, is made, read back and deleted"""
+    g = None
+    try:
+        sq = lambda a, b: [P(900.0 + a, 900.0 + a), P(900.0 + b, 900.0 + a), P(900.0 + b, 900.0 + b), P(900.0 + a, 900.0 + b)]
+        r = ac.t("CreateRoofs", {"roofsData": [{"level": 0.0, "thickness": PLATE_T, "structureType": "Basic", "floorIndex": 0,
+                                                "polygonCoordinates": sq(0.0, 4.0), "holes": [{"polygonCoordinates": sq(1.0, 3.0)}],
+                                                "pivotLine": {"begCoordinate": P(900.0, 904.0), "endCoordinate": P(900.0, 900.0)},
+                                                "angle": 0.1}]})
+        e = (r.get("elements") or r.get("elementIds") or [None])[0] or {}
+        g = (e.get("elementId") or {}).get("guid") or e.get("guid")
+        if not g:
+            log("FLAG single roof: the test roof with a hole was refused (%s): Aras's roof is drawn as four plates" % json.dumps(e)[:160])
+            return False
+        det = ac.t("GetDetailsOfElements", {"elements": [{"elementId": {"guid": g}}]})
+        hs = _find(det, lambda o: isinstance(o, dict) and any("hole" in str(k_).lower() and v_ for k_, v_ in o.items()))
+        if hs is None:
+            log("FLAG single roof: the test roof was made but reads back without a hole: Aras's roof is drawn as four plates")
+            return False
+        log("single roof: the test roof with a hole was made and reads back with its hole")
+        return True
+    except Exception as ex:
+        log("FLAG single roof: test failed (%s): Aras's roof is drawn as four plates" % str(ex)[:160])
+        return False
+    finally:
+        if g:
+            try:
+                ac.t("DeleteElements", {"elements": [{"elementId": {"guid": g}}]})
+            except Exception as ex:
+                log("FLAG single roof: the test roof at (900, 900) could not be deleted: %s" % str(ex)[:120])
+
+
 def build(ac):
+    ROOF_HOLE[0] = roof_hole_test(ac)
     layout()
     roofs()
     stairs()
@@ -1374,12 +1567,12 @@ def build(ac):
         "up to the folds (one per roof plane, trimmed to ONE plate), %d roof step glass strips, %d guard rails" % (
             n_f1, n_roof, n_inf, sum(1 for s in XW if s.get("tag") == "roof step glass strip"),
             sum(1 for s in XW if s.get("tag") == "guard rail")))
-    log("roof rule v53: research + education = SAWTOOTH, every 6 m plate falls the same way at 1 in %.0f (%.1f deg), a glass "
-        "step on every grid line (research steps face +y, education steps face -x); lanterns +%.2f m (1 in 2) over lounge + "
-        "glass box and the education core; public = folded chain with glass gable triangles, atrium lifted %.2f m with its "
-        "roof ribbon; %d plate pieces (%d glass); NO roof over the cafe terrace (Aras's own design); NO beams, posts or "
-        "rafters drawn" % (
-            1.0 / S10, math.degrees(math.atan(S10)), LANT_RISE, LIFT, len(PL), sum(1 for p in PL if p["gl"])))
+    log("roof rule v54: a section per part: research = sawtooth 1 in 4 with glass steps + ONE lantern over lounge, glass box "
+        "and deck; education = asymmetric folded ribbon (9 m up at 1 in 6, 3 m down at 1 in 2) + entrance lantern; public "
+        "= asymmetric fold + one steep atrium roof with a glazed wall, glass gable triangles; %d plate pieces (%d glass), "
+        "undersides %.2f .. %.2f; NO roof over the cafe terrace (Aras's own design); NO beams, posts or rafters drawn" % (
+            len(PL), sum(1 for p in PL if p["gl"]), min(min(p["z0"], p["z1"]) for p in PL if p["lvl"] == 1),
+            max(max(p["z0"], p["z1"]) for p in PL if p["lvl"] == 1)))
     try:
         ac.t("ChangeWindow", {"windowType": "FloorPlan", "storyIndex": 0})
     except Exception as ex:
@@ -1467,9 +1660,11 @@ def build(ac):
         d = {"begCoordinate": P(*p0), "endCoordinate": P(*p1), "floorIndex": fl,
              "zCoordinate": round(z0 - fl * FLOOR_H + dz(p0[0]), 4), "height": round(s["top"] - z0, 4)}
         if typ == "ex":
-            d.update({"structureType": "Composite", "compositeId": comp, "referenceLineLocation": "CoreOutside"})
-        else:
-            d.update({"structureType": "Basic", "thickness": t_, "referenceLineLocation": "Center"})
+            d.update({"structureType": "Composite", "compositeId": comp, "referenceLineLocation": "Outside"})
+        else:   # v59: every wall on an outline or floor edge (glass, infill, rail) has its outside face on that line
+                # (Aras 19:27 UTC "outside face", 19:28 "this goes for everything"); walls between two rooms stay centred
+            d.update({"structureType": "Basic", "thickness": t_,
+                      "referenceLineLocation": "Outside" if inside else "Center"})
             if typ == "gl" and glass:
                 d["buildingMaterialId"] = glass
         W.append(d)
@@ -1485,8 +1680,20 @@ def build(ac):
                    "referencePlaneLocation": "Top", "polygonCoordinates": rect(x0, y0, x1, y1)})
     for _t, x0, y0, x1, y1 in GFSLAB:
         slab(x0, y0, x1, y1, 0.0, 0)
+    def wall_under(ax, c, a, b):
+        """thickness of the ground floor outer wall (composite or glass) under more than half of a slab edge, or 0"""
+        for typ_, th_ in (("ex", 0.36), ("gl", GLASS_T)):
+            if sum(max(0.0, min(b, s_["b"]) - max(a, s_["a"])) for s_ in SEG if s_["fl"] == 0 and s_["ax"] == ax
+                   and abs(s_["c"] - c) < 1e-6 and s_["k"][0] == typ_ and s_["k"][3] == "f1") > 0.5 * (b - a):
+                return th_
+        return 0.0
+    n_in = 0
     for _t, x0, y0, x1, y1 in F1SLAB + DECKS:
-        slab(x0, y0, x1, y1, FLOOR_H, 1)
+        # v59: with the outer walls inside the outline (v58) the slab cut them at 3.70: the slab stops at their inner face
+        ins = (wall_under("v", x0, y0, y1), wall_under("h", y0, x0, x1), wall_under("v", x1, y0, y1), wall_under("h", y1, x0, x1))
+        n_in += sum(1 for q in ins if q)
+        slab(x0 + ins[0], y0 + ins[1], x1 - ins[2], y1 - ins[3], FLOOR_H, 1)
+    log("first floor slabs + decks: %d edges stop at the inner face of the ground floor outer wall under them" % n_in)
     for x0, y0, x1, y1 in LAND:
         slab(x0, y0, x1, y1, FLOOR_H / 2.0, 0, 0.2)
     n_floor = len(SL)
@@ -1506,11 +1713,21 @@ def build(ac):
     except Exception as ex:
         log("FLAG slab cover fills not switched off: %s" % ex)
     # ---- stairs (flights homed on the ground floor, absolute heights, as v29)
-    stg = ac.create("CreateStairs", "stairsData", [dict((k_, v_) for k_, v_ in q.items() if k_ != "_tag") for q in ST],
-                    "stair flights (%d risers of %.4f m, tread %.2f, width %.2f)" % (N_RISE, RISER, TREAD, FLIGHT_W))
+    stg = ac.create("CreateStairs", "stairsData", [dict((k_, v_) for k_, v_ in q.items() if not k_.startswith("_")) for q in ST],
+                    "single U stairs round the lifts (Aras's stair from the file defaults, width %.2f)" % STAIR_W)
     for q, g in zip(ST, stg):
         if not g:
-            log("FLAG stair flight not made: %s" % q["_tag"])
+            log("FLAG stair not made: %s (is the file a copy of N6_stair_base.pln with his Stair defaults?)" % q["_tag"])
+    try:        # self-check: one element per core, on its planned footprint, from the floor to the first floor
+        sgs = [(q, g) for q, g in zip(ST, stg) if g]
+        for (q, g), bx in zip(sgs, boxes([g for _q, g in sgs])):
+            w_ = (q["_box"][0], q["_box"][1], q["_box"][2], q["_box"][3], dz(q["_box"][0]) + FLOOR_H)
+            g_ = (bx["xMin"], bx["yMin"], bx["xMax"], bx["yMax"], bx["zMax"])
+            ok_ = all(abs(a_ - b_) < 0.06 for a_, b_ in zip(w_, g_))
+            log("%sstair %s: x %.2f..%.2f, y %.2f..%.2f, top %.2f (planned x %.2f..%.2f, y %.2f..%.2f, top %.2f)" % (
+                "" if ok_ else "FLAG ", q["_tag"], g_[0], g_[2], g_[1], g_[3], g_[4], w_[0], w_[2], w_[1], w_[3], w_[4]))
+    except Exception as ex:
+        log("FLAG stair self-check failed: %s" % ex)
     # ---- doors + windows
     doors, wins, folds = [], [], []
     for s in WS:
@@ -1607,6 +1824,8 @@ def build(ac):
              "floorIndex": 1 if pl["lvl"] == 1 else 0, "polygonCoordinates": rect(x0, y0, x1, y1),
              "pivotLine": {"begCoordinate": P(*piv[0]), "endCoordinate": P(*piv[1])},
              "angle": math.atan(abs(zb - za) / (b - a))}
+        if pl.get("hole"):
+            d["holes"] = [{"polygonCoordinates": rect(*pl["hole"])}]
         mat = glass if pl["gl"] else wood
         if mat:
             d["buildingMaterialId"] = mat
@@ -1764,7 +1983,7 @@ def build(ac):
           [(s.get("guid"), "floor %d %s infill at %.2f (%.2f..%.2f)" % (s["fl"], s["ax"], s["c"], s["a"], s["b"]),
             [("zMax", s["exp"] + wx(s), 0.15)]) for s in XW if "exp" in s])
     check("stair flights (rise %.2f m each)" % (FLOOR_H / 2.0),
-          [(g, q["_tag"], [("zMin", q["zCoordinate"], 0.25), ("zMax", q["zCoordinate"] + FLOOR_H / 2.0, 0.25)]) for g, q in zip(stg, ST)])
+          [(g, q["_tag"], [("zMin", q["zCoordinate"], 0.25), ("zMax", q["zCoordinate"] + FLOOR_H, 0.25)]) for g, q in zip(stg, ST)])
     check("first floor furniture (stands on +%.2f)" % FLOOR_H,
           [(g, e["libraryPartName"], [("zMin", FLOOR_H + dz(e["coordinates"]["x"]), 0.1)]) for g, e in zip(og, OBJ) if e.get("floorIndex") == 1 and e["libraryPartName"] in FLOOR_PARTS][:60])
     check("zones (stand on their floor, top = the room's clear height: nothing above the slab, ceiling or roof underside)",
@@ -1837,9 +2056,9 @@ def main():
         # Aras 10 Dec 08:23 UTC "build n6 file from an empty template as always"
         base = base or next((b for b in BASES if os.path.exists(b)), None)
         if not base or not os.path.exists(base):
-            raise RuntimeError("STOP: %s does not exist and no empty template was found: give --base <empty file>" % TARGET)
+            raise RuntimeError("STOP: %s does not exist and the stair base %s was not found (a copy of Aras's saved v54 with the template pens): make it or give --base <file>" % (TARGET, STAIR_BASE))
         shutil.copy2(base, TARGET)
-        log("new file from the empty template: %s -> %s" % (base, TARGET))
+        log("new file from the stair base: %s -> %s" % (base, TARGET))
     else:
         log("target exists already (drawn from scratch inside it): %s" % TARGET)
     if "--no-open" in sys.argv:
@@ -1867,7 +2086,7 @@ def main():
     if len(st) != 3 or abs(st[1].get("level", 0.0) - FLOOR_H) > 1e-3 or abs(st[2].get("level", 0.0) - 2 * FLOOR_H) > 1e-3:
         raise RuntimeError("STOP: the file needs 3 stories at 0 / %.1f / %.1f; start from a fresh empty template" % (FLOOR_H, 2 * FLOOR_H))
     build(ac)
-    invert_pens(ac)
+    log("pens: template defaults kept (v56: no inversion; white background)")
     ac.t("SaveProject")
     log("saved %s" % TARGET)
     try:        # v40 (Aras 10 Dec 10:20 UTC): settings windows stay blocked after a build until the project is reopened
