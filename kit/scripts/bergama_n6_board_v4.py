@@ -1,7 +1,27 @@
 # -*- coding: utf-8 -*-
 """Bergama N6 research + education centre: two A0 boards at 1/200 in Archicad 30 + Tapir (v1, 10 Dec 2026).
 
-Run AFTER bergama_n6_building_v32.py (or newer), with the N6 file open in Archicad. Same firm as Nil's hub board
+v4 (10 Dec, laptop run of v3: every drawing frame blank, both pages portrait, "no A0 page found"):
+- Drawing placement is MEASURED, not trusted: the laptop's Tapir moved every drawing away from the position sent
+  (lab ground floor: sent 0.089 / 0.644, Archicad 0.382 / 1.192), so the content fell outside its clip frame. After
+  UpdateDrawings each drawing's position is read back (GetDetailsOfElements) and the drawing is made again shifted by
+  the difference; sections / elevations are also centred on their content (GetDrawingContentBoxes) when Tapir gives
+  it, because their view frame is not certain. The residual is logged; over 2 mm = FLAG.
+- A0 LANDSCAPE first (Nil's hub board: 1189 x 841, title block bottom-left); portrait only when landscape overflows.
+- PDF: Archicad returned no writtenFiles: the newest PDF written into the output folder during the publish is used.
+- Texts follow building v34 (public roof = folded chain like the hub; lab = north-light cascade).
+
+v3 (10 Dec, laptop run of v2): the laptop's Tapir has no CreatePictures and refuses every ModifyRoofs display form.
+The axonometry is placed as a drawing of the Generic Axonometry view (a text placeholder + FLAG if that is refused);
+the roof plan relies on bergama_n6_building_v33.py homing every roof on the Roof story; the roofs stage is left out of
+the default run. Packing: tighter gaps, smaller axonometry box, the section / elevation rows sorted by height, and the
+sheet orientation with the smaller overflow is kept.
+
+v2 (10 Dec, laptop run of v1): the laptop's Tapir refused ModifyRoofs with the hub's flat display fields (code 4002,
+additionalProperties on displayOption): the roofs stage now tries the flat form, then the fields under "details", then
+visibility only, logs which one worked, and never stops the run (FLAG and the layout + pdf stages go on).
+
+Run AFTER bergama_n6_building_v33.py (or newer), with the N6 file open in Archicad. Same firm as Nil's hub board
 (bergama_hub_rev4_v2_board.py): same pen set "12 Bergama board 200", same red accent, same title / pen-rule texts.
 One board per building, because the two buildings stand ~170 m apart:
   N6-01 LAB board    - research + teaching (north-light cascade roof)
@@ -17,7 +37,7 @@ To refresh section / elevation markers after a new building version: delete the 
 """
 import json, math, os, sys, time, urllib.request
 
-VERSION = "v1"
+VERSION = "v4"
 ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 OUT_DIR = os.path.join(ROOT, "output", "n6_building")
 LOG_DIR = os.path.join(ROOT, "logs")
@@ -28,17 +48,17 @@ PEN_SET = u"12 Bergama board 200"          # the hub board's pen set: same firm
 SCALE = 200
 RED = {"red": 0.75, "green": 0.22, "blue": 0.17}
 A0 = (841.0, 1189.0)                       # mm, portrait; landscape = reversed
-MARGIN, GAP, TITLE_H, FOOT_H, LABEL_H = 20.0, 12.0, 62.0, 26.0, 7.0   # mm
-AXO_MM = (300.0, 210.0)                    # axonometry picture box (not to scale)
+MARGIN, GAP, TITLE_H, FOOT_H, LABEL_H = 15.0, 8.0, 50.0, 22.0, 6.0    # mm
+AXO_MM = (240.0, 170.0)                    # axonometry picture box (not to scale)
 SITE_ROT = 310.090                         # N6 file placement in the site model (model thread, 8 Dec)
 PEN_RULE = (u"PEN RULE 1/200   cut structure 0.50  |  cut partitions 0.25  |  projection + outlines 0.13  |  "
             u"furniture, fixtures 0.10 grey  |  zones: pale fills  |  red: section + elevation markers only")
 BOARDS = [("lab", u"N6-01 LAB board", u"BERGAMA N6  |  RESEARCH + EDUCATION CENTRE  |  LAB BUILDING",
-           u"research labs, teaching, offices  |  roof: one pitch, north-light cascade, glass clerestory over every corridor, "
-           u"posts upright on the bay grid"),
+           u"research labs, teaching, offices  |  roof rule: one 10 deg pitch, north-light cascade across every wing, "
+           u"glass clerestory over the corridor, upright posts"),
           ("public", u"N6-02 PUBLIC board", u"BERGAMA N6  |  RESEARCH + EDUCATION CENTRE  |  PUBLIC BUILDING",
-           u"atrium, conference hall, exhibition  |  roof: one pitch, stepped gable chain, glass in every step, "
-           u"leaning posts over the plaza terrace")]
+           u"atrium, conference hall, exhibition  |  roof rule: one 10 deg pitch, folded chain along every wing "
+           u"(planes alternately up and down), leaning posts over the terrace")]
 # figure poses (Archicad "Silhouette People ..." iSymbolType; codes as read on the laptop for the hub, 9 Dec)
 SIL = {22: "Silhouette People Sitting and Reclining", 23: "Silhouette People Interacting",
        24: "Silhouette People Activities", 28: "Silhouette People Moving", 29: "Silhouette People Standing"}
@@ -382,11 +402,22 @@ def stage_roofs():
     vis = {"showOnHome": True, "showAllAbove": True}
     solid = next(a["attributeId"] for a in t("GetAttributesByType", {"attributeType": "Line"})["attributes"]
                  if a["name"] == "Solid")
-    r = t("ModifyRoofs", {"roofsWithDetails": [dict(e, displayOption="AbstractAll", viewDepthLimitation="EntireElement",
-                                                    isAutoOnStoryVisibility=False, visibility=vis, fillVisibility=vis,
-                                                    aboveViewLinePen=47, aboveViewLineTypeId=solid) for e in rf]})
-    ok = sum(1 for x in r.get("executionResults", []) if x.get("success"))
-    log("roof plan display: %d of %d roofs shown on the stories above" % (ok, len(rf)) + ("" if ok == len(rf) else "  FLAG"))
+    full = dict(displayOption="AbstractAll", viewDepthLimitation="EntireElement", isAutoOnStoryVisibility=False,
+                visibility=vis, fillVisibility=vis, aboveViewLinePen=47, aboveViewLineTypeId=solid)
+    tries = [("flat", [dict(e, **full) for e in rf]),
+             ("details", [{"elementId": e["elementId"], "details": full} for e in rf]),
+             ("visibility only", [{"elementId": e["elementId"], "details": {"visibility": vis}} for e in rf])]
+    for nm, data in tries:
+        try:
+            r = t("ModifyRoofs", {"roofsWithDetails": data})
+        except Exception as ex:
+            log("roof plan display, %s form refused: %s" % (nm, str(ex)[:160]))
+            continue
+        ok = sum(1 for x in r.get("executionResults", []) if x.get("success"))
+        log("roof plan display (%s form): %d of %d roofs shown on the stories above" % (nm, ok, len(rf))
+            + ("" if ok == len(rf) else "  FLAG"))
+        return
+    log("FLAG roof plan display: every ModifyRoofs form refused; the roof plan shows only roofs homed on the Roof story")
 
 
 # ---------------- stage: layout ----------------
@@ -400,10 +431,11 @@ def board_items(d, b):
         it.append(("First floor", b["f1box"], u"FIRST FLOOR PLAN  +%.2f" % fh))
     it.append(("Roof", (x0, x1, y0, y1), u"ROOF PLAN"))
     it.append((None, None, u"AXONOMETRY   n.t.s."))
+    se = []
     for nm, a, e, _, _, title in b["secs"] + b["elevs"]:
         xa, xb = sorted((vx(a, a, e), vx(e, a, e)))
-        it.append((nm, (xa, xb, zlo, zhi), title))
-    return it
+        se.append((nm, (xa, xb, zlo, zhi), title))
+    return it + sorted(se, key=lambda i_: -(i_[1][1] - i_[1][0]))   # widest first: fuller rows
 
 
 def pack(items, sheet):
@@ -427,6 +459,119 @@ def pack(items, sheet):
     return out, max(0.0, MARGIN + FOOT_H - y)
 
 
+def _xy_under(o, keys):
+    """first {x, y} dict in a nested reply under a key whose name contains one of keys"""
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if any(q in k.lower() for q in keys) and isinstance(v, dict) and "x" in v and "y" in v:
+                return float(v["x"]), float(v["y"])
+        for v in o.values():
+            r = _xy_under(v, keys)
+            if r:
+                return r
+    elif isinstance(o, list):
+        for v in o:
+            r = _xy_under(v, keys)
+            if r:
+                return r
+    return None
+
+
+def _box(o):
+    """content box (x0, y0, x1, y1) from a GetDrawingContentBoxes item, whatever its key names"""
+    if isinstance(o, dict):
+        ks = dict((k.lower(), v) for k, v in o.items())
+        for a, b, c, d in (("xmin", "ymin", "xmax", "ymax"), ("left", "bottom", "right", "top")):
+            if all(isinstance(ks.get(q), (int, float)) for q in (a, b, c, d)):
+                return ks[a], ks[b], ks[c], ks[d]
+        lo = ks.get("min") or ks.get("mincoordinate") or ks.get("bottomleft")
+        hi = ks.get("max") or ks.get("maxcoordinate") or ks.get("topright")
+        if isinstance(lo, dict) and isinstance(hi, dict) and "x" in lo and "x" in hi:
+            return lo["x"], lo["y"], hi["x"], hi["y"]
+        for v in o.values():
+            r = _box(v)
+            if r:
+                return r
+    return None
+
+
+def _make(lname, db, dd, pti):
+    r = t("CreateDrawings", {"drawingsData": dd})
+    ids = [e.get("elementId") if isinstance(e, dict) else None for e in r.get("elements", [])]
+    ids += [None] * (len(dd) - len(ids))
+    dr = [i for i in ids if i]
+    if len(dr) != len(dd):
+        log("FLAG %s: %d of %d drawings made: %s" % (lname, len(dr), len(dd), json.dumps(r)[:300]))
+    if dr:
+        t("SetDetailsOfElements", {"elementsWithDetails": [{"elementId": i, "details": {"typeSpecificDetails": {
+            "penTableUsageMode": "OwnPenTable", "penTableIndex": pti, "titleLibraryPartIndex": 0}}} for i in dr]})
+        t("ChangeWindow", {"databaseId": db})
+        t("UpdateDrawings", {"elements": [{"elementId": i} for i in dr]})
+    return ids
+
+
+def _positions(ids):
+    out = []
+    for i in ids:
+        if not i:
+            out.append(None)
+            continue
+        try:
+            out.append(_xy_under(t("GetDetailsOfElements", {"elements": [{"elementId": i}]}), ("position", "pos")))
+        except Exception as ex:
+            log("drawing position not read: %s" % str(ex)[:160])
+            out.append(None)
+    return out
+
+
+def place_drawings(lname, db, dd, is_plan, pti):
+    """v4: make the drawings, read back where Archicad put each origin, make them again shifted by the difference
+    (sections / elevations: centred on their content box when Tapir gives it); returns the final element ids"""
+    want = [(e["position"]["x"], e["position"]["y"]) for e in dd]
+    ids = _make(lname, db, dd, pti)
+    try:
+        rb = t("GetDrawingContentBoxes", {"elements": [{"elementId": i} for i in ids if i]})
+        log("%s content boxes: %s" % (lname, json.dumps(rb)[:300]))
+        bl = [_box(b_) for b_ in (rb.get("contentBoxes") or rb.get("boxes") or rb.get("drawings") or [])]
+        bi = iter(bl)
+        k = 1.0 / SCALE
+        for n_, i in enumerate(ids):
+            b_ = next(bi, None) if i else None
+            if b_ and not is_plan[n_]:
+                cl = dd[n_]["clipPolygon"]
+                cx = (cl[0]["x"] + cl[1]["x"]) / 2.0
+                want[n_] = (cx - (b_[0] + b_[2]) / 2.0 * k, want[n_][1])
+    except Exception as ex:
+        log("%s: GetDrawingContentBoxes not usable (%s): sections / elevations stay on the computed frame"
+            % (lname, str(ex)[:160]))
+    pos = _positions(ids)
+    redo = []
+    for n_, (i, p_) in enumerate(zip(ids, pos)):
+        if not i:
+            continue
+        if p_ is None:
+            log("FLAG %s %s: position not read back, left as sent" % (lname, dd[n_]["name"]))
+            continue
+        dx, dy = want[n_][0] - p_[0], want[n_][1] - p_[1]
+        if abs(dx) > 0.0005 or abs(dy) > 0.0005:
+            e = dict(dd[n_])
+            e["position"] = {"x": e["position"]["x"] + dx, "y": e["position"]["y"] + dy}
+            redo.append((n_, e))
+    log("%s: %d of %d drawings off their wanted origin: made again shifted" % (lname, len(redo), sum(1 for i in ids if i)))
+    if redo:
+        t("ChangeWindow", {"databaseId": db})
+        t("DeleteElements", {"elements": [{"elementId": ids[n_]} for n_, _e in redo]})
+        new = _make(lname, db, [e for _n, e in redo], pti)
+        for (n_, _e), g in zip(redo, new):
+            ids[n_] = g
+        for (n_, _e), p_ in zip(redo, _positions(new)):
+            if p_ is None:
+                continue
+            r_ = math.hypot(want[n_][0] - p_[0], want[n_][1] - p_[1]) * 1000.0
+            log("%s %s: origin residual %.1f mm" % (lname, dd[n_]["name"], r_) + ("  FLAG" if r_ > 2.0 else ""))
+    return [i for i in ids if i]
+
+
 def stage_layout():
     d, B = plan_data()
     st = jload(STATE_JSON, {})
@@ -439,11 +584,12 @@ def stage_layout():
         if not b:
             continue
         items = board_items(d, b)
-        sheet = A0
+        sheet = (A0[1], A0[0])                      # v4: landscape first, as the hub board
         placed, over = pack(items, sheet)
         if over > 0:
-            sheet = (A0[1], A0[0])
-            placed, over = pack(items, sheet)
+            p2, o2 = pack(items, A0)
+            if o2 < over:
+                sheet, placed, over = A0, p2, o2
         log("%s: A0 %s %dx%d mm%s" % (lname, "portrait" if sheet[0] < sheet[1] else "landscape", sheet[0], sheet[1],
                                        "" if over <= 0 else "  FLAG overflow %.0f mm at the bottom" % over))
         ly = lays.get(lname, {})
@@ -471,7 +617,7 @@ def stage_layout():
                 raise RuntimeError("STOP: layout %s made but no databaseId returned" % lname)
         db = ly["db"]
         k = 0.001 / SCALE * 1000.0
-        dd, tx, axo = [], [], None
+        dd, tx, axo, kind = [], [], None, []
         for (itm, h), L, Bm in placed:
             vn, clip, ttl = itm
             tx.append({"coordinate": {"x": L / 1000.0, "y": (Bm + h + 2.0) / 1000.0, "z": 0},
@@ -491,31 +637,26 @@ def stage_layout():
                        "position": {"x": Lm - x0 * k, "y": Bmm - y0 * k},
                        "clipPolygon": [{"x": Lm, "y": Bmm}, {"x": Lm + w, "y": Bmm}, {"x": Lm + w, "y": Bmm + hh},
                                        {"x": Lm, "y": Bmm + hh}]})
-        r = t("CreateDrawings", {"drawingsData": dd})
-        ids = [e.get("elementId") for e in r.get("elements", []) if isinstance(e, dict)]
-        dr = [i for i in ids if i]
+            kind.append(vn in ("Ground floor", "First floor", "Roof"))
+        dr = place_drawings(lname, db, dd, kind, pti)
         ly["els"] += dr
-        log("%s drawings: %d of %d placed" % (lname, len(dr), len(dd)) + ("" if len(dr) == len(dd) else "  FLAG " + json.dumps(r)[:300]))
-        if dr:
-            t("SetDetailsOfElements", {"elementsWithDetails": [{"elementId": i, "details": {"typeSpecificDetails": {
-                "penTableUsageMode": "OwnPenTable", "penTableIndex": pti, "titleLibraryPartIndex": 0}}} for i in dr]})
-            t("ChangeWindow", {"databaseId": db})
-            t("UpdateDrawings", {"elements": [{"elementId": i} for i in dr]})
-        if axo and find_view(views, "Generic Axonometry"):
-            t("ChangeWindow", {"navigatorItemId": find_view(views, "Generic Axonometry")})
-            t("FitInWindow", {})
-            t("RebuildView")
-            png = os.path.join(CACHE, "n6_board_axo.png")
-            t("SaveCurrentWindowAsImage", {"imageFilePath": png})
-            with open(png, "rb") as f:
-                hd = f.read(24)
-            iw, ih = int.from_bytes(hd[16:20], "big"), int.from_bytes(hd[20:24], "big")
-            w = min(AXO_MM[0], AXO_MM[1] * iw / float(ih)) / 1000.0
-            r = t("CreatePictures", {"databaseId": db, "picturesData": [{"path": png, "name": "axonometry",
-                  "position": {"x": axo[0] / 1000.0 + w / 2, "y": axo[1] / 1000.0 + AXO_MM[1] / 2000.0},
-                  "anchorPoint": "Center", "width": w}]})
-            ly["els"] += [e["elementId"] for e in r.get("elements", []) if isinstance(e, dict) and e.get("elementId")]
-            log("%s axonometry %dx%d px placed %.0f mm wide" % (lname, iw, ih, w * 1000))
+        av = find_view(views, "Generic Axonometry")
+        if axo and av:
+            Lm, Bmm = axo[0] / 1000.0, axo[1] / 1000.0
+            aw, ah = AXO_MM[0] / 1000.0, AXO_MM[1] / 1000.0
+            try:
+                r = t("CreateDrawings", {"drawingsData": [{"navigatorItemId": av, "layoutDatabaseId": db,
+                                                           "name": u"AXONOMETRY", "scale": 1.0, "angle": 0.0,
+                                                           "position": {"x": Lm + aw / 2.0, "y": Bmm + ah / 2.0}}]})
+                ai = [e.get("elementId") for e in r.get("elements", []) if isinstance(e, dict) and e.get("elementId")]
+                ly["els"] += ai
+                log("%s axonometry drawing: %d placed (size as Archicad sets it; move / scale by hand if needed)"
+                    % (lname, len(ai)) + ("" if ai else "  FLAG " + json.dumps(r)[:200]))
+            except Exception as ex:
+                log("FLAG %s axonometry drawing refused (%s): text placeholder" % (lname, str(ex)[:160]))
+                tx.append({"coordinate": {"x": Lm + aw / 2.0, "y": Bmm + ah / 2.0, "z": 0},
+                           "text": u"[ AXONOMETRY: Generic Axonometry view ]", "height": 5.0, "pen": 6,
+                           "style": {"anchor": "MiddleMiddle"}})
         elif axo:
             log("FLAG %s: no Generic Axonometry view" % lname)
         H = sheet[1] / 1000.0
@@ -559,6 +700,7 @@ def stage_pdf():
            (ni.get("sourceNavigatorItemId") or {}).get("guid") in [v.get("guid") for v in navs if v]]
     if not sel:
         raise RuntimeError("STOP: layouts %s not in publisher set %r" % (names, ps))
+    t0 = time.time() - 5.0
     r = t("PublishPublisherSet", {"publisherSetName": ps, "outputPath": OUT_DIR,
                                   "selectedNavigatorItemIds": [{"navigatorItemId": s} for s in sel]}, timeout=1800.0)
     log("published %r -> %s: %s" % (ps, OUT_DIR, json.dumps(r)[:300]))
@@ -566,7 +708,13 @@ def stage_pdf():
     try:
         import fitz
         o = fitz.open()
-        for fpdf in [p for p in r.get("writtenFiles", []) if p.lower().endswith(".pdf")]:
+        got = [p for p in r.get("writtenFiles", []) if p.lower().endswith(".pdf")]
+        if not got:   # v4: the laptop's Archicad returns no writtenFiles: take the PDFs written during the publish
+            for dp, _dn, fn in os.walk(OUT_DIR):
+                got += [os.path.join(dp, f) for f in fn if f.lower().endswith(".pdf") and f != os.path.basename(dst)
+                        and os.path.getmtime(os.path.join(dp, f)) >= t0]
+            log("published PDFs found in %s: %s" % (OUT_DIR, ", ".join(os.path.basename(g) for g in got) or "none"))
+        for fpdf in got:
             dd = fitz.open(fpdf)
             for i, p in enumerate(dd):
                 if p.rect.width * p.rect.height > 7.0e6:          # A0 = 2384 x 3370 pt
@@ -587,7 +735,7 @@ def main():
     os.makedirs(CACHE, exist_ok=True)
     find_port()
     stg = [a for a in sys.argv[1:] if a in ("views", "figures", "roofs", "layout", "pdf")] or \
-        ["views", "figures", "roofs", "layout", "pdf"]
+        ["views", "figures", "layout", "pdf"]
     log("Bergama N6 board %s  %s  stages %s" % (VERSION, time.strftime("%Y-%m-%d %H:%M:%S"), stg))
     pi = t("GetProjectInfo")
     pn = (pi.get("projectName") or pi.get("projectPath") or "").lower()
