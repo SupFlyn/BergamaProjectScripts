@@ -37,7 +37,44 @@ Works when: the log's first line is "TAPIR OK <version>" and Archicad's Navigato
 """
 import os, re, json, math, time, glob
 
-VERSION = "v2.20ak"   # v2.20ak (10-11 Dec 2026 night, cloud; Desktop dry check of v2.20ah, site_night_drycheck_strip_wall.txt):
+VERSION = "v2.20as"   # v2.20as (11 Dec 2026 night, cloud; Desktop strips / J traces of v2.20ap): SEAT_END_GROUND, a
+#                       seating top strip past the ends of its back line follows the built ground at its own place (blended
+#                       over 2 m), not the end rise extrapolated 4-56 m on (terrace #5: 49.8 + 0.066 / m gave 51.05-51.33
+#                       where the quay covers beside its end stand at 47.69-47.99, steps 1.47-1.77 m). Also written, OFF
+#                       for a dry test: SEAT_TOP_LAND (a river terrace's top read on land only).
+#                       v2.20ar (11 Dec 2026 night, cloud; SEO-aware census of v2.20ap: the bank-wall top tooth 0.23 m at
+#                       -83.8,75.3 came back when ao switched WALL_FLOOR_TILE off): WALL_FLOOR_TILE on again, but the
+#                       tiles count only where no river bed body lies (there the bed cuts them upward by SEO); inside
+#                       his river outline with no bed body the tile is the visible ground.
+#                       v2.20aq (11 Dec 2026 night, cloud; Desktop dry replay of WATER_FLOOD, site_night_drycheck_wf_contour.txt):
+#                       WF_ONCE, a grid cell flooded by one water body of a season is not flooded again by another body
+#                       of the same season (two bodies flooded the same cells: patches sent twice, levels 0-0.02 m apart,
+#                       at 508,-614 in 4 seasons and 469,-605 in 3: duplicates).
+#                       v2.20ap (11 Dec 2026 night, cloud; Desktop trace of v2.20al, item 5): BED_OVERLAP_SEO, where a
+#                       pocket / water-cross channel bed body (grown RB_SEAM_M + 0.3 m into his rings to close the seam)
+#                       overlaps an earlier bed body (22 pairs, 947.1 m2), the later body cuts the earlier one upward
+#                       (SEO, SubtractionUpwards, as the bed bodies already cut the ground tiles), so one bed shows
+#                       there and no two bodies share space; the objects read that same later body.
+#                       v2.20ao (11 Dec 2026 night, cloud; Desktop trace of v2.20al, site_night_trace_tiles_over_bed.txt):
+#                       WALL_FLOOR_TILE OFF again. Inside his river the river bed body cuts the ground tiles upward by
+#                       SEO (414 SubtractionUpwards links), so the tile height there is not visible: wall 2b471ab3's
+#                       old top on the bed (67.18 m) was right, its "4.07 m buried" a census reading that ignored the
+#                       SEO; al raised 9,982 wall floor samples to cut-away tiles (up to 7.91 m).
+#                       v2.20an (11 Dec 2026 night, cloud; census of v2.20al: the season water slabs are the worst saw
+#                       teeth, up to 57 sharp turns / 42 m of tooth on one winter slab, all "flooded built surface"):
+#                       WF_CONTOUR, each flooded patch's edge is the waterline itself, the contour where the built top
+#                       meets the patch's water level, interpolated between the 0.5 m grid points (marching squares),
+#                       not the union of 0.5 m grid squares eased 0.35 m (a staircase).
+#                       v2.20am (11 Dec 2026 night, cloud; Desktop reed trace of v2.20al): REED_DEEP, a reed clump is not
+#                       placed where the winter water over its foot is deeper than 1.0 m (reeds grow in 5 cm - 1 m of
+#                       water, Sussex Wildlife Trust, via research note R5); a bed whose wet spots are all deeper keeps
+#                       its one shallowest clump (FLAG). 107 clumps stood in 1.0-2.6 m of water.
+#                       v2.20al (10-11 Dec 2026 night, cloud; Desktop dry check of v2.20ah): WALL_FLOOR_TILE, a bank /
+#                       quay wall's floor (WALL_FACE_FLOOR) is the higher of the river bed body and the ground tiles
+#                       on its line and faces: bank wall 2b471ab3 (-266.1,350.8), 0.72 m inside his river outline, read
+#                       only the bed (67.2 m) while the tiles beside it stand at 71.2-71.3 m and nothing cuts them there:
+#                       buried 4.07 m.
+#                       v2.20ak (10-11 Dec 2026 night, cloud; Desktop dry check of v2.20ah, site_night_drycheck_strip_wall.txt):
 #                       TILE_HOLE_READ, the built ground tiles are read with their holes: inside a terrace hole there is
 #                       no tile (the reader gave 58.9 m across the hole at strip e23ec8af, whose terrace bottom is 53.8 m,
 #                       so the SEO check cut 5 strips for nothing); there the built ground is the terrace bottom.
@@ -7349,6 +7386,14 @@ def _plant_room(q, r, solid_only=False):
 
 
 REED_N = [0, 0, 0, 0]       # v2.11ab: beds, clumps, dry spots left out, beds with no wet spot
+REED_DEEP = True            # v2.20am (Desktop trace of v2.20al, site_night_trace_C_reeds.txt: 107 clumps in water deeper than
+#                             1.0 m, median 1.30, max 2.61, all in his river: the bed body there is deeper than the reed
+#                             bed's dug floor, or the floor was set from the level at the bed's inner point): a clump whose
+#                             foot lies more than REED_DEEP_M under its water is not placed (reeds grow in "5 cm - 1 m" of
+#                             water: Sussex Wildlife Trust, quoted in archicad/research_night_2026-12-10 notes, UNVERIFIED by
+#                             this thread); a bed left with no clump keeps its shallowest wet spot. Off = v2.20al
+REED_DEEP_M = 1.0
+REED_DEEP_N = [0, 0]        # v2.20am: clumps left out, beds that kept only their shallowest clump
 REED_TALL = [0, 0.0, None]  # v2.16ad: clumps taller than 3 m, the tallest (m), where
 REED_CAP = [0, 0]           # v2.16af: clumps kept to REED_MAX_M, those of them ending under the shown water
 ROCK_MIN_M2 = 1.0           # m2: his stone / rock pieces from this size are boulders; smaller ones are drawn texture
@@ -7993,6 +8038,13 @@ WALL_FACE_FLOOR = True     # v2.20af (Aras 10 Dec 2026 21:06 UTC night order; ce
 #                            points along it, and the de-toothing never takes a piece under that. Quay pieces under his
 #                            terraces keep their terrace level. False = v2.20ae
 WALL_FACE_N = [0, 0.0, 0]  # v2.20af: pieces raised, largest raise (m), pieces raised again after the de-toothing
+WALL_FLOOR_TILE = True     # v2.20ar: ON where no river bed body lies. v2.20ao: OFF (inside his river the bed body cuts the tiles upward by SEO, so the tiles there are not
+#                            the visible ground; outside it _bg_z already reads the tiles). v2.20al (Desktop dry check of v2.20ah, 10 Dec 22:56 UTC, wall 2b471ab3 at -266.1,350.8: all 15
+#                            WALL_FACE_FLOOR samples took the river bed body, 67.12-67.20 m, while the ground tiles there,
+#                            which nothing cuts, stand at 71.20-71.30 m: the wall top followed the bed, buried 4.07 m):
+#                            the floor at each sample is the higher of _bg_z and the tiles as sent (_gt_z, holes left
+#                            out, v2.20ak). Off = v2.20ak
+WALL_FLOOR_TILE_N = [0, 0.0]   # v2.20al: samples where the tile stood over the bed reading, largest difference (m)
 
 
 def _wall_floor(p0, p1, half_t, gz):
@@ -8011,6 +8063,13 @@ def _wall_floor(p0, p1, half_t, gz):
                 v_ = _bg_z(q_, gz)
             except Exception:
                 v_ = None
+            if WALL_FLOOR_TILE and not any(pip_(q_) for pip_, _T in RB_TIN):   # v2.20ar: not where the bed cuts it; v2.20al: the tiles where they stand higher (not cut there)
+                t_ = _gt_z(q_)
+                if t_ is not None and (v_ is None or t_ > v_ + 0.02):
+                    WALL_FLOOR_TILE_N[0] += 1
+                    if v_ is not None:
+                        WALL_FLOOR_TILE_N[1] = max(WALL_FLOOR_TILE_N[1], t_ - v_)
+                    v_ = t_
             if v_ is not None:
                 zs_.append(v_)
     return max(zs_) if zs_ else None
@@ -9088,7 +9147,7 @@ def _bg_z(p, gz):
     surface inside his river (_rb_z), else the built ground tiles (_gt_z), else the old way (gz, dug round the reed
     beds). One function, so a new masterplan's objects meet the ground as built, wherever it is"""
     z_ = gz(p) if gz is not None else None
-    for pip_, T_ in RB_TIN:
+    for pip_, T_ in (RB_TIN[::-1] if BED_OVERLAP_SEO else RB_TIN):   # v2.20ap: the latest body shows where they overlap
         if pip_(p):
             v_ = T_[0].z(p[0] - T_[1], p[1] - T_[2])
             if v_ is not None:
@@ -9146,6 +9205,19 @@ WF_EASE_M = 0.35            # m, staircase of the grid eased to straight runs (s
 WF_MAX_M = 40.0             # m, farthest a flood reaches from his outline (ASSUMED cap; a patch that meets it: FLAG)
 WF_UNDER_M = 0.05           # m, the water slab's bottom under the lowest built top it covers (ASSUMED, round-off)
 WF_MIN_M2 = 1.0             # m2, smaller patches left out (round-off)
+WF_CONTOUR = True           # v2.20an (census of v2.20al, I saw teeth: season water slabs 277 / 197 / 185 / 151 sharp turns
+#                             winter / autumn / spring / summer, worst 57 turns and 42.2 m of tooth on BGA-water_winter-
+#                             f03251a3 at 1008.0,-1011.5; research note R2 / USGS: "The entire water surface edge shall be at
+#                             or below the immediately surrounding terrain"): a flooded patch's outline is the contour of
+#                             (patch level - built top) = 0 through the grid points (cell middles), each square of four
+#                             grid points cut where the value changes sign (linear), cells inside a water outline counted
+#                             wet so the patch meets the outline, which is then cut off as before. Off = v2.20am
+WF_CONTOUR_TOL = 0.05       # m: the contour outline thinned to this (CODE, round-off)
+WF_ONCE = True              # v2.20aq (dry replay of v2.20an: one patch sent twice per season where two water bodies of the
+#                             same season flood the same cells, at 508,-614 and 469,-605): a cell already flooded by a body
+#                             of that season is not flooded again (first body wins, as WF_SRC is ordered). Off = v2.20ap
+WF_ONCE_N = [0]             # v2.20aq: cells skipped because another body of the season had flooded them
+WF_CONTOUR_N = [0, 0]       # v2.20an: patches outlined by the contour, patches that fell back to the grid squares
 WF_SRC = []                 # (his outline H survey m, season, water level per outline point) of every water body made
 WF_N = {}                   # season -> [patches, m2, cells at the cap]
 
@@ -9238,10 +9310,65 @@ def _excavation_note(ac, log, ox, oy):
     return 0
 
 
+def _wf_contour(comp_, lvl_, top_, st_, in_riv_, sg_, so_):
+    """v2.20an WF_CONTOUR: the region where the water at lvl_ stands over the built top, as one shapely geometry,
+    by marching squares on the grid points (cell middles) round the flooded cells comp_; None on failure"""
+    cs_ = set(comp_)
+    fv_ = {}
+
+    def f_(k_):
+        if k_ not in fv_:
+            c_ = ((k_[0] + 0.5) * st_, (k_[1] + 0.5) * st_)
+            if k_ in cs_:
+                z_ = top_(*k_)
+                v_ = lvl_ - z_ if z_ is not None else 0.01
+                fv_[k_] = max(v_, 0.01)                   # a flooded cell stays wet (its own level was over its top)
+            elif in_riv_(c_):
+                fv_[k_] = 0.05                            # in a water outline: wet, cut off by the outline later
+            else:
+                z_ = top_(*k_)
+                fv_[k_] = -1.0 if z_ is None else min(lvl_ - z_, -0.001)   # not flooded: dry
+        return fv_[k_]
+    sq_ = set()
+    for i, j in cs_:
+        for a in (i - 1, i):
+            for b in (j - 1, j):
+                sq_.add((a, b))
+    parts_ = []
+    for a, b in sq_:
+        ks_ = ((a, b), (a + 1, b), (a + 1, b + 1), (a, b + 1))
+        vs_ = [f_(k_) for k_ in ks_]
+        if all(v_ <= 0 for v_ in vs_):
+            continue
+        ps_ = [((k_[0] + 0.5) * st_, (k_[1] + 0.5) * st_) for k_ in ks_]
+        if all(v_ > 0 for v_ in vs_):
+            parts_.append(sg_.box(ps_[0][0], ps_[0][1], ps_[2][0], ps_[2][1]))
+            continue
+        ring_ = []
+        for n_ in range(4):
+            p0_, p1_, v0_, v1_ = ps_[n_], ps_[(n_ + 1) % 4], vs_[n_], vs_[(n_ + 1) % 4]
+            if v0_ > 0:
+                ring_.append(p0_)
+            if (v0_ > 0) != (v1_ > 0):
+                t_ = v0_ / (v0_ - v1_)
+                ring_.append((p0_[0] + t_ * (p1_[0] - p0_[0]), p0_[1] + t_ * (p1_[1] - p0_[1])))
+        if len(ring_) >= 3:
+            g_ = sg_.Polygon(ring_).buffer(0)
+            if not g_.is_empty:
+                parts_.append(g_)
+    if not parts_:
+        return None
+    U_ = so_.unary_union(parts_)
+    return U_.simplify(WF_CONTOUR_TOL, preserve_topology=True)
+
+
 def _water_flood(ac, log, xy, z0, gz_s):
     """v2.19 diff 32 WATER_FLOOD (see there): the flooded built surfaces beside every season's water body"""
     made_ = []
     WF_N.clear()
+    WF_CONTOUR_N[:] = [0, 0]                              # v2.20an
+    WF_ONCE_N[0] = 0                                      # v2.20aq
+    took_ = {}                                            # v2.20aq WF_ONCE: season -> cells flooded so far
     S_ = _shp()
     if not WATER_FLOOD or not WF_SRC or not S_:
         log.append(u"v2.19 diff 32 WATER_FLOOD %s: %s" % (WATER_FLOOD, u"no water bodies" if not WF_SRC else
@@ -9265,6 +9392,15 @@ def _water_flood(ac, log, xy, z0, gz_s):
             xs_, ys_ = [q[0] for q in H], [q[1] for q in H]
             riv_.append((H, (min(xs_), min(ys_), max(xs_), max(ys_), _pip_fast(H))))
     in_riv_ = lambda p_: any(b_[0] <= p_[0] <= b_[2] and b_[1] <= p_[1] <= b_[3] and b_[4](p_) for _R, b_ in riv_)
+    riv_g_ = []                                           # v2.20an: the water outlines as shapes (the contour runs into them)
+    if WF_CONTOUR:
+        for R_, b_ in riv_:
+            try:
+                g_ = sg_.Polygon(R_).buffer(0)
+                if not g_.is_empty:
+                    riv_g_.append((b_[:4], g_))
+            except Exception:
+                pass
     for H, sea, vz in WF_SRC:
         P_ = sg_.Polygon(H).buffer(0)
         if P_.is_empty:
@@ -9284,6 +9420,10 @@ def _water_flood(ac, log, xy, z0, gz_s):
                     for j in (j0 - 1, j0, j0 + 1):
                         if (i, j) not in seed and not pip_(((i + 0.5) * st_, (j + 0.5) * st_)):
                             seed[(i, j)] = (v, 0)
+        tk_ = took_.setdefault(sea, set()) if WF_ONCE else set()   # v2.20aq
+        for k_ in [k_ for k_ in seed if k_ in tk_]:
+            del seed[k_]
+            WF_ONCE_N[0] += 1
         lv_, cap_ = {}, 0
         todo = []
         for k_, (v, d) in seed.items():
@@ -9296,7 +9436,7 @@ def _water_flood(ac, log, xy, z0, gz_s):
             nxt = []
             for (i, j), v, d in todo:
                 for k_ in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
-                    if k_ in lv_ or pip_(((k_[0] + 0.5) * st_, (k_[1] + 0.5) * st_)):
+                    if k_ in lv_ or k_ in tk_ or pip_(((k_[0] + 0.5) * st_, (k_[1] + 0.5) * st_)):   # v2.20aq: tk_
                         continue
                     if d + 1 > dmax_:
                         cap_ += 1
@@ -9308,6 +9448,7 @@ def _water_flood(ac, log, xy, z0, gz_s):
             todo = nxt
         if not lv_:
             continue
+        tk_.update(lv_)                                   # v2.20aq
         left_ = set(lv_)
         while left_:                                      # each connected patch of flooded cells: one water slab
             k0_ = left_.pop()
@@ -9319,13 +9460,29 @@ def _water_flood(ac, log, xy, z0, gz_s):
                         left_.discard(k_)
                         comp_.append(k_)
                         stk_.append(k_)
-            U_ = so_.unary_union([sg_.box(i * st_, j * st_, (i + 1) * st_, (j + 1) * st_) for i, j in comp_]).difference(P_)
             lvl_ = sorted(lv_[k_][0] for k_ in comp_)[len(comp_) // 2]
+            U_ = None
+            if WF_CONTOUR:                                # v2.20an: the edge on the waterline itself
+                try:
+                    U_ = _wf_contour(comp_, lvl_, top_, st_, in_riv_, sg_, so_)
+                    if U_ is not None:
+                        bb_ = U_.bounds
+                        cut_ = [g_ for b_, g_ in riv_g_ if not (b_[2] < bb_[0] or b_[0] > bb_[2] or b_[3] < bb_[1] or
+                                                                 b_[1] > bb_[3])]
+                        U_ = U_.difference(so_.unary_union(cut_ + [P_]))
+                        WF_CONTOUR_N[0] += 1
+                except Exception:
+                    U_ = None
+                if U_ is None:
+                    WF_CONTOUR_N[1] += 1
+            ease_ = WF_CONTOUR_TOL if U_ is not None else WF_EASE_M
+            if U_ is None:
+                U_ = so_.unary_union([sg_.box(i * st_, j * st_, (i + 1) * st_, (j + 1) * st_) for i, j in comp_]).difference(P_)
             bot_ = min(lv_[k_][1] for k_ in comp_) - WF_UNDER_M
             for g in getattr(U_, "geoms", [U_]):
                 if g.geom_type != "Polygon" or g.area < WF_MIN_M2:
                     continue
-                g = g.simplify(WF_EASE_M, preserve_topology=True)
+                g = g.simplify(ease_, preserve_topology=True)   # v2.20an: WF_CONTOUR_TOL on a contour
                 if g.is_empty or g.geom_type != "Polygon" or g.area < WF_MIN_M2:
                     continue
                 it_ = dict(level=round(lvl_ - z0, 3), thickness=round(max(0.02, lvl_ - bot_), 3),
@@ -9347,6 +9504,11 @@ def _water_flood(ac, log, xy, z0, gz_s):
                    u"; ".join(u"%s %d patch(es) %.0f m2%s" % (s_, v_[0], v_[1], u" (%d cell(s) stopped at the %.0f m "
                                                                             u"cap)" % (v_[2], WF_MAX_M) if v_[2] else u"")
                               for s_, v_ in sorted(WF_N.items())) or u"no built surface under any water level"))
+    log.append(u"v2.20aq WF_ONCE %s: %d seed cell(s) left to the body of the same season that had flooded them" % (
+        WF_ONCE, WF_ONCE_N[0]))
+    log.append(u"%sv2.20an WF_CONTOUR %s: %d flooded patch(es) outlined on the waterline (contour, thinned %.2f m), %d fell back "
+               u"to the grid squares" % (u"FLAG " if WF_CONTOUR_N[1] else u"", WF_CONTOUR, WF_CONTOUR_N[0], WF_CONTOUR_TOL,
+                                        WF_CONTOUR_N[1]))
     return made_
 
 
@@ -9537,6 +9699,15 @@ def _bed_pts(H, bed, gz, pts, pip, log, count=True):
     return edge_z, inner
 
 
+BED_OVERLAP_SEO = True     # v2.20ap (Desktop trace of v2.20al, site_night_trace_tiles_over_bed.txt item 5: 22 pairs of river bed
+#                            bodies overlap in plan, 947.1 m2; his rings 0-2 never overlap each other, every pair is a pocket
+#                            or water-cross channel grown RB_SEAM_M + 0.3 m into his rings; the largest, bb5e4ef3 x 75e16900,
+#                            118 m2, put 16 reeds 0.1-1.5 m into the other body; Aras 10 Dec 21:41 UTC "nothing should
+#                            overlap anywhere only exception is using SEO"): each later bed body cuts every earlier bed
+#                            body it overlaps by at least BED_OVL_MIN_M2 upward (SubtractionUpwards); _bg_z reads the
+#                            bodies latest first, so objects stand on the body that shows. Off = v2.20ao
+BED_OVL_MIN_M2 = 0.5       # m2 (CODE, round-off)
+BED_OVL_N = [0, 0.0]       # v2.20ap: links made, overlap m2
 BED_SEAM_LOW = True        # v2.18bv (JOB 136 B; Aras 7 Dec 2026 "fix these walls between main riverbed and side artials";
 #                            JOB 136 B_ridges.md: each ring of his river and each pocket is its own bed body, a solid
 #                            mesh with a skirt; where one body's outline runs INSIDE another body (the pocket overlaps the
@@ -10155,6 +10326,8 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
             HB_, edge_z, inner, ex_ = _bed_capped(H, edge_z, inner, ex_, gz)   # v2.16bg: under his pieces' tops
             jobs_.append([H, pip, HB_, edge_z, inner, ex_])   # v2.18bv (JOB 136 B): every body worked out first
         _bed_seam_low(jobs_, type(tin), log)              # v2.18bv BED_SEAM_LOW: one bed surface across the seams
+        bods_ = []                                        # v2.20ap BED_OVERLAP_SEO: (guid, outline) of the bodies made
+        BED_OVL_N[:] = [0, 0.0]
         for H, pip, HB_, edge_z, inner, ex_ in jobs_:     # v2.18bv: then made, in the same order
             zlo = min([z for _p, z in inner + ex_] + edge_z) - RB_UNDER_M
             m = dict(level=round(zlo - z0, 3), polygonCoordinates=[dict(xy(q), z=round(z - zlo, 3)) for q, z in zip(HB_, edge_z)],
@@ -10177,6 +10350,21 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                     log.append(u"FLAG river bed surface for the objects not made (%s): they stand on the analytic bed" % ex)
                 EXTRA_OPS.append((g[0], "SubtractionUpwards", [xy(q) for q in H]))   # the ground opens into the channel
                 n_bp += len(inner)
+                if BED_OVERLAP_SEO and _shp():            # v2.20ap: the later body cuts the earlier ones it overlaps
+                    try:
+                        Pn_ = _shp()[1].Polygon(HB_).buffer(0)
+                        for go_, Po_ in bods_:
+                            a_ = Pn_.intersection(Po_).area if Pn_.intersects(Po_) else 0.0
+                            if a_ >= BED_OVL_MIN_M2:
+                                EXTRA_LINKS.append(dict(targetId={"guid": go_}, operatorId={"guid": g[0]},
+                                                        operation="SubtractionUpwards"))
+                                BED_OVL_N[0] += 1
+                                BED_OVL_N[1] += a_
+                        bods_.append((g[0], Pn_))
+                    except Exception as ex:
+                        log.append(u"FLAG v2.20ap BED_OVERLAP_SEO: a bed body not tested (%s)" % ex)
+        log.append(u"v2.20ap BED_OVERLAP_SEO %s: %d bed body overlap(s) cut upward by the later body (%.1f m2)" % (
+            BED_OVERLAP_SEO, BED_OVL_N[0], BED_OVL_N[1]))
         log.append(u"v2.18au river bed outline: %d outline point(s) on a seam inside the river set to the bed's own height, "
                    u"%d beside ground dug for his reed beds set to the dug ground (largest drop %.2f m); quay walls: %d "
                    u"sample(s) kept in a wall run while the drop stays over %.2f m (starts over %.2f m)" % (
@@ -10521,6 +10709,14 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                     REED_DRY.append(u"%.1f,%.1f ground %+.2f, water %s" % (
                         q0_[0], q0_[1], g0_, u"%+.2f" % l0_ if l0_ is not None else u"none here"))
             REED_N[2] += len(dry_) if wet_ else 0
+            if REED_DEEP and wet_:                        # v2.20am: no clump in water deeper than REED_DEEP_M
+                ok_ = [w_ for w_ in wet_ if w_[3] - w_[2] <= REED_DEEP_M]
+                REED_DEEP_N[0] += len(wet_) - len(ok_)
+                if not ok_:
+                    ok_ = [min(wet_, key=lambda w_: w_[3] - w_[2])]
+                    REED_DEEP_N[0] -= 1
+                    REED_DEEP_N[1] += 1
+                wet_ = ok_
             for q_, D_, gq_, lv_ in (wet_ or dry_):
                 base_ = gq_ - 0.05
                 top_ = max(gq_, lv_ if lv_ is not None else gq_) + REED_H_M
@@ -10575,6 +10771,9 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                        REED_N[0], REED_N[1], REED_H_M, REED_N[2],
                        (u"; FLAG %d bed(s) with no spot under the water: clumps on the ground there" % REED_N[3])
                        if REED_N[3] else u""))
+        log.append(u"%sv2.20am REED_DEEP %s: %d reed clump(s) left out in water deeper than %.2f m; %d bed(s) kept only their "
+                   u"shallowest clump" % (u"FLAG " if REED_DEEP_N[1] else u"", REED_DEEP, REED_DEEP_N[0], REED_DEEP_M,
+                                          REED_DEEP_N[1]))
         log.append(u"v2.18as reed beds: %d spot(s) left out on hard paving, %d in a slab or terrace, %d under a canopy" % (
             REED_HARD_N[0], REED_HARD_N[1], REED_HARD_N[2]))
         log.append(u"v2.19 diff 29 REED_IN_BED %s: %d spot(s) left out with their foot outside the built river bed, %d "
@@ -11134,6 +11333,8 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                     cur = None if c is None else [c[0], c[1], c[2], c[3], c[3]]
                     mid_ = []
     log.append(u"v2.20af WALL_FACE_FLOOR: %s; %d bank / quay piece top(s) raised to the built ground on their line or faces (largest %.2f m); %d raised again after the de-toothing" % (u"on" if WALL_FACE_FLOOR else u"off (as v2.20ae)", WALL_FACE_N[0], WALL_FACE_N[1], WALL_FACE_N[2]))
+    log.append(u"v2.20al WALL_FLOOR_TILE %s: %d wall floor sample(s) took the ground tiles over the bed / built ground "
+               u"reading (largest %.2f m higher)" % (WALL_FLOOR_TILE, WALL_FLOOR_TILE_N[0], WALL_FLOOR_TILE_N[1]))
     if WALL_TOP_BUILT:
         log.append(u"v2.18bs wall tops (WALL_TOP_BUILT, JOB 132): bank pieces %d read on the built level %.2f m behind on "
                    u"the land side, %d raised / %d lowered over 0.05 m (largest %.2f / %.2f m); quay pieces (every %.1f m) %d "
@@ -19367,6 +19568,17 @@ SEAT_SLOPE_DEPTH = 0.5     # v2.16bd: a station is read for the strip only where
 #                            its median depth deep there and its back point lies this share of that depth off the low
 #                            edge and at most this share of it along (at the corners the square line meets a side edge
 #                            or runs across the piece)
+SEAT_END_GROUND = True     # v2.20as (Desktop trace site_night_trace_J_pits.txt item 3: terrace #5's strip end lies 13.5-25.6 m past
+#                            the last back point; zb_at extrapolated the end rise there, 51.05 / 51.33 m, while the built
+#                            ground beside it (quay covers, tin.z + 0.05) is 47.69 / 47.99 m): past an end of the back line
+#                            a strip point takes the built ground at its own place (gz + COVER_UP), blended from the end
+#                            value over SEAT_END_BLEND_M; the strip's clamp (one row) still holds. Off = v2.20ar
+SEAT_END_BLEND_M = 2.0     # m (ASSUMED)
+SEAT_END_N = [0]           # v2.20as: strip heights read on the ground past an end
+SEAT_TOP_LAND = False      # v2.20as, OFF until a dry replay shows its effect (Desktop trace: terrace #12's top came from 40 readings
+#                            behind it, 28 of them inside his river on the bed, 54.25-54.49 m, while its NE side is land at
+#                            57-60 m: a 4.7 m pit, 24.1 m long): the paving behind a river terrace is read only where it is
+#                            NOT inside his river, when at least 3 such readings exist. Off = v2.20ar
 SEAT_SLOPE_END_M = 6.0     # v2.16bd: m, past the first / last station read, the strip goes on at the rise of the
 #                            paving over this last stretch of stations (least squares; two stations 2 m apart overshot)
 SEAT_SLOPE_N = [0, 0, 0, 0.0, 0.0]   # v2.16bd: strips, height points, points held, largest hold m, largest stair-head step m
@@ -20142,7 +20354,15 @@ def _seat_plan(H, gz0, lv_only=False):
         ih = [q_(z[2]) for z in sta]
         ih = [sorted(ih[max(0, i - 2):i + 3])[len(ih[max(0, i - 2):i + 3]) // 2] for i in range(len(ih))]   # no single jumps
         if lv_only:
-            return (sorted(ih)[len(ih) // 2], min(z[4] for z in sta), med([z[5] for z in sta]))
+            zb5_ = [z[5] for z in sta]
+            if SEAT_TOP_LAND and SEAT_RIVER[0] is not None:   # v2.20as (off): the top read on land only
+                try:
+                    zl5_ = [z[5] for z in sta if not SEAT_RIVER[0].contains(sg_.Point(z[6][0], z[6][1]))]
+                    if len(zl5_) >= 3:
+                        zb5_ = zl5_
+                except Exception:
+                    pass
+            return (sorted(ih)[len(ih) // 2], min(z[4] for z in sta), med(zb5_))
         gv_ = _seat_group_lv(k, gz0)
         if gv_ is not None and SEAT_TOP_PAVING and SEAT_TOP_STEP and SEAT_TOP_SLOPE:   # v2.16bd (card 29 Nov 23:57 UTC
             dm_ = med([z[3] for z in sta])                # "Step along, top strip slopes"): the paving behind, read at
@@ -20176,7 +20396,7 @@ def _seat_plan(H, gz0, lv_only=False):
             else:
                 sl_end = (0.0, 0.0)
 
-            def zb_at(q, zs_b=zs_b, Lb_=Lb_, cs_=cs_, sl_end=sl_end):
+            def zb_at(q, zs_b=zs_b, Lb_=Lb_, cs_=cs_, sl_end=sl_end, gz_=gz):
                 if Lb_ is None or Lb_.length < 1e-6:
                     return zs_b[0][1]
                 s_ = Lb_.project(sg_.Point(q[0], q[1]))
@@ -20186,7 +20406,19 @@ def _seat_plan(H, gz0, lv_only=False):
                         l_ = math.hypot(b_[0] - a_[0], b_[1] - a_[1]) or 1e-9
                         t_ = ((q[0] - a_[0]) * (b_[0] - a_[0]) + (q[1] - a_[1]) * (b_[1] - a_[1])) / l_
                         e0_ = 0 if e_ == 0 else len(zs_b) - 1
-                        return zs_b[e0_][1] + sl_end[e_] * (cs_[i0_] + t_ - cs_[e0_])
+                        d_ = cs_[i0_] + t_ - cs_[e0_]
+                        x_ = zs_b[e0_][1] + sl_end[e_] * d_
+                        if SEAT_END_GROUND and abs(d_) > 1e-6:   # v2.20as: the built ground there, blended in
+                            try:
+                                g_ = gz_(q)
+                            except Exception:
+                                g_ = None
+                            if g_ is not None:
+                                g_ += _cover_up(q) or 0.0
+                                w_ = min(1.0, abs(d_) / SEAT_END_BLEND_M)
+                                SEAT_END_N[0] += 1
+                                return x_ + (g_ - x_) * w_
+                        return x_
                 i_ = next(i for i in range(1, len(cs_)) if s_ <= cs_[i] + 1e-9) if s_ < cs_[-1] else len(cs_) - 1
                 za_, zb2_ = zs_b[i_ - 1][1], zs_b[i_][1]
                 return za_ + (zb2_ - za_) * (s_ - cs_[i_ - 1]) / ((cs_[i_] - cs_[i_ - 1]) or 1e-9)
