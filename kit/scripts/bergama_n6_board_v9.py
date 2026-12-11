@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-"""Bergama N6 research centre: 1/200 presentation board in Archicad 30 + Tapir, v1 (11 Dec 2026).
+"""Bergama N6 research centre: 1/200 presentation board in Archicad 30 + Tapir, v9 (11 Dec 2026; v1 renumbered, main already has an older series v2-v8).
 Run AFTER the building script (bergama_n6_building_v79.py or newer), on the model it leaves open. Every build makes a new
 model file, so the board is made again after every build. Made from bergama_hub_rev4_v2_board.py (same pen set, same
 silhouette figures, same layout method), Aras 11 Dec 11:42 UTC "get sketches too like nils file elevations as well".
 
-Stages (py -3 bergama_n6_board_v1.py [views] [figures] [roofs] [layout] [pdf] [--port N]; no stage = all):
+Stages (py -3 bergama_n6_board_v9.py [views] [figures] [roofs] [layout] [pdf] [--port N]; no stage = all):
   views   - pen set "12 Bergama board 200", sections A-A / B-B / C-C, elevations S N E W, View Map views, all 1:200
   figures - 2D silhouette people in every section / elevation
   roofs   - roof planes shown on the roof plan
@@ -200,7 +200,7 @@ FIGS = {
         (57.0, 0.0, 2910), (62.5, 0.0, 2801)],
     "Section B-B (research, looking west)": [
         (-25.0, 0.0, 2903), (-12.0, 3.5, 2920), (-16.0, 3.5, 2206), (0.0, 0.0, 2205), (0.0, 3.5, 2203), (10.0, 0.0, 2908),
-        (12.0, 3.5, 2204), (20.5, 0.0, 2812)],
+        (7.0, 3.5, 2204), (20.5, 0.0, 2812)],     # v9: the upper figure stands in the office (y 3..10.5), not in the lab void
     "Section C-C (education, looking west)": [
         (-5.5, 0.0, 2812), (3.0, 0.0, 2205), (3.0, 3.5, 2908), (7.5, 0.0, 2804), (7.5, 3.5, 2807), (13.0, 0.0, 2203),
         (13.0, 3.5, 2206), (21.0, 0.0, 2905)],
@@ -401,7 +401,7 @@ def main():
     os.makedirs(LOG_DIR, exist_ok=True)
     find_port()
     st = [a for a in sys.argv[1:] if a in ("views", "figures", "roofs", "layout", "pdf")] or ["views", "figures", "roofs", "layout", "pdf"]
-    log("Bergama N6 board v1  %s  stages %s" % (time.strftime("%Y-%m-%d %H:%M:%S"), st))
+    log("Bergama N6 board v9  %s  stages %s" % (time.strftime("%Y-%m-%d %H:%M:%S"), st))
     pi = t("GetProjectInfo")
     if "n6_building" not in (pi.get("projectName") or "").lower():
         raise RuntimeError("STOP: the open project is %r, not a Bergama_N6_building model" % pi.get("projectName"))
