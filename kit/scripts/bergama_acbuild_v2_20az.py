@@ -37,7 +37,46 @@ Works when: the log's first line is "TAPIR OK <version>" and Archicad's Navigato
 """
 import os, re, json, math, time, glob
 
-VERSION = "v2.20ar"   # v2.20ar (11 Dec 2026 night, cloud; SEO-aware census of v2.20ap: the bank-wall top tooth 0.23 m at
+VERSION = "v2.20az"   # v2.20az (11 Dec 2026 night, cloud; Desktop dry check site_night_drycheck_ay_gridlip.txt): GRID_LIP
+#                       moved to each tile grid point's FINAL height (after the GROUND_AA average), not every tz_ read: in
+#                       ay the average still pulled in uncut river samples (a4fea9a2 only 0.62 -> 0.28) and a seam point
+#                       became a notch (new J 0.66 at -437.0,485.2). Desktop replay on ax: 4 pokes -> 0, no new J.
+#                       v2.20ay (11 Dec 2026 night, cloud; Desktop trace site_night_trace_aw_rest.txt part 1): GRID_LIP, a
+#                       ground TILE height (grid or survey point) inside no piece and inside his river (shrunk CAP_EDGE_M)
+#                       never stands higher than the ground at the nearest piece outline point on land within LIP_NEAR_M:
+#                       tile grid vertices 0.08-0.22 m inside the river stayed uncut by the cap grade beside cover points
+#                       cut 1.6-4.9 m (pokes 1.50 / 0.62 / 0.39 / 0.29 m). Desktop replay: 301 points lowered, 4 pokes -> 0,
+#                       nothing new. Tiles only; every other element keeps tin.z.
+#                       v2.20ax (11 Dec 2026 night, cloud; Desktop trace site_night_trace_J_rest.txt part 2): RIM_REACH, a
+#                       ground point within COVER_GAP_M (0.02 m) of a free edge and inside no piece keeps its ground
+#                       height: the cover index buffers every piece by COVER_GAP_M, but the free-edge restore reached only
+#                       0.005 m, so a point 0.0155 m outside solid stair #1982 took the piece floor (66.46 vs ground
+#                       68.76; tile J 2.30 m). What-if: tile teeth 294 -> 94 site-wide, none added.
+#                       v2.20aw (11 Dec 2026 night, cloud; Desktop dry check site_night_drycheck_av_lip.txt): LIP_NEAR_LAND, the
+#                       av lip rule compared the outside point only with its own outline point, which for a solid stair
+#                       reaching into his river is itself in the river and uncut (3 of 4 pokes left, 2.33 / 0.76 / 0.56 m):
+#                       now an outside point in his river also never stands higher than the nearest outline point ON LAND
+#                       (any piece) within LIP_NEAR_M.
+#                       v2.20av (11 Dec 2026 night, cloud; Desktop trace site_night_trace_au_pokes.txt): OUT_RIVER_LIP, a
+#                       ground point placed COVER_OUT_M outside a piece's outline that lies in his river (shrunk by
+#                       CAP_EDGE_M, as the cap grade) never stands higher than the ground at the outline point it came
+#                       from: the cap grade leaves it uncut (52.6-59.95) while the piece's points on land 1.5 m away are
+#                       cut 1.9-4.9 m, and the tile triangle across the edge poked through the piece (au pokes 2.33 /
+#                       0.76 / 0.56 / 0.40 m: stair pieces begum_su_merdiven, quay_grey).
+#                       v2.20au (11 Dec 2026 night, cloud; Desktop trace site_night_trace_river_edge.txt): BR_EDGE_LAND, the
+#                       bridge-end pad grade (_br_pad) uses his river shrunk by 0.05 m too, as the terrace cap grade in
+#                       at: 836 of 2,226 points within 0.05 m of his river line flipped, 175 changed height by up to
+#                       1.30 m (worst at one bridge end, plan 386.2-389.1,-537.5..-538.4).
+#                       v2.20at (11 Dec 2026 night, cloud; Desktop trace site_night_trace_cycle_J.txt): CAP_EDGE_LAND, the
+#                       terrace cap grade (_seat_cap_grade) treats points on his river line or up to 5 cm inside it as
+#                       land: the covers are clipped exactly at that line, so their outline points flipped between cut
+#                       and uncut ground, 2-5 m apart (J teeth 5.23 / 3.17 / 2.94 / 2.35 / 1.91 m; 55 points, 19 pieces).
+#                       v2.20as (11 Dec 2026 night, cloud; Desktop strips / J traces of v2.20ap): SEAT_END_GROUND, a
+#                       seating top strip past the ends of its back line follows the built ground at its own place (blended
+#                       over 2 m), not the end rise extrapolated 4-56 m on (terrace #5: 49.8 + 0.066 / m gave 51.05-51.33
+#                       where the quay covers beside its end stand at 47.69-47.99, steps 1.47-1.77 m). Also written, OFF
+#                       for a dry test: SEAT_TOP_LAND (a river terrace's top read on land only).
+#                       v2.20ar (11 Dec 2026 night, cloud; SEO-aware census of v2.20ap: the bank-wall top tooth 0.23 m at
 #                       -83.8,75.3 came back when ao switched WALL_FLOOR_TILE off): WALL_FLOOR_TILE on again, but the
 #                       tiles count only where no river bed body lies (there the bed cuts them upward by SEO); inside
 #                       his river outline with no bed body the tile is the visible ground.
@@ -13652,6 +13691,11 @@ COVER_EDGE_M = 2.0         # m: height points along a piece's outline (its own m
 COVER_IN_M = 2.0           # m: height points inside a piece (its own mesh); v2.12: was 4.0 (2,309 of 5,310 pieces had none,
 #                            narrow strips: their tops folded between the edge points, Desktop v2.11ag check)
 COVER_OUT_M = 0.05         # m: the ground point just outside an outline, at the surveyed height
+OUT_RIVER_LIP = True       # v2.20av (see VERSION): an outside point in his river <= its outline point's ground (False = au)
+OUT_RIVER_LIP_N = [0, 0.0] # points lowered, the largest drop (m)
+LIP_NEAR_LAND = True       # v2.20aw (see VERSION; False = v2.20av)
+LIP_NEAR_M = 1.5           # m: reach to the nearest land outline point (Desktop trace: cut land points within 1.5 m)
+LIP_NEAR_N = [0, 0.0]      # points lowered by the land rule, the largest drop (m)
 COVER_RIM_M = 0.03         # v2.12: m, on a free edge the ground keeps the surveyed height ON the outline and drops to
 #                            the piece's bottom this far inside it (hidden under the piece); 0 = as before (a groove)
 COVER_UP = {"road": 0.05, "pavement": 0.05, "quay_grey": 0.05, "bike": 0.05, "path": 0.05, "timber": 0.05, "rubber": 0.05}
@@ -13680,6 +13724,11 @@ COVER_BLD_LAB = u"masterplan paving round our buildings on the ground (v2.16av)"
 COVER_STEEP_M = 1.0        # v2.16av: m, a piece whose ground rises more than this over it gets inner heights every
 COVER_STEEP_GRID_M = 1.0   # COVER_STEEP_GRID_M (not 2 m): no long triangles folding over a steep bank (ASSUMED)
 COVER_GAP_M = 0.02         # m: the ground stays this much under a piece's bottom
+RIM_REACH = True           # v2.20ax (see VERSION; False = v2.20aw)
+RIM_REACH_N = [0]          # ground points kept at their height by RIM_REACH
+GRID_LIP = True            # v2.20ay (see VERSION; False = v2.20ax)
+GRID_LIP_IDX = [None]      # (land outline tree, [(x, y, ground z)], prepared shrunk river), set in cover_plan
+GRID_LIP_N = [0, 0.0]      # tile heights lowered, the largest drop (m)
 COVER_UNDER_M = 0.12       # v2.16ab: m, under a piece the ground follows the surveyed ground this far below it (never
 #                            under the piece's bottom less COVER_GAP_M). It was one flat platform at the bottom, 0.3 to
 #                            1.3 m down, and Archicad's own triangles between the ground points ran from that platform
@@ -16190,6 +16239,19 @@ def cover_plan(log, tin, ox, oy, SP, bld, survey):
                 V_ += list(r.coords)[:-1]
     COVER_VT[:] = [st_.STRtree([sg_.Point(v) for v in V_]) if V_ else None, V_]
     seen, pts, seqs = set(), [], []                       # v1.94: seqs = per edge, [(index in pts)] on / outside
+    OUT_RIVER_LIP_N[:] = [0, 0.0]
+    lip_, RVl_ = [], None                                 # v2.20av: (outside index, outline index) in his river
+    GRID_LIP_IDX[0] = None
+    if OUT_RIVER_LIP or GRID_LIP:
+        try:
+            from shapely.prepared import prep as prep_l
+            rvl_ = [mk(R) for R in SEL.get("river") or [] if len(R) >= 3]
+            rvl_ = so_.unary_union([g for g in rvl_ if g is not None]) if any(g is not None for g in rvl_) else None
+            if rvl_ is not None and not rvl_.is_empty:
+                rvl_ = rvl_.buffer(-CAP_EDGE_M)
+                RVl_ = prep_l(rvl_) if not rvl_.is_empty else None
+        except Exception as ex:
+            log.append(u"FLAG v2.20av OUT_RIVER_LIP: his river not read (%s): outside points as v2.20au" % ex)
     RIM_K, RIM_SEG, PK_ = set(), [], {}                   # v2.12: free-edge outline points, free-edge runs
     for p in pieces:
         P = p["poly"]
@@ -16240,6 +16302,9 @@ def cover_plan(log, tin, ox, oy, SP, bld, survey):
                             seen.add(key)
                             pts.append(o_)
                             out_[s_].append(len(pts) - 1)
+                            if RVl_ is not None and RVl_.contains(sg_.Point(o_)):   # v2.20av OUT_RIVER_LIP
+                                iq_ = PK_.get((round(q[0], 2), round(q[1], 2)))
+                                lip_.append((len(pts) - 1, iq_))
                 # v2.11ab (Aras 25 Nov 09:12 UTC "fix terrain + road collisions"): the points ON the outline are all
                 # kept too: they all sit at the piece's bottom, one flat height, so the straight-line thinning left
                 # only the corners, and the ground between the kept points just outside on both sides of a road ran
@@ -16280,7 +16345,50 @@ def cover_plan(log, tin, ox, oy, SP, bld, survey):
                u"proven): %d ground point(s) under his stepped terraces, every %.1f m from %.2f m inside their outline "
                u"(was every %.1f m from 0.30 m)" % (SEAT_CHK_N[0], SEAT_GROUND_IN_M, SEAT_GROUND_EDGE_M, COVER_IN_M))
     COVER_RIM[:] = [st_.STRtree(RIM_SEG) if RIM_SEG else None, RIM_SEG]   # v2.12, used by cover_z_many
-    zs = cover_z_many(pts, [gz(q) for q in pts])
+    zg0_ = [gz(q) for q in pts]
+    LIP_NEAR_N[:] = [0, 0.0]
+    if GRID_LIP and RVl_ is not None:                     # v2.20ay: land outline points for the tile heights
+        try:
+            gl_ = [(pts[i_][0], pts[i_][1], zg0_[i_]) for i_ in set(PK_.values()) if zg0_[i_] is not None
+                   and not RVl_.contains(sg_.Point(pts[i_][0], pts[i_][1]))]
+            if gl_:
+                GRID_LIP_IDX[0] = (st_.STRtree([sg_.Point(q_[0], q_[1]) for q_ in gl_]), gl_, RVl_)
+        except Exception as ex:
+            log.append(u"FLAG v2.20ay GRID_LIP: land outline points not read (%s): tiles as v2.20ax" % ex)
+    if LIP_NEAR_LAND and lip_:                            # v2.20aw: the nearest outline point on land
+        try:
+            lnd_ = [i_ for i_ in set(PK_.values()) if zg0_[i_] is not None
+                    and not RVl_.contains(sg_.Point(pts[i_][0], pts[i_][1]))]
+            if lnd_:
+                lt_ = st_.STRtree([sg_.Point(pts[i_][0], pts[i_][1]) for i_ in lnd_])
+                for io_, iq_ in lip_:
+                    if zg0_[io_] is None:
+                        continue
+                    po_ = sg_.Point(pts[io_][0], pts[io_][1])
+                    j_ = lt_.nearest(po_)
+                    j_ = int(j_[0]) if hasattr(j_, "__len__") else j_
+                    i_ = lnd_[int(j_)] if not hasattr(j_, "x") else None
+                    if i_ is None or math.hypot(pts[i_][0] - po_.x, pts[i_][1] - po_.y) > LIP_NEAR_M:
+                        continue
+                    if zg0_[io_] > zg0_[i_]:
+                        LIP_NEAR_N[0] += 1
+                        LIP_NEAR_N[1] = max(LIP_NEAR_N[1], zg0_[io_] - zg0_[i_])
+                        zg0_[io_] = zg0_[i_]
+        except Exception as ex:
+            log.append(u"FLAG v2.20aw LIP_NEAR_LAND not applied (%s): outside points as v2.20av" % ex)
+    RIM_REACH_N[0] = 0
+    log.append(u"v2.20aw LIP_NEAR_LAND %s: %d ground point(s) just outside a piece and inside his river lowered to the "
+               u"nearest outline point on land within %.1f m, the largest drop %.2f m" % (
+                   u"on" if LIP_NEAR_LAND else u"off", LIP_NEAR_N[0], LIP_NEAR_M, LIP_NEAR_N[1]))
+    for io_, iq_ in lip_:                                 # v2.20av OUT_RIVER_LIP: no uncut lip beside a cut outline
+        if iq_ is not None and zg0_[io_] is not None and zg0_[iq_] is not None and zg0_[io_] > zg0_[iq_]:
+            OUT_RIVER_LIP_N[0] += 1
+            OUT_RIVER_LIP_N[1] = max(OUT_RIVER_LIP_N[1], zg0_[io_] - zg0_[iq_])
+            zg0_[io_] = zg0_[iq_]
+    zs = cover_z_many(pts, zg0_)
+    log.append(u"v2.20av OUT_RIVER_LIP %s: %d ground point(s) just outside a piece and inside his river (shrunk %.2f m) "
+               u"lowered to the ground at their outline point, the largest drop %.2f m" % (
+                   u"on" if OUT_RIVER_LIP else u"off", OUT_RIVER_LIP_N[0], CAP_EDGE_M, OUT_RIVER_LIP_N[1]))
     COVER_STAT["rim"] = len(RIM_K)
     keep_ = [True] * len(pts)                             # v1.94: drop the heights a straight run does not need
     for ix_, tol_ in seqs:
@@ -16615,6 +16723,19 @@ def cover_z_many(qs, zs, hit=None):
             for i, pt in enumerate(pts):
                 if any(COVER_RIM[1][int(j)].distance(pt) <= 0.005 for j in COVER_RIM[0].query(pt.buffer(0.005))):
                     out[i] = zs[i]
+    if RIM_REACH and COVER_RIM[0] is not None:            # v2.20ax: the whole index buffer, outside every piece
+        try:
+            rr_ = COVER_RIM[0].query(pts, predicate="dwithin", distance=COVER_GAP_M)
+            for i in set(int(i) for i in rr_[0]):
+                if out[i] == zs[i] or zs[i] is None:
+                    continue
+                if any(COVER_PIECES[int(j)]["poly"].intersects(pts[i])
+                       for j in COVER_IDX[0].query(pts[i], predicate="intersects")):
+                    continue
+                out[i] = zs[i]
+                RIM_REACH_N[0] += 1
+        except Exception:
+            pass
     if REED_IDX[0] is not None:                           # v2.12/v2.13: the reed beds dug under the water
         for i, q in enumerate(qs):
             out[i] = reed_dig_z(q, out[i], pts[i])
@@ -19563,6 +19684,17 @@ SEAT_SLOPE_DEPTH = 0.5     # v2.16bd: a station is read for the strip only where
 #                            its median depth deep there and its back point lies this share of that depth off the low
 #                            edge and at most this share of it along (at the corners the square line meets a side edge
 #                            or runs across the piece)
+SEAT_END_GROUND = True     # v2.20as (Desktop trace site_night_trace_J_pits.txt item 3: terrace #5's strip end lies 13.5-25.6 m past
+#                            the last back point; zb_at extrapolated the end rise there, 51.05 / 51.33 m, while the built
+#                            ground beside it (quay covers, tin.z + 0.05) is 47.69 / 47.99 m): past an end of the back line
+#                            a strip point takes the built ground at its own place (gz + COVER_UP), blended from the end
+#                            value over SEAT_END_BLEND_M; the strip's clamp (one row) still holds. Off = v2.20ar
+SEAT_END_BLEND_M = 2.0     # m (ASSUMED)
+SEAT_END_N = [0]           # v2.20as: strip heights read on the ground past an end
+SEAT_TOP_LAND = False      # v2.20as, OFF until a dry replay shows its effect (Desktop trace: terrace #12's top came from 40 readings
+#                            behind it, 28 of them inside his river on the bed, 54.25-54.49 m, while its NE side is land at
+#                            57-60 m: a 4.7 m pit, 24.1 m long): the paving behind a river terrace is read only where it is
+#                            NOT inside his river, when at least 3 such readings exist. Off = v2.20ar
 SEAT_SLOPE_END_M = 6.0     # v2.16bd: m, past the first / last station read, the strip goes on at the rise of the
 #                            paving over this last stretch of stations (least squares; two stations 2 m apart overshot)
 SEAT_SLOPE_N = [0, 0, 0, 0.0, 0.0]   # v2.16bd: strips, height points, points held, largest hold m, largest stair-head step m
@@ -20338,7 +20470,15 @@ def _seat_plan(H, gz0, lv_only=False):
         ih = [q_(z[2]) for z in sta]
         ih = [sorted(ih[max(0, i - 2):i + 3])[len(ih[max(0, i - 2):i + 3]) // 2] for i in range(len(ih))]   # no single jumps
         if lv_only:
-            return (sorted(ih)[len(ih) // 2], min(z[4] for z in sta), med([z[5] for z in sta]))
+            zb5_ = [z[5] for z in sta]
+            if SEAT_TOP_LAND and SEAT_RIVER[0] is not None:   # v2.20as (off): the top read on land only
+                try:
+                    zl5_ = [z[5] for z in sta if not SEAT_RIVER[0].contains(sg_.Point(z[6][0], z[6][1]))]
+                    if len(zl5_) >= 3:
+                        zb5_ = zl5_
+                except Exception:
+                    pass
+            return (sorted(ih)[len(ih) // 2], min(z[4] for z in sta), med(zb5_))
         gv_ = _seat_group_lv(k, gz0)
         if gv_ is not None and SEAT_TOP_PAVING and SEAT_TOP_STEP and SEAT_TOP_SLOPE:   # v2.16bd (card 29 Nov 23:57 UTC
             dm_ = med([z[3] for z in sta])                # "Step along, top strip slopes"): the paving behind, read at
@@ -20372,7 +20512,7 @@ def _seat_plan(H, gz0, lv_only=False):
             else:
                 sl_end = (0.0, 0.0)
 
-            def zb_at(q, zs_b=zs_b, Lb_=Lb_, cs_=cs_, sl_end=sl_end):
+            def zb_at(q, zs_b=zs_b, Lb_=Lb_, cs_=cs_, sl_end=sl_end, gz_=gz):
                 if Lb_ is None or Lb_.length < 1e-6:
                     return zs_b[0][1]
                 s_ = Lb_.project(sg_.Point(q[0], q[1]))
@@ -20382,7 +20522,19 @@ def _seat_plan(H, gz0, lv_only=False):
                         l_ = math.hypot(b_[0] - a_[0], b_[1] - a_[1]) or 1e-9
                         t_ = ((q[0] - a_[0]) * (b_[0] - a_[0]) + (q[1] - a_[1]) * (b_[1] - a_[1])) / l_
                         e0_ = 0 if e_ == 0 else len(zs_b) - 1
-                        return zs_b[e0_][1] + sl_end[e_] * (cs_[i0_] + t_ - cs_[e0_])
+                        d_ = cs_[i0_] + t_ - cs_[e0_]
+                        x_ = zs_b[e0_][1] + sl_end[e_] * d_
+                        if SEAT_END_GROUND and abs(d_) > 1e-6:   # v2.20as: the built ground there, blended in
+                            try:
+                                g_ = gz_(q)
+                            except Exception:
+                                g_ = None
+                            if g_ is not None:
+                                g_ += _cover_up(q) or 0.0
+                                w_ = min(1.0, abs(d_) / SEAT_END_BLEND_M)
+                                SEAT_END_N[0] += 1
+                                return x_ + (g_ - x_) * w_
+                        return x_
                 i_ = next(i for i in range(1, len(cs_)) if s_ <= cs_[i] + 1e-9) if s_ < cs_[-1] else len(cs_) - 1
                 za_, zb2_ = zs_b[i_ - 1][1], zs_b[i_][1]
                 return za_ + (zb2_ - za_) * (s_ - cs_[i_ - 1]) / ((cs_[i_] - cs_[i_ - 1]) or 1e-9)
@@ -21103,6 +21255,21 @@ def _seat_cap(pieces, segs, soff, zf_seg, fz_, Z, k, sg_, so_, ang, cap_, wall_c
         return [pc_ for pc_, ch_ in out]
 
 
+CAP_EDGE_LAND = True       # v2.20at (Desktop trace of v2.20aq, site_night_trace_cycle_J.txt: all five worst cover / cycle path J
+#                            teeth, 5.23 / 3.17 / 2.94 / 2.35 / 1.91 m, came from _seat_cap_grade's "in his river: not cut"
+#                            test; the covers are clipped exactly on his river line, so outline points 0.000 m outside were
+#                            cut and points 0-0.037 m inside kept the uncut ground, neighbours 2-5 m apart; 55 points in 19
+#                            pieces): the cap grade's river test uses his river shrunk by CAP_EDGE_M, so a point on the line
+#                            is graded with the land. Replay what-if: 0 teeth on the five outlines. Off = v2.20as
+CAP_EDGE_M = 0.05          # m (Desktop what-if value)
+BR_EDGE_LAND = True        # v2.20au (Desktop trace of v2.20at, site_night_trace_river_edge.txt: in _br_pad 2,226 points lie within
+#                            0.05 m of his river line, 468 / 597 of the on-line ones already split both ways; with the line
+#                            counted as land 836 flip and 175 change height, max 1.30 m, all the worst at one bridge end
+#                            on the line, plan 386.2-389.1,-537.5..-538.4; _court_pad 0 m, _shore_grade max 0.018 m, left as
+#                            they are): _br_pad's river tests (pad grade and bridge-end setup) use his river shrunk by
+#                            CAP_EDGE_M. Off = v2.20at
+
+
 def _seat_cap_grade(tin, ox, oy, SP, log):
     """v2.18bs SEAT_CHEEK_CAP (see there): every terrace planned (the plans are kept: they read the ground before this
     grade), then tin.z wrapped (as _br_pad): outside his river outline the ground near a point where a capped piece
@@ -21127,6 +21294,12 @@ def _seat_cap_grade(tin, ox, oy, SP, log):
     rvs = [sg_.Polygon(R).buffer(0) for R in (SEL.get("river") or []) if len(R) >= 3]
     RV = so_.unary_union(rvs) if rvs else None
     RVp = prep_c(RV) if RV is not None and not RV.is_empty else None
+    if CAP_EDGE_LAND and RV is not None and not RV.is_empty:   # v2.20at: the river line itself counts as land
+        try:
+            RVi_ = RV.buffer(-CAP_EDGE_M)
+            RVp = prep_c(RVi_) if not RVi_.is_empty else None
+        except Exception:
+            pass
     z_old = tin.z
     cell, r_max = {}, 0.0
     for k_, P_ in live_:
@@ -22494,6 +22667,12 @@ def _br_pad(tin, ox, oy, log):
     rvs = [sg_.Polygon(R).buffer(0) for R in (SEL.get("river") or []) if len(R) >= 3]
     RV = so_.unary_union(rvs) if rvs else None
     RVp = prep_p(RV) if RV is not None and not RV.is_empty else None
+    if BR_EDGE_LAND and RV is not None and not RV.is_empty:   # v2.20au: his river line counts as land
+        try:
+            RVi_ = RV.buffer(-CAP_EDGE_M)
+            RVp = prep_p(RVi_) if not RVi_.is_empty else None
+        except Exception:
+            pass
     z_old = tin.z
     pads = []
     decks = []                                            # v2.18bf: (prepared deck polygon, bounds, lower end level)
@@ -24475,6 +24654,25 @@ def main():
         except Exception as ex:
             log.append(u"FLAG v2.20ab TILE_PIN not applied, tiles on the smoothed ground as v2.20aa (%s)" % ex)
         tz_ = tz_ or tin.z
+        GRID_LIP_N[:] = [0, 0.0]
+        gl_lim = lambda x, y: None                        # v2.20az GRID_LIP: the limit at a tile grid point
+        if GRID_LIP and GRID_LIP_IDX[0] is not None:
+            S_g = _shp()
+            glt_, glp_, glr_ = GRID_LIP_IDX[0]
+
+            def gl_lim(x, y):
+                try:
+                    pt_ = S_g[1].Point(x + ox, y + oy)
+                    if not glr_.contains(pt_) or (COVER_IDX[0] is not None and any(
+                            COVER_PIECES[int(j_)]["poly"].intersects(pt_)
+                            for j_ in COVER_IDX[0].query(pt_, predicate="intersects"))):
+                        return None
+                    q_ = glp_[int(glt_.nearest(pt_))]
+                    if math.hypot(q_[0] - pt_.x, q_[1] - pt_.y) <= LIP_NEAR_M:
+                        return q_[2]
+                except Exception:
+                    pass
+                return None
         pts_t = pts if tz_ is tin.z else [
             (p[0], p[1], tz_(p[0] - ox, p[1] - oy) if tz_(p[0] - ox, p[1] - oy) is not None else p[2]) for p in pts]
         zlo = min(p[2] for p in pts_t)
@@ -24514,6 +24712,12 @@ def main():
                     ZG[k_] = sz_ / sw_ if sw_ >= 4.0 else tz_(cx_, cy_)
                 else:
                     ZG[k_] = tz_(cx_, cy_)
+                if GRID_LIP and ZG[k_] is not None:      # v2.20az: the limit on the final grid height
+                    lim_ = gl_lim(cx_, cy_)
+                    if lim_ is not None and ZG[k_] > lim_:
+                        GRID_LIP_N[0] += 1
+                        GRID_LIP_N[1] = max(GRID_LIP_N[1], ZG[k_] - lim_)
+                        ZG[k_] = lim_
             return ZG[k_]
         ACC = []                                          # v1.45: (grid, max deviation, tolerance) per tile
         have_ = set((int(p[0] // GROUND_GRID_M), int(p[1] // GROUND_GRID_M)) for p in spot)
@@ -24917,6 +25121,12 @@ def main():
             cg_ = _C(a_[0] for a_ in ACC)
             log.append(u"ground grid (v2.13): %d tile(s) in the working area on one even %.1f m grid (not thinned); the "
                        u"others the coarsest grid within the tolerance of the smoothed ground" % (N_WAGRID[0], WA_GRID_M))
+            log.append(u"v2.20az GRID_LIP %s: %d ground tile grid height(s) in his river and in no piece lowered to the "
+                       u"nearest land outline point within %.1f m, the largest drop %.2f m" % (
+                           u"on" if GRID_LIP else u"off", GRID_LIP_N[0], LIP_NEAR_M, GRID_LIP_N[1]))
+            log.append(u"v2.20ax RIM_REACH %s: %d ground height(s) within %.2f m of a free piece edge and inside no piece "
+                       u"kept at the ground (not the piece floor)" % (u"on" if RIM_REACH else u"off", RIM_REACH_N[0],
+                                                                       COVER_GAP_M))
             log.append(u"v2.19 diff 36 TILE_FILL_NOTCH %s: %d ground tile(s) touching no working area given to the proposal file "
                        u"because %d or more of their 4 sides border it" % (TILE_FILL_NOTCH, TILE_NOTCH_ADD[0], TILE_NOTCH_N))
             log.append(u"v2.19 TILE_WORK_TOUCH %s (JOB 146): %d ground tile(s) touch his working area, %d of them with the "
