@@ -27,7 +27,66 @@ The cache is rebuilt only when the SVG changes (its size + time), or when the in
 """
 import os, re, json, math, time, glob
 
-VERSION = "v1.15"   # v1.15 (2 Dec 2026, Desktop first build of the new masterplan: no water on the SE and middle river; the main ring of su_outline, 82,240.6 m2, has no fill and no stroke in the 2 Dec file and was left out): a shape inside a layer whose name holds "outline" is read even with no fill and no stroke; a log line counts them. v1.14 (2 Dec 2026, Desktop check of v1.13: the iskeletas stone paving rings had not moved, 8.1 m off): the iskeletas shift now takes the artboard height too (_xf_now), as the greenary shift does. v1.13 (Aras 2 Dec 2026 20:30 UTC "this is the updated version of masterplan start building its model in pc": B19_setB_layers100.svg of 2 Dec, 177,657,374 bytes, md5 39AA8D1E...; Desktop layer comparison logs\\trace_2026-12-02\\newmp\\step2.txt): (1) his green areas are now vector in the masterplan itself (yesil_alan/greenary_outline, 80 filled rings, 225,531.6 m2), so the 104 green rings of greenary_2026-11-30.svg are no longer laid over them; his planting from that file stays (the new file has no tree layer). (2) a clip outline is a picture area only when its group holds a picture (Layer_58: 2173 clipped contour strokes came in as 15,254 pieces of the key _root). (3) a shape filled with a gradient takes the gradient's first colour (su/su_duzenlenmis_kenarlar and 2 shapes of yol_kenari_ustune_gelen_duzeltme_su were dropped as unfilled). (4) his new water correction yesil_alan/yol_kenari_ustune_gelen_duzeltme_su (6 pieces, all touching his river outline) reads under the arranged-water key (duzenlenmis): ASSUMED from its name and blue fill, listed for Aras. (5) Layer_58 (elevation tints and contour strokes) and su/su_duzenlenmis_kenarlar (gradient bands along the river) are drawing only: not read (ASSUMED, listed for Aras). (6) the add-on files (greenary planting, iskeletas stone rings) follow the artboard, which grew 17.7466 units at the top (they lay 8.11 m off). Before: v1.12 (Aras 30 Nov 2026 11:52-11:55 UTC "i can give you green areas as vectoral drawing", greenary.svg,
+VERSION = "v1.23"   # v1.23 (12 Dec 2026; Aras 22:31 UTC "then change greenays according to new masterplan and start
+#                    working on it", defaults posted 11 Dec ~22:35 UTC): his new layers130 green-edge layers are READ (no
+#                    longer skipped) for AcBuild v2.20bu: (1) grass hills: yesil_alan/greenary_topo_image/
+#                    grass_hills_south_bank/hill_NN (5 tint rings each) -> key grass_hills/hill_NN, read in the same
+#                    place as his green pieces (GREEN_SNAP); (2) yesil_alan/green_edge_sitting/
+#                    LAYER_green_edge_kerb_NON_WALKABLE_only -> green_kerb/kerb_lawn_NNN (his 3 bands per kerb: shadow,
+#                    stone C9C4B8, top F4F2EE; AcBuild uses the stone band); (3) .../LAYER_edge_seating_in_kerb_walls ->
+#                    edge_seat/seat_NN_<kind>/<part> where part = his fill: EAEAEA seat_pave, E8CDB8 seat_low, C9B899
+#                    seat_high (SEAT_FILL), else seat_other. Else = v1.22.
+#                    v1.22 v1.22 (12 Dec 2026; Aras 22:29 UTC "if its just a paste slip you dont have to chnage anyhing except
+#                    there is a big change"): GREEN_SNAP off (0, 0): his green pieces are read where he placed them in
+#                    layers130 (about 0.54 m W, 0.34 m S of the 123.3 position relative to the rest; measured). Else = v1.21.
+#                    v1.21 v1.21 (11 Dec 2026; Aras 22:19 UTC "this is the new masterplan that you can start revising model"):
+#                    MP_SVG = B19_setB_layers130svg.svg (viewBox 7228.382 x 1444.835; card x55). Measured: every layer moved
+#                    +11.9258, +0.4387 units from 123.3 (istinaat first points, bboxes of ev-yol, kopruler, su, kanopi,
+#                    assets, _hardscape, tarihi) EXCEPT yesil_alan/greenary_topo_image (+10.737, +1.173: the 4 largest
+#                    green pieces, areas equal). His yesil_alan/greenary_outline is gone: the green pieces are now only the
+#                    clip-path of greenary_topo_image (90 rings, union area = 123.3's greenary_outline). (1) GREEN_CLIP:
+#                    those clip rings are read as his green pieces (key yesil_alan/greenary_outline, as before), moved by
+#                    GREEN_SNAP (+1.1885, -0.7347 units = 123.3 offset - green offset) onto the rest of the plan (ASSUMED a
+#                    paste slip; asked); the topo bands, contour lines and grass hills inside it are not read (drawing
+#                    only until his answer). (2) SKIP_IDS + green_edge_sitting (kerbs, edge seats: no builder yet), agac
+#                    (the tree picture: trees come from TREE_LAYER, its vector source), topo_labels (level labels picture).
+#                    (3) TREE_LAYER = tree_layer_v34_123_3.svg (123.3 artboard), TREE_XF = +11.9258, +0.4387 (the 123.3 ->
+#                    130 offset). False / old values = v1.20.
+#                    v1.20 (11 Dec 2026): TREE_LAYER = tree_layer_v28_123_3.svg, drawn by the masterplan layers thread v1.20 (11 Dec 2026): TREE_LAYER = tree_layer_v28_123_3.svg, drawn by the masterplan layers thread
+#                    on the 123.3 artboard itself (viewBox 7216.457 x 1443.242; its from_layers121 group now translate(0 0)
+#                    where v27 had (0 260.626), the same 260.626 units measured between 1222.1 and 123.3): TREE_XF =
+#                    identity. Every tree centre on a 123.3 greenary_outline piece (reeds on water; not read).
+#                    v1.19 (11 Dec 2026; Aras 17:48 UTC "for trees put trees on green areas you can do it with the
+#                    new files"): the trees and shrubs come from the tree layer drawn on his green areas (TREE_LAYER, the
+#                    masterplan layers thread's tree_layer_v*; each <use data-species> = one plant, its drawn width = the
+#                    crown) instead of the 30 Nov greenary planting and the kept masterplan_Latest trees (KEEP_DROP, as
+#                    v1.12); the greenary rocks stay. TREE_XF places the layer on the masterplan read (v27 is drawn on the
+#                    1222.1 artboard = 123.3 + (0, 260.626) units, measured on ev-yol / istinaat / kopruler boxes). Species
+#                    TREE_SP; reed clumps of the layer are not read (AcBuild makes reeds from his sazlik layer), boxwood
+#                    shrub = trees_hedge (ASSUMED). No tree layer file: as v1.18.
+#                    v1.18 (11 Dec 2026; Aras 11 Dec 17:34-17:35 UTC new masterplan B19_setB_layers123.3.svg,
+#                    168,463,491 bytes, md5 055e7394dd73e480b97213d834c483cd, "run the image trace and etc."): reads
+#                    B19_setB_layers123.3.svg. His artboard is 7216.457 x 1443.242 units again; the plan is still placed
+#                    by the ev-yol box (v1.17 rule, unchanged). His alanlar group moved under assets: assets/alanlar keeps
+#                    the key alanlar (aras_alan, dinlenme and begum_alan are no longer in it); his new assets/sera
+#                    (greenhouse drawings) is kept under the short key sera, which nothing builds (drawing only until he
+#                    says otherwise). Layers 123.3 no longer has (agaclar, kritik, yesil_alan/greenary,
+#                    _proposed_buildings/proposed_revised) simply are not read; trees stay KEEP_KEYS from
+#                    masterplan_Latest.svg and planting from greenary_2026-11-30.svg as before.
+#                    v1.17 (9 Dec 2026, laptop; Aras 9 Dec 11:35 UTC "This is the latest masterplan please adapt accordingly":
+#                    B19_setB_layers103.svg, 250,485,852 bytes, md5 b8869bc8...; card x43): (1) his artboard grew to 8522.128 x
+#                    4405.277 units and every layer moved by (+1305.672, +1548.336) units; the plan is still placed by the ev-yol
+#                    box (same size), and the add-on files (greenary planting, iskeletas rings) now follow the ev-yol box itself
+#                    (_xf_now: shift = box corner now - box corner they were fitted on, XF_BOX0) in place of the artboard height
+#                    (general rule: an add-on is registered to the plan, not to the paper); (2) kritik (6 photos laid over the
+#                    sheet, 4000 x 3000 / 1600 x 1200 px) and yesil_alan/greenary (now ONE topographic greenery picture, 34264 x
+#                    6435 px; its 8 Dec vector content was drawing only already) are drawing only, not read (ASSUMED from the
+#                    names, listed for Aras); (3) _proposed_buildings/proposed_revised is a revision wrapper: its groups are read
+#                    as building groups (desings/nil/...), as the 8 Dec nil plans were; (4) tarihi/tarihi_bina_hardscape (3 light
+#                    grey rings round heritage buildings) reads as paving (yuruyus), not heritage volume (general rule: a layer
+#                    named hardscape is paving); (5) yesil_alan/paths (3 rings) read as park paths (master/Layer_49, as his old
+#                    yesil_alanlar/path); (6) his new alanlar/tea_area and alanlar/oyun_ve_spor_alani are kept as symbol layers
+#                    (KEY_CUT alanlar, as before). v1.16 (8 Dec 2026, Desktop JOB 137 step 4 / 138; his 8 Dec file B19_setB_layers102.svg, 212,109,078 bytes, md5 207B38BF..., artboard 1443.242 units high (was 1435.067: +8.175 at the top; the ev-yol box is unchanged, 6226.64 x 1158.01 units, so every layer lands on the same survey place; the add-on shifts take the new height through _xf_now); Desktop layer comparison logs\\trace_2026-12-02\\newmp102\\layers_102.txt): (1) backgroung_topography (his old Layer_58 renamed: elevation tints + contour strokes) and yesil_alan/greenary/topo_greenery_frame (elevation_bands, contour_lines) are drawing only, not read (v1.15 read them: 43 filled bands of 5.69 km2 under master = 855,142 m2 more green in the working area, and 171 reed / water-plant slab pieces hidden under them); (2) yesil_alan/greenary_edge_mark (80 unfilled rings along his green areas) drawing only, not read (ASSUMED from its name); (3) su/balik_nilufer (2,711 fish and water-lily symbols of 0.1-3 m2) drawing only, not read (v1.15: 73 water slabs of 88 m2; ASSUMED, listed for Aras); (4) begum_su_merdiven/su_olucak (one 112 m2 ring, light water colour, "su olacak" = will be water) not read as a terrace slab (v1.15: a 0.40 m stone slab; ASSUMED, listed for Aras); (5) his new root layer yol_kenari_duzeltme (3 rings, 650 m2, the road grey 928E8D of _hardscape/araba_yolu) reads as araba_yolu/yol_kenari_duzeltme (road; ASSUMED from its name and colour). v1.15 (2 Dec 2026, Desktop first build of the new masterplan: no water on the SE and middle river; the main ring of su_outline, 82,240.6 m2, has no fill and no stroke in the 2 Dec file and was left out): a shape inside a layer whose name holds "outline" is read even with no fill and no stroke; a log line counts them. v1.14 (2 Dec 2026, Desktop check of v1.13: the iskeletas stone paving rings had not moved, 8.1 m off): the iskeletas shift now takes the artboard height too (_xf_now), as the greenary shift does. v1.13 (Aras 2 Dec 2026 20:30 UTC "this is the updated version of masterplan start building its model in pc": B19_setB_layers100.svg of 2 Dec, 177,657,374 bytes, md5 39AA8D1E...; Desktop layer comparison logs\\trace_2026-12-02\\newmp\\step2.txt): (1) his green areas are now vector in the masterplan itself (yesil_alan/greenary_outline, 80 filled rings, 225,531.6 m2), so the 104 green rings of greenary_2026-11-30.svg are no longer laid over them; his planting from that file stays (the new file has no tree layer). (2) a clip outline is a picture area only when its group holds a picture (Layer_58: 2173 clipped contour strokes came in as 15,254 pieces of the key _root). (3) a shape filled with a gradient takes the gradient's first colour (su/su_duzenlenmis_kenarlar and 2 shapes of yol_kenari_ustune_gelen_duzeltme_su were dropped as unfilled). (4) his new water correction yesil_alan/yol_kenari_ustune_gelen_duzeltme_su (6 pieces, all touching his river outline) reads under the arranged-water key (duzenlenmis): ASSUMED from its name and blue fill, listed for Aras. (5) Layer_58 (elevation tints and contour strokes) and su/su_duzenlenmis_kenarlar (gradient bands along the river) are drawing only: not read (ASSUMED, listed for Aras). (6) the add-on files (greenary planting, iskeletas stone rings) follow the artboard, which grew 17.7466 units at the top (they lay 8.11 m off). Before: v1.12 (Aras 30 Nov 2026 11:52-11:55 UTC "i can give you green areas as vectoral drawing", greenary.svg,
 #                    "look at the svg as a picture ... from those lines trace a line", v2.17): his green areas are read
 #                    from Data\\assets\\plan\\greenary_2026-11-30.svg (GREENARY) as vector rings in place of the B19
 #                    Layer_56 grass picture (key master), and his planting there (Layer_4: trees, shrubs, hedges,
@@ -45,7 +104,7 @@ OUT_DIR = os.path.join(BERGAMA_ROOT, "output", OUT_FOLDER)
 CACHE_DIR = os.path.join(BERGAMA_ROOT, "cached", OUT_FOLDER)
 LOG_DIR = os.path.join(BERGAMA_ROOT, "logs")
 MP_FILE = "masterplan.json"
-MP_SVG = os.path.join("Data", "assets", "plan", "B19_setB_layers100.svg")   # v1.11 (v1.10: masterplan_Latest.svg; v1.5-v1.9: master.svg)
+MP_SVG = os.path.join("Data", "assets", "plan", "B19_setB_layers130svg.svg")   # v1.21 (v1.18-v1.20: B19_setB_layers123.3.svg; v1.17: B19_setB_layers103.svg; v1.16: B19_setB_layers102.svg;v1.11-v1.15: B19_setB_layers100.svg; v1.10: masterplan_Latest.svg; v1.5-v1.9: master.svg)
 KEEP_SVG = "masterplan_Latest.svg"           # v1.11: layers his new file no longer has are kept from this file's cache
 KEEP_KEYS = ("agaclar-2",)                   # v1.11: his trees, other trees and tas-2 stones (agaclar -> agaclar-2)
 GREENARY = os.path.join("Data", "assets", "plan", "greenary_2026-11-30.svg")   # v1.12: his vector green + planting
@@ -63,6 +122,10 @@ XF_VBOX_H = 1417.3199538   # v1.13: the artboard height (SVG units) both shifts 
 #                    newmp\\step2b.txt: every add-on piece lay 8.11 m off, best fits +17.27 / +18.40 units in y), so the
 #                    shifts take the change of the artboard height on y (_xf_now)
 VBOX_H = [None]
+XF_BOX0 = (94.356, 46.457 - (1443.242 - XF_VBOX_H))   # v1.17: the ev-yol box corner (x0, y0, SVG units) the add-on
+#                    shifts were fitted on: the 8 Dec layers102 box corner (94.356, 46.457, its cache svg_box) less the
+#                    +25.9220 y the v1.13 artboard rule gave there (so layers102 is placed exactly as by v1.16)
+BOX0 = [None]                                # v1.17: the ev-yol box corner of the file being read
 ISKELE_KEY = "yuruyus/iskele_kenari"          # v1.12: B19 _hardscape/iskele_kenari (KEY_ALIAS) = the same stone edge
 GREEN_FILL = "8DC677"                         # v1.12: his green areas' fill in greenary.svg (Layer_1)
 GREEN_KEY = "master"                          # v1.12: they replace this key (the B19 Layer_56 grass picture)
@@ -73,6 +136,20 @@ PLANT_SP = {"trees_tamarisk": "trees_tamarisk", "trees_willow": "trees_willow",
             "large_flowering_shrubs": "trees_large_shrub", "perennials": "trees_perennial",
             "wet_edge_grasses": "trees_wet_grass"}   # v1.12: his Layer_4 group -> AcBuild species
 ROCK_KEY = "su/kaya/greenary_rocks"           # v1.12: his Layer_4 rocks: boulders (AcBuild: kaya = rock)
+TREE_LAYER = os.path.join("Data", "assets", "plan", "tree_layer_v34_123_3.svg")   # v1.21 (v1.20: v28). v1.19: his trees on the green areas
+TREE_XF = (1.0, 0.0, 0.0, 1.0, 11.9258, 0.4387)   # v1.21: v34 is on the 123.3 artboard; 123.3 -> 130 measured (card x55)
+GREEN_CLIP = True                              # v1.21: his green pieces = the clip of these groups (see VERSION)
+GREEN_CLIP_IDS = ("greenary_topo_image",)
+GREEN_CLIP_KEY = "greenary_outline"            # read under this name, as his 123.3 layer
+GREEN_SNAP = (0.0, 0.0)                        # v1.22: as he placed it (v1.21: +1.1885, -0.7347 onto the rest of the plan)
+GREEN_N = [0, 0, 0]                            # rings, clip groups, hill groups walked (v1.23)
+GREEN_HILLS = ("grass_hills_south_bank",)      # v1.23: groups inside GREEN_CLIP_IDS that are read (in the same place)
+SEAT_LAYER = "LAYER_edge_seating_in_kerb_walls"   # v1.23
+SEAT_FILL = {"EAEAEA": "seat_pave", "E8CDB8": "seat_low", "C9B899": "seat_high"}   # v1.23: his fills -> part
+# v1.20 TREE_XF = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0): v28 is on the 123.3 artboard (v1.19: v27, 1222.1 -> 123.3: 0, -260.626)
+TREE_SP = {"plane": "trees_shade_plane_ash", "ash": "trees_shade_plane_ash", "willow": "trees_willow",
+           "olive": "trees_olive", "stone_pine": "trees_stone_pine", "tamarisk": "trees_tamarisk",
+           "shrub": "trees_hedge"}               # v1.19: data-species -> AcBuild species (reed: not read)
 KEEP_DROP = ("agaclar-2/PLANTING_v13_1", "agaclar-2/diger_agaclar")   # v1.12: kept layers his greenary replaces
 HEDGE_ASPECT = 2.0                            # v1.12: a plant symbol this much longer than wide is a row of plants
 KEEP_FILE = "masterplan_keep.json"           # v1.11: those layers, taken once from the masterplan.json of KEEP_SVG
@@ -93,13 +170,18 @@ AREA_DEFAULT = "D6D0C4"
 # v1.6: his 15 Nov 16:15 file renamed or moved some layers; each new key answers to the key the pages read (the
 # first matching row wins, whole key or its start up to a "/"); "master/path" is his unnamed Layer_49 (a pale green
 # piece called "path", which the Sections script would take for a bridge): it keeps the layer's own id
-KEY_ALIAS = (("ev-yol/existing_roads", "ev-yol/aras/existing_roads"),          # v1.10: masterplan_Latest.svg rows
+KEY_ALIAS = (("assets/alanlar", "alanlar"), ("assets/sera", "sera"),         # v1.18: his alanlar under assets; greenhouses
+             ("_proposed_buildings/proposed_revised", "desings"),            # v1.17 (3): revision wrapper of his groups
+             ("tarihi/tarihi_bina_hardscape", "yuruyus/bina_cerceve"),        # v1.17 (4): paving round heritage buildings
+             ("yesil_alan/paths", "master/Layer_49"),                         # v1.17 (5): park paths
+             ("ev-yol/existing_roads", "ev-yol/aras/existing_roads"),          # v1.10: masterplan_Latest.svg rows
              ("ev-yol/existing_buildings", "ev-yol/aras/existing_buildings"),  # (old file: ev-yol/aras/...)
              ("ev-yol/evler", "builts2"), ("ev-yol/araba_yolu", "araba_yolu"),  # old: Layer_2/builts2, araba_yolu
              ("su/sazlik", "sazlik"),                                         # reed bed: new, not built yet
              ("_hardscape/hardscape_general_circulation", "yuruyus/circulation"),
              ("_hardscape/iskele_kenari", "yuruyus/iskele_kenari"), ("_hardscape/bina_etrafi", "yuruyus/bina_cerceve"),
              ("_hardscape/araba_yolu", "araba_yolu"),                         # v1.11: B19_setB_layers100.svg
+             ("yol_kenari_duzeltme", "araba_yolu/yol_kenari_duzeltme"),       # v1.16: his road-edge fix (road grey)
              ("_hardscape/hrdscape_png", "yuruyus/circulation"),              # v1.11: his new paving picture
              ("_hardscape", "yuruyus"),
              ("tarihi/heritage", "heritage"), ("tarihi/kizil_avlu", "kizil_avlu"), ("tarihi", "heritage"),
@@ -108,16 +190,24 @@ KEY_ALIAS = (("ev-yol/existing_roads", "ev-yol/aras/existing_roads"),          #
              ("yesil_alan/begum_yesil_alan", "master/begum_yesil"),
              ("yesil_alan/yesil_alanlar/path", "master/Layer_49"),           # old: master/Layer_49 (unnamed) + path
              ("yesil_alan/ekstra_greenary_alanlar", "doldrurma"),             # old: doldrurma (green)
+             ("yesil_alan/greenary_topo_image/grass_hills_south_bank", "grass_hills"),   # v1.23
+             ("yesil_alan/green_edge_sitting/LAYER_green_edge_kerb_NON_WALKABLE_only", "green_kerb"),   # v1.23
+             ("yesil_alan/green_edge_sitting/LAYER_edge_seating_in_kerb_walls", "edge_seat"),   # v1.23
+             ("yesil_alan/green_edge_sitting", "green_edge_other"),   # v1.23
              ("yesil_alan", "master"),   # yesil_alanlar (old Layer_49), yesil_alan_duzeltmeleri (old Layer_50),
                                          # yol_kenari_yesil_alan_eklemeleri: green areas, as the old unnamed master pieces
              ("_proposed_buildings", "desings"), ("teras/egim_yonu", "egim_yonu"), ("bisiklet_yolu", "bisiklet"),
              ("teras", "teras_-_canopy/teras"), ("kanopi", "teras_-_canopy/kanopi"), ("kopruler/path-2", "kopruler/path"),
              ("agaclar", "agaclar-2"), ("circulation", "yuruyus/circulation"), ("master/path", "master/Layer_49"),
              ("master/yol_kenari", "master/yol_kenar"))   # v1.8: his 18:56 file renamed yol_kenar to yol_kenari
-KEY_CUT = (("alanlar", 1), ("agaclar-2/diger_agaclar", 0), ("sazlik", 0), ("agaclar-2/tas-2", 0), ("egim_yonu", 0),
+KEY_CUT = (("sera", 0), ("alanlar", 1), ("agaclar-2/diger_agaclar", 0), ("sazlik", 0), ("agaclar-2/tas-2", 0), ("egim_yonu", 0),
            ("merdiven", 0), ("kotlar", 0))   # v1.11: his new merdiven / kotlar layers: drawing only
 # v1.10: (key start, levels kept below it): his new layers that nothing reads yet
-SKIP_IDS = ("working_area", "Layer_58", "su_duzenlenmis_kenarlar")   # v1.13: + Layer_58 (his elevation tints and contour
+SKIP_IDS = ("working_area", "Layer_58", "su_duzenlenmis_kenarlar", "agac", "topo_labels",   # v1.21 (v1.23: green_edge_sitting read)
+           
+            "backgroung_topography", "topo_greenery_frame", "greenary_edge_mark", "balik_nilufer", "su_olucak",
+            "kritik", "greenary")   # v1.17 (2): his overlay photos + the topographic greenery picture. v1.16:
+#                    + his 8 Dec drawing-only groups (VERSION line (1)-(4)). v1.13: + Layer_58 (his elevation tints and contour
 #                    strokes: drawing only) + su/su_duzenlenmis_kenarlar (5 gradient bands of 721-1389 m2 along his river,
 #                    only 430 of their 5,149 m2 inside his river outline: read as edge shading, NOT built; ASSUMED, asked)
 _SKIP_IDS_V112 = ("working_area",)                 # v1.6: our own dashed line in master.svg (MasterplanAI); pages draw it
@@ -500,6 +590,32 @@ def read_svg(path, log):
                 continue
             mm = mat_mul(m, parse_transform(ch.get("transform")))
             key = u"/".join(chain) or u"_root"
+            if GREEN_CLIP and tag == "g" and ch.get("id") in GREEN_CLIP_IDS:   # v1.21: his green pieces = the clip
+                mg_ = mat_mul(mm, (1.0, 0.0, 0.0, 1.0, GREEN_SNAP[0], GREEN_SNAP[1]))
+                kg_ = u"/".join(chain + [GREEN_CLIP_KEY])
+                for d_ in ch.iter():
+                    cpg_ = re.search(r"url\(\s*#([^)\s]+)\s*\)", d_.get("clip-path") or "")
+                    if not cpg_ or cpg_.group(1) not in ids:
+                        continue
+                    GREEN_N[1] += 1
+                    mgd_ = mat_mul(mg_, parse_transform(d_.get("transform"))) if d_ is not ch else mg_
+                    for sh in ids[cpg_.group(1)]:
+                        t_ = local(sh.tag)
+                        subs = path_segments(sh.get("d")) if t_ == "path" else shape_subpaths(t_, sh)
+                        m2 = mat_mul(mgd_, parse_transform(sh.get("transform")))
+                        for cl_, sp in subs:
+                            P = flat(m2, sp, UPM[0])
+                            if len(P) >= 3:
+                                add(kg_, ["r", "F3FCE6", None, 0.0, P], m2)
+                                n["pieces"] += 1
+                                GREEN_N[0] += 1
+                for hg_ in ch.iter():                     # v1.23: his grass hills, read where he placed them
+                    if local(hg_.tag) == "g" and hg_.get("id") in GREEN_HILLS:
+                        GREEN_N[2] += 1
+                        wr_ = ET.Element("g", {"id": ch.get("id")})
+                        wr_.append(hg_)
+                        walk(wr_, mg_, chain + [ch.get("id")], s, clipped, depth + 1, via)
+                continue
             if tag in ("g", "a", "switch"):
                 i_ = ch.get("id")
                 c2 = chain + [i_] if named(i_) else chain
@@ -569,6 +685,8 @@ def read_svg(path, log):
                         continue
                     n["unstroked"] = n.get("unstroked", 0) + 1   # v1.15: a shape in an outline layer counts without stroke
                 sw = float((_NUM.findall(s.get("stroke-width", "1") or "1") or [1])[0]) * mat_scale(mm)
+                if SEAT_LAYER in chain:                   # v1.23: an edge seat part by his fill
+                    key = key + u"/" + SEAT_FILL.get(fill or u"", u"seat_other")
                 for cl_, sp in subs:
                     P = flat(mm, sp, UPM[0])
                     closed_ = cl_ or (fill is not None and len(P) >= 3)
@@ -577,6 +695,11 @@ def read_svg(path, log):
                     n["pieces"] += 1
     UPM = [2.2]                                          # rough units per m for curve steps (refined after placing)
     walk(root, parse_transform(root.get("transform")), [], {}, False)
+    if GREEN_CLIP:
+        log.append(u"green pieces (v1.21 GREEN_CLIP): %d ring(s) from the clip of %d group(s) in %s, moved %+.4f, %+.4f "
+                   u"SVG units onto the plan; topo bands and contour lines not read; %d hill group(s) read (v1.23)%s" % (
+                       GREEN_N[0], GREEN_N[1], u", ".join(GREEN_CLIP_IDS), GREEN_SNAP[0], GREEN_SNAP[1], GREEN_N[2],
+                       u"" if GREEN_N[0] else u"; FLAG none found"))
     log.append(u"outline layers (v1.15): %d shape(s) with no fill and no stroke kept (his river ring lost its stroke in the "
                u"2 Dec file)" % n.get("unstroked", 0))
     log.append(u"SVG read: %d pieces, %d clipped picture areas, %d picture stamps, %d texts in %d layers" % (
@@ -585,7 +708,13 @@ def read_svg(path, log):
 
 
 def _xf_now(xf, log, what):
-    """v1.13: an add-on shift fitted on the 30 Nov artboard, moved down by what the artboard has grown at the top"""
+    """v1.17: an add-on shift fitted on the 30 Nov plan, moved with the ev-yol box (v1.13-v1.16: with the artboard
+    height, which held only while his plan grew at the top)"""
+    if BOX0[0]:
+        dx_, dy_ = BOX0[0][0] - XF_BOX0[0], BOX0[0][1] - XF_BOX0[1]
+        log.append(u"%s (v1.17): placed %+.4f, %+.4f SVG units with the ev-yol box corner (%.3f, %.3f; fitted on %.3f, "
+                   u"%.3f)" % (what, dx_, dy_, BOX0[0][0], BOX0[0][1], XF_BOX0[0], XF_BOX0[1]))
+        return (xf[0], xf[1], xf[2], xf[3], xf[4] + dx_, xf[5] + dy_)
     dy_ = (VBOX_H[0] - XF_VBOX_H) if VBOX_H[0] else 0.0
     if abs(dy_) > 1e-6:
         log.append(u"%s (v1.13): placed %+.4f SVG units in y for the artboard height %.4f (fitted on %.4f)" % (
@@ -656,6 +785,34 @@ def read_greenary(path, log):
         os.path.basename(path), len(rings), GREEN_FILL, len(plants), u", ".join(
             u"%s %d" % (k_, sum(1 for p_ in plants if p_[0] == k_)) for k_ in sorted(set(p_[0] for p_ in plants)))))
     return rings, plants
+
+
+def read_tree_layer(path, log):
+    """v1.19: [(species, centre, crown edge point)] in the tree layer's own units, one per <use data-species>"""
+    import xml.etree.ElementTree as ET
+    root = ET.parse(path).getroot()
+    out, n_ = [], {}
+
+    def walk(el, m):
+        for ch in el:
+            tag = local(ch.tag)
+            if tag in ("defs", "metadata", "clipPath", "symbol", "style"):
+                continue
+            mm = mat_mul(m, parse_transform(ch.get("transform")))
+            if tag == "g":
+                walk(ch, mm)
+            elif tag == "use":
+                sp_ = ch.get("data-species")
+                w_, h_ = float(ch.get("width") or 0), float(ch.get("height") or 0)
+                if not sp_ or w_ <= 0 or h_ <= 0:
+                    continue
+                x_, y_ = float(ch.get("x") or 0), float(ch.get("y") or 0)
+                out.append((sp_, mat_pt(mm, (x_ + w_ / 2.0, y_ + h_ / 2.0)), mat_pt(mm, (x_ + w_, y_ + h_ / 2.0))))
+                n_[sp_] = n_.get(sp_, 0) + 1
+    walk(root, parse_transform(root.get("transform")))
+    log.append(u"tree layer (v1.19): %s: %d plant(s): %s" % (os.path.basename(path), len(out), u", ".join(
+        u"%s %d" % kv for kv in sorted(n_.items()))))
+    return out
 
 
 def site_alan(log):
@@ -772,6 +929,9 @@ def build():
     if box[0] > box[2]:
         raise RuntimeError(u"no group %s in the SVG: it places the plan" % PLACE_GROUP)
     W, upm = world_matrix(site, (box[0], box[1], box[2] - box[0], box[3] - box[1]), log)
+    BOX0[0] = (box[0], box[1])                            # v1.17: the add-ons follow this corner (_xf_now)
+    log.append(u"ev-yol box (v1.17): corner %.3f, %.3f, size %.3f x %.3f units" % (
+        box[0], box[1], box[2] - box[0], box[3] - box[1]))
     sw = 1.0 / upm
     rd = lambda p: [round(c, 2) for c in mat_pt(W, p)]
     L = {}
@@ -799,6 +959,36 @@ def build():
                                                      for k_ in sorted(set(r_[0] for r_ in old_))) or u"none", len(G_)))
                 green_on = True
             n_pl = {}
+            tp_ = os.path.join(BERGAMA_ROOT, TREE_LAYER)          # v1.19: his trees on the green areas
+            TL_ = []
+            if os.path.isfile(tp_):
+                try:
+                    TL_ = read_tree_layer(tp_, log)
+                except Exception as ex:
+                    log.append(u"FLAG tree layer (v1.19) not read (%s: %s): the greenary planting is used" % (
+                        type(ex).__name__, ex))
+                    TL_ = []
+            else:
+                log.append(u"tree layer (v1.19): %s not found: the greenary planting is used" % tp_)
+            if TL_:
+                XT = mat_mul(W, TREE_XF)
+                PL_ = [p_ for p_ in PL_ if p_[0] == "rocks"]
+                n_skip = {}
+                for sp0_, c_, e_ in TL_:
+                    sp_ = TREE_SP.get(sp0_)
+                    if sp_ is None:
+                        n_skip[sp0_] = n_skip.get(sp0_, 0) + 1
+                        continue
+                    cs_, es_ = mat_pt(XT, c_), mat_pt(XT, e_)
+                    h_ = max(0.15, math.hypot(es_[0] - cs_[0], es_[1] - cs_[1]))
+                    L.setdefault(PLANT_KEY + sp_, []).append(["s", None, None, 0.0, [
+                        [round(cs_[0] - h_, 2), round(cs_[1] - h_, 2)], [round(cs_[0] + h_, 2), round(cs_[1] - h_, 2)],
+                        [round(cs_[0] + h_, 2), round(cs_[1] + h_, 2)], [round(cs_[0] - h_, 2), round(cs_[1] + h_, 2)]]])
+                    n_pl[sp_] = n_pl.get(sp_, 0) + 1
+                log.append(u"tree layer (v1.19): %d plant(s) placed from %s (%s); not read: %s; the greenary planting "
+                           u"is not used (its rocks are)" % (sum(n_pl.values()), os.path.basename(tp_), u", ".join(
+                               u"%s %d" % kv for kv in sorted(n_pl.items())), u", ".join(
+                               u"%s %d" % kv for kv in sorted(n_skip.items())) or u"none"))
             for fam, c_, u_, L_, D_ in PL_:
                 cs_ = mat_pt(XW, c_)
                 if fam == "rocks":
