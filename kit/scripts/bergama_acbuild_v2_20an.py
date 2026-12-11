@@ -37,7 +37,47 @@ Works when: the log's first line is "TAPIR OK <version>" and Archicad's Navigato
 """
 import os, re, json, math, time, glob
 
-VERSION = "v2.20af"   # v2.20af (10-11 Dec 2026 night, cloud; Aras 21:06 UTC night order): WALL_FACE_FLOOR, a bank or
+VERSION = "v2.20an"   # v2.20an (11 Dec 2026 night, cloud; census of v2.20al: the season water slabs are the worst saw
+#                       teeth, up to 57 sharp turns / 42 m of tooth on one winter slab, all "flooded built surface"):
+#                       WF_CONTOUR, each flooded patch's edge is the waterline itself, the contour where the built top
+#                       meets the patch's water level, interpolated between the 0.5 m grid points (marching squares),
+#                       not the union of 0.5 m grid squares eased 0.35 m (a staircase).
+#                       v2.20am (11 Dec 2026 night, cloud; Desktop reed trace of v2.20al): REED_DEEP, a reed clump is not
+#                       placed where the winter water over its foot is deeper than 1.0 m (reeds grow in 5 cm - 1 m of
+#                       water, Sussex Wildlife Trust, via research note R5); a bed whose wet spots are all deeper keeps
+#                       its one shallowest clump (FLAG). 107 clumps stood in 1.0-2.6 m of water.
+#                       v2.20al (10-11 Dec 2026 night, cloud; Desktop dry check of v2.20ah): WALL_FLOOR_TILE, a bank /
+#                       quay wall's floor (WALL_FACE_FLOOR) is the higher of the river bed body and the ground tiles
+#                       on its line and faces: bank wall 2b471ab3 (-266.1,350.8), 0.72 m inside his river outline, read
+#                       only the bed (67.2 m) while the tiles beside it stand at 71.2-71.3 m and nothing cuts them there:
+#                       buried 4.07 m.
+#                       v2.20ak (10-11 Dec 2026 night, cloud; Desktop dry check of v2.20ah, site_night_drycheck_strip_wall.txt):
+#                       TILE_HOLE_READ, the built ground tiles are read with their holes: inside a terrace hole there is
+#                       no tile (the reader gave 58.9 m across the hole at strip e23ec8af, whose terrace bottom is 53.8 m,
+#                       so the SEO check cut 5 strips for nothing); there the built ground is the terrace bottom.
+#                       v2.20aj (10-11 Dec 2026 night, cloud; Aras 21:41 UTC "nothing should overlap anywhere only
+#                       exception is using SEO"): COVER_SKIN, every ground cover (roads, paving, bike, parks, his
+#                       masterplan surfaces, bank zones) is a surface skin on the ground, no longer a body with a flat
+#                       bottom 0.3-1.3 m down inside the ground tile (Desktop stack check of v2.20ah: 99.9-100 % of the
+#                       samples shared space). Tops, heights and the ground under them are unchanged.
+#                       v2.20ai (10-11 Dec 2026 night, cloud; Aras 21:21 UTC "bushes are still needs to change and dont
+#                       have our bush assets aswell"): PLANT_OWN, his own plant objects (Maxtree abelia / cistus /
+#                       ammophila / agave, oleander; light ~400-triangle copies, made 10 Dec) are read from the
+#                       private folder <Project Files>\objects\gdl_own (never in the public repo) and replace the
+#                       stand-in plant objects of the same kind; flowering shrubs get the oleander. Fill rule, budget
+#                       and sizes as before (card 7 / 8 Dec). Also: HIDDEN_LIST counts Meshes before the duplicate
+#                       cleanup (ah logged them after it, so "shown" read lower).
+#                       v2.20ah: WHAT_FILE, log only, the model is the same as v2.20ag:
+#                       every element this pass made or kept is written with the build step that made it ("what"),
+#                       its part and type to cached\bergama_archicad_site\what_<file>.json, so the census can name
+#                       the builder of each faulty element (the Desktop could only guess it from shape and layer).
+#                       v2.20ag: HIDDEN_LIST, the layers AcBuild keeps hidden (season water,
+#                       section ground views, section people, SEO operators) are shown while the model is listed and
+#                       its Element IDs read, so their elements are kept, replaced or deleted like all others (v2.20af
+#                       log: spring / summer / autumn water "made" every pass, winter (shown) "kept"; census: the same
+#                       water body stood up to 13 times). Also: CreateLayerCombinations sends isWireframe and
+#                       intersectionGroupNr for every layer (Tapir 2.2.0 requires them: error 4002 in v2.20ad / af).
+#                       v2.20af: WALL_FACE_FLOOR, a bank or
 #                       quay wall piece's top never lies under the built ground on its own centre line or at its two
 #                       faces (sampled at 5 points along it), also after the de-toothing. Census of the v2.19 dump: 17
 #                       walls buried up to 4.07 m; v2.20ac log: WALL_TOP_BUILT lowered a piece by 5.04 m, the same
@@ -914,6 +954,16 @@ def _hidden_part(p_):
     return p_ in ("seo_ops", "people_sec") or p_.startswith("view_") or (p_.startswith("water_") and p_ != "water_" + WATER_SHOW)
 
 
+HIDDEN_LIST = True   # v2.20ag (10 Dec 2026 night; v2.20af proposal log: the 7 river water bodies "made" every pass in
+#                      spring, summer and autumn (hidden layers), "kept" in winter (the shown layer); census v3: the same
+#                      water body up to 13 times at one spot, 91 -> 145 copies from v2.20ac to af): elements on a hidden
+#                      layer were not found when the model was listed, so they were neither kept nor deleted and every
+#                      pass added one more. On: AcBuild's hidden layers are shown while the model is listed and the
+#                      Element IDs and boxes read, hidden again afterwards. Off: as v2.20af
+HID_ERR = [u""]      # v2.20ag: first error of a layer show / hide
+HID_N = [0, 0]       # v2.20ag: Mesh elements listed with AcBuild's hidden layers hidden / shown
+
+
 def _hid_layers(ac, hide):
     """v2.16ax (Desktop JOB 23: the season water meshes on the hidden "BGA Water - ..." layers refused their Element ID,
     -2130312909, so every run made them again; with the layer shown and unlocked the write works): the layers AcBuild
@@ -924,8 +974,9 @@ def _hid_layers(ac, hide):
     try:
         ac.t("CreateLayers", {"layerDataArray": [dict(name=n_, isHidden=bool(hide), isLocked=False) for n_ in ns_],
                               "overwriteExisting": True})
-    except Exception:
-        pass
+    except Exception as ex:
+        if not HID_ERR[0]:                                # v2.20ag: no longer silent (reported in the HIDDEN_LIST line)
+            HID_ERR[0] = u"%s" % ex
 
 
 def stamp(ac, pid, pairs):
@@ -7312,6 +7363,14 @@ def _plant_room(q, r, solid_only=False):
 
 
 REED_N = [0, 0, 0, 0]       # v2.11ab: beds, clumps, dry spots left out, beds with no wet spot
+REED_DEEP = True            # v2.20am (Desktop trace of v2.20al, site_night_trace_C_reeds.txt: 107 clumps in water deeper than
+#                             1.0 m, median 1.30, max 2.61, all in his river: the bed body there is deeper than the reed
+#                             bed's dug floor, or the floor was set from the level at the bed's inner point): a clump whose
+#                             foot lies more than REED_DEEP_M under its water is not placed (reeds grow in "5 cm - 1 m" of
+#                             water: Sussex Wildlife Trust, quoted in archicad/research_night_2026-12-10 notes, UNVERIFIED by
+#                             this thread); a bed left with no clump keeps its shallowest wet spot. Off = v2.20al
+REED_DEEP_M = 1.0
+REED_DEEP_N = [0, 0]        # v2.20am: clumps left out, beds that kept only their shallowest clump
 REED_TALL = [0, 0.0, None]  # v2.16ad: clumps taller than 3 m, the tallest (m), where
 REED_CAP = [0, 0]           # v2.16af: clumps kept to REED_MAX_M, those of them ending under the shown water
 ROCK_MIN_M2 = 1.0           # m2: his stone / rock pieces from this size are boulders; smaller ones are drawn texture
@@ -7956,6 +8015,12 @@ WALL_FACE_FLOOR = True     # v2.20af (Aras 10 Dec 2026 21:06 UTC night order; ce
 #                            points along it, and the de-toothing never takes a piece under that. Quay pieces under his
 #                            terraces keep their terrace level. False = v2.20ae
 WALL_FACE_N = [0, 0.0, 0]  # v2.20af: pieces raised, largest raise (m), pieces raised again after the de-toothing
+WALL_FLOOR_TILE = True     # v2.20al (Desktop dry check of v2.20ah, 10 Dec 22:56 UTC, wall 2b471ab3 at -266.1,350.8: all 15
+#                            WALL_FACE_FLOOR samples took the river bed body, 67.12-67.20 m, while the ground tiles there,
+#                            which nothing cuts, stand at 71.20-71.30 m: the wall top followed the bed, buried 4.07 m):
+#                            the floor at each sample is the higher of _bg_z and the tiles as sent (_gt_z, holes left
+#                            out, v2.20ak). Off = v2.20ak
+WALL_FLOOR_TILE_N = [0, 0.0]   # v2.20al: samples where the tile stood over the bed reading, largest difference (m)
 
 
 def _wall_floor(p0, p1, half_t, gz):
@@ -7974,6 +8039,13 @@ def _wall_floor(p0, p1, half_t, gz):
                 v_ = _bg_z(q_, gz)
             except Exception:
                 v_ = None
+            if WALL_FLOOR_TILE:                           # v2.20al: the tiles where they stand higher (not cut there)
+                t_ = _gt_z(q_)
+                if t_ is not None and (v_ is None or t_ > v_ + 0.02):
+                    WALL_FLOOR_TILE_N[0] += 1
+                    if v_ is not None:
+                        WALL_FLOOR_TILE_N[1] = max(WALL_FLOOR_TILE_N[1], t_ - v_)
+                    v_ = t_
             if v_ is not None:
                 zs_.append(v_)
     return max(zs_) if zs_ else None
@@ -8964,6 +9036,12 @@ GT_PTS = {}                 # v2.16az: 10 m bucket -> [(x, y, z)] survey m: ever
 GT_TIN = {}                 # v2.16az: bucket -> Tin through the points of it and its 8 neighbours (built on first use)
 GT_CLS = [None]             # v2.16az: the survey's Tin class
 GT_N = [0, 0, 0]            # v2.16az: points recorded, heights read from them, heights that fell back
+TILE_HOLE_READ = True      # v2.20ak (Desktop dry check of v2.20ah, 10 Dec 22:56 UTC: _gt_z triangulated the tile points
+#                            ACROSS a terrace hole, 58.8-59.8 m from the points round it, where the tile has a 72 m2 hole
+#                            and the terrace bottom is 53.82 m): the tiles' holes are recorded as sent; inside one _gt_z
+#                            gives None and _bg_z the terrace bottom (_terr_foot_z). Off = v2.20aj
+GT_HOLES = {}               # v2.20ak: 10 m bucket -> [(bounds, shapely polygon)] survey m, the tile holes as sent
+GT_HOLE_N = [0, 0]          # v2.20ak: holes recorded, heights read inside a hole
 
 
 def _gt_add(m, zbase, ox, oy):
@@ -8979,7 +9057,34 @@ def _gt_add(m, zbase, ox, oy):
             continue
         GT_PTS.setdefault((int(x // 10.0), int(y // 10.0)), []).append((x, y, z))
         GT_N[0] += 1
+    if TILE_HOLE_READ and m.get("holes") and _shp():     # v2.20ak: the holes as sent
+        for h_ in m["holes"]:
+            try:
+                P_ = _shp()[1].Polygon([(c["x"] + ox, c["y"] + oy) for c in h_["polygonCoordinates"]]).buffer(0)
+            except Exception:
+                continue
+            if P_.is_empty:
+                continue
+            b_ = P_.bounds
+            GT_HOLE_N[0] += 1
+            for kx_ in range(int(b_[0] // 10.0), int(b_[2] // 10.0) + 1):
+                for ky_ in range(int(b_[1] // 10.0), int(b_[3] // 10.0) + 1):
+                    GT_HOLES.setdefault((kx_, ky_), []).append((b_, P_))
     GT_TIN.clear()
+
+
+def _in_gt_hole(p):
+    """v2.20ak TILE_HOLE_READ: True where p (survey m) lies inside a hole of a ground tile as sent"""
+    if not TILE_HOLE_READ or not GT_HOLES:
+        return False
+    for b_, P_ in GT_HOLES.get((int(p[0] // 10.0), int(p[1] // 10.0)), ()):
+        if b_[0] <= p[0] <= b_[2] and b_[1] <= p[1] <= b_[3]:
+            try:
+                if P_.contains(_shp()[1].Point(p[0], p[1])):
+                    return True
+            except Exception:
+                pass
+    return False
 
 
 def _gt_z(p):
@@ -8988,6 +9093,8 @@ def _gt_z(p):
     tiles at p (survey m): the surface through the very points the tile meshes were sent with (Delaunay, as RB_TIN
     for the river bed); None where no tile point lies within 10-20 m"""
     if not GT_PTS or GT_CLS[0] is None:
+        return None
+    if _in_gt_hole(p):                                    # v2.20ak: no tile there
         return None
     k = (int(p[0] // 10.0), int(p[1] // 10.0))
     T_ = GT_TIN.get(k)
@@ -9023,6 +9130,11 @@ def _bg_z(p, gz):
                 return v_
     if any(_inpoly(p, Rv_) for Rv_ in (SEL.get("river") or [])):
         return reed_dig_z(p, z_)                          # in his river with no bed body point: the bed as planned
+    if _in_gt_hole(p):                                    # v2.20ak TILE_HOLE_READ: in a terrace hole the ground is
+        f_ = _terr_foot_z(p, None)                        # the terrace bottom (the tile has no surface there)
+        if f_ is not None:
+            GT_HOLE_N[1] += 1
+            return f_
     v_ = _gt_z(p)
     if v_ is not None:
         GT_N[1] += 1
@@ -9069,6 +9181,15 @@ WF_EASE_M = 0.35            # m, staircase of the grid eased to straight runs (s
 WF_MAX_M = 40.0             # m, farthest a flood reaches from his outline (ASSUMED cap; a patch that meets it: FLAG)
 WF_UNDER_M = 0.05           # m, the water slab's bottom under the lowest built top it covers (ASSUMED, round-off)
 WF_MIN_M2 = 1.0             # m2, smaller patches left out (round-off)
+WF_CONTOUR = True           # v2.20an (census of v2.20al, I saw teeth: season water slabs 277 / 197 / 185 / 151 sharp turns
+#                             winter / autumn / spring / summer, worst 57 turns and 42.2 m of tooth on BGA-water_winter-
+#                             f03251a3 at 1008.0,-1011.5; research note R2 / USGS: "The entire water surface edge shall be at
+#                             or below the immediately surrounding terrain"): a flooded patch's outline is the contour of
+#                             (patch level - built top) = 0 through the grid points (cell middles), each square of four
+#                             grid points cut where the value changes sign (linear), cells inside a water outline counted
+#                             wet so the patch meets the outline, which is then cut off as before. Off = v2.20am
+WF_CONTOUR_TOL = 0.05       # m: the contour outline thinned to this (CODE, round-off)
+WF_CONTOUR_N = [0, 0]       # v2.20an: patches outlined by the contour, patches that fell back to the grid squares
 WF_SRC = []                 # (his outline H survey m, season, water level per outline point) of every water body made
 WF_N = {}                   # season -> [patches, m2, cells at the cap]
 
@@ -9161,10 +9282,63 @@ def _excavation_note(ac, log, ox, oy):
     return 0
 
 
+def _wf_contour(comp_, lvl_, top_, st_, in_riv_, sg_, so_):
+    """v2.20an WF_CONTOUR: the region where the water at lvl_ stands over the built top, as one shapely geometry,
+    by marching squares on the grid points (cell middles) round the flooded cells comp_; None on failure"""
+    cs_ = set(comp_)
+    fv_ = {}
+
+    def f_(k_):
+        if k_ not in fv_:
+            c_ = ((k_[0] + 0.5) * st_, (k_[1] + 0.5) * st_)
+            if k_ in cs_:
+                z_ = top_(*k_)
+                v_ = lvl_ - z_ if z_ is not None else 0.01
+                fv_[k_] = max(v_, 0.01)                   # a flooded cell stays wet (its own level was over its top)
+            elif in_riv_(c_):
+                fv_[k_] = 0.05                            # in a water outline: wet, cut off by the outline later
+            else:
+                z_ = top_(*k_)
+                fv_[k_] = -1.0 if z_ is None else min(lvl_ - z_, -0.001)   # not flooded: dry
+        return fv_[k_]
+    sq_ = set()
+    for i, j in cs_:
+        for a in (i - 1, i):
+            for b in (j - 1, j):
+                sq_.add((a, b))
+    parts_ = []
+    for a, b in sq_:
+        ks_ = ((a, b), (a + 1, b), (a + 1, b + 1), (a, b + 1))
+        vs_ = [f_(k_) for k_ in ks_]
+        if all(v_ <= 0 for v_ in vs_):
+            continue
+        ps_ = [((k_[0] + 0.5) * st_, (k_[1] + 0.5) * st_) for k_ in ks_]
+        if all(v_ > 0 for v_ in vs_):
+            parts_.append(sg_.box(ps_[0][0], ps_[0][1], ps_[2][0], ps_[2][1]))
+            continue
+        ring_ = []
+        for n_ in range(4):
+            p0_, p1_, v0_, v1_ = ps_[n_], ps_[(n_ + 1) % 4], vs_[n_], vs_[(n_ + 1) % 4]
+            if v0_ > 0:
+                ring_.append(p0_)
+            if (v0_ > 0) != (v1_ > 0):
+                t_ = v0_ / (v0_ - v1_)
+                ring_.append((p0_[0] + t_ * (p1_[0] - p0_[0]), p0_[1] + t_ * (p1_[1] - p0_[1])))
+        if len(ring_) >= 3:
+            g_ = sg_.Polygon(ring_).buffer(0)
+            if not g_.is_empty:
+                parts_.append(g_)
+    if not parts_:
+        return None
+    U_ = so_.unary_union(parts_)
+    return U_.simplify(WF_CONTOUR_TOL, preserve_topology=True)
+
+
 def _water_flood(ac, log, xy, z0, gz_s):
     """v2.19 diff 32 WATER_FLOOD (see there): the flooded built surfaces beside every season's water body"""
     made_ = []
     WF_N.clear()
+    WF_CONTOUR_N[:] = [0, 0]                              # v2.20an
     S_ = _shp()
     if not WATER_FLOOD or not WF_SRC or not S_:
         log.append(u"v2.19 diff 32 WATER_FLOOD %s: %s" % (WATER_FLOOD, u"no water bodies" if not WF_SRC else
@@ -9188,6 +9362,15 @@ def _water_flood(ac, log, xy, z0, gz_s):
             xs_, ys_ = [q[0] for q in H], [q[1] for q in H]
             riv_.append((H, (min(xs_), min(ys_), max(xs_), max(ys_), _pip_fast(H))))
     in_riv_ = lambda p_: any(b_[0] <= p_[0] <= b_[2] and b_[1] <= p_[1] <= b_[3] and b_[4](p_) for _R, b_ in riv_)
+    riv_g_ = []                                           # v2.20an: the water outlines as shapes (the contour runs into them)
+    if WF_CONTOUR:
+        for R_, b_ in riv_:
+            try:
+                g_ = sg_.Polygon(R_).buffer(0)
+                if not g_.is_empty:
+                    riv_g_.append((b_[:4], g_))
+            except Exception:
+                pass
     for H, sea, vz in WF_SRC:
         P_ = sg_.Polygon(H).buffer(0)
         if P_.is_empty:
@@ -9242,13 +9425,29 @@ def _water_flood(ac, log, xy, z0, gz_s):
                         left_.discard(k_)
                         comp_.append(k_)
                         stk_.append(k_)
-            U_ = so_.unary_union([sg_.box(i * st_, j * st_, (i + 1) * st_, (j + 1) * st_) for i, j in comp_]).difference(P_)
             lvl_ = sorted(lv_[k_][0] for k_ in comp_)[len(comp_) // 2]
+            U_ = None
+            if WF_CONTOUR:                                # v2.20an: the edge on the waterline itself
+                try:
+                    U_ = _wf_contour(comp_, lvl_, top_, st_, in_riv_, sg_, so_)
+                    if U_ is not None:
+                        bb_ = U_.bounds
+                        cut_ = [g_ for b_, g_ in riv_g_ if not (b_[2] < bb_[0] or b_[0] > bb_[2] or b_[3] < bb_[1] or
+                                                                 b_[1] > bb_[3])]
+                        U_ = U_.difference(so_.unary_union(cut_ + [P_]))
+                        WF_CONTOUR_N[0] += 1
+                except Exception:
+                    U_ = None
+                if U_ is None:
+                    WF_CONTOUR_N[1] += 1
+            ease_ = WF_CONTOUR_TOL if U_ is not None else WF_EASE_M
+            if U_ is None:
+                U_ = so_.unary_union([sg_.box(i * st_, j * st_, (i + 1) * st_, (j + 1) * st_) for i, j in comp_]).difference(P_)
             bot_ = min(lv_[k_][1] for k_ in comp_) - WF_UNDER_M
             for g in getattr(U_, "geoms", [U_]):
                 if g.geom_type != "Polygon" or g.area < WF_MIN_M2:
                     continue
-                g = g.simplify(WF_EASE_M, preserve_topology=True)
+                g = g.simplify(ease_, preserve_topology=True)   # v2.20an: WF_CONTOUR_TOL on a contour
                 if g.is_empty or g.geom_type != "Polygon" or g.area < WF_MIN_M2:
                     continue
                 it_ = dict(level=round(lvl_ - z0, 3), thickness=round(max(0.02, lvl_ - bot_), 3),
@@ -9270,6 +9469,9 @@ def _water_flood(ac, log, xy, z0, gz_s):
                    u"; ".join(u"%s %d patch(es) %.0f m2%s" % (s_, v_[0], v_[1], u" (%d cell(s) stopped at the %.0f m "
                                                                             u"cap)" % (v_[2], WF_MAX_M) if v_[2] else u"")
                               for s_, v_ in sorted(WF_N.items())) or u"no built surface under any water level"))
+    log.append(u"%sv2.20an WF_CONTOUR %s: %d flooded patch(es) outlined on the waterline (contour, thinned %.2f m), %d fell back "
+               u"to the grid squares" % (u"FLAG " if WF_CONTOUR_N[1] else u"", WF_CONTOUR, WF_CONTOUR_N[0], WF_CONTOUR_TOL,
+                                        WF_CONTOUR_N[1]))
     return made_
 
 
@@ -10444,6 +10646,14 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                     REED_DRY.append(u"%.1f,%.1f ground %+.2f, water %s" % (
                         q0_[0], q0_[1], g0_, u"%+.2f" % l0_ if l0_ is not None else u"none here"))
             REED_N[2] += len(dry_) if wet_ else 0
+            if REED_DEEP and wet_:                        # v2.20am: no clump in water deeper than REED_DEEP_M
+                ok_ = [w_ for w_ in wet_ if w_[3] - w_[2] <= REED_DEEP_M]
+                REED_DEEP_N[0] += len(wet_) - len(ok_)
+                if not ok_:
+                    ok_ = [min(wet_, key=lambda w_: w_[3] - w_[2])]
+                    REED_DEEP_N[0] -= 1
+                    REED_DEEP_N[1] += 1
+                wet_ = ok_
             for q_, D_, gq_, lv_ in (wet_ or dry_):
                 base_ = gq_ - 0.05
                 top_ = max(gq_, lv_ if lv_ is not None else gq_) + REED_H_M
@@ -10498,6 +10708,9 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                        REED_N[0], REED_N[1], REED_H_M, REED_N[2],
                        (u"; FLAG %d bed(s) with no spot under the water: clumps on the ground there" % REED_N[3])
                        if REED_N[3] else u""))
+        log.append(u"%sv2.20am REED_DEEP %s: %d reed clump(s) left out in water deeper than %.2f m; %d bed(s) kept only their "
+                   u"shallowest clump" % (u"FLAG " if REED_DEEP_N[1] else u"", REED_DEEP, REED_DEEP_N[0], REED_DEEP_M,
+                                          REED_DEEP_N[1]))
         log.append(u"v2.18as reed beds: %d spot(s) left out on hard paving, %d in a slab or terrace, %d under a canopy" % (
             REED_HARD_N[0], REED_HARD_N[1], REED_HARD_N[2]))
         log.append(u"v2.19 diff 29 REED_IN_BED %s: %d spot(s) left out with their foot outside the built river bed, %d "
@@ -11057,6 +11270,8 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                     cur = None if c is None else [c[0], c[1], c[2], c[3], c[3]]
                     mid_ = []
     log.append(u"v2.20af WALL_FACE_FLOOR: %s; %d bank / quay piece top(s) raised to the built ground on their line or faces (largest %.2f m); %d raised again after the de-toothing" % (u"on" if WALL_FACE_FLOOR else u"off (as v2.20ae)", WALL_FACE_N[0], WALL_FACE_N[1], WALL_FACE_N[2]))
+    log.append(u"v2.20al WALL_FLOOR_TILE %s: %d wall floor sample(s) took the ground tiles over the bed / built ground "
+               u"reading (largest %.2f m higher)" % (WALL_FLOOR_TILE, WALL_FLOOR_TILE_N[0], WALL_FLOOR_TILE_N[1]))
     if WALL_TOP_BUILT:
         log.append(u"v2.18bs wall tops (WALL_TOP_BUILT, JOB 132): bank pieces %d read on the built level %.2f m behind on "
                    u"the land side, %d raised / %d lowered over 0.05 m (largest %.2f / %.2f m); quay pieces (every %.1f m) %d "
@@ -11836,7 +12051,8 @@ def setup_layers(ac, log):
                                            p == "people_sec" and cn != SEC_ALL and not cn.startswith(u"BGA - section ")) or (
                                            p.startswith("water_") and p[6:] != (cn[13:] if cn.startswith(u"BGA - season ")
                                                                                else WATER_SHOW)),
-                                       isLocked=False)
+                                       isLocked=False, isWireframe=False,   # v2.20ag: Tapir 2.2.0 requires both
+                                       intersectionGroupNr=1 if p in LAYER_JOIN else 0)
                                   for p in LAYER_NAME if LAYER_NAME[p] in at]) for cn, hid in combos.items()]})
         log.append(u"layers (v1.45): %d BGA layers, combinations %s" % (len(LAYER_ID), u", ".join(combos)))
     except Exception as ex:
@@ -12153,10 +12369,17 @@ OWN_SHRUB_KEYS = ("trees_hedge", "trees_flowering_shrub", "trees_large_shrub", "
 # a box up to PLANT_OBJ_SCALE times the model's width gets one plant scaled to it, a wider box is a planting area filled
 # with plants on a grid (as the rosemary areas, v2.16ao). Off = v2.18bt
 PLANT_OBJ = True
-PLANT_OBJ_KIND = {"trees_hedge": "plant_hedge", "trees_flowering_shrub": "plant_hedge",   # flowering shrub: the oleander
+PLANT_OBJ_KIND = {"trees_hedge": "plant_hedge", "trees_flowering_shrub": "plant_flowering_shrub",   # v2.20ai: the oleander
+                  # (gdl_own); where no plant_flowering_shrub part is loaded, the hedge parts stand in (as before)
                   "trees_large_shrub": "plant_large_shrub", "trees_perennial": "plant_perennial",   # objects are not in the
                   "trees_rosemary": "plant_perennial"}    # repo (licence not known): the hedge bushes stand in, FLAG
 PLANT_OBJ_SCALE = 2.0      # a plant object is enlarged at most this much over its model size: ASSUMED
+PLANT_OWN = True           # v2.20ai (Aras 10 Dec 21:21 UTC "bushes are still needs to change and dont have our bush assets
+#                            aswell"): his own plant objects from OBJ_DIR\gdl_own\objects.json (private: Maxtree + oleander,
+#                            licences forbid the public repo; light copies about 400 triangles, made 10 Dec 2026) replace the
+#                            repo's stand-in plant parts of the same kind (plant_hedge, plant_perennial, ...). Off = v2.20ah
+PLANT_OWN_DIR = "gdl_own"
+PLANT_OWN_N = [0, 0, u""]  # v2.20ai: own parts read, stand-in parts replaced, kinds
 PLANT_OBJ_FILL = 0.85      # grid step in a planting area = this share of the plant's width: ASSUMED
 PLANT_OBJ_TRI_MAX = 4400000   # triangles of all plant objects at most (Desktop JOB 136 A, 7 Dec 2026: his shrub boxes
 #                            cover 113,832 m2, filled they would take 15-100 M triangles; today's own plants 2.96 M;
@@ -13406,6 +13629,16 @@ COVER_UNDER_M = 0.12       # v2.16ab: m, under a piece the ground follows the su
 #                            stations (Desktop edge check of v2.15, 27 Nov 2026: 7,289 edge points with the ground 0.3
 #                            to 0.9 m low right beside the cover and back up 0.5 to 1 m out). A step of 0.12 m cannot
 #                            make a ditch deeper than about 6 cm. ASSUMED depth
+COVER_SKIN = True          # v2.20aj (Aras 10 Dec 21:41 UTC "nothing should overlap anywhere only exception is using SEO";
+#                            Desktop stack check of v2.20ah, site_night_stack_check_v2.20ah_*.txt: on slopes every cover
+#                            body's flat bottom lies 0.24-1.00 m under the ground tile's top, so cover and ground share
+#                            space in 99.9-100 % of the samples; the tile top stays 0.12-0.17 m under the cover top):
+#                            each cover piece is built as a surface only (no body), so it shares no space with the
+#                            ground under it and needs no SEO. Tops and the ground under them stay as they were. Side
+#                            effect: a hard cover's 5 cm edge over bare ground shows as an open edge, not a side face.
+#                            Off = v2.20ai (bodies)
+COVER_SKIN_TYPE = "SurfaceOnlyWithoutSkirt"   # Tapir mesh skirtType (as the canopy facets built as meshes)
+COVER_SKIN_N = [0]         # v2.20aj: cover pieces sent as skins
 COVER_MIN_M2 = 2.0         # m2: a smaller leftover is not built (the ground shows there, not lowered)
 COVER_THIN_M = 0.5         # m: a leftover thinner than this on average (2 x area / perimeter) is not built either
 PIC_H = set()              # v2.16av: id() of the outlines that are traced picture pieces (site_pieces)
@@ -17183,7 +17416,8 @@ def build_covers(ac, miss, log, xy, z0, tin, ox, oy):
         if any(z is None for z in zs):
             zf = min([z for z in zs if z is not None] or [low + COVER_T.get(p["mat"], 0.25)])
             zs = [z if z is not None else zf for z in zs]
-        d_ = dict(level=round(low - z0, 3), skirtType=TOWN_SKIRT, skirtLevel=COVER_GAP_M / 2.0, ridges="AllSmooth",
+        d_ = dict(level=round(low - z0, 3), skirtType=COVER_SKIN_TYPE if COVER_SKIN else TOWN_SKIRT,   # v2.20aj
+                  skirtLevel=COVER_GAP_M / 2.0, ridges="AllSmooth",
                   polygonCoordinates=[dict(xy(q), z=round(z - low, 3)) for q, z in zip(Ex, zs)], _mat=p["mat"])
         hs = []
         for r in P.interiors:
@@ -17259,7 +17493,8 @@ def build_covers(ac, miss, log, xy, z0, tin, ox, oy):
                     zt_ = [tf_(q) for q in Ex_]
                     lo_ = min(zt_)
                     by.setdefault(BAND_DECK_LAB, []).append(dict(
-                        level=round(lo_ - z0, 3), skirtType=TOWN_SKIRT, skirtLevel=COVER_GAP_M / 2.0, ridges="AllSmooth",
+                        level=round(lo_ - z0, 3), skirtType=COVER_SKIN_TYPE if COVER_SKIN else TOWN_SKIRT,   # v2.20aj
+                        skirtLevel=COVER_GAP_M / 2.0, ridges="AllSmooth",
                         polygonCoordinates=[dict(xy(q), z=round(z - lo_ + BAND_DECK_T, 3)) for q, z in zip(Ex_, zt_)],
                         _mat="bike"))
                     BAND_DECK_N[5] += 1
@@ -17267,6 +17502,9 @@ def build_covers(ac, miss, log, xy, z0, tin, ox, oy):
                    u"cut every %.1f m along the deck; %d band part(s) with no deck built under them not built" % (
                        u"FLAG " if BAND_DECK_N[6] else u"", BAND_DECK_N[5], BAND_DECK_T, BAND_DECK_STEP_M, BAND_DECK_N[6]))
     n_ok = n_bad = n_other = 0
+    COVER_SKIN_N[0] = sum(len(ds) for ds in by.values()) if COVER_SKIN else 0
+    log.append(u"v2.20aj COVER_SKIN %s: %d cover piece(s) sent as surfaces (%s), no body in the ground under them" % (
+        COVER_SKIN, COVER_SKIN_N[0], COVER_SKIN_TYPE if COVER_SKIN else TOWN_SKIRT))
     for lab, ds in sorted(by.items()):
         g_ = ac.create("CreateMeshes", "meshesData", ds, lab)
         drop_ = getattr(ac, "last_drop", set())           # v2.11ab: built in the other file, not refused
@@ -21676,9 +21914,26 @@ def _setup_objects(ac, log):
         log.append(u"FLAG Aras's objects (v2.16ai): %s not read (%s): his parasols, stalls, planters and kiosk are left "
                    u"out" % (os.path.join(gd_, "objects.json"), ex))
         return
+    for it in items:
+        it["_dir"] = gd_
+    own_dir_ = os.path.join(OBJ_DIR, PLANT_OWN_DIR)
+    if PLANT_OWN and PLANT_OBJ and os.path.isfile(os.path.join(own_dir_, "objects.json")):   # v2.20ai
+        try:
+            with open(os.path.join(own_dir_, "objects.json"), encoding="utf-8") as f_:
+                own_ = [dict(o_, _dir=own_dir_) for o_ in json.load(f_) if (o_.get("kind") or u"").startswith(u"plant_")]
+            ok_ = set(o_["kind"] for o_ in own_)
+            n0_ = len(items)
+            items = [it for it in items if it.get("kind") not in ok_] + own_
+            PLANT_OWN_N[:] = [len(own_), n0_ - (len(items) - len(own_)), u", ".join(sorted(ok_))]
+        except Exception as ex:
+            log.append(u"FLAG v2.20ai PLANT_OWN: %s not read (%s): the stand-in plant parts are used" % (own_dir_, ex))
+    log.append(u"%sv2.20ai PLANT_OWN %s: %d own plant part(s) from %s (kinds %s) replace %d stand-in part(s)" % (
+        u"" if PLANT_OWN_N[0] or not PLANT_OWN else u"FLAG ", PLANT_OWN, PLANT_OWN_N[0], own_dir_,
+        PLANT_OWN_N[2] or u"none: folder not found", PLANT_OWN_N[1]))
     made, same, bad = [], [], []
     for it in items:
         nm = it.get("name") or u"?"
+        gd_ = it.get("_dir") or gd_                       # v2.20ai: own parts live in their own folder
         plant_ = (it.get("kind") or u"").startswith(u"plant_")   # v2.18bu
         if plant_ and not PLANT_OBJ:
             continue
@@ -23104,6 +23359,7 @@ def site_accuracy(ac, log, ox, oy):
 
 
 QA_FILE = os.path.join(BERGAMA_ROOT, "cached", "bergama_archicad_site", "qa_v2_02.json")   # v2.02
+WHAT_FILE = True   # v2.20ah (10 Dec 2026 night): log only: what_<file>.json beside QA_FILE, guid -> build step ("what")
 
 
 def _qa_report(ac, log):
@@ -23218,6 +23474,16 @@ def _qa_report(ac, log):
             json.dump(out, f_, indent=1, default=str)
     except Exception as ex:
         log.append(u"FLAG QA (v2.02) file not written (%s)" % ex)
+    if WHAT_FILE:                                         # v2.20ah: guid -> build step, part, element type
+        try:
+            fn_ = os.path.join(os.path.dirname(QA_FILE), u"what_%s.json" % (SCOPE[0] or u"site"))
+            rows_ = dict((g, dict(what=w_[3], part=PART_G.get(g), type=TYPE_OF.get(w_[0], w_[0])))
+                         for g, w_ in SRC_OF.items() if g)
+            with open(fn_, "w", encoding="utf-8") as f_:
+                json.dump(rows_, f_, indent=0, ensure_ascii=False)
+            log.append(u"v2.20ah WHAT_FILE: %d element(s) with the build step that made them written to %s" % (len(rows_), fn_))
+        except Exception as ex:
+            log.append(u"FLAG v2.20ah WHAT_FILE not written (%s)" % ex)
 
 
 # ================================================================ main
@@ -23868,11 +24134,19 @@ def main():
         except Exception:
             pass
         listed = True
+        if HIDDEN_LIST:                                   # v2.20ag: the hidden layers' elements are listed too
+            try:
+                HID_N[0] = len(ac.api("API.GetElementsByType", {"elementType": "Mesh"}).get("elements", []))
+            except Exception:
+                HID_N[0] = -1
+            _hid_layers(ac, False)
         for ty in CLEAR_TYPES:
             try:
                 for e in ac.api("API.GetElementsByType", {"elementType": ty}).get("elements", []):
                     if e.get("elementId"):
                         gtype[e["elementId"]["guid"]] = ty
+                if ty == "Mesh" and HIDDEN_LIST:          # v2.20ai: counted here, before the duplicate cleanup
+                    HID_N[1] = sum(1 for t_ in gtype.values() if t_ == "Mesh")
             except Exception as ex:
                 if ty in OPT_TYPES:                        # v2.11
                     log.append(u"FLAG %s elements not listed (%s): left out of the model check" % (ty, ex))
@@ -24025,6 +24299,12 @@ def main():
                            len(own) - n_ed, n_ed, EDIT_TOL_M, len(gtype) - len(own)))
         else:
             log.append(u"FLAG the model could not be listed: every element is made again on top")
+        if HIDDEN_LIST:                                   # v2.20ag
+            _hid_layers(ac, True)
+        log.append(u"%sv2.20ag HIDDEN_LIST: %s; Mesh elements listed with AcBuild's hidden layers hidden %d, shown %d "
+                   u"(of these the model's own, kept or deleted like the rest)%s" % (
+                       u"FLAG " if HID_ERR[0] else u"", u"on" if HIDDEN_LIST else u"off (as v2.20af)", HID_N[0], HID_N[1],
+                       u"; layer show / hide failed: %s" % HID_ERR[0][:200] if HID_ERR[0] else u""))
     z0 = 0.0
     try:
         st = ac.t("GetStories")
@@ -25219,6 +25499,8 @@ def main():
             made += build_objects(ac, miss, log, xy, z0, tin, ox, oy, survey)
             log.append(u"built ground (v2.16az): %d tile height points recorded; %d object / pier / reed heights read from "
                        u"the built tiles, %d fell back (no tile point near)" % tuple(GT_N))
+            log.append(u"v2.20ak TILE_HOLE_READ %s: %d tile hole(s) recorded; %d built-ground height(s) read inside a hole "
+                       u"took the terrace bottom (so far in this pass)" % (TILE_HOLE_READ, GT_HOLE_N[0], GT_HOLE_N[1]))
             log.append(u"shore grade (v2.16az): %d ground heights graded, %d moved over 0.10 m; largest cut %.2f m, largest "
                        u"fill %.2f m" % tuple(SHORE_N))
             log.append(u"v2.18bl bed under padded decks (BR_PAD_BED %s): %d bed point(s) capped %.2f m under the deck top "
