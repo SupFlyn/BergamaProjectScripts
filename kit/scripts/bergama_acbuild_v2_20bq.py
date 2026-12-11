@@ -37,7 +37,96 @@ Works when: the log's first line is "TAPIR OK <version>" and Archicad's Navigato
 """
 import os, re, json, math, time, glob
 
-VERSION = "v2.20bj"   # v2.20bj (11 Dec 2026, Desktop trace site_night_trace_walls_after.txt, cause W3): OBJ_WALL_PRE.
+VERSION = "v2.20bq"   # v2.20bq (11 Dec 2026, Desktop dry check site_night_drycheck_bo_canopy.txt): CAN_SQ_STEP_TIN. bo
+#                       grouped the canopy modules on the highest BUILT ground (gb_) of their corners + middle, which
+#                       catches cover edges, walls and dug beds: C5 split into 3 groups (column 7.99 m), C7 into 2
+#                       (rim 6.96 m) where one roof fits (INFERRED cause). Now the level groups are made on the SURVEY
+#                       ground (the TIN, highest of the 4 corners + middle); the 0.76 m edge-join rule, the roof heights
+#                       (built ground) and the column foot (lowest built ground under its circle) stay as bo.
+#                       False = v2.20bp.
+#                       v2.20bp # v2.20bp (11 Dec 2026, Desktop trace site_night_trace_J_I.txt + dry check
+#                       site_night_drycheck_bp_river_line.txt): RIVER_LINE_LAND. The trace found the largest real cause
+#                       of the census J height teeth (20 rows, incl. the 3.92 m terrace strip corner 0.099 m inside his
+#                       river): a point on or just inside his river line reads the river bed while its outline
+#                       neighbours read the land. The rule: his river shrunk by RIVER_LINE_M (0.15 m, ASSUMED) is the
+#                       river, the band inside his line is land, in five parts (RL_PARTS): seatgz (SEAT_GZ and
+#                       _seat_tin's bed surface; raw point-in-polygon first, the prepared shrunk test only for points
+#                       inside), lip (cover_plan's river for OUT_RIVER_LIP / LIP_NEAR_LAND / GRID_LIP: tiles and
+#                       section strips), bedseam (_bed_pts' v2.18au seam reading), lone (a terrace strip outline point
+#                       whose source differs from both neighbours takes theirs), bedlone (the v2.18av lone-point
+#                       evening once more as the last step on every bed body's final outline, never raising a point
+#                       inside a padded deck). Desktop dry replay bp vs bo (proposal) + census mirror of the bl dump:
+#                       seatgz fixed the 3.92 m corner (J 262 -> 251 rows, max 3.92 -> 3.28) but moved the river / land
+#                       switch 0.15 m inside his line and made new teeth (3.28 m tile hole -484.8,476.2; 1.35 m strip
+#                       -368.8,476.1) and worse H dry ground over every season's water (summer max 16143 -> 20903 m2,
+#                       new BGA River + water rows 7), D holes 0 -> 3, A reeds into the bed 2 -> 16, ground over paving
+#                       2 -> 97 samples, wall buried 5 -> 13, flooded patches 88 -> 81: DROPPED. lip moved 56 tiles'
+#                       inner heights up to 5.19 m and made ground over paving 2 -> 12 samples (max 2.33 m) and wall
+#                       buried 5 -> 7 (max 0.77 m), no J gain: DROPPED. Kept: bedseam (0 seam readings in the band on
+#                       this site), lone (8-13 points re-read, 0.00 m change) and bedlone (1 point, the 0.66 m bed
+#                       tooth at 891.37,-1098.68 raised to its neighbour, bed body teeth 10 -> 9). Census of the kept
+#                       set = bl except H summer 16143 -> 16142 m2, winter 6399 -> 6398 m2; J 262, max 3.92; I 110. The
+#                       3.92 m corner needs another approach (seat strip only). Off = bo
+#                       v2.20bo (11 Dec 2026, Desktop dry check site_night_drycheck_bn_canopy.txt): CAN_SQ_STEP_EDGE.
+#                       (a) bn's level groups (sorted bands of the MEAN built ground, 1.5 m each) split canopies that one
+#                       roof could follow (C5: survey ground span 0.60 m under the rim, a ~3 m dug hollow in the built
+#                       ground, 4 groups; rim 4.48 -> 5.60 m, column 7.55 -> 7.87 m) and cut bands at arbitrary levels.
+#                       Now a module's ground is the HIGHEST built ground of its 4 corners + middle (a hollow does not
+#                       lower it), and two modules sharing an edge are in one group unless their grounds differ by more
+#                       than the roof can follow across one module (CAN_SQ_STEP_DZ = 0.9 x module x tan CAN_MAX_DEG):
+#                       a step only where the ground falls faster than the 8 deg roof. Groups numbered by ground.
+#                       (b) bm raised every column foot to the highest built ground under its 0.6 m circle: 3 C6 feet
+#                       then floated 0.18-0.30 m over the ground at their middle (census B). Now the foot is the LOWEST
+#                       built ground under the circle (middle + 8 rim points): the column stands into the slope, never
+#                       over it. False = bn.
+#                       v2.20bn # v2.20bn (11 Dec 2026, Aras card 16:34 UTC "Step the roof (recommended)" for canopy C6, whose
+#                       ground falls 12.45 m under it; Desktop dry check of bi: columns up to 15.25 m, roof up to 15.6 m
+#                       over the bed, because the 8 deg rule lets a rim fall only ~0.84 m per 6 m module): CAN_SQ_STEP.
+#                       The modules of a canopy area are put in level groups: sorted by their ground (mean of the built
+#                       ground at the 4 corners and the middle), a group takes modules within CAN_SQ_STEP_H of its lowest
+#                       one. Each group has its own corner nodes (the X-D-D pattern and panels are unchanged), so its
+#                       roof follows its own ground (rim >= ground + CAN_SQ_EDGE_M); where two groups meet, the higher
+#                       group's frame bottom stays CAN_SQ_STEP_GAP over the lower group's roof top (no overlap). Areas
+#                       whose modules all lie within CAN_SQ_STEP_H are one group, as bm. False = bm.
+#                       v2.20bm # v2.20bm (11 Dec 2026, Desktop dry check site_night_drycheck_bi_canopy.txt): CAN_SQ_CLEAR.
+#                       (a) The new canopies were not known to OBJ_CLEAR: 2 bushes stood in a canopy (worst Plant
+#                       Cistus C Lite at 30008.2, 32240.1, 3.89 m tall, 0.88 m into a frame member); with the full
+#                       crown circle 4 plants reached the roof underside. Now every canopy column (round, ground to
+#                       frame bottom) and every module triangle (plan + half a frame member, frame bottom to roof top)
+#                       is registered in OBJ_WALL_REG as a 'canopy' body; a plant or tree whose FULL crown circle
+#                       enters one over its height is not placed (OBJ_CLEAR's inner 0.75 body is not used here).
+#                       (b) 12 canopy column feet stood 0.14-0.50 m under the built ground (census B, approximate):
+#                       the foot was read at the column middle only; now at the highest built ground under its
+#                       0.6 m circle (middle + 8 points on the rim; cause INFERRED: sloping ground under the circle).
+#                       (c) the 'canopies built' log line gives the square-module parts (was the old Y-column text).
+#                       False = bl.
+#                       v2.20bl # v2.20bl (11 Dec 2026, Desktop trace site_night_trace_walls_after.txt, item 4 of
+#                       site_night_trace_overlaps_2.txt): REED_LOG_SCOPE, log only. The REED_ONE_SET / reed beds lines
+#                       count the reed clumps planned in build_selinos, before ac.create's scope filter (the context
+#                       file logged 4,441 clumps and made none of them). Now the REED_ONE_SET line says planned, and
+#                       after the tree objects call a line counts the BGA Reed objects made in this file, left to the
+#                       other file (scope) and not made for other reasons. Nothing built changes. Desktop what-if:
+#                       proposal planned 4083 / made 4078 / other file 1 / other reasons 4; context planned 4623 (the
+#                       reed beds line: 4441 clumps; the tree objects line: reed 4623) / made 1 / other file 4622 / 0;
+#                       objects identical to the ROCK_WALL_FIT stage. Desktop what-if numbers measured on the same
+#                       rules stacked on bh (dry replay, walls_after\stage); CAN_SQUARE (bi) changes neither the code
+#                       these rules touch nor the build order; not replayed on bi.
+#                       v2.20bk (11 Dec 2026, Desktop trace site_night_trace_walls_after.txt, cause B2): ROCK_WALL_FIT.
+#                       3 of his boulders stood in walls / building bodies (5 pairs; the earlier count of 4 took one
+#                       boulder twice): their body is the tightest box of his outline, wider than the outline, and two
+#                       were made before build_selinos' bank and quay walls, so OBJ_WALL_CLEAR only counted the one in
+#                       a house (FLAG 1; his drawn solids are never left out). Now the boulders are made after the bank
+#                       / quay walls and bridge piers, and a boulder whose body enters a registered body is moved out
+#                       by the smallest move (0.02 m steps, 36 directions, at most ROCK_FIT_MAX_M) that keeps its
+#                       middle on his outline; if none, its box is planned on his outline minus those bodies and moved
+#                       the same way; foot / height read again at the new middle. Desktop what-if (vs the OBJ_WALL_PRE
+#                       stage): 2 moved (0.48 m out of a house wall and floor slab at -1.5, 6.2; 0.04 m out of a quay
+#                       wall at -311.5, 390.3), 1 re-boxed (his outline crosses his istinaat line by 0.40 m at -514.9,
+#                       512.0: 1.85 x 1.84 -> 1.87 x 0.77 m, middle moved 0.54 m), 0 kept; boulder x wall / building
+#                       true-body faults 5 pairs -> 0; no other object changed. Desktop what-if numbers measured on the
+#                       same rules stacked on bh (dry replay, walls_after\stage); CAN_SQUARE (bi) changes neither the
+#                       code these rules touch nor the build order; not replayed on bi.
+#                       v2.20bj (11 Dec 2026, Desktop trace site_night_trace_walls_after.txt, cause W3): OBJ_WALL_PRE.
 #                       The survey walls (build_town) and the node buildings (build_nodes / build_design_nodes) are
 #                       made after the objects, so OBJ_WALL_CLEAR could not see them (13 true-body pairs / 10 objects
 #                       in survey walls; 1 fill bush 1.52 m into a node building wall: its stem 0.33 m outside the
@@ -4210,6 +4299,14 @@ CAN_SQ_EDGE_M = 4.0        # v2.20bi: m, roof top at the rim over the ground (AS
 CAN_SQ_FR_H = 0.6          # v2.20bi: m, steel frame depth (columns 18 m apart; ASSUMED; Aras OK 11 Dec 15:53 UTC)
 CAN_SQ_SKIP = ((31291.1, 30762.0),)   # v2.20bi: survey points in Aras's own area (C12 = Nil area 10): left out
 CAN_SQ_N = dict()          # v2.20bi: log counts of the last build
+CAN_SQ_CLEAR = True        # v2.20bm (see VERSION; False = bl)
+CAN_SQ_STEP = True         # v2.20bn (see VERSION; Aras card 11 Dec 16:34 UTC; False = bm)
+CAN_SQ_STEP_H = 1.5        # v2.20bn: m, ground range inside one level group (as CAN_STEP_H; ASSUMED)
+CAN_SQ_STEP_EDGE = True    # v2.20bo (see VERSION; False = bn)
+CAN_SQ_STEP_DZ = 0.9 * 6.0 * math.tan(math.radians(8.0))   # v2.20bo: m (~0.76), largest ground difference two modules
+#                                                           sharing an edge keep in one group (CAN_SQ_M, CAN_MAX_DEG)
+CAN_SQ_STEP_TIN = True     # v2.20bq (see VERSION)
+CAN_SQ_STEP_GAP = 0.05     # v2.20bn: m, the higher group's frame bottom over the lower group's roof top at a step
 CAN_SQ_COLS = []           # v2.20bi: (plan x, plan y, radius, z bottom, z top) of every canopy column, for FURN_SPACE
 CAN_DRY_N = [0, 0, 0.0, []]   # v2.19 diff 19: hubs left out, modules left out, m2 left out, [(x, y, mast m)] over CAN_MAST_FLAG_M
 
@@ -4476,7 +4573,7 @@ def _can_modules(groups, log, gfun=None):
     return out
 
 
-def _can_modules_sq(groups, log):
+def _can_modules_sq(groups, log, gfun=None, tfun=None):
     """v2.20bi CAN_SQUARE: his kanopi outlines -> [spec] on Nil's square X-D-D modules (spec keys as _can_modules, plus
     sq=True and ptype = the panel type of each triangle). None without shapely"""
     S_ = _shp()
@@ -4542,6 +4639,49 @@ def _can_modules_sq(groups, log):
         i0 = min(m[0] for m in mods)
         V, km, tris, ptype, low, ncell = [], {}, [], [], [], []
 
+        gid_ = dict((m, 0) for m in mods)                 # v2.20bn CAN_SQ_STEP: level group of each module
+        if CAN_SQ_STEP and gfun is not None:
+            gm_ = {}
+            for i, j in mods:
+                ax, ay, cx_, cy_ = ox_ + i * M, oy_ + j * M, ox_ + (i + 1) * M, oy_ + (j + 1) * M
+                gf2_ = tfun if (CAN_SQ_STEP_TIN and tfun is not None) else gfun   # v2.20bq: the survey ground
+                zz_ = [gf2_(B_(x_, y_)) for x_, y_ in ((ax, ay), (cx_, ay), (cx_, cy_), (ax, cy_), ((ax + cx_) / 2.0, (ay + cy_) / 2.0))]
+                zz_ = [z_ for z_ in zz_ if z_ is not None]
+                gm_[(i, j)] = ((max(zz_) if CAN_SQ_STEP_EDGE else sum(zz_) / len(zz_)) if zz_ else None)
+            if CAN_SQ_STEP_EDGE:                          # v2.20bo: groups = modules joined across edges the roof follows
+                ms_ = set(mods)
+                pr_ = dict((m, m) for m in mods)
+
+                def fd_(m):
+                    while pr_[m] != m:
+                        pr_[m] = pr_[pr_[m]]
+                        m = pr_[m]
+                    return m
+                for i, j in mods:
+                    for nb_ in ((i + 1, j), (i, j + 1)):
+                        if nb_ in ms_ and (gm_[(i, j)] is None or gm_[nb_] is None or
+                                           abs(gm_[(i, j)] - gm_[nb_]) <= CAN_SQ_STEP_DZ):
+                            pr_[fd_((i, j))] = fd_(nb_)
+                cl_ = {}
+                for m in mods:
+                    cl_.setdefault(fd_(m), []).append(m)
+                lv_ = lambda ms: min([gm_[m] for m in ms if gm_[m] is not None] or [0.0])
+                ng_ = -1
+                for ms in sorted(cl_.values(), key=lv_):
+                    ng_ += 1
+                    for m in ms:
+                        gid_[m] = ng_
+            else:
+                kn_ = sorted((m for m in mods if gm_[m] is not None), key=lambda m: gm_[m])
+                g0_, ng_ = None, -1
+                for m in kn_:
+                    if g0_ is None or gm_[m] - g0_ > CAN_SQ_STEP_H:
+                        g0_, ng_ = gm_[m], ng_ + 1
+                    gid_[m] = ng_
+            if ng_ >= 1:
+                n_["step_areas"] = n_.get("step_areas", 0) + 1
+                n_["step_groups"] = n_.get("step_groups", 0) + ng_ + 1
+
         def node(key, xl, yl, lo=False):
             if key not in km:
                 km[key] = len(V)
@@ -4551,8 +4691,9 @@ def _can_modules_sq(groups, log):
             return km[key]
         for i, j in mods:
             ax, ay, cx_, cy_ = ox_ + i * M, oy_ + j * M, ox_ + (i + 1) * M, oy_ + (j + 1) * M
-            TL, TR = node((i, j), ax, ay), node((i + 1, j), cx_, ay)
-            BR, BL = node((i + 1, j + 1), cx_, cy_), node((i, j + 1), ax, cy_)
+            q_ = gid_[(i, j)]                              # v2.20bn: corner nodes per level group
+            TL, TR = node((q_, i, j), ax, ay), node((q_, i + 1, j), cx_, ay)
+            BR, BL = node((q_, i + 1, j + 1), cx_, cy_), node((q_, i, j + 1), ax, cy_)
             kind = CAN_SQ_REPEAT[(i - i0) % len(CAN_SQ_REPEAT)]
             if kind == "X":
                 C = node(("c", i, j), (ax + cx_) / 2.0, (ay + cy_) / 2.0, True)
@@ -4571,12 +4712,23 @@ def _can_modules_sq(groups, log):
         Ug = max(getattr(Ug, "geoms", [Ug]), key=lambda q: q.area)
         H = [tuple(q) for q in sg_.polygon.orient(Ug, 1.0).exterior.coords[:-1]]
         rings = [groups[k][0] for k in range(len(polys)) if polys[k].intersects(g)]
+        steps_ = []                                       # v2.20bn: (node of the higher group, node of the lower) at
+        at_ = {}                                          # one plan point
+        for key_, k_ in km.items():
+            if key_[0] != "c":
+                at_.setdefault(key_[1:], []).append((key_[0], k_))
+        for ks_ in at_.values():
+            ks_.sort()
+            for a_ in range(len(ks_)):
+                for b_ in range(a_ + 1, len(ks_)):
+                    steps_.append((ks_[b_][1], ks_[a_][1]))
+        n_["step_pairs"] = n_.get("step_pairs", 0) + len(steps_)
         n_["areas"] += 1
         n_["mods"] += len(mods)
         n_["built"] += len(mods) * M * M
         out.append(dict(rings=rings, H=H, V=V, tris=tris, low=low, s=M, u=u, ncell=ncell, cells=list(mods),
                         cin=[u] * len(V), hex=[None] * len(V), nb=[[] for _k in V], o=B_(ox_, oy_), e2=None,
-                        sq=True, ptype=ptype))
+                        sq=True, ptype=ptype, steps=steps_))
     CAN_SQ_N.clear()
     CAN_SQ_N.update(n_)
     log.append(u"canopies (v2.20bi CAN_SQUARE, Nil's rules): %d canopy area(s), %d left out in Aras's own area; %d modules of "
@@ -4584,6 +4736,15 @@ def _can_modules_sq(groups, log):
                u"%.0f m2 (kept where >= %.0f %% inside)" % (n_["areas"], n_["skip"], n_["mods"], M, n_["X"], n_["D"],
                                                            n_["glazed"], n_["solid"], n_["sliced"], n_["his"], n_["built"],
                                                            CAN_SQ_KEEP * 100.0))
+    if CAN_SQ_STEP:
+        log.append(u"canopies (v2.20bn CAN_SQ_STEP, Aras card 11 Dec 16:34 UTC): %d area(s) stepped into %d level group(s) "
+                   u"(%s%s), %d step node pair(s) (the higher frame bottom >= %.2f m "
+                   u"over the lower roof top)" % (n_.get("step_areas", 0), n_.get("step_groups", 0),
+                                                 (u"v2.20bo: modules joined across edges whose highest grounds differ <= %.2f m"
+                                                  % CAN_SQ_STEP_DZ) if CAN_SQ_STEP_EDGE else
+                                                 (u"modules within %.1f m of ground per group" % CAN_SQ_STEP_H),
+                                                 u"; v2.20bq: grouped on the survey ground" if CAN_SQ_STEP_TIN else u"",
+                                                 n_.get("step_pairs", 0), CAN_SQ_STEP_GAP))
     return out
 
 
@@ -4648,7 +4809,7 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
     groups_ = canopy_groups(log)
     CAN_WALK_N[:] = [0, 0.0, 0, 0]
     CAN_SQ_COLS[:] = []
-    specs = _can_modules_sq(groups_, log) if CAN_SQUARE else None   # v2.20bi CAN_SQUARE: Nil's square modules
+    specs = _can_modules_sq(groups_, log, gb_, lambda p: tin.z(p[0] - ox, p[1] - oy)) if CAN_SQUARE else None   # v2.20bi CAN_SQUARE: Nil's square modules
     if specs is None:
         specs = _can_modules(groups_, log, gb_) if CAN_MODULAR else None   # v2.18 CAN_MODULAR: one module grid per canopy
     if specs is None:
@@ -4777,6 +4938,11 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
                     k_ = min(t3, key=lambda k: zv[k])
                     zv[k_] += (gl - tmax) * sp_["s"] * 0.25
                     ch = True
+            for a_, b_ in (sp_.get("steps") or ()):     # v2.20bn CAN_SQ_STEP: the higher group clears the lower one
+                nd_ = zv[b_] + CAN_T + frh_ + CAN_SQ_STEP_GAP
+                if zv[a_] < nd_ - 1e-4:
+                    zv[a_] = nd_
+                    ch = True
             if mod_ and CAN_PEAK:                       # v2.18ah: every centre stays over all its rim nodes (the slope
                 for k in range(len(V)):                 # rule above only raises; a rim raised to a high neighbour's
                     if hi_[k]:                          # fall may reach a lower centre)
@@ -4864,6 +5030,13 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
                 fedge[(min(i_, j_), max(i_, j_))] = True
             Zt_ = [zv[k] for k in t3]
             Zs_ = [zu[k] for k in t3]
+            if sq_ and CAN_SQ_CLEAR and OBJ_WALL_CLEAR and _shp():   # v2.20bm: the module triangle as a clear body
+                try:
+                    pg_ = _shp()[1].Polygon([(xy(q)["x"], xy(q)["y"]) for q in P3]).buffer(CAN_FR_W / 2.0, join_style=2)
+                    _ow_add(pg_, min(zf[k] for k in t3) - frh_ - z0, max(zv[k] for k in t3) - z0, u"canopy")
+                    CAN_SQ_N["reg_t"] = CAN_SQ_N.get("reg_t", 0) + 1
+                except Exception as ex:
+                    CAN_SQ_N["reg_err"] = u"%s: %s" % (type(ex).__name__, ex)
             if sq_ and sp_["ptype"][ti_] == "sliced":            # v2.20bi: no skin; slats in the skin layer, on the frame
                 for a_, b_, za_, zb_ in _slats_dir(P3, Zt_, nsl_, sp_slat, w0_slat):
                     slats.append(_beam(xy, z0, a_, b_, za_, zb_, CAN_SLAT_W, CAN_T))
@@ -5161,6 +5334,20 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
             top_ = frame_top(base)
             if top_ is None:
                 continue
+            if sq_ and CAN_SQ_CLEAR:                           # v2.20bm: the foot on the highest built ground under
+                rr_ = CAN_SQ_COL_D / 2.0                       # the column's circle
+                gf_ = [gb_((base[0] + rr_ * math.cos(a_ * math.pi / 4.0), base[1] + rr_ * math.sin(a_ * math.pi / 4.0)))
+                       for a_ in range(8)] + [top0]
+                gf_ = [x_ for x_ in gf_ if x_ is not None]
+                if CAN_SQ_STEP_EDGE:                           # v2.20bo: the lowest ground under the circle
+                    if gf_ and min(gf_) < top0:
+                        CAN_SQ_N["foot_up"] = max(CAN_SQ_N.get("foot_up", 0.0), top0 - min(gf_))
+                        CAN_SQ_N["foot_n"] = CAN_SQ_N.get("foot_n", 0) + 1
+                        top0 = min(gf_)
+                elif gf_ and max(gf_) > top0:
+                    CAN_SQ_N["foot_up"] = max(CAN_SQ_N.get("foot_up", 0.0), max(gf_) - top0)
+                    CAN_SQ_N["foot_n"] = CAN_SQ_N.get("foot_n", 0) + 1
+                    top0 = max(gf_)
             if sq_:                                            # v2.20bi: one round column from the ground to the frame
                 fb_ = top_ - frh_                              # bottom at the X centre; no plate, pier or arm
                 if fb_ - top0 < 1.5:
@@ -5170,6 +5357,9 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
                                    circleBased=True, width=CAN_SQ_COL_D, _zz=(round(top0 - z0, 3), round(fb_ - z0, 3))))
                 pb_ = xy(base)
                 CAN_SQ_COLS.append((pb_["x"], pb_["y"], CAN_SQ_COL_D / 2.0, top0 - z0, fb_ - z0))
+                if CAN_SQ_CLEAR and OBJ_WALL_CLEAR and _shp():   # v2.20bm: the column as a clear body
+                    _ow_add(_shp()[1].Point(pb_["x"], pb_["y"]).buffer(CAN_SQ_COL_D / 2.0, 16), top0 - z0, fb_ - z0, u"canopy")
+                    CAN_SQ_N["reg_c"] = CAN_SQ_N.get("reg_c", 0) + 1
                 CAN_PEAK_N["cols"] = CAN_PEAK_N.get("cols", 0) + 1
                 continue
             fb_ = top_ - CAN_FR_H                              # frame bottom above the column
@@ -5323,7 +5513,25 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
             dg_ = ac.create("CreateDoors", "doorsData", drs, u"canopy glazed room doors (v2.18)")
             made += [g for g in dg_ if g]
             n_r["doors"] = len([g for g in dg_ if g])
-    log.append(u"canopies built: %d (%d facets, %d steel frame members, %d louvres, %d Y columns on %d base plates and "
+    if CAN_SQUARE and CAN_SQ_N.get("areas"):              # v2.20bm: the square-module parts
+        log.append(u"canopies built (v2.20bi CAN_SQUARE): %d (%d roof facets: glass on glazed panels, opaque on solid; %d "
+                   u"steel frame members %.2f x %.2f m on module edges + diagonals; %d timber slats %.2f x %.2f m on "
+                   u"sliced panels, %.2f m apart; %d round columns %.2f m at the X centres, foot on the built ground); roof "
+                   u"top at the rim >= ground + %.1f m (ASSUMED), centre %.2f m higher (%.0f deg); no plates, piers, arms, "
+                   u"decks, rooms or planters; %d column place(s) with under 1.5 m to the frame left out" % (
+                       n_c, len(roofs), len(frame), CAN_FR_W, CAN_SQ_FR_H, len(slats), CAN_SLAT_W, CAN_T, CAN_SQ_SLAT_SP,
+                       len(trunks), CAN_SQ_COL_D, CAN_SQ_EDGE_M, 0.5 * CAN_SQ_M * math.tan(math.radians(CAN_MAX_DEG)) * 0.995,
+                       CAN_MAX_DEG, n_x["low"]))
+        if CAN_SQ_CLEAR:
+            log.append(u"%sv2.20bm CAN_SQ_CLEAR: %d module triangle(s) and %d column(s) registered as clear bodies (plants and "
+                       u"trees by their full crown); %d column foot / feet moved to the %s built ground under the "
+                       u"0.6 m circle (largest %.2f m)%s" % (
+                           u"FLAG " if CAN_SQ_N.get("reg_err") else u"", CAN_SQ_N.get("reg_t", 0), CAN_SQ_N.get("reg_c", 0),
+                           CAN_SQ_N.get("foot_n", 0), u"lowest (v2.20bo)" if CAN_SQ_STEP_EDGE else u"highest",
+                           CAN_SQ_N.get("foot_up", 0.0),
+                           (u"; registry error: " + CAN_SQ_N["reg_err"]) if CAN_SQ_N.get("reg_err") else u""))
+    else:
+      log.append(u"canopies built: %d (%d facets, %d steel frame members, %d louvres, %d Y columns on %d base plates and "
                u"%d piers, %d arms, %d deck bays, %d glazed rooms with a roof slab, %d planters); %d sliver facet(s) under "
                u"%.2f m2 left out, %d column place(s) with under 1.5 m to the frame left out; valley underside >= deck + "
                u"%.2f m (DfT) and >= Q500 + %.2f m (EA), ridge + %.1f m ASSUMED; skin %.2f, louvres %.2f, frame %.2f x "
@@ -7720,6 +7928,12 @@ def _oc_hit(a, b):
     PL_ = ("shrub", "bush", "veg", "reed")
     d_ = math.hypot(a["x"] - b["x"], a["y"] - b["y"])
     ka, kb = a["kind"], b["kind"]
+    if CAN_SQ_CLEAR and u"canopy" in (ka, kb):                 # v2.20bm: a plant / tree by its full crown circle
+        c_, o_ = (a, b) if ka == u"canopy" else (b, a)
+        if o_["kind"] not in PL_ and o_["kind"] != "tree":
+            return False
+        return any(zo_(z0_, z1_, o_["z0"], o_["z1"]) > OBJ_CLEAR_TOL and
+                   _oc_cdepth(g_, o_["x"], o_["y"], o_["r"]) > OBJ_CLEAR_TOL for g_, z0_, z1_ in c_["parts"])
     if ka in PL_ and kb in PL_:
         if zo_(a["z0"], a["z1"], b["z0"], b["z1"]) <= 0:
             return False
@@ -8077,6 +8291,18 @@ ROCK_SINK = 0.25            # v2.16ao: share of a boulder's height under the low
 ROCK_ONE_SET = True  # v2.20bf (see VERSION; False = be)
 ROCK_ONE_N = [0, 0, 0, 0, 0]   # v2.20bf: his stone outlines, boulders from them, united groups, largest, outlines in groups
 ROCK_U_G = {}              # v2.20bf: id(united ring) -> the united outline polygon
+# v2.20bk ROCK_WALL_FIT (Desktop trace site_night_trace_walls_after.txt, cause B2; Aras: nothing overlaps): his boulders
+# are made after build_selinos' bank / quay walls and bridge piers (registered by OBJ_WALL_CLEAR), and a boulder whose
+# body (tightest box of his outline) enters a registered wall / building body is moved out by the smallest move that
+# keeps its middle on his outline (0.02 m steps, 36 directions, at most ROCK_FIT_MAX_M); none: its box planned on his
+# outline minus those bodies, moved the same way; still none: kept (his stone, FLAG). False = bj
+ROCK_WALL_FIT = True  # v2.20bk (see VERSION; False = bj)
+# v2.20bl REED_LOG_SCOPE (Desktop trace site_night_trace_walls_after.txt; log only): reed clumps counted after the scope
+# filter too (the REED_ONE_SET line counted them before it: context logged 4,441, made none). False = bk
+REED_LOG_SCOPE = True  # v2.20bl (see VERSION; False = bk)
+ROCK_FIT_MAX_M = 1.0       # v2.20bk: m, the farthest a boulder moves (ASSUMED)
+ROCK_FIT_N = [0, 0, 0, 0, 0.0, []]   # v2.20bk: boulders in a body, moved, re-boxed + moved, kept (FLAG), largest move m,
+#                                      kept at (survey x, y)
 TREE_SP = {"trees_plane": (30.0, 0.30, 0.50), "trees_ash": (15.0, 0.35, 0.40),        # (height m, crown bottom as a share
            "trees_stone_pine": (15.0, 0.60, 0.40), "trees_rosemary": (1.0, 0.0, 0.0),  # of the height, trunk m)
            "trees_olive": (5.0, 0.30, 0.30),        # v1.47: his planting olives; 5 m inside 4-8 m (RHS) / 5-10 m (vdberk), R5
@@ -10330,7 +10556,7 @@ def _bed_pts(H, bed, gz, pts, pip, log, count=True):
             if z0_ is None:
                 continue
             zn_ = z0_
-            if sm_e is not None and sm_e(q):
+            if sm_e is not None and sm_e(q) and not ("bedseam" in RL_PARTS and _rl_band(q, "_bed_pts seam")):   # v2.20bp
                 zb_ = reed_bed_dig(q, bed(q))
                 if zb_ is not None and zb_ < zn_:
                     zn_ = zb_
@@ -11132,6 +11358,85 @@ def _rock_one_set(SP):
     return out_
 
 
+def _rock_wall_fit(rock_objs, rock_pl, gzb, z0):
+    """v2.20bk ROCK_WALL_FIT: boulders (rock_objs, Archicad m) whose body enters a body of OBJ_WALL_REG moved out on
+    their own outline (rock_pl: his ring H, outline G_ survey m, height h) or re-boxed on the outline minus the bodies"""
+    if not (ROCK_WALL_FIT and OBJ_WALL_CLEAR and OBJ_WALL_REG) or not _shp():
+        return
+    from shapely import affinity as af_
+    sg_ = _shp()[1]
+    ox_, oy_ = ORIGIN[0], ORIGIN[1]
+    dirs_ = [(math.cos(k_ * math.pi / 18.0), math.sin(k_ * math.pi / 18.0)) for k_ in range(36)]
+    n_st_ = max(1, int(round(ROCK_FIT_MAX_M / 0.02)))
+
+    def at_(d_, x_, y_):                              # the boulder with its middle at x_, y_ (Archicad m)
+        return dict(d_, coordinates=dict(d_["coordinates"], x=round(x_, 3), y=round(y_, 3)))
+
+    def find_(d_, Gm_):                               # smallest clear move keeping the middle on Gm_
+        c_ = d_["coordinates"]
+        for s_ in range(1, n_st_ + 1):
+            for ux_, uy_ in dirs_:
+                x_, y_ = c_["x"] + ux_ * s_ * 0.02, c_["y"] + uy_ * s_ * 0.02
+                if not Gm_.contains(sg_.Point(x_, y_)):
+                    continue
+                d2_ = at_(d_, x_, y_)
+                if _ow_hit(_oc_body(d2_, "solid"), True) is None:
+                    return d2_, s_ * 0.02
+        return None, None
+
+    def seat_(d_, H, h):                              # foot / height as planned (v2.16as) at the new middle
+        c_ = d_["coordinates"]
+        m_ = (c_["x"] + ox_, c_["y"] + oy_)
+        gb_ = [z for z in (gzb(q) for q in list(H) + [m_]) if z is not None]
+        gm_ = gzb(m_)
+        if not gb_:
+            return d_
+        gm_ = gm_ if gm_ is not None else min(gb_)
+        bt_ = max(min(gb_), gm_ - h) - ROCK_SINK * h
+        return dict(d_, coordinates=dict(c_, z=round(bt_ - z0, 3)), dimensions=dict(d_["dimensions"], z=round(gm_ + h - bt_, 3)))
+    for k_, d_ in enumerate(rock_objs):
+        H, G_, h = rock_pl[k_]
+        b_ = _oc_body(d_, "solid")
+        if _ow_hit(b_, True) is None:
+            continue
+        ROCK_FIT_N[0] += 1
+        Gm_ = af_.translate(G_, -ox_, -oy_)
+        d2_, mv_ = find_(d_, Gm_)
+        if d2_ is not None:
+            ROCK_FIT_N[1] += 1
+        else:                                         # re-boxed on his outline minus the bodies it meets
+            cut_ = []
+            for ci_ in range(int(Gm_.bounds[0] // 5.0), int(Gm_.bounds[2] // 5.0) + 1):
+                for cj_ in range(int(Gm_.bounds[1] // 5.0), int(Gm_.bounds[3] // 5.0) + 1):
+                    for q_ in OBJ_WALL_REG.get((ci_, cj_), ()):
+                        g_, z0_, z1_ = q_["parts"][0]
+                        if min(z1_, b_["z1"]) - max(z0_, b_["z0"]) > OBJ_CLEAR_TOL and g_.intersects(Gm_):
+                            cut_.append(g_)
+            C_ = Gm_.difference(_shp()[2].unary_union(cut_)) if cut_ else Gm_
+            P_ = max(getattr(C_, "geoms", [C_]), key=lambda g: g.area) if not C_.is_empty else None
+            if P_ is not None and P_.area > 0.04:
+                bx_ = _rock_box(P_)
+                R_ = list(bx_.exterior.coords)
+                e_ = sorted(((math.hypot(R_[i + 1][0] - R_[i][0], R_[i + 1][1] - R_[i][1]),
+                              math.atan2(R_[i + 1][1] - R_[i][1], R_[i + 1][0] - R_[i][0])) for i in range(4)), reverse=True)
+                c2_ = P_.centroid
+                d3_ = dict(at_(d_, c2_.x, c2_.y), angle=round(e_[0][1], 4),
+                           dimensions=dict(d_["dimensions"], x=round(e_[0][0], 3), y=round(e_[-1][0], 3)))
+                if _ow_hit(_oc_body(d3_, "solid"), True) is None:
+                    d2_, mv_ = d3_, 0.0
+                else:
+                    d2_, mv_ = find_(d3_, Gm_)
+                if d2_ is not None:
+                    ROCK_FIT_N[2] += 1
+                    mv_ += math.hypot(c2_.x - d_["coordinates"]["x"], c2_.y - d_["coordinates"]["y"])
+        if d2_ is None:
+            ROCK_FIT_N[3] += 1
+            ROCK_FIT_N[5].append((round(d_["coordinates"]["x"] + ox_, 1), round(d_["coordinates"]["y"] + oy_, 1)))
+            continue
+        ROCK_FIT_N[4] = max(ROCK_FIT_N[4], mv_)
+        rock_objs[k_] = seat_(d2_, H, h)
+
+
 def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, pts, CJ, SP):
     """v1.29: river bed mesh, water, reeds, boulders, trees, bank walls, historic bridges with arches, piers under the
     long new bridges; every size not in his drawing or the survey is ASSUMED (constants above)"""
@@ -11247,6 +11552,8 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
         bods_ = []                                        # v2.20ap BED_OVERLAP_SEO: (guid, outline) of the bodies made
         BED_OVL_N[:] = [0, 0.0]
         for H, pip, HB_, edge_z, inner, ex_ in jobs_:     # v2.18bv: then made, in the same order
+            if RIVER_LINE_LAND:                           # v2.20bp: the lone-point evening as the very last step
+                edge_z = _rl_bedlone(HB_, edge_z)
             zlo = min([z for _p, z in inner + ex_] + edge_z) - RB_UNDER_M
             m = dict(level=round(zlo - z0, 3), polygonCoordinates=[dict(xy(q), z=round(z - zlo, 3)) for q, z in zip(HB_, edge_z)],
                      sublines=[{"coordinates": [dict(xy(p), z=round(z - zlo, 3))]} for p, z in inner + ex_],
@@ -11575,6 +11882,7 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
         REED_SLIVER_N[2]))
     REED_HARD_N[:] = [0, 0, 0]
     rock_objs = []                                        # v2.16ao
+    rock_pl = []                                          # v2.20bk: (his ring, outline, height) per boulder
     ROCK_N[:] = [0, 0]
     REED_COVER_SEAT.clear()                               # v2.20bc
     REED_COVER_REED[:] = [0, 0]
@@ -11711,6 +12019,7 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                                                                                        z=round(bt_ - z0, 3)),
                                       dimensions=dict(x=round(max(e_[0][0], 0.2), 3), y=round(max(e_[-1][0], 0.2), 3),
                                                       z=round(gm_ + h - bt_, 3)), angle=round(e_[0][1], 4)))
+                rock_pl.append((list(H), G_, h))          # v2.20bk ROCK_WALL_FIT
             except Exception as ex:
                 log.append(u"FLAG boulder at %.1f,%.1f not planned (%s)" % (c[0], c[1], ex))
         elif nm == "rock":
@@ -11722,10 +12031,11 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
         RP_ = [(tg_, _pip_fast(H_)) for tg_, H_ in RIVER_MESH]
         if REED_ONE_SET:                                  # v2.20bd
             log.append(u"v2.20bd REED_ONE_SET True: %d reed piece(s) of his (%d sazlik, %d su_bitkii) united into %d bed(s); "
-                       u"spots %d (one set per piece, as bc) -> %d (one set per united bed); reed clumps placed %d (after "
-                       u"the hard / wet / REED_DEEP tests)" % (
+                       u"spots %d (one set per piece, as bc) -> %d (one set per united bed); reed clumps %s %d (after "
+                       u"the hard / wet / REED_DEEP tests%s)" % (
                            REED_ONE_SET_N[0] + REED_ONE_SET_N[1], REED_ONE_SET_N[0], REED_ONE_SET_N[1], REED_ONE_SET_N[2],
-                           REED_ONE_SET_N[3], REED_ONE_SET_N[4], REED_N[1]))
+                           REED_ONE_SET_N[3], REED_ONE_SET_N[4], u"planned" if REED_LOG_SCOPE else u"placed", REED_N[1],
+                           u"; before the scope filter, made in this file: the v2.20bl line" if REED_LOG_SCOPE else u""))
         if REED_ONE[0]:
             log.append(u"reed beds (v2.16ap): %d bed(s) too small for the %.1f m grid got one clump at their inner point"
                        % (REED_ONE[0], REED_GRID_M))
@@ -11754,9 +12064,11 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
         if REED_DRY:                                      # v2.12
             log.append(u"reed beds (v2.12): examples of beds with no spot under the water (survey x,y): " +
                        u"; ".join(REED_DRY))
-        if rock_objs and "CreateObjects" not in miss:    # v2.16ao
-            made += [g for g in ac.create("CreateObjects", "objectsData", rock_objs,
-                                          u"boulders (his stones and rocks, stand-in boulder objects)") if g]
+        def _mk_rocks():                                  # v2.16ao (v2.20bk: a def, made after the bank / quay walls)
+            if ROCK_WALL_FIT:                             # v2.20bk
+                _rock_wall_fit(rock_objs, rock_pl, gzb, z0)
+            out_ = [g for g in ac.create("CreateObjects", "objectsData", rock_objs,
+                                         u"boulders (his stones and rocks, stand-in boulder objects)") if g]
             log.append(u"boulders (v2.16ao): %d of his stones and rocks as stand-in boulder objects (the tightest box of "
                        u"each outline, %.0f %% of the height in the ground; height = half the square root of the area, at "
                        u"most %.1f m, ASSUMED); Aras's researched object replaces the stand-in" % (
@@ -11769,6 +12081,17 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                            u"than %.2f m united: %d boulder(s) planned from %d outline(s) (%d united group(s), the "
                            u"largest of %d outlines)" % (
                                ROCK_ONE_N[4], OBJ_CLEAR_TOL, ROCK_ONE_N[1], ROCK_ONE_N[0], ROCK_ONE_N[2], ROCK_ONE_N[3]))
+            if ROCK_WALL_FIT:                             # v2.20bk
+                log.append(u"%sv2.20bk ROCK_WALL_FIT True: boulders made after the bank / quay walls and bridge piers; %d "
+                           u"boulder(s) whose body entered a wall / building body: %d moved out on his outline, %d re-boxed "
+                           u"on his outline minus the bodies and moved, largest move %.2f m (at most %.1f m); %d kept (his "
+                           u"stone, FLAG)%s" % (u"FLAG " if ROCK_FIT_N[3] else u"", ROCK_FIT_N[0], ROCK_FIT_N[1],
+                                                ROCK_FIT_N[2], ROCK_FIT_N[4], ROCK_FIT_MAX_M, ROCK_FIT_N[3],
+                                                (u" at " + u"; ".join(u"%.1f,%.1f" % q for q in ROCK_FIT_N[5][:8]))
+                                                if ROCK_FIT_N[5] else u""))
+            return out_
+        if rock_objs and "CreateObjects" not in miss and not ROCK_WALL_FIT:   # v2.16ao (v2.20bk: at the end)
+            made += _mk_rocks()
         log.append(u"v2.18bo boulders (ROCK_COMPACT %s): %d traced stone piece(s) with a box diagonal over %.1f m (ASSUMED) "
                    u"left as painted bed; his kaya rocks are kept at any size" % (ROCK_COMPACT, ROCK_BM_N[0], ROCK_L_MAX))
         for lab_, dat_ in ((u"boulders (his stones / rocks of %.0f m2 and more)" % ROCK_MIN_M2, rocks),):   # v2.11ac
@@ -12507,6 +12830,8 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                u"stands over %.2f m above the ground (highest %.2f m; %.1f m thick ASSUMED, with the piers); %d bridge(s) "
                u"failed" % (u"FLAG " if BR_ABUT_N[2] else u"", BR_ABUT_N[0], BR_ABUT_MIN_M, BR_ABUT_N[1], BR_NEW_PIER_M,
                             BR_ABUT_N[2]))
+    if ROCK_WALL_FIT and "CreateSlabs" not in miss and rock_objs and "CreateObjects" not in miss:   # v2.20bk: his
+        made += _mk_rocks()                               # boulders after every wall of this step
     return made
 
 
@@ -14190,6 +14515,16 @@ def build_objects(ac, miss, log, xy, z0, tin, ox, oy, survey):
         if not objs:
             return []
         g_obj_ = list(ac.create("CreateObjects", "objectsData", objs, u"tree objects (GDL, simplified real)"))
+        if REED_LOG_SCOPE:                                # v2.20bl: reed clumps counted after the scope filter
+            rl_ = LIBN.get("reed") or u"BGA Reed"
+            ri_ = [k_ for k_, o_ in enumerate(objs) if isinstance(o_, dict) and o_.get("libraryPartName") == rl_]
+            dr_ = set(getattr(ac, "last_drop", None) or ())
+            gr_ = g_obj_ + [None] * len(objs)
+            n_mk_ = sum(1 for k_ in ri_ if gr_[k_])
+            n_sc_ = sum(1 for k_ in ri_ if not gr_[k_] and k_ in dr_)
+            log.append(u"v2.20bl REED_LOG_SCOPE True: reed clumps planned %d (REED_ONE_SET / reed beds lines), made in this "
+                       u"file %d, left to the other file (scope filter) %d, not made for other reasons (site, OBJ_CLEAR, "
+                       u"OBJ_WALL_CLEAR, refused) %d" % (len(ri_), n_mk_, n_sc_, len(ri_) - n_mk_ - n_sc_))
         if n_pf_:                                         # v2.18bv: what Archicad really made of them
             g_pf_ = (g_obj_ + [None] * len(objs))[len(objs) - n_pf_:len(objs)]
             log.append(u"v2.18bv plant objects sent: %d, made %d%s" % (n_pf_, sum(1 for g in g_pf_ if g), u"" if all(
@@ -17216,6 +17551,7 @@ def cover_plan(log, tin, ox, oy, SP, bld, survey):
     seen, pts, seqs = set(), [], []                       # v1.94: seqs = per edge, [(index in pts)] on / outside
     OUT_RIVER_LIP_N[:] = [0, 0.0]
     lip_, RVl_ = [], None                                 # v2.20av: (outside index, outline index) in his river
+    RVc_ = None                                           # v2.20bp: the CAP_EDGE_M river (count only)
     GRID_LIP_IDX[0] = None
     if OUT_RIVER_LIP or GRID_LIP:
         try:
@@ -17223,8 +17559,10 @@ def cover_plan(log, tin, ox, oy, SP, bld, survey):
             rvl_ = [mk(R) for R in SEL.get("river") or [] if len(R) >= 3]
             rvl_ = so_.unary_union([g for g in rvl_ if g is not None]) if any(g is not None for g in rvl_) else None
             if rvl_ is not None and not rvl_.is_empty:
-                rvl_ = rvl_.buffer(-CAP_EDGE_M)
+                rvc_ = rvl_.buffer(-CAP_EDGE_M)               # v2.20bp: RIVER_LINE_M when RIVER_LINE_LAND
+                rvl_ = rvl_.buffer(-RIVER_LINE_M) if (RIVER_LINE_LAND and "lip" in RL_PARTS) else rvc_
                 RVl_ = prep_l(rvl_) if not rvl_.is_empty else None
+                RVc_ = prep_l(rvc_) if (RIVER_LINE_LAND and "lip" in RL_PARTS and not rvc_.is_empty) else None
         except Exception as ex:
             log.append(u"FLAG v2.20av OUT_RIVER_LIP: his river not read (%s): outside points as v2.20au" % ex)
     RIM_K, RIM_SEG, PK_ = set(), [], {}                   # v2.12: free-edge outline points, free-edge runs
@@ -17321,6 +17659,12 @@ def cover_plan(log, tin, ox, oy, SP, bld, survey):
                u"(was every %.1f m from 0.30 m)" % (SEAT_CHK_N[0], SEAT_GROUND_IN_M, SEAT_GROUND_EDGE_M, COVER_IN_M))
     COVER_RIM[:] = [st_.STRtree(RIM_SEG) if RIM_SEG else None, RIM_SEG]   # v2.12, used by cover_z_many
     zg0_ = [gz(q) for q in pts]
+    if RIVER_LINE_LAND and "lip" in RL_PARTS and RVl_ is not None:   # v2.20bp: ground points now land (count)
+        try:
+            RL_N[4] = sum(1 for q in pts if RVc_ is not None and RVc_.contains(sg_.Point(q[0], q[1])) and
+                          not RVl_.contains(sg_.Point(q[0], q[1])))
+        except Exception:
+            pass
     LIP_NEAR_N[:] = [0, 0.0]
     if GRID_LIP and RVl_ is not None:                     # v2.20ay: land outline points for the tile heights
         try:
@@ -20499,6 +20843,20 @@ def _seat_ground(tin, ox, oy, rects):
         POCKET_WL[0] = None
     pips = [_pip_fast(R) for R in rings]
     SEAT_GZ[0] = lambda p: reed_bed_dig(p, bed(p)) if any(f_(p) for f_ in pips) else gz(p)   # v2.16av: + reed digs
+    if RIVER_LINE_LAND and "seatgz" in RL_PARTS:         # v2.20bp: raw test first, then the band is land
+
+        def sgz_(p):
+            fc_ = RL_FORCE[0]
+            if fc_ is not None:
+                inr_ = fc_ == "river"
+            else:
+                inr_ = any(f_(p) for f_ in pips) and not _rl_band(p, "SEAT_GZ")
+            if inr_:
+                zb_ = bed(p)
+                if zb_ is not None:
+                    return reed_bed_dig(p, zb_)
+            return gz(p)
+        SEAT_GZ[0] = sgz_
     SEAT_BED[:] = [bed, rings, gz]                         # v2.16ax: for _seat_tin
 
 
@@ -20528,8 +20886,14 @@ def _seat_tin(tin, ox, oy, pts, log):
     old_ = SEAT_GZ[0]
 
     def gz_t(p):
+        rl_ = RIVER_LINE_LAND and "seatgz" in RL_PARTS          # v2.20bp: the band is land, RL_FORCE honoured
+        fc_ = RL_FORCE[0] if rl_ else None
+        if fc_ == "land":
+            return old_(p)
         for pip_, Tn_ in T_:
             if pip_(p):
+                if rl_ and fc_ is None and _rl_band(p, "SEAT_GZ bed surface"):
+                    return old_(p)
                 v_ = Tn_.z(p[0] - ox, p[1] - oy)
                 if v_ is not None:
                     return v_
@@ -22273,6 +22637,119 @@ CAP_EDGE_LAND = True       # v2.20at (Desktop trace of v2.20aq, site_night_trace
 #                            pieces): the cap grade's river test uses his river shrunk by CAP_EDGE_M, so a point on the line
 #                            is graded with the land. Replay what-if: 0 teeth on the five outlines. Off = v2.20as
 CAP_EDGE_M = 0.05          # m (Desktop what-if value)
+# v2.20bp RIVER_LINE_LAND (Desktop trace site_night_trace_J_I.txt: the largest real cause of the census J teeth, a point on
+# or just inside his river line reading the river bed while its neighbours read the land): one "in his river" test, his
+# river shrunk by RIVER_LINE_M, in SEAT_GZ, _seat_tin, _bed_pts' seam reading and the tile / section strip lip; lone
+# terrace strip points take their neighbours' source; the bed outline lone-point evening runs last. False = bo
+RIVER_LINE_LAND = True  # v2.20bp (see VERSION; False = bo)
+RIVER_LINE_M = 0.15        # m (ASSUMED: the worst corners lay 0.08-0.10 m inside; CAP_EDGE_M 0.05 was too narrow)
+RL_PARTS = set(("bedseam", "lone", "bedlone"))   # v2.20bp: the parts on; "seatgz" and "lip" (the shrunk river in
+#                            SEAT_GZ / _seat_tin and in the tile / strip lip) DROPPED by the Desktop dry check: they made the
+#                            census worse (see VERSION); add them back here for a what-if
+RL_IDX = [None, None, None]   # v2.20bp: (key of SEL["river"], prepared raw union, prepared union shrunk RIVER_LINE_M)
+RL_FORCE = [None]          # v2.20bp: "land" / "river" while a lone strip point is read again
+RL_PTS = {}                # v2.20bp: use site -> band points (survey m, 2 decimals) read as land
+RL_N = [0, 0.0, 0, 0.0, 0] # v2.20bp: lone strip points re-sourced, largest change m, bed lone points evened, largest m,
+#                            lip points (tile / strip ground) moved from river to land
+
+
+def _rl_idx():
+    """v2.20bp RIVER_LINE_LAND: (prepared raw union, prepared union shrunk RIVER_LINE_M) of his river (survey m), made
+    again when SEL["river"] changes"""
+    R_ = SEL.get("river") or []
+    k_ = (id(R_), len(R_), sum(len(r_) for r_ in R_))
+    if RL_IDX[0] != k_:
+        a_ = b_ = None
+        S_ = _shp()
+        if S_ and R_:
+            try:
+                from shapely.prepared import prep as prep_r
+                u_ = S_[2].unary_union([S_[1].Polygon(r_).buffer(0) for r_ in R_ if len(r_) >= 3])
+                s_ = u_.buffer(-RIVER_LINE_M)
+                a_ = prep_r(u_) if not u_.is_empty else None
+                b_ = prep_r(s_) if not s_.is_empty else None
+            except Exception:
+                a_ = b_ = None
+        RL_IDX[:] = [k_, a_, b_]
+    return RL_IDX[1], RL_IDX[2]
+
+
+def _rl_band(p, site):
+    """v2.20bp: True when p (survey m, already found inside his raw river outline) lies within RIVER_LINE_M of his
+    river line, i.e. is land by RIVER_LINE_LAND (counted per use site)"""
+    if not RIVER_LINE_LAND:
+        return False
+    a_, b_ = _rl_idx()
+    if a_ is None:
+        return False
+    if b_ is not None and b_.contains(_shp()[1].Point(p[0], p[1])):
+        return False
+    RL_PTS.setdefault(site, set()).add((round(p[0], 2), round(p[1], 2)))
+    return True
+
+
+def _rl_src(p):
+    """v2.20bp: river when p (survey m) lies in his river shrunk by RIVER_LINE_M, else land"""
+    a_, b_ = _rl_idx()
+    return "river" if (b_ is not None and b_.contains(_shp()[1].Point(p[0], p[1]))) else "land"
+
+
+def _rl_lone(P, f):
+    """v2.20bp: heights f(q) of a land element's outline P (survey m); a point whose source (_rl_src) differs from
+    both neighbours (each within 4 m) is read with the neighbours' source (RL_FORCE)"""
+    z_ = [f(q) for q in P]
+    n_ = len(P)
+    if not (RIVER_LINE_LAND and "lone" in RL_PARTS) or n_ < 3 or _rl_idx()[1] is None:
+        return z_
+    s_ = [_rl_src(q) for q in P]
+    for i_ in range(n_):
+        a_, c_ = s_[i_ - 1], s_[(i_ + 1) % n_]
+        if a_ != c_ or a_ == s_[i_]:
+            continue
+        if math.hypot(P[i_][0] - P[i_ - 1][0], P[i_][1] - P[i_ - 1][1]) > 4.0 or \
+                math.hypot(P[i_][0] - P[(i_ + 1) % n_][0], P[i_][1] - P[(i_ + 1) % n_][1]) > 4.0:
+            continue
+        RL_FORCE[0] = a_
+        try:
+            v_ = f(P[i_])
+        finally:
+            RL_FORCE[0] = None
+        if v_ is not None and z_[i_] is not None:
+            RL_N[0] += 1
+            RL_N[1] = max(RL_N[1], abs(v_ - z_[i_]))
+            z_[i_] = v_
+    return z_
+
+
+def _rl_bedlone(H, ez):
+    """v2.20bp: the v2.18av lone-point evening (BED_EDGE_LONE_M, neighbours within 4 m, two passes) on a bed body's
+    final outline H / heights ez; a point inside a padded deck (BR_PAD_DECKS) is never raised"""
+    ez = list(ez)
+    n_ = min(len(H), len(ez))
+    if not (RIVER_LINE_LAND and "bedlone" in RL_PARTS) or n_ < 3:
+        return ez
+    Pt_ = _shp()[1].Point if _shp() else None
+    in_deck = lambda q: Pt_ is not None and any(bx_[0] <= q[0] <= bx_[2] and bx_[1] <= q[1] <= bx_[3] and
+                                                Dp_.contains(Pt_(q[0], q[1])) for Dp_, bx_, *_r in (BR_PAD_DECKS or []))
+    for _pass in range(2):
+        e0_ = list(ez)
+        for i_ in range(n_):
+            a_, b_, c_ = e0_[i_ - 1], e0_[i_], e0_[(i_ + 1) % n_]
+            if a_ is None or b_ is None or c_ is None:
+                continue
+            if math.hypot(H[i_][0] - H[i_ - 1][0], H[i_][1] - H[i_ - 1][1]) > 4.0 or \
+                    math.hypot(H[i_][0] - H[(i_ + 1) % n_][0], H[i_][1] - H[(i_ + 1) % n_][1]) > 4.0:
+                continue
+            if b_ > max(a_, c_) + BED_EDGE_LONE_M:
+                v_ = max(a_, c_)
+            elif b_ < min(a_, c_) - BED_EDGE_LONE_M and not in_deck(H[i_]):
+                v_ = min(a_, c_)
+            else:
+                continue
+            RL_N[2] += 1
+            RL_N[3] = max(RL_N[3], abs(b_ - v_))
+            ez[i_] = v_
+    return ez
 BR_EDGE_LAND = True        # v2.20au (Desktop trace of v2.20at, site_night_trace_river_edge.txt: in _br_pad 2,226 points lie within
 #                            0.05 m of his river line, 468 / 597 of the on-line ones already split both ways; with the line
 #                            counted as land 836 flip and 175 change height, max 1.30 m, all the worst at one bridge end
@@ -24437,7 +24914,8 @@ def build_site(ac, miss, log, xy, z0, tin, ox, oy, pieces):
                     bo_ = sp_["bot"]                       # the rows up to the paving behind (SEAT_TOP_SLOPE)
                     seat_mesh.append(dict(level=round(bo_ - z0, 3), skirtType=TOWN_SKIRT, skirtLevel=COVER_GAP_M / 2.0,
                                           ridges="AllSmooth", polygonCoordinates=[
-                                              dict(xy(q), z=round(max(SEAT_UNDER_M, zf_(q) - bo_), 3)) for q in P],
+                                              dict(xy(q), z=round(max(SEAT_UNDER_M, zq_ - bo_), 3))
+                                              for q, zq_ in zip(P, _rl_lone(P, zf_))],   # v2.20bp: lone points
                                           _mat=PIECE_KEY.get(id(H))))
                     SITE_TOP.append((min(q[0] for q in P), min(q[1] for q in P), max(q[0] for q in P),
                                      max(q[1] for q in P), list(P), zf_, True))
@@ -24931,6 +25409,7 @@ def main():
     NET_C.clear()
     SEO_OPS[:], SEO_TERR[:], CANOPY_REC[:], EXTRA_OPS[:], KERB_OPS[:] = [], [], [], [], []
     SEO_NO.clear()                                        # v2.16be
+    RL_IDX[:] = [None, None, None]; RL_FORCE[0] = None; RL_PTS.clear(); RL_N[:] = [0, 0.0, 0, 0.0, 0]   # v2.20bp
     SEAT_SEO_N[:] = [0, 0, 0.0]                           # v2.19 diff 37
     del SEAT_SEO_DIAG[:]                                  # v2.19 diff 41
     STOP_41[0] = None; GEOS_RETRY_N[:] = [0, 0]; del GEOS_RETRY_AT[:]   # v2.19 diff 39
@@ -26946,6 +27425,14 @@ def main():
             log.append(u"FLAG town ground not built (%s: %s) %s" % (type(ex).__name__, ex, traceback.format_exc()[-400:]))
         try:                                              # v2.19 diff 32 WATER_FLOOD: after every built surface
             _progress(u"python step: v2.19 diff 32 water flood")
+            if RIVER_LINE_LAND:                           # v2.20bp
+                log.append(u"v2.20bp RIVER_LINE_LAND True: his river shrunk %.2f m is the river (parts %s); band points read as "
+                       u"land: SEAT_GZ %d, its bed surface %d, bed outline seam readings %d, tile / strip lip ground points %d; "
+                       u"lone terrace strip points re-sourced %d (largest change %.2f m); bed outline lone points evened at "
+                       u"the end %d (largest %.2f m)" % (
+                           RIVER_LINE_M, u",".join(sorted(RL_PARTS)), len(RL_PTS.get("SEAT_GZ", ())),
+                           len(RL_PTS.get("SEAT_GZ bed surface", ())), len(RL_PTS.get("_bed_pts seam", ())), RL_N[4],
+                           RL_N[0], RL_N[1], RL_N[2], RL_N[3]))
             made += _water_flood(ac, log, xy, z0, lambda p_: tin.z(p_[0] - ox, p_[1] - oy))
         except Exception as ex:
             if _ac_gone(ex):
