@@ -1,5 +1,64 @@
 # -*- coding: utf-8 -*-
-"""Bergama N6 research centre, building script v67 (11 Dec 2026): v66 + research roof = ONE FOLDED RIBBON with a lantern.
+"""Bergama N6 research centre, building script v75 (11 Dec 2026): redesign after the board (two blocks, one folded roof).
+
+v75 (Aras 11 Dec 09:58-11:02 UTC, board N6_redesign_BOARD_v2_2026-12-11.png, "start buiding it so i can see more
+clearly"): storey height 3.50; ONE folded roof over research + gate + education (5 planes, folds on x -11 / 15 / 33 / 60)
+that also rises 0.04 per m to the south; low tail roof starting on the research end wall; conference hall block one
+storey; library / seminar rooms / teaching lab moved to a new first-floor part x 48..60 over an open yard; timber gate
+at the north end of the court; 36 round timber V columns outside the walls. All of these are DESIGN values (mine).
+The public body keeps its roofs at their absolute levels; only its first floor moves to +3.50.
+
+v74 = research roof = long folds across the body + crack windows.
+
+v74 (Aras 11 Dec 09:04-09:42 UTC, after Nil's hub images, five examples and five section proposals): planes A / B
+(one V, valley +7.60), B2, C (lounge, +10.20) and the tail roof D; glass strips in the two cracks (y 0 and y -9);
+eaves 1.2 m; the walls rise to the roof (see the v74 comment in roofs()). Roof beams NOT drawn yet.
+
+v73 = research roof = RAIN COLLECTOR (butterfly section, one valley).
+
+v73 (Aras 11 Dec 08:55-08:57 UTC on v72 "What is the idea behind this roof", "It seems random and weird it lacks the
+design idea and design spirit"): the faceted roof of v70-v72 is gone. Two wings fall inward to ONE valley over the
+corridor, the valley falls south 1 in 60 onto the tail roof, which has the same section (see the v73 comment in
+roofs()). 4 roof planes = 4 roof elements, no skylights; glass V over the level gable walls. Outlet + basin NOT drawn.
+
+v72 = v71 with CALM roof angles + glass ribbons beside the folds.
+
+v72 (Aras 11 Dec 08:42 UTC on v70 "the roof angles are so extreme that it feels wrong"): fold points 7.00 / 8.20,
+peak 9.20 (were 7.00 / 9.50 / 12.00), tail 3.00 / 3.60; three glass ribbons 1.2 m wide beside the diagonal folds,
+two triangular skylights (see the v72 comment in roofs()).
+
+v71 = v70 + triangular skylights set into the roof facets.
+
+v71 (Aras 11 Dec 08:34 UTC "maybe different style of skylights"): 5 of the 8 research facets carry a TRIANGULAR
+skylight: the facet's own triangle scaled about its centre (0.35; 0.5 on the peak facet), a hole in the wood plate
+and a glass plate in the same plane. Sizes are DESIGN (mine).
+
+v70 = v69 + research roof = ONE FACETED ROOF (diagonal folds).
+
+v70 (Aras 11 Dec 08:34 UTC on the v69 pictures: "The roof still looks too repetitive and basic like a generic shed").
+Third time the same word, so the METHOD changed: no parallel folds any more. The research roof is 8 triangular planes
+with DIAGONAL fold lines between low / high points on the two long edges, set half a step off (see the v70 comment in
+roofs()); peak +12.00 on the corner of the glass box; the tail has 2 facets. New in the script: facet() = a roof plane
+through three points tilting in any direction; walls under facets = level run + ONE upper piece cut by
+SubtractionUpwards links to the facets (SEO); on the outer walls that piece is GLASS (zig-zag clerestory band).
+v67's ribbon (parallel folds + glass north faces) is gone.
+NOT TESTED before the first run: CreateRoofs with a pivot line that is not an edge of the outline.
+
+v69 = v68 + zones stop at the wall faces, classroom B door moved.
+
+v69 (Aras 10 Dec 21:41 UTC "nothing should overlap anywhere only exception is using SEO"): zones no longer run into
+the walls or into each other (clear_rects), the classroom B door stands clear of the folding wall.
+
+v68 = v67 + overlap fixes (furniture in door swings, a double slab).
+
+v68 (Aras 10 Dec 21:3x UTC "make sure none of the items/assets or anything overlaps in these files", N6 = the building
+only). Overlap check of the built v67 by 3D bounding boxes, every element kind against every other:
+- 7 shelves / lockers stood in a door swing (stores, janitor rooms, prep): furniture bodies now keep 1.1 m from a door.
+- the east cafe terrace slab lay double on the public terrace slab over x 312..318, y -3..0: it starts at y 0 now.
+- left as they are: wall ends lapping at corners (joins), the lift standing in each stair well (by design), Aras's own
+  public roof lapping 0.06 m over the exhibition roof at x 281.94..282.
+
+v67 = v66 + research roof = ONE FOLDED RIBBON with a lantern.
 
 v67 (Aras 10 Dec 21:10 UTC on a 3D view of the research body in v66: "this buildings roof is still to basic research
 on the examples better, deeper and detailed ... make it more unique, it is too repetitive and too basic looking like a
@@ -240,7 +299,7 @@ Keep Archicad free of clicks while it runs (SaveProject fails on "ongoing user i
 """
 import colorsys, json, math, os, shutil, sys, time, urllib.request
 
-VERSION = "v67"
+VERSION = "v75"
 HOME = os.path.expanduser("~")
 ROOT = os.path.join(HOME, "Downloads", "Bergama")
 OUT_DIR = os.path.join(ROOT, "output", "n6_building")
@@ -257,13 +316,13 @@ BASES = [STAIR_BASE]
 PUB_DZ = -2.758 if "--site-levels" in sys.argv else 0.0
 X_SPLIT = 150.0           # elements east of this belong to the public building
 SITE_ROT = 310.090        # hotlink rotation of the N6 file in the site model (model thread, 8 Dec)
-FLOOR_H = 4.0             # storey height (Aras 10 Dec "story heights should be the same")
+FLOOR_H = 3.5             # storey height: v75 3.50 as in Nil's hub (Aras 11 Dec 09:58 UTC "story hieght can be 3.5 as nils"); was 4.0
 SLAB_T = 0.30
 T = 7.5                   # roof module (design)
 RISE = 1.0                # every plane rises this much over one module: +3.00 -> +4.00 (Aras: normal rooms to 4 m)
 Z_LO, Z_HI = 3.0, 4.0     # roof underside at the low / high edge of a module
 HALL_UP = 2.0             # atrium + conference hall: the same fold this much higher (+5.00 / +6.00)
-PLATE_T = 0.20            # timber roof plate (design)
+PLATE_T = 0.25            # timber roof plate; v74: 0.25 as in Nil's hub (V2_DESIGN_RECORD.md, section 4), was 0.20
 BEAM_D, BEAM_W = 0.40, 0.20       # glulam beams on tooth / fold lines (supports <= 8 m apart)
 HALL_BEAM_D, HALL_BEAM_W = 1.10, 0.24   # 15 m clear over the conference hall: L/14
 RAFT_D, RAFT_W, RAFT_S = 0.40, 0.12, 1.5   # rafters 7.5 m span: L/19
@@ -509,7 +568,7 @@ HIGHWIN = ("store", "wc", "change", "waste", "tech0")
 # Studio Companion: daylight "for depths up to approximately 2.5 times the height of the window head above the
 # work-plane". This script measures the head over the FLOOR (simpler, less strict): ASSUMED variant, not a standard.
 DAY_K = 2.5
-HEAD_F1, HEAD_ROOF = 3.4, 2.7      # highest window head: under the first floor slab (wall 4.00) / under a roof valley (3.00)
+HEAD_F1, HEAD_ROOF = FLOOR_H - 0.6, 2.7      # highest window head: under the first floor slab (wall 4.00) / under a roof valley (3.00)
 BLANK = {"clsB": "E"}              # room key -> sides without windows (classroom B: board wall)
 RAISED, DEEP = {}, {}              # log: rooms with raised window heads / rooms deeper than their side light reaches
 FOLD_W, FOLD_H = 4.0, 2.4          # folding doors in the folding partitions (size of the laptop probe, 10 Dec)
@@ -540,19 +599,20 @@ LY1 = 18.0
 DECKS = [("deck between the bodies", 6.0, -9.0, 12.0, 0.0), ("gallery deck", 12.0, -3.0, 30.0, 0.0),
          ("cafe terrace on the roof", PXB, 0.0, PX1, LY1)]
 GFSLAB = [("lab floor research", RX0, -30.0, RX1, LY1), ("lab floor education", EX0, 0.0, EX1, LY1),
-          ("lab porch under the glass box", 6.0, -18.0, 12.0, -9.0), ("public floor", PX0, 0.0, PX1, LY1),
-          ("public terrace", PXA, -3.0, 338.052, 0.0), ("public east cafe terrace", PX1, -3.0, PX1 + 6.0, 9.0)]
+          ("lab porch under the glass box", 6.0, -18.0, 12.0, -9.0), ("court between the blocks", 6.0, 0.0, 12.0, 18.0),
+          ("covered yard under the new part", 48.0, 0.0, 60.0, 18.0), ("public floor", PX0, 0.0, PX1, LY1),
+          ("public terrace", PXA, -3.0, 338.052, 0.0), ("public east cafe terrace", PX1, 0.0, PX1 + 6.0, 9.0)]   # v68: from y 0 (the strip y -3..0 is the public terrace slab; they lay double)
 # first floor slabs inside the bodies (stair wells, lift shafts and the atrium void left open)
 F1SLAB = [("research west band + corridor", -12.0, -18.0, 0.0, 18.0), ("research east band", 0.0, 0.0, 6.0, 18.0),
           ("research WC store", 0.0, -2.4, 6.0, 0.0), ("research stair lobby", 0.0, -9.0, 1.3, -2.4),
           ("research lounge + glass box", 0.0, -18.0, 12.0, -9.0),
-          ("education west", 12.0, 0.0, 24.0, 18.0), ("education coffee bar + lobby", 24.0, 0.0, 30.0, 9.0),
+          ("education coffee bar + lobby", 24.0, 0.0, 30.0, 9.0),
           ("education lift lobby", 24.0, 9.0, 30.0, 11.3), ("education stair lobby", 24.0, 11.3, 25.6, 18.0),
-          ("education east", 30.0, 0.0, 48.0, 18.0),
+          ("education east", 30.0, 0.0, 48.0, 18.0), ("education new east part", 48.0, 0.0, 60.0, 18.0),
           ("exhibition", 261.0, 0.0, 282.0, 18.0), ("gallery", 282.0, 9.0, 287.6, 18.0),
           ("gallery east", 287.6, 9.0, 294.0, 13.3)]
 # folding partitions (Aras 13:17 + 13:45 UTC; v52: normal walls with folding doors in them): (floor, axis, line, from, to)
-FOLDW = [(1, "v", 39.0, 9.0, 18.0), (1, "v", 19.5, 9.0, 18.0)]
+FOLDW = [(1, "v", 39.0, 9.0, 18.0), (1, "v", 52.5, 9.0, 18.0)]
 # guard rails on the first floor: (axis, line, from, to)
 # v57: round every stair well the sides without a wall, except the arrival end of the stair
 RAILS = [("v", 1.3, -4.5, -2.5), ("h", -9.0, 1.3, 5.6), ("h", 0.0, 6.0, 12.0), ("v", 12.0, -9.0, -3.0),
@@ -629,22 +689,25 @@ def layout():
     R(b, 0, "wcM2", "WC men", 33, 0, 36, 6, "serv", "4.7/5.5", [("N", None, 0.9)], kind="wc")
     R(b, 0, "brk", "Break lounge (workers + conference)", 36, 0, 42, 6, "staff", "7.1/7.2", [("N", 37, 1.0)], kind="lounge")
     R(b, 0, "wst", "Workshop store", 42, 0, 48, 9, "serv", "S", [("W", 7.5, W), ("N", 45, W)], kind="store")
-    R(b, 1, "libst", "Library + seminar store", 12, 6, 15, 18, "serv", "S", [("E", 7.5, 1.0)], kind="store")
-    R(b, 1, "lib", "Library", 12, 0, 24, 6, "teach", "4.5", [("N", 22, 1.0)], kind="lib", win="big")
-    R(b, 1, "ecorW", "Corridor", 15, 6, 24, 9, grp="ecore1")
-    R(b, 1, "sem1", "Seminar room 1", 15, 9, 19.5, 18, "teach", "4.2", [("S", 16, 1.0)], kind="table")
-    R(b, 1, "sem2", "Seminar room 2", 19.5, 9, 24, 18, "teach", "4.2", [("S", 23, 1.0)], kind="table")
     R(b, 1, "elA", "Coffee bar + lobby", 24, 0, 30, 9, "pub", "1.4", [("S", None, 1.8)], grp="ecore1", kind="cafe", glass="S")
     R(b, 1, "elB", "Lobby", 24, 9, 30, 11.3, grp="ecore1")
     R(b, 1, "est1", "Vertical circulation", 24, 11.3, 30, 18, grp="ecore1", kind="stair")
     R(b, 1, "ecor1", "Corridor", 30, 6, 42, 9, grp="ecore1")
     R(b, 1, "clsA", "Classroom A", 30, 9, 39, 18, "teach", "4.1", [("S", 31.5, 1.0)], kind="class", win="big")
-    R(b, 1, "clsB", "Classroom B", 39, 9, 48, 18, "teach", "4.1", [("S", 40.5, 1.0)], kind="class", win="big")
+    R(b, 1, "clsB", "Classroom B", 39, 9, 48, 18, "teach", "4.1", [("S", 42.0, 1.0)], kind="class", win="big")   # v69: door 1.5 m further from the folding wall (leaf lapped the folded panels)
     R(b, 1, "wcW3", "WC women", 30, 0, 33, 6, "serv", "4.7/5.5", [("N", None, 0.9)], kind="wc")
     R(b, 1, "wcM3", "WC men", 33, 0, 36, 6, "serv", "4.7/5.5", [("N", None, 0.9)], kind="wc")
-    R(b, 1, "clst", "Classroom store", 36, 0, 39, 6, "serv", "S", [("N", None, 1.0)], kind="store")
-    R(b, 1, "prep", "Prep room", 39, 0, 42, 6, "teach", "4.4", [("N", None, 0.9), ("E", None, 0.9)], kind="store")
-    R(b, 1, "tlab", "Teaching lab", 42, 0, 48, 9, "teach", "4.3", [("W", 7.5, 1.0)], kind="lab")
+    # v75: the block x 12..24 is ONE storey (conference hall under the roof valley). Its first-floor rooms move to a new
+    # part x 48..60 that stands over an open covered yard; the teaching lab and the prep room shift so that the
+    # corridor can run on to it. Sizes (centre lines) as before: library 72, seminar 2 x 40.5, lab 54, prep 18 m2;
+    # the two stores (36 + 18) become one of 27 m2.
+    R(b, 1, "prep", "Prep room", 36, 0, 39, 6, "teach", "4.4", [("N", None, 0.9), ("E", None, 0.9)], kind="store")
+    R(b, 1, "tlab", "Teaching lab", 39, 0, 48, 6, "teach", "4.3", [("N", 45, 1.0)], kind="lab")
+    R(b, 1, "ecorE", "Corridor", 42, 6, 60, 9, grp="ecore1")
+    R(b, 1, "lib", "Library", 48, 0, 60, 6, "teach", "4.5", [("N", 50.5, 1.0)], kind="lib", win="big")
+    R(b, 1, "sem1", "Seminar room 1", 48, 9, 52.5, 18, "teach", "4.2", [("S", 49.5, 1.0)], kind="table")
+    R(b, 1, "sem2", "Seminar room 2", 52.5, 9, 57, 18, "teach", "4.2", [("S", 55.5, 1.0)], kind="table")
+    R(b, 1, "libst", "Library, seminar + classroom store", 57, 9, 60, 18, "serv", "S", [("S", None, 1.0)], kind="store")
     # ------------------------------------------------ PUBLIC building, single wing x 261..312, y 0..18
     b = "public"
     R(b, 0, "ex0b", "Exhibition, ground floor", 261, 0, 264, 18, "pub", "2.1", grp="ex0", win="high", free=True)
@@ -867,8 +930,16 @@ def clear_rects():
         ins = {}
         for sd in "NSEW":
             ax, c, lo, hi = side_line(r, sd)
-            s = seg_on(r["fl"], ax, c, (lo + hi) / 2.0)
-            ins[sd] = 0.0 if s is None else 0.27 if s["k"][0] == "ex" else s["k"][1] / 2.0
+            # v69 (Aras 10 Dec 21:41 UTC "nothing should overlap anywhere only exception is using SEO"): the zone stops
+            # at the wall FACE: 0.36 inside an outer wall line (v58: the whole wall lies inside the line; was 0.27), the
+            # full thickness of a wall with its outside face on the line (glass), half of a centred wall; the side is
+            # read every 1.5 m and the deepest wall counts (the cafe zone ran over the kitchen wall on y 9)
+            ins[sd] = 0.0
+            n_q = max(1, int(round((hi - lo) / 1.5)))
+            for q in [(i + 0.5) / n_q for i in range(n_q)]:
+                s = seg_on(r["fl"], ax, c, lo + q * (hi - lo))
+                if s is not None:
+                    ins[sd] = max(ins[sd], EXT_IN if s["k"][0] == "ex" else s["k"][1] if s["k"][2] else s["k"][1] / 2.0)
         r["cx0"], r["cx1"] = r["x0"] + ins["W"], r["x1"] - ins["E"]
         r["cy0"], r["cy1"] = r["y0"] + ins["S"], r["y1"] - ins["N"]
         r["area"] = (r["cx1"] - r["cx0"]) * (r["cy1"] - r["cy0"])
@@ -903,16 +974,68 @@ def plane(x0, y0, x1, y1, ax, c0, z0, c1, z1, tag, lvl, ribs=()):
             plate(x0, cut[i], x1, cut[i + 1], ax, c0, z0, c1, z1, tag + (" skylight" if gl else ""), lvl, gl)
 
 
+def facet(pts, tag, lvl, sky=None):
+    """v70: one roof plane through three points (x, y, underside z), tilting in ANY direction; its outline is the
+    triangle. Stored like a plate, plus "abc" (z = a x + b y + c)"""
+    (xa, ya, za), (xb, yb, zb), (xc, yc, zc) = pts[:3]      # v73: any outline, the plane from its first 3 points
+    det = (xb - xa) * (yc - ya) - (xc - xa) * (yb - ya)
+    a = ((zb - za) * (yc - ya) - (zc - za) * (yb - ya)) / det
+    b = ((xb - xa) * (zc - za) - (xc - xa) * (zb - za)) / det
+    zs = [q[2] for q in pts]
+    PL.append({"x0": min(q[0] for q in pts), "y0": min(q[1] for q in pts), "x1": max(q[0] for q in pts),
+               "y1": max(q[1] for q in pts), "ax": "x", "c0": 0.0, "z0": min(zs), "c1": 1.0, "z1": max(zs), "tag": tag,
+               "lvl": lvl, "gl": False, "hole": None, "poly": [(q[0], q[1]) for q in pts],
+               "abc": (a, b, za - a * xa - b * ya), "zlow": min(pts, key=lambda q: q[2])})
+    if isinstance(sky, tuple):      # v72: glass RIBBON along one fold: ("rib", edge index, offset from the fold, width)
+        _r, e, off, wid = sky
+        A, B, C = pts[e], pts[(e + 1) % 3], pts[(e + 2) % 3]
+        h = abs((B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0])) / math.hypot(B[0] - A[0], B[1] - A[1])
+        pt = lambda s, t: tuple((1.0 - s) * (A[k] + t * (B[k] - A[k])) + s * C[k] for k in range(3))
+        sp = [pt(off / h, 0.12), pt(off / h, 0.88), pt((off + wid) / h, 0.88), pt((off + wid) / h, 0.12)]
+        par = PL[-1]
+        par["hole_poly"] = [(q[0], q[1]) for q in sp]
+        PL.append(dict(par, x0=min(q[0] for q in sp), y0=min(q[1] for q in sp), x1=max(q[0] for q in sp),
+                       y1=max(q[1] for q in sp), z0=min(q[2] for q in sp), z1=max(q[2] for q in sp), tag=tag + " glass ribbon",
+                       gl=True, poly=par["hole_poly"], zlow=min(sp, key=lambda q: q[2]), hole_poly=None))
+    elif sky:   # v71: triangular skylight = the same triangle scaled about its centre: a hole + a glass plate in the plane
+        cx, cy, cz = [sum(q[k] for q in pts) / 3.0 for k in range(3)]
+        sp = [(cx + sky * (q[0] - cx), cy + sky * (q[1] - cy), cz + sky * (q[2] - cz)) for q in pts]
+        PL[-1]["hole_poly"] = [(q[0], q[1]) for q in sp]
+        facet(sp, tag + " skylight", lvl)
+        PL[-1]["gl"] = True
+
+
+def in_facet(p, x, y, tol=1e-6):
+    """the point lies in the facet's outline (edges count). v73: any outline, also an L (ray casting + edge distance);
+    tol > 0.001 = only 'near': inside the outline's box widened by 0.5 m"""
+    if tol > 1e-3:
+        return p["x0"] - 0.5 <= x <= p["x1"] + 0.5 and p["y0"] - 0.5 <= y <= p["y1"] + 0.5
+    q = p["poly"]
+    n, ins = len(q), False
+    for i in range(n):
+        (x1, y1), (x2, y2) = q[i], q[(i + 1) % n]
+        dx, dy = x2 - x1, y2 - y1
+        t = max(0.0, min(1.0, ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy)))
+        if math.hypot(x - x1 - t * dx, y - y1 - t * dy) < 0.01:
+            return True
+        if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * dx / dy:
+            ins = not ins
+    return ins
+
+
 def zpl(p, x, y):
+    if p.get("abc"):
+        return p["abc"][0] * x + p["abc"][1] * y + p["abc"][2]
     c = x if p["ax"] == "x" else y
     return p["z0"] + (p["z1"] - p["z0"]) * (c - p["c0"]) / (p["c1"] - p["c0"])
 
 
 def under(x, y, lvl):
     """lowest roof underside of that level over a point (floor 0.00 = 0); None where no plate is"""
-    zs = [zpl(p, x, y) for p in PL if p["lvl"] == lvl and p["x0"] - 1e-6 <= x <= p["x1"] + 1e-6
+    zs = [zpl(p, x, y) for p in PL if (p["lvl"] == lvl or (lvl == 0 and p["lvl"] == 1 and p.get("abc"))) and p["x0"] - 1e-6 <= x <= p["x1"] + 1e-6
           and p["y0"] - 1e-6 <= y <= p["y1"] + 1e-6
-          and not (p.get("hole") and p["hole"][0] < x < p["hole"][2] and p["hole"][1] < y < p["hole"][3])]
+          and not (p.get("hole") and p["hole"][0] < x < p["hole"][2] and p["hole"][1] < y < p["hole"][3])
+          and (not p.get("abc") or in_facet(p, x, y))]
     return min(zs) if zs else None
 
 
@@ -926,6 +1049,23 @@ def _chain(a, b, z_first, zv):
         z.append(z[-1] + (S10 if z[-1] < zr - 1e-6 else -S10) * abs(b - q[-1]))
         q.append(b)
     return q, z
+
+
+# v75 main roof (DESIGN, mine): underside along x on the line y = 9, cross slope, the x where the south eave steps
+N6_RP = [(-16.0, 9.0), (-11.0, 8.5), (15.0, 6.0), (33.0, 8.8), (60.0, 7.4), (64.0, 7.9)]
+N6_CS, N6_XK, N6_VH = 0.04, 14.4, 1.6
+VCOL, YPOST = [], []      # V column arms (foot x, y, head x, y, head z) / yard posts (x, y)
+
+
+def n6_zroof(x, y):
+    for (x0, z0), (x1, z1) in zip(N6_RP, N6_RP[1:]):
+        if x0 - 1e-9 <= x <= x1 + 1e-9:
+            return z0 + (z1 - z0) * (x - x0) / (x1 - x0) + N6_CS * (9.0 - y)
+    return None
+
+
+def n6_ztail(y):
+    return 4.6 - (-18.0 - y) / 15.0
 
 
 def step_strip(ax, c, a, b, z_low, z_high, fl=1):
@@ -957,42 +1097,94 @@ def roofs():
     # lounge + glass box (y -9..-18), is the LANTERN: the same fold twice as high (Koffler: only the gathering room
     # gets height). Edges FLUSH with the wall faces (Bella Vista, Koffler); the one overhang is the cover of the deck
     # and the glass box (to x 12.60, as v66). All levels are DESIGN (mine).
-    R_VAL, R_RDG = 7.0, 9.0                       # valley / ridge underside of a fold
-    R_FACE, R_LFACE, R_LRDG = 1.5, 3.0, 11.0      # plan depth of a glass north face / of the lantern's (both faces
-    R_PITCH = (R_RDG - R_VAL) / (9.0 - R_FACE)    # stand at 4 in 3, about 53 deg); lantern ridge; long slopes 1 in 3.75
-    U = [(18.0, 9.0, RX1), (9.0, 0.0, RX1), (0.0, -9.0, 12.0 + OV), (-9.0, -18.0, 12.0 + OV)]
-    for i, (ya, yb, xe) in enumerate(U):
-        lant = i == len(U) - 1
-        tag = "research lantern" if lant else "research fold %d" % (i + 1)
-        if i == 0:      # north end: the ribbon ends on its rise at the gable wall (no face there)
-            plate(RX0, yb, xe, ya, "y", yb, R_VAL, ya, R_VAL + R_PITCH * (ya - yb), tag + " slope", 1)
-            continue
-        yr = ya - (R_LFACE if lant else R_FACE)                       # the ridge line
-        zr = R_LRDG if lant else R_RDG
-        # one plane = one roof element: the face of fold 3 runs on in glass over the deck (a split at x 6 into a glass
-        # and a solid piece left two infill pieces on the wall x 6, each cut by one plate only: v67 third run)
-        plate(RX0, yr, xe, ya, "y", ya, R_VAL, yr, zr, tag + " north face (glass)", 1, gl=True)
-        plate(RX0, yb, xe, yr, "y", yb, R_VAL, yr, zr, tag + (" slope (with the deck)" if xe > RX1 + 1e-6 and not lant
-                                                               else " slope (with the glass box)" if lant else " slope"), 1)
-    # RESEARCH ground floor tail y -18..-30: ONE low calm plane, +3.00 at the south end -> +4.00 at the body, flush edges
-    plate(RX0, -30.0, RX1, -18.0, "y", -30.0, 3.0, -18.0, 4.0, "research tail roof", 0)
-    # EDUCATION first floor along x 12 -> 48: asymmetric folded ribbon (9 m shallow up, 3 m steep down), the lantern over
-    # the entrance core x 24..30 with its tall glazed side on x 24. The plates run on over the gallery deck and the
-    # ramp top (to y -6.6)
-    P = [(12.0, 7.0, 21.0, 8.5), (21.0, 8.5, 24.0, 7.0), (24.0, 11.5, 30.0, 7.0), (30.0, 7.0, 39.0, 8.5), (39.0, 8.5, 42.0, 7.0),
-         (42.0, 7.0, 48.0, 8.0)]
-    for i, (xa, za, xb, zb) in enumerate(P):
-        x_hi = xb + (OV if i == len(P) - 1 else 0.0)
-        tag = "education %s %d" % ("lantern" if za > 9.0 else "fold", i + 1)
-        if i == 0:      # west overhang only north of the deck (the research plates cover the deck)
-            # v65 (Aras "merge 31-32 aswell"; seam on y 0.00): ONE roof with an L outline
-            plate(xa - OV, -6.6, x_hi, LY1 + EAVE, "x", xa, za, xb, zb, tag + " (with the part over the gallery)", 1,
-                  poly=[(xa + OV, -6.6), (x_hi, -6.6), (x_hi, LY1 + EAVE), (xa - OV, LY1 + EAVE), (xa - OV, 0.0), (xa + OV, 0.0)])
+    # v70 (Aras 11 Dec 08:34 UTC on the v69 pictures: "The roof still looks too repetitive and basic like a generic
+    # shed"): the third time, so a NEW METHOD, not new numbers. No more parallel folds: ONE FACETED ROOF. The fold lines
+    # run DIAGONALLY across the body between points on the west edge (y 18 / 6 / -6 / -18) and points on the east edge
+    # set half a step off (y 12 / 0 / -12); the points are alternately LOW and HIGH, so every plane is a triangle
+    # tilting its own way and both long eaves zig-zag, out of step with each other. The highest point (R_PK) stands on
+    # the outer corner of the glass box over the main door = the lantern (Koffler: only the gathering room gets
+    # height; Anthony Timberlands: no two folds alike). Edges flush with the walls; the roof runs on over the deck and
+    # the glass box (to x 12.60). The glass is the zig-zag band between the level walls and the roof edge (wall_tops).
+    # All levels are DESIGN (mine).
+    # v72 (Aras 11 Dec 08:42 UTC on v70: "the roof angles are so extreme that it feels wrong try a different things be
+    # creative maybe take inspiration from designs online"): the SAME fold pattern, but CALM: the points move 1.2 m
+    # (was 2.5) and the peak stands 2.2 m over the low points (was 5). The character now comes from the light: a glass
+    # RIBBON 1.2 m wide runs beside three of the diagonal folds (Cranfield C4D: ribbons next to triangular glazing),
+    # triangular skylights stay in the peak facet and one middle facet. All sizes are DESIGN (mine).
+    # v73 (Aras 11 Dec 08:55-08:57 UTC on v72: "What is the idea behind this roof", "It seems random and weird it lacks
+    # the design idea and design spirit"): the faceted roof is GONE. ONE IDEA from the project brief (water storage,
+    # the building shows the water): the roof is a RAIN COLLECTOR (butterfly section). Two wings fall inward to ONE
+    # valley over the corridor (x R_VX); the valley falls south 1 in 60 and drops the water onto the tail roof, which
+    # has the same section one storey lower and ends at ONE outlet on its south edge (outlet + basin NOT drawn yet).
+    # Each wing is ONE plane; the east wing runs on over the deck and the glass box (to x 12.60) in the same plane,
+    # so it is highest over the main door. The gable walls stop level at the valley, the V over them is glass.
+    # All levels are DESIGN (mine).
+    # v74 (Aras 11 Dec 09:04-09:42 UTC: Nil's hub images + five examples, then five section proposals in the thread;
+    # "Can you make the model similar as nils and start doimg model"). Built = the FIFTH section proposal
+    # (output\\n6_building\\n6_v74_proposal\\n6_v74_roof_section_proposal_5.png). Nil's family: a few long planes folded
+    # ACROSS the body, each spanning its whole width, gentle slopes (max 9 deg), one V. N6's own: the planes break
+    # past each other and the CRACK is a window (Aras's 3rd example):
+    #   A  y 18 -> 9   falls 1 in 6.4 to the VALLEY +7.60 (rain runs to this one line)
+    #   B  y 9 -> 0    rises 1 in 6.4 to +9.00
+    #   crack 1 on y 0: B2 starts at +7.70 -> glass strip = daylight into the middle of the 36 m work floor
+    #   B2 y 0 -> -9   rises 1 in 9 to +8.70
+    #   crack 2 on y -9: C starts at +10.20 -> glass strip = light from above for the lounge, the highest room
+    #   C  y -9 -> -18 falls 1 in 8
+    #   D  tail y -18 -> -30: +4.00 -> +3.00 as in v66, so the lounge's end wall looks out over it (crack 3)
+    # Eaves R_OH = 1.2 m on all free edges; B2 + C run on over the deck and the glass box (to x 12.60) as before.
+    # The WALLS RISE TO THE ROOF (solid upper pieces cut to the planes: Aras "the roofs are too much separated from
+    # walls"). NOT drawn yet: the roof beams under the planes. All levels are DESIGN (mine).
+    # v75 (board N6_redesign_BOARD_v2_2026-12-11.png): ONE FOLDED ROOF over research + gate + education. Along x:
+    # tip up (x -16 +9.00) | fold x -11 +8.50 | long fall over research and the gate to the VALLEY x 15 +6.00 (over the
+    # one-storey hall) | RIDGE x 33 +8.80 | fall to the fold x 60 +7.40 | tip up to x 64 +7.90 (levels on y = 9). The
+    # whole roof also rises N6_CS per m to the south, so no cut through it is level. Each stretch between two folds is
+    # ONE plane = ONE roof; the stretch that crosses x 14.4 has an L outline (research is 36 m deep, education 18 m).
+    # Eaves 2.4 m, 4.8 m on the education south side (the gallery deck reaches y -3), tips 4 m.
+    for i in range(len(N6_RP) - 1):
+        xa, xb = N6_RP[i][0], N6_RP[i + 1][0]
+        if xb <= N6_XK:
+            o = [(xa, -20.4), (xb, -20.4), (xb, 20.4), (xa, 20.4)]
+        elif xa >= N6_XK:
+            o = [(xa, -4.8), (xb, -4.8), (xb, 20.4), (xa, 20.4)]
         else:
-            plate(xa, -6.6, x_hi, LY1 + EAVE, "x", xa, za, xb, zb, tag, 1)
-            st = steps(P, i)
-            if st:
-                step_strip("v", xa, -6.6, LY1 + EAVE, st[0], st[1])
+            o = [(xa, -20.4), (N6_XK, -20.4), (N6_XK, -4.8), (xb, -4.8), (xb, 20.4), (xa, 20.4)]
+        zf = lambda x, y, i=i: N6_RP[i][1] + (N6_RP[i + 1][1] - N6_RP[i][1]) * (x - N6_RP[i][0]) / (N6_RP[i + 1][0] - N6_RP[i][0]) + N6_CS * (9.0 - y)
+        facet([(x, y, zf(x, y)) for x, y in o], "main roof plane %d (x %.0f..%.0f)" % (i + 1, xa, xb), 1)
+    # the low tail roof starts ON the research end wall (y -18) under the main eave and falls south
+    facet([(-14.4, -32.4, n6_ztail(-32.4)), (8.4, -32.4, n6_ztail(-32.4)), (8.4, -18.0, n6_ztail(-18.0)), (-14.4, -18.0, n6_ztail(-18.0))],
+          "research tail roof", 0)
+    # TIMBER GATE at the north end of the court (x 6..12): two pylons and a band over the 4.2 x 3.2 m passage, cut to the roof
+    gi = [i for i, p in enumerate(PL) if p.get("abc") and p["lvl"] == 1 and in_facet(p, 9.0, 17.5)]
+    for a_, b_, z0_ in ((6.0, 6.9, 0.0), (11.1, 12.0, 0.0), (6.9, 11.1, 3.2)):
+        XW.append({"fl": 0, "ax": "h", "c": 17.55, "a": a_, "b": b_, "k": ("tw", 0.9 if z0_ == 0.0 else 0.3, 0, "infill"), "ops": [],
+                   "z0": z0_, "top": max(n6_zroof(a_, 17.0), n6_zroof(b_, 17.0)) + 0.3, "seo": gi, "tag": "timber gate"})
+    # V COLUMNS (round timber POST_D): one foot per 6 m bay, 1.0 m outside the wall; two arms to heads 2.0 m outside
+    # the wall and N6_VH to each side along the facade. None in front of the gate (x 9) and the education door (x 27).
+    def vcol(fx, fy, ox, oy, half, ztop):
+        ax_, ay_ = (1.0, 0.0) if ox == 0 else (0.0, 1.0)             # along the facade
+        for sg in (-1.0, 1.0):
+            hx, hy = fx + ox + sg * half * ax_, fy + oy + sg * half * ay_
+            VCOL.append((fx, fy, hx, hy, ztop(hx, hy)))
+    for x in (-9, -3, 3, 15, 21, 27, 33, 39, 45, 51, 57):
+        vcol(x, 19.0, 0, 1.0, N6_VH, n6_zroof)
+    for x in (15, 21, 33, 39, 45, 51, 57):
+        vcol(x, -3.6, 0, -0.8, N6_VH, n6_zroof)
+    for y in (3, 9, 15):
+        vcol(61.0, y, 1.0, 0, N6_VH, n6_zroof)
+    for y in (15, 9, 3, -3, -9, -15):
+        vcol(-13.0, y, -1.0, 0, N6_VH, n6_zroof)
+    for y in (-6, -15):
+        vcol(13.0, y, 1.0, 0, N6_VH, n6_zroof)
+    zt = lambda x, y: n6_ztail(y)
+    for y in (-22.5, -28.5):
+        vcol(-13.0, y, -0.8, 0, 0.9, zt)
+        vcol(7.0, y, 0.8, 0, 0.9, zt)
+    for x in (-9, -3, 3):
+        vcol(x, -31.0, 0, -0.8, 0.9, zt)
+    # plain round posts under the new part over the yard (the wall on x 48 carries its west edge)
+    for x in (54.0, 59.85):
+        for y in (0.15, 9.0, 17.85):
+            YPOST.append((x, y))
     # PUBLIC along x 261 -> 294: asymmetric fold over the exhibition, ONE steep roof over the atrium with a glazed wall
     # above the exhibition roof on x 282. NO roof over the cafe terrace x 294..312 (Aras's own design)
     P = [(PX0, 7.0, 270.0, 8.5), (270.0, 8.5, 273.0, 7.0), (273.0, 7.0, PXA, 8.5)]
@@ -1033,9 +1225,33 @@ def wall_tops():
             n_f1 += 1
             continue
         n_roof += 1
+        # v70: a run under the FACETED roof: level at the lowest underside on its line, over it ONE piece up to the
+        # highest, cut by a SubtractionUpwards link to every facet over it (glass on the outer walls: a zig-zag band
+        # of glass between the level wall and the folded roof edge)
+        xy = (lambda t: (s["c"], t)) if s["ax"] == "v" else (lambda t: (t, s["c"]))
+        n_t = max(2, int((s["b"] - s["a"]) / 0.25))
+        ts = [s["a"] + 0.02 + (s["b"] - s["a"] - 0.04) * k / n_t for k in range(n_t + 1)]
+        fac = [i for i, p in enumerate(PL) if fl <= p["lvl"] <= 1 and p.get("abc")]
+        hit = [t for t in ts if any(in_facet(PL[i], *xy(t)) for i in fac)]
+        if len(hit) > 0.5 * len(ts):
+            zs = [under(*(xy(t) + (fl,))) for t in ts]
+            if any(z_ is None for z_ in zs):
+                log("FLAG wall run %s at %.2f (%.2f..%.2f, floor %d) has only partly a roof over it" % (
+                    s["ax"], s["c"], s["a"], s["b"], fl))
+            zs = [z_ for z_ in zs if z_ is not None]
+            s["top"] = min(zs)
+            if max(zs) > s["top"] + 0.03:
+                near = [i for i in fac if any(in_facet(PL[i], *xy(t), tol=0.5 * math.hypot(PL[i]["x1"] - PL[i]["x0"],
+                                                                                           PL[i]["y1"] - PL[i]["y0"])) for t in ts)]
+                XW.append({"fl": fl, "ax": s["ax"], "c": s["c"], "a": s["a"], "b": s["b"],
+                           "k": s["k"][:3] + ("infill",), "ops": [],      # v74: SOLID, the walls rise to the roof
+                           # the tail pieces end inside the body wall on y -18, where no facet lies over them: they
+                           # stop at the highest underside (first run: the uncut ends stood 0.3 m into the floor above)
+                           "z0": s["top"], "top": max(zs), "exp": max(zs), "seo": near, "tag": "roof infill"})
+            continue
         over = []
         for i, p in enumerate(PL):
-            if p["lvl"] != fl:
+            if p["lvl"] != fl or p.get("abc"):
                 continue
             lo, hi, c0, c1 = (p["y0"], p["y1"], p["x0"], p["x1"]) if s["ax"] == "v" else (p["x0"], p["x1"], p["y0"], p["y1"])
             if c0 - 0.05 <= s["c"] <= c1 + 0.05 and min(hi, s["b"]) - max(lo, s["a"]) > 0.05:
@@ -1182,7 +1398,12 @@ def furnish(r):
         if not (-1e-6 <= u <= L + 1e-6 and -1e-6 <= v <= Wd + 1e-6):
             return False
         x, y = f(u, v)
-        if any(df == fl and math.hypot(x - dx, y - dy) < 1.1 for dx, dy, df in DP):
+        # v68: besides its centre (1.1 m), the BODY of the part keeps 0.75 m from every door point (the v67 overlap
+        # check found 7 shelves 1.2 m long standing in a door swing; a first try with 1.1 m for the body cost 55 parts
+        # and one conference seat). Footprint: A along x when the part faces +-y, else along y
+        hx, hy = (A(name) / 2.0, B(name) / 2.0) if abs(face % 180.0 - 90.0) < 1.0 else (B(name) / 2.0, A(name) / 2.0)
+        if any(df == fl and (math.hypot(x - dx, y - dy) < 1.1 or
+                             math.hypot(max(abs(x - dx) - hx, 0.0), max(abs(y - dy) - hy, 0.0)) < 0.75) for dx, dy, df in DP):
             return False
         e_ = put(name, x, y, face, round(dz(x) + fl * FLOOR_H + up, 4))
         e_["floorIndex"] = fl
@@ -1590,15 +1811,16 @@ def build(ac):
         "the sawtooth roof light them from above, ground floor rooms keep the highest head" % (
             DAY_K, HEAD_F1, HEAD_ROOF, len(RAISED), ", ".join("%s %.2f" % kv for kv in sorted(RAISED.items())), len(DEEP),
             ", ".join("%s %.1f m deep / head %.2f" % (k_, v_[0], v_[1]) for k_, v_ in sorted(DEEP.items()))))
-    log("walls: %d runs under the first floor (outer 4.00 / inner 3.70 m), %d runs level under a roof + %d infill pieces "
+    log("walls: %d runs under the first floor (outer %.2f / inner %.2f m), %d runs level under a roof + %d infill pieces "
         "up to the folds (one per roof plane, trimmed to ONE plate), %d roof step glass strips, %d guard rails" % (
-            n_f1, n_roof, n_inf, sum(1 for s in XW if s.get("tag") == "roof step glass strip"),
+            n_f1, FLOOR_H, FLOOR_H - SLAB_T, n_roof, n_inf, sum(1 for s in XW if s.get("tag") == "roof step glass strip"),
             sum(1 for s in XW if s.get("tag") == "guard rail")))
-    log("roof rule v67: a section per part: research = ONE folded ribbon (9 m folds: solid slope 1 in 3.75 + steep glass north "
-        "face, ridges +9.00) with the LANTERN fold (+11.00) over lounge + glass box, flush edges, one low tail plane; education = asymmetric folded ribbon (9 m up at 1 in 6, 3 m down at 1 in 2) + entrance lantern; public "
+    log("roof rule v75: ONE folded roof over research + gate + education: 5 planes, folds on x -11 / 15 (valley +6.00) / 33 (ridge +8.80) / 60, "
+        "rising 0.04 per m to the south, eaves 2.40 (4.80 education south, tips 4.00); tail roof +4.60 on the research end wall -> +3.64; "
+        "timber gate x 6..12 on the north line; storey height %.2f; public "
         "= asymmetric fold + one steep atrium roof with a glazed wall, glass gable triangles; %d plate pieces (%d glass), "
-        "undersides %.2f .. %.2f; NO roof over the cafe terrace (Aras's own design); NO beams, posts or rafters drawn" % (
-            len(PL), sum(1 for p in PL if p["gl"]), min(min(p["z0"], p["z1"]) for p in PL if p["lvl"] == 1),
+        "undersides %.2f .. %.2f; NO roof over the cafe terrace (Aras's own design); V columns + yard posts drawn, NO beams or rafters" % (
+            FLOOR_H, len(PL), sum(1 for p in PL if p["gl"]), min(min(p["z0"], p["z1"]) for p in PL if p["lvl"] == 1),
             max(max(p["z0"], p["z1"]) for p in PL if p["lvl"] == 1)))
     try:
         ac.t("ChangeWindow", {"windowType": "FloorPlan", "storyIndex": 0})
@@ -1694,6 +1916,8 @@ def build(ac):
                       "referenceLineLocation": "Outside" if inside else "Center"})
             if typ == "gl" and glass:
                 d["buildingMaterialId"] = glass
+            if typ == "tw" and wood:
+                d["buildingMaterialId"] = wood
         W.append(d)
         WS.append(s)
     wg = ac.create("CreateWalls", "wallsData", W, "walls (%d runs + %d upper pieces and rails)" % (len(SEG), len(XW)))
@@ -1840,6 +2064,21 @@ def build(ac):
     # ---- roofs: plates only (level = absolute underside at the low edge; home storey 1 for the upper roofs)
     def roof_el(pl):
         x0, y0, x1, y1 = pl["x0"], pl["y0"], pl["x1"], pl["y1"]
+        if pl.get("abc"):       # v70 facet: pivot = the level line of the plane through its lowest corner, rising on its LEFT
+            ga, gb = pl["abc"][0], pl["abc"][1]
+            g_ = math.hypot(ga, gb)
+            ux, uy = ((gb / g_, -ga / g_) if g_ > 1e-9 else (1.0, 0.0))
+            lx, ly, lz = pl["zlow"]
+            d = {"level": round(lz + dz(x0), 4), "thickness": PLATE_T, "structureType": "Basic",
+                 "floorIndex": 1 if pl["lvl"] == 1 else 0, "polygonCoordinates": [P(*q) for q in pl["poly"]],
+                 "pivotLine": {"begCoordinate": P(lx - 5.0 * ux, ly - 5.0 * uy), "endCoordinate": P(lx + 5.0 * ux, ly + 5.0 * uy)},
+                 "angle": math.atan(g_)}
+            if pl.get("hole_poly"):
+                d["holes"] = [{"polygonCoordinates": [P(*q) for q in pl["hole_poly"]]}]
+            mat = glass if pl["gl"] else wood
+            if mat:
+                d["buildingMaterialId"] = mat
+            return d
         a, b = (x0, x1) if pl["ax"] == "x" else (y0, y1)
         fz = lambda c: pl["z0"] + (pl["z1"] - pl["z0"]) * (c - pl["c0"]) / (pl["c1"] - pl["c0"])
         za, zb = fz(a), fz(b)
@@ -1863,10 +2102,37 @@ def build(ac):
         return d
     RF = [roof_el(p) for p in PL]
     rg = retry("CreateRoofs", "roofsData", RF, "roof plates + skylights + ramp", ("buildingMaterialId",))
+    # ---- v75 columns: V arms (slanted round timber) + yard posts. CreateColumns makes them upright, ModifyColumns slants
+    try:
+        CD = [{"coordinates": {"x": round(fx, 4), "y": round(fy, 4), "z": 0.0}, "height": round(hz, 4), "width": POST_D, "circleBased": True,
+               "floorIndex": 0} for fx, fy, _hx, _hy, hz in VCOL]
+        CD += [{"coordinates": {"x": x_, "y": y_, "z": 0.0}, "height": FLOOR_H - SLAB_T, "width": 0.30, "circleBased": True, "floorIndex": 0}
+               for x_, y_ in YPOST]
+        if wood:
+            for d_ in CD:
+                d_["buildingMaterialId"] = wood
+        cg = retry("CreateColumns", "columnsData", CD, "columns (%d V arms of %d V columns, %d yard posts)" % (len(VCOL), len(VCOL) // 2, len(YPOST)),
+                   ("buildingMaterialId",))
+        MD = [{"elementId": {"guid": g}, "isSlanted": True, "slantAngle": round(math.atan2(hz, math.hypot(hx - fx, hy - fy)), 6),
+               "slantDirectionAngle": round(math.atan2(hy - fy, hx - fx) - math.pi / 2.0, 6)} for g, (fx, fy, hx, hy, hz) in zip(cg, VCOL) if g]
+        # slantDirectionAngle: measured on the first v75 build, Archicad leans the column 90 deg left of the angle given, so pi/2 is taken off
+        ac.t("ModifyColumns", {"columnsWithDetails": MD})
+        bb = boxes([g for g in cg[:len(VCOL)] if g])
+        n_ok = 0
+        for (fx, fy, hx, hy, hz), q in zip([v for v, g in zip(VCOL, cg) if g], bb):
+            ok = q and abs(q["zMax"] - hz) < 0.35 and abs((q["xMin"] + q["xMax"]) / 2.0 - (fx + hx) / 2.0) < 0.3 and abs((q["yMin"] + q["yMax"]) / 2.0 - (fy + hy) / 2.0) < 0.3
+            n_ok += 1 if ok else 0
+        log("self-check V column arms (box centre between foot and head, top at the roof underside): %d of %d as designed%s" % (
+            n_ok, len(VCOL), "" if n_ok == len(VCOL) else "  FLAG %d misses" % (len(VCOL) - n_ok)))
+        if bb and bb[0]:
+            log("  first arm: foot (%.2f, %.2f) head (%.2f, %.2f, %.2f) -> box x %.2f..%.2f y %.2f..%.2f z %.2f..%.2f" % (
+                VCOL[0][0], VCOL[0][1], VCOL[0][2], VCOL[0][3], VCOL[0][4], bb[0]["xMin"], bb[0]["xMax"], bb[0]["yMin"], bb[0]["yMax"], bb[0]["zMin"], bb[0]["zMax"]))
+    except Exception as ex:
+        log("FLAG columns: %s" % str(ex)[:300])
     try:        # v47 (Aras 10 Dec 11:49 UTC): vertical plate edges, set before the walls are trimmed to the plates
         # v66: one trim per edge of the outline and of the hole (the L roof has 6 edges, the roof with a hole 4 + 4)
         ac.t("ModifyRoofs", {"roofsWithDetails": [
-            {"elementId": {"guid": g}, "edgeTrims": [{"trimType": "Vertical"}] * (len(p_.get("poly") or [0] * 4) + (4 if p_.get("hole") else 0))}
+            {"elementId": {"guid": g}, "edgeTrims": [{"trimType": "Vertical"}] * (len(p_.get("poly") or [0] * 4) + (4 if p_.get("hole") else 0) + len(p_.get("hole_poly") or []))}
             for g, p_ in zip(rg, PL) if g]})
         d0 = ac.t("GetDetailsOfElements", {"elements": [{"elementId": {"guid": g}} for g in rg if g]}).get("detailsOfElements") or []
         n_v = sum(1 for q in d0 if all(t_.get("trimType") == "Vertical"
@@ -1896,6 +2162,10 @@ def build(ac):
                                   "trimmingElement": {"guid": g}, "trimType": "KeepInside"})
         except Exception as ex:
             log("FLAG trim by %s refused: %s" % (PL[i]["tag"], ex))
+    for s_ in WS:       # v70: the pieces under the faceted roof are cut by every facet over them
+        if s_.get("guid") and s_.get("seo"):
+            steep += [{"targetId": {"guid": s_["guid"]}, "operatorId": {"guid": rg[i]}, "operation": "SubtractionUpwards"}
+                      for i in s_["seo"] if rg[i]]
     log("trim to roof: %d infill pieces, %d piece-plate pairs" % (len(need), sum(len(v) for v in need.values())))
     if steep:
         try:
@@ -2017,7 +2287,7 @@ def build(ac):
                     if bad <= 12:
                         log("FLAG self-check %s: %s %s = %.3f, must be %.3f" % (what, tag, key, b[key], want))
         log("self-check %s: %d of %d as designed" % (what, len(rows) - min(bad, len(rows)), len(rows)) + ("" if not bad else "  FLAG %d misses" % bad))
-    check("roof plates (lowest underside)", [(g, p["tag"], [("zMin", min(zpl(p, p["x0"], p["y0"]), zpl(p, p["x1"], p["y1"])) + dz(p["x0"]), 0.08)])
+    check("roof plates (lowest underside)", [(g, p["tag"], [("zMin", (p["zlow"][2] if p.get("abc") else min(zpl(p, p["x0"], p["y0"]), zpl(p, p["x1"], p["y1"]))) + dz(p["x0"]), 0.08)])
                                             for g, p in zip(rg, PL)])
     wx = lambda s: dz(s["c"] if s["ax"] == "v" else s["a"])
     check("wall runs (foot on their floor, top as designed)",
