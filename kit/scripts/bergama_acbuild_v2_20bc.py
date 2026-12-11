@@ -37,7 +37,57 @@ Works when: the log's first line is "TAPIR OK <version>" and Archicad's Navigato
 """
 import os, re, json, math, time, glob
 
-VERSION = "v2.20au"   # v2.20au (11 Dec 2026 night, cloud; Desktop trace site_night_trace_river_edge.txt): BR_EDGE_LAND, the
+VERSION = "v2.20bc"   # v2.20bc (11 Dec 2026, Desktop trace site_night_trace_water_slab.txt, cause R1): REED_COVER_DIG,
+#                       cover_plan stores the ground heights on and just outside the cover outlines (COVER_TILE_PTS) before
+#                       the reed plan exists (REED_IDX None), so reed_dig_z never reached them: quay/paving-level ground
+#                       points stood up to 4.95 m inside his dug reed beds and their water (aa6f91f7, 86fe890d, acfe7eeb).
+#                       Now, after _reed_dig_plan, every stored cover height goes through reed_dig_z as the grid heights do
+#                       in cover_z_many (Desktop what-if: 11,513 points). Objects: reeds and boulders already stand on the
+#                       tiles as sent (_bg_z / _gt_z), so they follow the dug ground with their own rules (REED_DEEP,
+#                       ROCK_SINK); his wet grass ("reed" kind of his planting boxes) stood on the SURVEY (build_selinos gz,
+#                       kept as is by build_objects for the "reed" kind): on reed-dug bare ground (no cover or slab of his
+#                       over it) it now stands on the built ground (_bg_z) too. The log counts objects whose ground the cover dig lowered (an undug copy of the
+#                       tile surface, _gt_z_undug) and reed spots it made wet / too deep.
+#                       v2.20bb (11 Dec 2026, Desktop trace site_night_trace_water_slab.txt, cause F1): FLOOD_LEVEL, a
+#                       flooded patch is drawn at one level lvl_ (median of its seed levels), but _wf_contour forced every
+#                       cell of the patch wet (max(v_, 0.01)) even where its built top stands at or over lvl_ (seeded by a
+#                       higher local level upstream): flat water under ground up to 1.24 m (6b33fa21, his river 67.95-70.23
+#                       beside it). Now the contour gets only the cells whose top is under lvl_; a patch with none left
+#                       gets no slab. The grid-square fallback is unchanged. Desktop what-if: 1,887 cells in 33 patches,
+#                       water slab 1019 -> 393 (every flooded-surface sample gone), flood area -10..-15 %.
+#                       v2.20ba (11 Dec 2026, Desktop trace site_night_trace_water_slab.txt, cause R2): FILL_SLIVER, the
+#                       v2.13aa fill (build_selinos, after the tiles, never dug) gives no water to a leftover part outside
+#                       his river, narrower than REED_SLIVER_M (buffer(-REED_SLIVER_M / 2) empty) and within
+#                       FILL_SLIVER_TOUCH_M of his river: the v2.18ar rim the reed plan leaves undug on purpose came back
+#                       as reed water at the river level over ground up to 4.7 m higher (6a727636 / f4f3f173 / a42eef89).
+#                       Desktop what-if: 44 parts dropped; with REED_COVER_DIG water slab 659 -> 651, max 3.83 -> 1.55.
+#                       v2.20az (11 Dec 2026 night, cloud; Desktop dry check site_night_drycheck_ay_gridlip.txt): GRID_LIP
+#                       moved to each tile grid point's FINAL height (after the GROUND_AA average), not every tz_ read: in
+#                       ay the average still pulled in uncut river samples (a4fea9a2 only 0.62 -> 0.28) and a seam point
+#                       became a notch (new J 0.66 at -437.0,485.2). Desktop replay on ax: 4 pokes -> 0, no new J.
+#                       v2.20ay (11 Dec 2026 night, cloud; Desktop trace site_night_trace_aw_rest.txt part 1): GRID_LIP, a
+#                       ground TILE height (grid or survey point) inside no piece and inside his river (shrunk CAP_EDGE_M)
+#                       never stands higher than the ground at the nearest piece outline point on land within LIP_NEAR_M:
+#                       tile grid vertices 0.08-0.22 m inside the river stayed uncut by the cap grade beside cover points
+#                       cut 1.6-4.9 m (pokes 1.50 / 0.62 / 0.39 / 0.29 m). Desktop replay: 301 points lowered, 4 pokes -> 0,
+#                       nothing new. Tiles only; every other element keeps tin.z.
+#                       v2.20ax (11 Dec 2026 night, cloud; Desktop trace site_night_trace_J_rest.txt part 2): RIM_REACH, a
+#                       ground point within COVER_GAP_M (0.02 m) of a free edge and inside no piece keeps its ground
+#                       height: the cover index buffers every piece by COVER_GAP_M, but the free-edge restore reached only
+#                       0.005 m, so a point 0.0155 m outside solid stair #1982 took the piece floor (66.46 vs ground
+#                       68.76; tile J 2.30 m). What-if: tile teeth 294 -> 94 site-wide, none added.
+#                       v2.20aw (11 Dec 2026 night, cloud; Desktop dry check site_night_drycheck_av_lip.txt): LIP_NEAR_LAND, the
+#                       av lip rule compared the outside point only with its own outline point, which for a solid stair
+#                       reaching into his river is itself in the river and uncut (3 of 4 pokes left, 2.33 / 0.76 / 0.56 m):
+#                       now an outside point in his river also never stands higher than the nearest outline point ON LAND
+#                       (any piece) within LIP_NEAR_M.
+#                       v2.20av (11 Dec 2026 night, cloud; Desktop trace site_night_trace_au_pokes.txt): OUT_RIVER_LIP, a
+#                       ground point placed COVER_OUT_M outside a piece's outline that lies in his river (shrunk by
+#                       CAP_EDGE_M, as the cap grade) never stands higher than the ground at the outline point it came
+#                       from: the cap grade leaves it uncut (52.6-59.95) while the piece's points on land 1.5 m away are
+#                       cut 1.9-4.9 m, and the tile triangle across the edge poked through the piece (au pokes 2.33 /
+#                       0.76 / 0.56 / 0.40 m: stair pieces begum_su_merdiven, quay_grey).
+#                       v2.20au (11 Dec 2026 night, cloud; Desktop trace site_night_trace_river_edge.txt): BR_EDGE_LAND, the
 #                       bridge-end pad grade (_br_pad) uses his river shrunk by 0.05 m too, as the terrace cap grade in
 #                       at: 836 of 2,226 points within 0.05 m of his river line flipped, 175 changed height by up to
 #                       1.30 m (worst at one bridge end, plan 386.2-389.1,-537.5..-538.4).
@@ -9103,6 +9153,7 @@ def _gt_add(m, zbase, ox, oy):
                 for ky_ in range(int(b_[1] // 10.0), int(b_[3] // 10.0) + 1):
                     GT_HOLES.setdefault((kx_, ky_), []).append((b_, P_))
     GT_TIN.clear()
+    GT_TIN_U.clear()                                      # v2.20bc
 
 
 def _in_gt_hole(p):
@@ -9173,6 +9224,77 @@ def _bg_z(p, gz):
         return v_
     GT_N[2] += 1
     return reed_dig_z(p, z_)
+
+
+def _gt_z_undug(p):
+    """v2.20bc REED_COVER_DIG: the tile surface at p (survey m) through the tile points as sent, but with the cover
+    heights the dig lowered put back (a measure only, for the log); None where no dug cover height lies in the 3 x 3
+    buckets round p (the surface there is the same as _gt_z)"""
+    if not REED_COVER_BK or not GT_PTS or GT_CLS[0] is None:
+        return None
+    k = (int(p[0] // 10.0), int(p[1] // 10.0))
+    if not any((k[0] + dx, k[1] + dy) in REED_COVER_BK for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
+        return None
+    if _in_gt_hole(p):
+        return None
+    T_ = GT_TIN_U.get(k)
+    if T_ is None:
+        P_ = []
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for x, y, z in GT_PTS.get((k[0] + dx, k[1] + dy), []):
+                    cx_, cy_ = int(round(x * 100.0)), int(round(y * 100.0))
+                    zu_ = None
+                    for ex_ in (0, -1, 1):                # the sent point is rounded to the mm
+                        for ey_ in (0, -1, 1):
+                            zu_ = REED_COVER_UNDO.get((cx_ + ex_, cy_ + ey_))
+                            if zu_ is not None:
+                                break
+                        if zu_ is not None:
+                            break
+                    P_.append((x, y, z if zu_ is None else max(z, zu_)))
+        T_ = False
+        if len(P_) >= 3:
+            try:
+                T_ = _tin_pts(GT_CLS[0], P_)
+            except Exception:
+                T_ = False
+        GT_TIN_U[k] = T_
+    if not T_:
+        return None
+    try:
+        return T_.z(p[0], p[1])
+    except Exception:
+        return None
+
+
+def _rcd_drop(p):
+    """v2.20bc: how far the cover dig lowered the built ground at p (survey m), as _bg_z reads it (0 where _bg_z does
+    not read the tiles: river bed body, his river, a tile hole)"""
+    if not REED_COVER_BK:
+        return 0.0
+    for pip_, T_ in RB_TIN:
+        if pip_(p):
+            return 0.0
+    if any(_inpoly(p, Rv_) for Rv_ in (SEL.get("river") or [])):
+        return 0.0
+    zu_ = _gt_z_undug(p)
+    if zu_ is None:
+        return 0.0
+    zd_ = _gt_z(p)
+    return max(0.0, zu_ - zd_) if zd_ is not None else 0.0
+
+
+def _rcd_seat(kind, pts):
+    """v2.20bc: count an object of kind standing on ground the cover dig lowered (largest drop over its spots)"""
+    if not REED_COVER_DIG or not REED_COVER_BK:
+        return 0.0
+    d_ = max([_rcd_drop(q) for q in pts] or [0.0])
+    if d_ > 0.005:
+        s_ = REED_COVER_SEAT.setdefault(kind, [0, 0.0])
+        s_[0] += 1
+        s_[1] = max(s_[1], d_)
+    return d_
 
 
 def _built_top(p, gz_s):
@@ -9376,6 +9498,7 @@ def _water_flood(ac, log, xy, z0, gz_s):
     WF_N.clear()
     WF_CONTOUR_N[:] = [0, 0]                              # v2.20an
     WF_ONCE_N[0] = 0                                      # v2.20aq
+    FLOOD_LEVEL_N[:] = [0, 0, 0.0, 0]                     # v2.20bb
     took_ = {}                                            # v2.20aq WF_ONCE: season -> cells flooded so far
     S_ = _shp()
     if not WATER_FLOOD or not WF_SRC or not S_:
@@ -9472,7 +9595,21 @@ def _water_flood(ac, log, xy, z0, gz_s):
             U_ = None
             if WF_CONTOUR:                                # v2.20an: the edge on the waterline itself
                 try:
-                    U_ = _wf_contour(comp_, lvl_, top_, st_, in_riv_, sg_, so_)
+                    cc_ = comp_
+                    if FLOOD_LEVEL:                       # v2.20bb: only the cells under the patch's own level
+                        cc_ = []
+                        for k_ in comp_:
+                            z_ = top_(*k_)
+                            if z_ is not None and z_ >= lvl_:
+                                FLOOD_LEVEL_N[0] += 1
+                                FLOOD_LEVEL_N[2] = max(FLOOD_LEVEL_N[2], z_ - lvl_)
+                                continue
+                            cc_.append(k_)
+                        if len(cc_) < len(comp_):
+                            FLOOD_LEVEL_N[1] += 1
+                        if not cc_:
+                            FLOOD_LEVEL_N[3] += 1
+                    U_ = _wf_contour(cc_, lvl_, top_, st_, in_riv_, sg_, so_) if cc_ else so_.unary_union([])
                     if U_ is not None:
                         bb_ = U_.bounds
                         cut_ = [g_ for b_, g_ in riv_g_ if not (b_[2] < bb_[0] or b_[0] > bb_[2] or b_[3] < bb_[1] or
@@ -9517,6 +9654,9 @@ def _water_flood(ac, log, xy, z0, gz_s):
     log.append(u"%sv2.20an WF_CONTOUR %s: %d flooded patch(es) outlined on the waterline (contour, thinned %.2f m), %d fell back "
                u"to the grid squares" % (u"FLAG " if WF_CONTOUR_N[1] else u"", WF_CONTOUR, WF_CONTOUR_N[0], WF_CONTOUR_TOL,
                                         WF_CONTOUR_N[1]))
+    log.append(u"v2.20bb FLOOD_LEVEL %s: %d flooded cell(s) at or over their patch's level left out of the contour in %d "
+               u"patch(es) (highest %.2f m over), %d patch(es) with no cell left (no slab)" % (
+                   FLOOD_LEVEL, FLOOD_LEVEL_N[0], FLOOD_LEVEL_N[1], FLOOD_LEVEL_N[2], FLOOD_LEVEL_N[3]))
     return made_
 
 
@@ -10539,6 +10679,10 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
             so_r = _shp()[2]
             n_fill = 0
             PIPF_ = [_pip_fast(R) for R in rings]
+            FILL_SLIVER_N[:] = [0, 0.0, 0.0]
+            RVf_ = None
+            if FILL_SLIVER:                               # v2.20ba: his river, for the rim test below
+                RVf_ = so_r.unary_union([_shp()[1].Polygon(R).buffer(0) for R in (SEL.get("river") or []) if len(R) >= 3])
             for nm_r, R_r, H_r in SP:
                 if nm_r not in ("su_bitkii", "sazlik") or len(H_r) < 3:
                     continue
@@ -10549,6 +10693,21 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                     pcs_ = [P_r]
                     if REED_DIG:                          # v2.13ab: only the part no planned bed covers (no two
                         pcs_ = _bed_polys_g(P_r.difference(so_r.unary_union([d_[0] for d_ in REED_DIG])))   # waters)
+                        if RVf_ is not None:              # v2.20ba FILL_SLIVER: the undug v2.18ar rim gets no water
+                            kp_ = []
+                            for Q_r in pcs_:
+                                try:
+                                    if Q_r.buffer(-REED_SLIVER_M / 2.0).is_empty and \
+                                            not RVf_.contains(Q_r.representative_point()) and \
+                                            RVf_.distance(Q_r) <= FILL_SLIVER_TOUCH_M:
+                                        FILL_SLIVER_N[0] += 1
+                                        FILL_SLIVER_N[1] += Q_r.area
+                                        FILL_SLIVER_N[2] = max(FILL_SLIVER_N[2], Q_r.area)
+                                        continue
+                                except Exception:
+                                    pass
+                                kp_.append(Q_r)
+                            pcs_ = kp_
                     for P_r in pcs_:
                         qs_r = _bed_samples(P_r)
                         g_r = [z for z in (gz(q) for q in qs_r) if z is not None]
@@ -10572,6 +10731,10 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                            REED_CLOSE_N[0], 2 * REED_CLOSE_M, REED_CLOSE_N[1]))
             log.append(u"reed beds (v2.13aa): %d bed(s) the plan had missed given their own water, %.2f m over their highest "
                        u"ground (ASSUMED depth)" % (n_fill, REED_DIG_D))
+            log.append(u"v2.20ba FILL_SLIVER %s: %d fill part(s) outside his river, narrower than %.2f m and within %.2f m "
+                       u"of it given no water (%.2f m2, largest %.2f m2)" % (
+                           FILL_SLIVER, FILL_SLIVER_N[0], REED_SLIVER_M, FILL_SLIVER_TOUCH_M, FILL_SLIVER_N[1],
+                           FILL_SLIVER_N[2]))
         except Exception as ex:
             log.append(u"FLAG reed beds (v2.13aa) not filled in (%s)" % ex)
     # ---- v2.13: water over every reed bed area (outside the river outline always; inside it where the bed stands above
@@ -10643,6 +10806,9 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
     REED_HARD_N[:] = [0, 0, 0]
     rock_objs = []                                        # v2.16ao
     ROCK_N[:] = [0, 0]
+    REED_COVER_SEAT.clear()                               # v2.20bc
+    REED_COVER_REED[:] = [0, 0]
+    REED_COVER_WG[:] = [0, 0.0]
     # v2.16as: reeds and boulders stand on the BUILT ground: the river bed body's own surface inside his river (_rb_z),
     # the dug ground round the reed beds outside it (reed_dig_z): 3 boulders floated 0.52 m over a reed-bed dig
     gzb = lambda p: _bg_z(p, gz)                         # v2.16az: as built (river bed body, ground tiles)
@@ -10717,6 +10883,13 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                     REED_DRY.append(u"%.1f,%.1f ground %+.2f, water %s" % (
                         q0_[0], q0_[1], g0_, u"%+.2f" % l0_ if l0_ is not None else u"none here"))
             REED_N[2] += len(dry_) if wet_ else 0
+            if REED_COVER_DIG and REED_COVER_BK:          # v2.20bc: spots the cover dig made wet / too deep (measure)
+                for q_, D_, gq_, lv_ in wet_:
+                    g0_ = gq_ + _rcd_drop(q_)             # the ground there without the cover dig
+                    if g0_ >= lv_ - 0.05:
+                        REED_COVER_REED[0] += 1 if (not REED_DEEP or lv_ - gq_ <= REED_DEEP_M) else 0
+                    elif REED_DEEP and lv_ - gq_ > REED_DEEP_M >= lv_ - g0_:
+                        REED_COVER_REED[1] += 1
             if REED_DEEP and wet_:                        # v2.20am: no clump in water deeper than REED_DEEP_M
                 ok_ = [w_ for w_ in wet_ if w_[3] - w_[2] <= REED_DEEP_M]
                 REED_DEEP_N[0] += len(wet_) - len(ok_)
@@ -10733,6 +10906,7 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                     REED_CAP[0] += 1
                     REED_CAP[1] += 1 if lv_ is not None and lv_ > top_ else 0
                 TREE_OBJ.append(("reed", q_, base_, round(top_ - base_, 2), D_))
+                _rcd_seat("reed", [q_])                   # v2.20bc: on the dug tiles already (gzb), counted
                 REED_N[1] += 1
                 if top_ - base_ > REED_TALL[1]:           # v2.16ad: the tallest clump, for the log
                     REED_TALL[1:] = [top_ - base_, q_]
@@ -10758,6 +10932,7 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                 gl_ = min(gb_)
                 ROCK_N[1] += 1 if gm_ - gl_ > h else 0
                 bt_ = max(gl_, gm_ - h) - ROCK_SINK * h
+                _rcd_seat("boulder", list(H) + [(cq_.x, cq_.y)])   # v2.20bc: on the dug tiles already (gzb), counted
                 rock_objs.append(dict(libraryPartName=LIBN["boulder"], coordinates=dict(xy((cq_.x, cq_.y)),
                                                                                        z=round(bt_ - z0, 3)),
                                       dimensions=dict(x=round(max(e_[0][0], 0.2), 3), y=round(max(e_[-1][0], 0.2), 3),
@@ -10892,6 +11067,17 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                     xq_ += ROSE_STEP_M
                 ROSE_N[0] += 1
             elif LIBN.get(TREE_KIND.get(sp)):            # v1.45: a GDL tree of its species
+                if REED_COVER_DIG and TREE_KIND[sp] == "reed" and REED_IDX[0] is not None and \
+                        not any(_inpoly(c, Rv_) for Rv_ in (SEL.get("river") or [])) and \
+                        reed_dig_z(c, g) < g - 0.001:     # v2.20bc: his wet grass on reed-dug bare ground: on the
+                    gb_ = _bg_z(c, gz)                    # built (dug) ground, not the survey (build_objects keeps the
+                    tb_ = _built_top(c, lambda p_: tin.z(p_[0] - ox, p_[1] - oy))   # "reed" kind's height as given);
+                    if gb_ is not None and tb_ is not None and abs(tb_ - gb_) < 0.005 and abs(gb_ - g) > 0.005:
+                        # on a cover or a slab of his (built top over the bare ground) it stays as in bb
+                        REED_COVER_WG[0] += 1
+                        REED_COVER_WG[1] = max(REED_COVER_WG[1], g - gb_)
+                        _rcd_seat("wet grass", [c])
+                        g = gb_
                 TREE_OBJ.append((TREE_KIND[sp], c, g, H_, D))
                 PLANT_SP[(round(c[0], 2), round(c[1], 2))] = sp   # v2.18bu
             else:                                        # v1.68: no slab trees
@@ -10910,6 +11096,14 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                 top = zb + (g + H_ - zb) * f1
                 crowns.append(dict(level=round(top - z0, 3), thickness=round(max(0.2, (g + H_ - zb) * (f1 - f0)), 3),
                                    polygonCoordinates=[xy(q) for q in oc], _mat="foliage"))
+    _rs_ = lambda k_: REED_COVER_SEAT.get(k_, [0, 0.0])  # v2.20bc
+    log.append(u"v2.20bc REED_COVER_DIG %s: %d cover point(s) dug (deepest %.2f m, %d 10 m bucket(s)); objects re-seated on "
+               u"the dug ground: %d reed clump(s) (largest drop %.2f m), %d boulder(s) (%.2f m, ROCK_SINK kept), %d wet "
+               u"grass (%.2f m); wet grass moved from the survey to the reed-dug ground: %d (largest %.2f m); reeds added "
+               u"%d (spot wet only with the dig), removed %d (REED_DEEP only with the dig)" % (
+                   REED_COVER_DIG, REED_COVER_N[0], REED_COVER_N[1], REED_COVER_N[2], _rs_("reed")[0], _rs_("reed")[1],
+                   _rs_("boulder")[0], _rs_("boulder")[1], _rs_("wet grass")[0], _rs_("wet grass")[1], REED_COVER_WG[0],
+                   REED_COVER_WG[1], REED_COVER_REED[0], REED_COVER_REED[1]))
     # ---- v2.16am (Aras 28 Nov 2026 "Update the model accordingly to that svg"; Desktop check logs\check_diger_agaclar_
     # 2026-11-28.txt: 228 patches of touching rings in the working area, none holding a planting-plan or survey tree):
     # his other trees (agaclar/diger_agaclar) as GDL trees: a patch up to OTHER_ONE_D across = one tree of its size, a
@@ -13665,6 +13859,11 @@ COVER_EDGE_M = 2.0         # m: height points along a piece's outline (its own m
 COVER_IN_M = 2.0           # m: height points inside a piece (its own mesh); v2.12: was 4.0 (2,309 of 5,310 pieces had none,
 #                            narrow strips: their tops folded between the edge points, Desktop v2.11ag check)
 COVER_OUT_M = 0.05         # m: the ground point just outside an outline, at the surveyed height
+OUT_RIVER_LIP = True       # v2.20av (see VERSION): an outside point in his river <= its outline point's ground (False = au)
+OUT_RIVER_LIP_N = [0, 0.0] # points lowered, the largest drop (m)
+LIP_NEAR_LAND = True       # v2.20aw (see VERSION; False = v2.20av)
+LIP_NEAR_M = 1.5           # m: reach to the nearest land outline point (Desktop trace: cut land points within 1.5 m)
+LIP_NEAR_N = [0, 0.0]      # points lowered by the land rule, the largest drop (m)
 COVER_RIM_M = 0.03         # v2.12: m, on a free edge the ground keeps the surveyed height ON the outline and drops to
 #                            the piece's bottom this far inside it (hidden under the piece); 0 = as before (a groove)
 COVER_UP = {"road": 0.05, "pavement": 0.05, "quay_grey": 0.05, "bike": 0.05, "path": 0.05, "timber": 0.05, "rubber": 0.05}
@@ -13693,7 +13892,27 @@ COVER_BLD_LAB = u"masterplan paving round our buildings on the ground (v2.16av)"
 COVER_STEEP_M = 1.0        # v2.16av: m, a piece whose ground rises more than this over it gets inner heights every
 COVER_STEEP_GRID_M = 1.0   # COVER_STEEP_GRID_M (not 2 m): no long triangles folding over a steep bank (ASSUMED)
 COVER_GAP_M = 0.02         # m: the ground stays this much under a piece's bottom
-COVER_UNDER_M = 0.12       # v2.16ab: m, under a piece the ground follows the surveyed ground this far below it (never
+RIM_REACH = True           # v2.20ax (see VERSION; False = v2.20aw)
+RIM_REACH_N = [0]          # ground points kept at their height by RIM_REACH
+GRID_LIP = True            # v2.20ay (see VERSION; False = v2.20ax)
+GRID_LIP_IDX = [None]      # (land outline tree, [(x, y, ground z)], prepared shrunk river), set in cover_plan
+GRID_LIP_N = [0, 0.0]      # tile heights lowered, the largest drop (m)
+FILL_SLIVER = True         # v2.20ba (see VERSION; False = az)
+FILL_SLIVER_TOUCH_M = 0.05 # m: a fill part this close to his river outline counts as its rim (Desktop what-if)
+FILL_SLIVER_N = [0, 0.0, 0.0]   # fill parts given no water, their total area (m2), the largest (m2)
+FLOOD_LEVEL = True         # v2.20bb (see VERSION; False = ba)
+FLOOD_LEVEL_N = [0, 0, 0.0, 0]  # cells left out of a contour, patches with cells left out, the highest top over lvl_ (m),
+#                                 patches with no cell left (no slab)
+REED_COVER_DIG = True  # v2.20bc (see VERSION; False = bb)
+REED_COVER_N = [0, 0.0, 0]  # v2.20bc: cover heights dug, the deepest cut (m), 10 m buckets holding them
+REED_COVER_UNDO = {}       # v2.20bc: (x, y) in cm (survey) -> the cover height before the dig (for _gt_z_undug)
+REED_COVER_BK = set()      # v2.20bc: 10 m buckets holding a dug cover height
+GT_TIN_U = {}              # v2.20bc: bucket -> Tin of the tile points as sent with the dug cover heights put back
+REED_COVER_SEAT = {}       # v2.20bc: kind -> [objects whose ground the cover dig lowered, the largest drop (m)]
+REED_COVER_REED = [0, 0]   # v2.20bc: reed clumps placed only because the cover dig made their spot wet, clumps left out
+#                            by REED_DEEP only because of it (per spot, against the undug tile surface)
+REED_COVER_WG = [0, 0.0]   # v2.20bc: wet grass moved from the survey to the built (reed-dug) ground, the largest drop (m)
+COVER_UNDER_M = 0.12      # v2.16ab: m, under a piece the ground follows the surveyed ground this far below it (never
 #                            under the piece's bottom less COVER_GAP_M). It was one flat platform at the bottom, 0.3 to
 #                            1.3 m down, and Archicad's own triangles between the ground points ran from that platform
 #                            straight to the ground beside the piece: a ditch along the edges between the height
@@ -16203,6 +16422,19 @@ def cover_plan(log, tin, ox, oy, SP, bld, survey):
                 V_ += list(r.coords)[:-1]
     COVER_VT[:] = [st_.STRtree([sg_.Point(v) for v in V_]) if V_ else None, V_]
     seen, pts, seqs = set(), [], []                       # v1.94: seqs = per edge, [(index in pts)] on / outside
+    OUT_RIVER_LIP_N[:] = [0, 0.0]
+    lip_, RVl_ = [], None                                 # v2.20av: (outside index, outline index) in his river
+    GRID_LIP_IDX[0] = None
+    if OUT_RIVER_LIP or GRID_LIP:
+        try:
+            from shapely.prepared import prep as prep_l
+            rvl_ = [mk(R) for R in SEL.get("river") or [] if len(R) >= 3]
+            rvl_ = so_.unary_union([g for g in rvl_ if g is not None]) if any(g is not None for g in rvl_) else None
+            if rvl_ is not None and not rvl_.is_empty:
+                rvl_ = rvl_.buffer(-CAP_EDGE_M)
+                RVl_ = prep_l(rvl_) if not rvl_.is_empty else None
+        except Exception as ex:
+            log.append(u"FLAG v2.20av OUT_RIVER_LIP: his river not read (%s): outside points as v2.20au" % ex)
     RIM_K, RIM_SEG, PK_ = set(), [], {}                   # v2.12: free-edge outline points, free-edge runs
     for p in pieces:
         P = p["poly"]
@@ -16253,6 +16485,9 @@ def cover_plan(log, tin, ox, oy, SP, bld, survey):
                             seen.add(key)
                             pts.append(o_)
                             out_[s_].append(len(pts) - 1)
+                            if RVl_ is not None and RVl_.contains(sg_.Point(o_)):   # v2.20av OUT_RIVER_LIP
+                                iq_ = PK_.get((round(q[0], 2), round(q[1], 2)))
+                                lip_.append((len(pts) - 1, iq_))
                 # v2.11ab (Aras 25 Nov 09:12 UTC "fix terrain + road collisions"): the points ON the outline are all
                 # kept too: they all sit at the piece's bottom, one flat height, so the straight-line thinning left
                 # only the corners, and the ground between the kept points just outside on both sides of a road ran
@@ -16293,7 +16528,50 @@ def cover_plan(log, tin, ox, oy, SP, bld, survey):
                u"proven): %d ground point(s) under his stepped terraces, every %.1f m from %.2f m inside their outline "
                u"(was every %.1f m from 0.30 m)" % (SEAT_CHK_N[0], SEAT_GROUND_IN_M, SEAT_GROUND_EDGE_M, COVER_IN_M))
     COVER_RIM[:] = [st_.STRtree(RIM_SEG) if RIM_SEG else None, RIM_SEG]   # v2.12, used by cover_z_many
-    zs = cover_z_many(pts, [gz(q) for q in pts])
+    zg0_ = [gz(q) for q in pts]
+    LIP_NEAR_N[:] = [0, 0.0]
+    if GRID_LIP and RVl_ is not None:                     # v2.20ay: land outline points for the tile heights
+        try:
+            gl_ = [(pts[i_][0], pts[i_][1], zg0_[i_]) for i_ in set(PK_.values()) if zg0_[i_] is not None
+                   and not RVl_.contains(sg_.Point(pts[i_][0], pts[i_][1]))]
+            if gl_:
+                GRID_LIP_IDX[0] = (st_.STRtree([sg_.Point(q_[0], q_[1]) for q_ in gl_]), gl_, RVl_)
+        except Exception as ex:
+            log.append(u"FLAG v2.20ay GRID_LIP: land outline points not read (%s): tiles as v2.20ax" % ex)
+    if LIP_NEAR_LAND and lip_:                            # v2.20aw: the nearest outline point on land
+        try:
+            lnd_ = [i_ for i_ in set(PK_.values()) if zg0_[i_] is not None
+                    and not RVl_.contains(sg_.Point(pts[i_][0], pts[i_][1]))]
+            if lnd_:
+                lt_ = st_.STRtree([sg_.Point(pts[i_][0], pts[i_][1]) for i_ in lnd_])
+                for io_, iq_ in lip_:
+                    if zg0_[io_] is None:
+                        continue
+                    po_ = sg_.Point(pts[io_][0], pts[io_][1])
+                    j_ = lt_.nearest(po_)
+                    j_ = int(j_[0]) if hasattr(j_, "__len__") else j_
+                    i_ = lnd_[int(j_)] if not hasattr(j_, "x") else None
+                    if i_ is None or math.hypot(pts[i_][0] - po_.x, pts[i_][1] - po_.y) > LIP_NEAR_M:
+                        continue
+                    if zg0_[io_] > zg0_[i_]:
+                        LIP_NEAR_N[0] += 1
+                        LIP_NEAR_N[1] = max(LIP_NEAR_N[1], zg0_[io_] - zg0_[i_])
+                        zg0_[io_] = zg0_[i_]
+        except Exception as ex:
+            log.append(u"FLAG v2.20aw LIP_NEAR_LAND not applied (%s): outside points as v2.20av" % ex)
+    RIM_REACH_N[0] = 0
+    log.append(u"v2.20aw LIP_NEAR_LAND %s: %d ground point(s) just outside a piece and inside his river lowered to the "
+               u"nearest outline point on land within %.1f m, the largest drop %.2f m" % (
+                   u"on" if LIP_NEAR_LAND else u"off", LIP_NEAR_N[0], LIP_NEAR_M, LIP_NEAR_N[1]))
+    for io_, iq_ in lip_:                                 # v2.20av OUT_RIVER_LIP: no uncut lip beside a cut outline
+        if iq_ is not None and zg0_[io_] is not None and zg0_[iq_] is not None and zg0_[io_] > zg0_[iq_]:
+            OUT_RIVER_LIP_N[0] += 1
+            OUT_RIVER_LIP_N[1] = max(OUT_RIVER_LIP_N[1], zg0_[io_] - zg0_[iq_])
+            zg0_[io_] = zg0_[iq_]
+    zs = cover_z_many(pts, zg0_)
+    log.append(u"v2.20av OUT_RIVER_LIP %s: %d ground point(s) just outside a piece and inside his river (shrunk %.2f m) "
+               u"lowered to the ground at their outline point, the largest drop %.2f m" % (
+                   u"on" if OUT_RIVER_LIP else u"off", OUT_RIVER_LIP_N[0], CAP_EDGE_M, OUT_RIVER_LIP_N[1]))
     COVER_STAT["rim"] = len(RIM_K)
     keep_ = [True] * len(pts)                             # v1.94: drop the heights a straight run does not need
     for ix_, tol_ in seqs:
@@ -16628,6 +16906,19 @@ def cover_z_many(qs, zs, hit=None):
             for i, pt in enumerate(pts):
                 if any(COVER_RIM[1][int(j)].distance(pt) <= 0.005 for j in COVER_RIM[0].query(pt.buffer(0.005))):
                     out[i] = zs[i]
+    if RIM_REACH and COVER_RIM[0] is not None:            # v2.20ax: the whole index buffer, outside every piece
+        try:
+            rr_ = COVER_RIM[0].query(pts, predicate="dwithin", distance=COVER_GAP_M)
+            for i in set(int(i) for i in rr_[0]):
+                if out[i] == zs[i] or zs[i] is None:
+                    continue
+                if any(COVER_PIECES[int(j)]["poly"].intersects(pts[i])
+                       for j in COVER_IDX[0].query(pts[i], predicate="intersects")):
+                    continue
+                out[i] = zs[i]
+                RIM_REACH_N[0] += 1
+        except Exception:
+            pass
     if REED_IDX[0] is not None:                           # v2.12/v2.13: the reed beds dug under the water
         for i, q in enumerate(qs):
             out[i] = reed_dig_z(q, out[i], pts[i])
@@ -17117,6 +17408,32 @@ def reed_water(q):
     pt = _shp()[1].Point(q[0], q[1])
     w_ = [REED_DIG[int(j)][2] for j in REED_IDX[0].query(pt, predicate="intersects")]
     return max(w_) if w_ else None
+
+
+def _reed_cover_dig():
+    """v2.20bc REED_COVER_DIG: the ground heights cover_plan stored on and just outside the cover outlines
+    (COVER_TILE_PTS) were made while no reed plan existed (REED_IDX None: reed_dig_z returned them unchanged); after
+    _reed_dig_plan each goes through reed_dig_z, as cover_z_many does for the grid heights (never raised; the beds inside
+    his river untouched). The heights before are kept for _gt_z_undug (the log's measure)"""
+    REED_COVER_N[:] = [0, 0.0, 0]
+    REED_COVER_UNDO.clear()
+    REED_COVER_BK.clear()
+    GT_TIN_U.clear()
+    if not REED_COVER_DIG or REED_IDX[0] is None or not _shp():
+        return
+    sg_ = _shp()[1]
+    for key_, L_ in COVER_TILE_PTS.items():
+        for i_, (x, y, z) in enumerate(L_):
+            if z is None:
+                continue
+            z2 = reed_dig_z((x, y), z, sg_.Point(x, y))
+            if z2 is not None and z2 < z - 0.001:
+                REED_COVER_N[0] += 1
+                REED_COVER_N[1] = max(REED_COVER_N[1], z - z2)
+                REED_COVER_UNDO.setdefault((int(round(x * 100.0)), int(round(y * 100.0))), z)
+                REED_COVER_BK.add((int(x // 10.0), int(y // 10.0)))
+                L_[i_] = (x, y, z2)
+    REED_COVER_N[2] = len(REED_COVER_BK)
 
 
 def _reed_dig_pts(gz):
@@ -24517,7 +24834,12 @@ def main():
             _reed_dig_plan(log, tin, ox, oy, rects, SP)
             _progress(u"python step (v2.18ag timing): seat tin (river bed ground)")
             _seat_tin(tin, ox, oy, pts, log)               # v2.16ax: the ground inside his river = the bed mesh's
+            REED_COVER_N[:] = [0, 0.0, 0]                 # v2.20bc
+            REED_COVER_UNDO.clear()
+            REED_COVER_BK.clear()
             if COVER_ON[0]:
+                if REED_COVER_DIG:                        # v2.20bc: the cover heights frozen before the reed plan, dug
+                    _reed_cover_dig()
                 _reed_dig_pts(lambda q: tin.z(q[0] - ox, q[1] - oy))
             log.append(u"reed beds (v2.13): %d bed area(s) (his beds joined where they touch, split at the river outline); "
                        u"floor %.2f m under the water over it (ASSUMED), dug at most %.2f m and fading out over %.1f m "
@@ -24546,6 +24868,25 @@ def main():
         except Exception as ex:
             log.append(u"FLAG v2.20ab TILE_PIN not applied, tiles on the smoothed ground as v2.20aa (%s)" % ex)
         tz_ = tz_ or tin.z
+        GRID_LIP_N[:] = [0, 0.0]
+        gl_lim = lambda x, y: None                        # v2.20az GRID_LIP: the limit at a tile grid point
+        if GRID_LIP and GRID_LIP_IDX[0] is not None:
+            S_g = _shp()
+            glt_, glp_, glr_ = GRID_LIP_IDX[0]
+
+            def gl_lim(x, y):
+                try:
+                    pt_ = S_g[1].Point(x + ox, y + oy)
+                    if not glr_.contains(pt_) or (COVER_IDX[0] is not None and any(
+                            COVER_PIECES[int(j_)]["poly"].intersects(pt_)
+                            for j_ in COVER_IDX[0].query(pt_, predicate="intersects"))):
+                        return None
+                    q_ = glp_[int(glt_.nearest(pt_))]
+                    if math.hypot(q_[0] - pt_.x, q_[1] - pt_.y) <= LIP_NEAR_M:
+                        return q_[2]
+                except Exception:
+                    pass
+                return None
         pts_t = pts if tz_ is tin.z else [
             (p[0], p[1], tz_(p[0] - ox, p[1] - oy) if tz_(p[0] - ox, p[1] - oy) is not None else p[2]) for p in pts]
         zlo = min(p[2] for p in pts_t)
@@ -24585,6 +24926,12 @@ def main():
                     ZG[k_] = sz_ / sw_ if sw_ >= 4.0 else tz_(cx_, cy_)
                 else:
                     ZG[k_] = tz_(cx_, cy_)
+                if GRID_LIP and ZG[k_] is not None:      # v2.20az: the limit on the final grid height
+                    lim_ = gl_lim(cx_, cy_)
+                    if lim_ is not None and ZG[k_] > lim_:
+                        GRID_LIP_N[0] += 1
+                        GRID_LIP_N[1] = max(GRID_LIP_N[1], ZG[k_] - lim_)
+                        ZG[k_] = lim_
             return ZG[k_]
         ACC = []                                          # v1.45: (grid, max deviation, tolerance) per tile
         have_ = set((int(p[0] // GROUND_GRID_M), int(p[1] // GROUND_GRID_M)) for p in spot)
@@ -24988,6 +25335,12 @@ def main():
             cg_ = _C(a_[0] for a_ in ACC)
             log.append(u"ground grid (v2.13): %d tile(s) in the working area on one even %.1f m grid (not thinned); the "
                        u"others the coarsest grid within the tolerance of the smoothed ground" % (N_WAGRID[0], WA_GRID_M))
+            log.append(u"v2.20az GRID_LIP %s: %d ground tile grid height(s) in his river and in no piece lowered to the "
+                       u"nearest land outline point within %.1f m, the largest drop %.2f m" % (
+                           u"on" if GRID_LIP else u"off", GRID_LIP_N[0], LIP_NEAR_M, GRID_LIP_N[1]))
+            log.append(u"v2.20ax RIM_REACH %s: %d ground height(s) within %.2f m of a free piece edge and inside no piece "
+                       u"kept at the ground (not the piece floor)" % (u"on" if RIM_REACH else u"off", RIM_REACH_N[0],
+                                                                       COVER_GAP_M))
             log.append(u"v2.19 diff 36 TILE_FILL_NOTCH %s: %d ground tile(s) touching no working area given to the proposal file "
                        u"because %d or more of their 4 sides border it" % (TILE_FILL_NOTCH, TILE_NOTCH_ADD[0], TILE_NOTCH_N))
             log.append(u"v2.19 TILE_WORK_TOUCH %s (JOB 146): %d ground tile(s) touch his working area, %d of them with the "
