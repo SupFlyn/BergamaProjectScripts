@@ -7,12 +7,12 @@ applied in the masterplan (bazaar, canal, social gathering near the proposal bui
 diagrams; Archicad 3D views. His marked masterplan (B / C / G on each canopy, 19:46 UTC) is the TYPES table below.
 
 Run on the MASTER model (Bergama_AC_v2.20*.pln, the one that hotlinks proposal + context + canopies), after the canopy
-build. Same method as bergama_n6_board_v9.py: views, figures, labels, layout, pdf.
-  py -3 bergama_canopy_board_v1.py [find] [views] [figures] [labels] [layout] [pdf] [--port N]   (no stage = all)
+build. Same method as bergama_n6_board_v9.py: views, figures, layout, pdf.
+  py -3 bergama_canopy_board_v1.py [find] [views] [figures] [layout] [pdf] [--port N]   (no stage = all)
   find    - canopy roofs + columns (layer name holds "canop"), grouped into canopies, matched to the masterplan list
   views   - pen set, per type one section through a tree (1:200) + one long elevation (1:500), plan + key plan views
-  figures - 2D silhouette people under each section's canopy (standing / sitting / groups per use)
-  labels  - B1 / C2 / G6 ... text at every canopy centre on the floor plan (read by the key plan)
+  figures - 2D silhouette people in the three section windows (standing / sitting / groups per use); nothing is
+            drawn on the plan or in 3D (MASTER = LINKS ONLY): the B1 / C2 / G6 ... labels go on the layout
   layout  - A2 landscape layout "CAN-01 board": system row, three type columns, key plan, titles
   pdf     - publish -> Downloads\\Bergama\\output\\canopy_board\\<project>_canopy_board_A2.pdf
 Log: Downloads\\Bergama\\logs\\canopy_board_<time>.txt
@@ -405,24 +405,6 @@ def stage_figures():
     json.dump(made, open(fp, "w"))
 
 
-# ---------------- stage: labels ----------------
-def stage_labels():
-    can = json.load(open(sf("canopies")))["canopies"]
-    fp = sf("labels")
-    t("ChangeWindow", {"windowType": "FloorPlan", "storyIndex": 0})
-    if os.path.exists(fp):
-        try:
-            t("DeleteElements", {"elements": [{"elementId": x} for x in json.load(open(fp))]})
-        except Exception as ex:
-            log("old labels not deleted: %s" % ex)
-    tx = [{"coordinate": {"x": r["c"][0], "y": r["c"][1], "z": 0}, "text": u"%s%s" % (r["type"], k), "height": 2.5,
-           "pen": 25, "style": {"bold": True, "anchor": "MiddleMiddle", "justification": "Center"}} for k, r in can.items()]
-    rr = t("CreateTexts", {"textsData": tx})
-    ids = [e["elementId"] for e in rr.get("elements", []) if isinstance(e, dict) and e.get("elementId")]
-    log("canopy labels on the floor plan: %d of %d" % (len(ids), len(tx)) + ("" if len(ids) == len(tx) else "  FLAG"))
-    json.dump(ids, open(fp, "w"))
-
-
 # ---------------- stage: layout ----------------
 def _png_size(png):
     with open(png, "rb") as f:
@@ -477,6 +459,7 @@ def stage_layout():
                    "clipPolygon": [{"x": L_, "y": B_}, {"x": R_, "y": B_}, {"x": R_, "y": T_}, {"x": L_, "y": T_}]})
         if title:
             titles.append((L, T + 1.5, title, 2.6, True))
+        return px, py, ca, sa, k
 
     for ci, ty in enumerate(("B", "C", "G")):
         r = can[str(REP[ty])]
@@ -503,8 +486,12 @@ def stage_layout():
     a1, a2 = can.get("1"), can.get(str(max(int(k) for k in can)))
     ang = -math.atan2(a2["c"][1] - a1["c"][1], a2["c"][0] - a1["c"][0])
     kx, ky = (a1["c"][0] + a2["c"][0]) / 2.0, (a1["c"][1] + a2["c"][1]) / 2.0
-    place(u"Board key 5000", KEY[4], kx, ky, KEY[0], KEY[1], KEY[2], KEY[3], ang=ang,
-          title=u"KEY PLAN  every canopy by use: B bazaar  C canal  G social gathering  1/5000")
+    px, py, ca, sa, k = place(u"Board key 5000", KEY[4], kx, ky, KEY[0], KEY[1], KEY[2], KEY[3], ang=ang,
+                              title=u"KEY PLAN  every canopy by use: B bazaar  C canal  G social gathering  1/5000")
+    keylab = []                                 # B1 / C2 / G6 ... over each canopy, on the layout (not in the model)
+    for kk, r in can.items():
+        x, y = r["c"]
+        keylab.append((px + (ca * x - sa * y) * k, py + (sa * x + ca * y) * k + 0.004, u"%s%s" % (r["type"], kk)))
     r = t("CreateDrawings", {"drawingsData": dd})
     ids = [e.get("elementId") for e in r.get("elements", []) if isinstance(e, dict)]
     dr = [i for i in ids if i]
@@ -578,6 +565,9 @@ def stage_layout():
         tx.append({"coordinate": {"x": (COLS[ci] + 70.0) / 1000.0, "y": (ROW_3D[1] + 3.0) / 1000.0, "z": 0},
                    "text": u"%s  |  %d canopies, %d roof elements" % (USE[ty], n_ty[ty], n_m[ty]), "height": 2.2, "pen": 6,
                    "style": {"anchor": "LeftBottom"}})
+    for x, y, s in keylab:
+        tx.append({"coordinate": {"x": x, "y": y, "z": 0}, "text": s, "height": 2.4, "pen": 25,
+                   "style": {"bold": True, "anchor": "MiddleBottom", "justification": "Center"}})
     for L, T, s, h, bold in titles:
         tx.append({"coordinate": {"x": L / 1000.0, "y": T / 1000.0, "z": 0}, "text": s, "height": h, "pen": 6,
                    "style": {"bold": bold, "anchor": "LeftBottom"}})
@@ -630,7 +620,7 @@ def stage_pdf():
         log("PyMuPDF missing: the board is the A2 page of the published PDF")
 
 
-STAGES = ("find", "views", "figures", "labels", "layout", "pdf")
+STAGES = ("find", "views", "figures", "layout", "pdf")
 
 
 def main():
