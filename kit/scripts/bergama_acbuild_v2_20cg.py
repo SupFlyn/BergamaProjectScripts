@@ -37,7 +37,72 @@ Works when: the log's first line is "TAPIR OK <version>" and Archicad's Navigato
 """
 import os, re, json, math, time, glob
 
-VERSION = "v2.20by"   # v2.20by (12 Dec 2026, Desktop dry check site_night_dry_bx130.txt of bx on layers130), his edge
+VERSION = "v2.20cg"   # v2.20cg (12 Dec 2026, real census cd130 vs by130: C 247/1.57 -> 262/3.35 at the seating top
+#                       strip 29846.8,32267.3 (all 4 shared points: the cover beside it dug, the strip not), J 250/1.37 ->
+#                       287/4.90 at 31192.0,30671.4 (outline point 45.70 m vs neighbours ~41.6, held up by the tile floor
+#                       reading a tile spike); cf replay: one new shared cover step 0.79 at 30387.5,31546.1).
+#                       (1) COVER_SEAT_NODIG: no cover dig within 0.10 m of a sloped seating top strip (the cover meets it as
+#                       in by). (2) TILE_FLOOR_GUARD: the tile floor of a dug cover point (and of an evened one) is the tile
+#                       height there, unless it stands > 0.5 m over the median of 4 tile readings 0.5 m round it (a tile
+#                       spike): then that median. (3) COVER_DESPIKE_SHARED off: a point shared with another cover is not
+#                       evened (both covers keep the same height there). Each False = cf.
+#                       v2.20cf # v2.20cf (12 Dec 2026, Desktop dry check of ce: J 339/4.90 -> 309/0.88 FIXED, but cover points
+#                       under tiles 125/0.72 -> 211/4.39: an evened point took a neighbour height below the tile, e.g.
+#                       31192.0,30671.4): COVER_DESPIKE_TILE: an evened outline point never goes under the built tiles
+#                       (max(neighbour, tile + COVER_OVER_TILE), Desktop idea). False = ce.
+#                       v2.20ce # v2.20ce (12 Dec 2026, Desktop dry check site_night_dry_cd130.txt: J worst tooth 4.90 m at
+#                       31192.0,30671.4, masterplan cover by tile 35,17, 36 teeth on one ring since bz): COVER_DESPIKE: on a
+#                       cover outline, a point the reed dig moved (or whose neighbour it moved) that stands > 0.10 m over
+#                       or under BOTH neighbours within 1 m takes the nearer neighbour height (3 passes). Points the dig
+#                       did not touch are left as they were (by-era covers unchanged). False = cd.
+#                       v2.20cd # v2.20cd (12 Dec 2026, real census of ca130 vs by130: A floating objects 28 -> 82 (0.92 m), B
+#                       canopy columns off the surface 1 -> 4 (0.78), C cover steps 247 -> 286 (3.31, seating top strips vs
+#                       dug covers), J mesh teeth 250 -> 297 (4.46); Desktop reading INFERRED: the covers were dug (bz/ca)
+#                       but objects, canopy column feet and the seating strips still read the survey + COVER_UP).
+#                       (1) COVER_DIG_READERS: every reader of a cover top reads it as built (_rdz): objects (on_slab),
+#                       canopy column feet (gb_), the seating rows' paving behind and SEAT_END_GROUND. (2) COVER_DIG_BED_ONLY:
+#                       a cover / strip height is dug only inside a reed bed (under its water), not in the fade ring round
+#                       it (fewer dug points next to undug ones; the tiles keep their fade under the covers). False = cc
+#                       each (the Desktop may dry both settings of (2)).
+#                       v2.20cc # v2.20cc (12 Dec 2026, Desktop dry check site_night_dry_cb130.txt): the seam at tile 39,6
+#                       (31355.0,30740.0: 40.29 / 45.56 m, 3-8 cm apart) stayed byte-identical in cb: the 45.56 points lie on
+#                       the bank-zone outline, and COVER_FLOOR (v2.18bv) holds every tile height under a surface piece at
+#                       that piece's bottom (from the survey, before the dig) unless the point is inside a reed bed's WATER,
+#                       so the dug ground in the bed's fade ring and edge was lifted back under the grass. COVER_FLOOR_GREEN:
+#                       the floor is taken from hard pieces only; under green / bare ground covers (park, ground) the dug
+#                       height stays (the grass follows the dug ground since ca). Paving and quay pieces keep their floor
+#                       (the v2.18bv pits beside the water). False = cb.
+#                       v2.20cb # v2.20cb (12 Dec 2026, Desktop dry check site_night_dry_ca130.txt of ca on layers130, answers
+#                       Q1-Q3): (1) TILE_SEAM_DIG: tile points 3-8 cm from dug ones stood undug (tile 39,6 at 31355.0,30740.0:
+#                       40.29 vs 45.56): the tiles' own outline / grid heights (zat: tin.z / tile pin) never went through
+#                       reed_dig_z (only the bed samples did), and under a cover cover_z_many held a dug height up at the
+#                       piece's plat (from the survey before the dig). Now zat goes through reed_dig_z, and under a ground
+#                       cover a height already under the plat (only a dug one can be) follows it, COVER_UNDER_M below.
+#                       (2) BANK_COVER_LAYER: the bank zone ground covers ("bank zones (grass on the ground") go on the
+#                       town ground cover layer (part streets, as the survey parks / roads covers), not BGA Terrain.
+#                       (3) SEAT_SHORT_EDGE: seat slab edges under 0.5 m (0.11-0.24 m on seats 05/06/07) are tested for the
+#                       seat wall too (they were skipped). False = ca each.
+#                       v2.20ca # v2.20ca (12 Dec 2026, Desktop dry check site_night_dry_bz130.txt of bz on layers130):
+#                       COVER_DIG_TILE: bz's COVER_REED_DIG lowered 10,385 cover points by up to 5.77 m, far under the built
+#                       tiles (the tiles in those bed areas stand over reed_dig_z: 5,693 cover points under the tiles, to
+#                       5.27 m), and _built_top read them so low that the flood spread (water slab rows 60 -> 184). Now a
+#                       dug cover / strip height is never under the built tiles there (_gt_z + COVER_OVER_TILE 0.02 m,
+#                       ASSUMED) and never over the survey height it had; _built_top's cover branch = max(built ground,
+#                       cover). False = bz (dig without the tile floor).
+#                       v2.20bz # v2.20bz (12 Dec 2026, Desktop trace site_night_trace_bt130_water.txt of bt130: water slab rows
+#                       24 / 1.30 m -> 60 / 4.07 m, E2 tile overlaps +34 (338.8 m2), all bank zones; his duzenlenmis water
+#                       areas are gone in layers130, so no river pocket covers his reed beds there any more): (A) COVER_REED_DIG:
+#                       the ground covers (bank zones included) and the ground strips on the section lines take their heights
+#                       through reed_dig_z, as the tiles do (REED_COVER_DIG did only the tile points), so no cover / strip
+#                       stands at survey height over a dug reed bed and its water (worst: winter reed slab 40.04 under bank
+#                       grass 44.12 at 31362.5,30749.5); _built_top's cover branch reads the dug ground too, so the flood sees
+#                       them. His reed beds keep their water (Aras 25 Nov "all reed beds needs to be in water").
+#                       (C) REED_DRY_SKIP: a reed bed water area whose dug floor stands over its water top at half or more of
+#                       its samples is not built (slivers over undug ground). (S) SEAT_WALL samples 3 points per 4 m piece
+#                       (by left 8 points over 0.45 m between the middles). (B) not changed: AC.create keeps an element only
+#                       when its data is the same, so the 2.55 m flood slab was made again from the same reading (left to
+#                       a trace). False = by each.
+#                       v2.20by # v2.20by (12 Dec 2026, Desktop dry check site_night_dry_bx130.txt of bx on layers130), his edge
 #                       seats only: (1) SEAT_WALL: ground stood up to 0.53 m over the paving top beside seat_05/06/07 (cap
 #                       0.45 m read on tin.z at the outline; the visible ground is the tile / cover), with no wall. Now
 #                       SEAT_BASE also reads the built tiles on a ring 0.30 m outside the seat, and a seat edge gets a
@@ -3757,7 +3822,7 @@ BGRP = {}                                         # v1.45: house index -> [guids
 # not confirm are built with the best guess below (MP_SLABS thickness) each on its own "BGA ? unsure" layer
 MP_UNSURE = {"yeni": u"new surface 10 cm"}   # v2.16am: masterplan_Latest.svg's own names settle the rest (MasterplanBase
 # v1.10 KEY_ALIAS): ev-yol/araba_yolu = road, _hardscape/* (circulation, bina_etrafi) = paving, yesil_alan/* = green   # teras_-_canopy is not unsure: the canopies are built from it (CAN_KEYS)
-PART_RULES = tuple((u"masterplan unsure " + k_ + u":", u"unsure_" + k_) for k_ in MP_UNSURE) + (("ground tile", "terrain"), ("ground strips", "terrain"), ("ground view", "terrain"), ("section slots", "seo_ops"), ("bank zones", "terrain"), ("river", "river"), ("water", "river"),
+PART_RULES = tuple((u"masterplan unsure " + k_ + u":", u"unsure_" + k_) for k_ in MP_UNSURE) + (("ground tile", "terrain"), ("ground strips", "terrain"), ("ground view", "terrain"), ("section slots", "seo_ops"), ("bank zones (grass on the ground", "streets"), ("bank zones", "terrain"), ("river", "river"), ("water", "river"),
               ("reed", "river"), ("boulders", "river"), ("town ground", "streets"), ("pavements", "streets"),
               ("kerbs", "streets"), ("survey stairs", "stairs"), ("house frame", "structure"), ("flat roofs", "structure"),
               ("walls", "houses"), ("windows", "houses"), ("ground-floor doors", "houses"),   # v1.54: the survey
@@ -4876,7 +4941,7 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
         if CAN_ON_GROUND and z_ is not None:              # v2.16ax (Desktop JOB 23: 2 piers 0.66-0.77 m outside his
             cu_ = _cover_up(p)                            # river stood 0.56-0.75 m under the ground: the reed dig
             if cu_ is not None:                           # lowered them, but a ground cover lies there and the
-                return z_ + cu_                           # ground under a cover is not dug): on a cover, its top
+                return (_rdz(p, z_) if (COVER_DIG_READERS and COVER_REED_DIG) else z_) + cu_   # v2.20cd: as built
         if CAN_ON_GROUND and z_ is not None and not (SEAT_GZ[0] and any(_inpoly(p, Rv_) for Rv_ in (SEL.get("river") or []))):
             return _bg_z(p, lambda q_: z_)                # v2.16az: off his river, the built ground tiles (pier
         if CAN_ON_GROUND and z_ is not None and SEAT_GZ[0]:   # v2.18aa (laptop JOB 80 T6: a Y column in his river at
@@ -10232,6 +10297,10 @@ def _built_top(p, gz_s):
             best = top_ if best is None else max(best, top_)
     if best is None:
         up_ = _cover_up(p)
+        if up_ is not None and COVER_REED_DIG:            # v2.20bz: the cover as built (on the dug ground)
+            s_ = _rdz(p, s_)
+        if up_ is not None and COVER_DIG_TILE:            # v2.20ca: the higher of the built ground and the cover
+            return max(g, s_ + up_)
         return g if up_ is None else s_ + up_
     return best
 
@@ -11905,6 +11974,10 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                 if inr_ and lv_ is not None and wt_ <= lv_ + 0.01:
                     continue                              # the river water is over it already
                 fl_ = [z for z in (reed_dig_z(q, gz(q)) for q in _bed_samples(P_, 4.0)) if z is not None]
+                if REED_DRY_SKIP and not inr_ and fl_ and sum(1 for z in fl_ if z > wt_) * 2 >= len(fl_):
+                    REED_DRY_N[0] += 1                    # v2.20bz: its floor stands over its water: a dry sliver
+                    REED_DRY_N[1] += P_.area
+                    continue
                 th_ = max(REED_DIG_D + 0.10, wt_ - min(fl_) + 0.05) if fl_ else REED_DIG_D + 0.10
                 Pw_ = P_                                  # v2.18ak (JOB 96 B4: winter-water slab 2ed7bf6b, 1063 points,
                 try:                                      # 178 turns, while his rings under it have none: the outline of
@@ -11946,7 +12019,10 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                             gw_[k_] = g_
                 made += [g for g in gw_ if g]
                 log.append(u"reed bed water (v2.18al REED_WATER_MIN_W): %d water area(s) narrower than %.2f m not built "
-                           u"(%.2f m2)" % (REED_WATER_SKIP[0], REED_WATER_MIN_W, REED_WATER_SKIP[1]))
+                           u"(%.2f m2); v2.20bz REED_DRY_SKIP %s: %d area(s) whose dug floor stands over the water at half "
+                           u"or more of its samples not built (%.1f m2)" % (REED_WATER_SKIP[0], REED_WATER_MIN_W,
+                                                                          REED_WATER_SKIP[1], REED_DRY_SKIP, REED_DRY_N[0],
+                                                                          REED_DRY_N[1]))
                 log.append(u"reed bed water (v2.18ak REED_WATER_CLOSE): %d water outline(s) closed over notches under %.1f m, "
                            u"%d outline point(s) fewer" % (REED_WATER_N[0], 2 * REED_WATER_CLOSE_M, REED_WATER_N[1]))
                 log.append(u"reed beds (v2.13): water over %d bed area(s) (%d of them inside the river outline, over "
@@ -14452,6 +14528,8 @@ def build_objects(ac, miss, log, xy, z0, tin, ox, oy, survey):
                 best = top_ if best is None else max(best, top_)
         if best is None:
             up_ = _cover_up(p)                            # v2.16aj: on a ground cover: its top (survey + COVER_UP)
+            if up_ is not None and COVER_DIG_READERS and COVER_REED_DIG:   # v2.20cd: the cover as built
+                return max(g, _rdz(p, s_) + up_)
             return g if up_ is None else s_ + up_         # v2.16am: on bare ground: the built (dug) ground
         if abs(best - s_) < 0.005:
             return s_
@@ -18104,6 +18182,9 @@ def cover_z_many(qs, zs, hit=None):
             hit[i] = True
         if P_["solid"] or zs[i] is None:                  # his slab (the ground goes under its bottom) / no survey
             return P_["plat"]
+        if TILE_SEAM_DIG and zs[i] < P_["plat"]:          # v2.20cb: a dug height (the survey never lies under it)
+            TILE_SEAM_N[1] += 1
+            return zs[i] - COVER_UNDER_M
         return max(P_["plat"], zs[i] - COVER_UNDER_M)
     if res is not None and len(res) == 2:
         for i, j in zip(res[0], res[1]):
@@ -18355,6 +18436,13 @@ def _cover_floor_z(q, z):
         return z
     if not js_ or any(p_["solid"] for p_ in js_):
         return z
+    if COVER_FLOOR_GREEN:                                 # v2.20cc: green / bare covers hold no floor
+        js2_ = [p_ for p_ in js_ if p_.get("mat") not in COVER_FLOOR_SOFT]
+        if not js2_:
+            if z < min(p_["plat"] for p_ in js_):
+                COVER_FLOOR_GN[0] += 1
+            return z
+        js_ = js2_
     f_ = min(p_["plat"] for p_ in js_)
     if z >= f_ or reed_water(q) is not None:
         return z
@@ -18989,16 +19077,16 @@ def build_covers(ac, miss, log, xy, z0, tin, ox, oy):
         if p["solid"]:
             continue
         up_ = _up_of(p)                                   # v2.11af: hard surfaces stand COVER_UP above the ground
-        gz = lambda q, up_=up_: (lambda z_: None if z_ is None else z_ + up_)(tin.z(q[0] - ox, q[1] - oy))
+        gz = lambda q, up_=up_: (lambda z_: None if z_ is None else z_ + up_)(_rdz(q, tin.z(q[0] - ox, q[1] - oy)))
         gze_ = gz                                         # v2.19 diff 34 COVER_FLUSH: the outline heights
         if COVER_FLUSH and _up_flush(p) > up_:            # a green piece: lifted inside, on the ground at a bare edge
             COVER_FLUSH_N[0] += 1
             up_ = _up_flush(p)
-            gz = lambda q, up_=up_: (lambda z_: None if z_ is None else z_ + up_)(tin.z(q[0] - ox, q[1] - oy))
+            gz = lambda q, up_=up_: (lambda z_: None if z_ is None else z_ + up_)(_rdz(q, tin.z(q[0] - ox, q[1] - oy)))
             p_id_ = id(p)
 
             def gze_(q, up_=up_, p_id_=p_id_):
-                z_ = tin.z(q[0] - ox, q[1] - oy)
+                z_ = _rdz(q, tin.z(q[0] - ox, q[1] - oy))   # v2.20bz
                 if z_ is None:
                     return None
                 pt_ = sg_.Point(q[0], q[1])
@@ -19024,6 +19112,7 @@ def build_covers(ac, miss, log, xy, z0, tin, ox, oy):
         if any(z is None for z in zs):
             zf = min([z for z in zs if z is not None] or [low + COVER_T.get(p["mat"], 0.25)])
             zs = [z if z is not None else zf for z in zs]
+        zs = _cv_despike(Ex, zs, tin, ox, oy, P)          # v2.20ce (v2.20cg: + the piece, for shared points)
         d_ = dict(level=round(low - z0, 3), skirtType=COVER_SKIN_TYPE if COVER_SKIN else TOWN_SKIRT,   # v2.20aj
                   skirtLevel=COVER_GAP_M / 2.0, ridges="AllSmooth",
                   polygonCoordinates=[dict(xy(q), z=round(z - low, 3)) for q, z in zip(Ex, zs)], _mat=p["mat"])
@@ -19033,6 +19122,7 @@ def build_covers(ac, miss, log, xy, z0, tin, ox, oy):
             hz = [gze_(q) for q in H]                     # v2.19 diff 34
             if any(z is None for z in hz):
                 continue
+            hz = _cv_despike(H, hz, tin, ox, oy, P)       # v2.20ce (v2.20cg: + the piece)
             hs.append({"polygonCoordinates": [dict(xy(q), z=round(z - low, 3)) for q, z in zip(H, hz)]})
         if hs:
             d_["holes"] = hs
@@ -21934,7 +22024,8 @@ def _seat_plan(H, gz0, lv_only=False):
             zf = min(zf_) if zf_ else None                # one 2 m point fell on the bank top, the lowest row 0.45 m dry)
             pb_ = (far[0] + nr[0] * SEAT_BEHIND_M, far[1] + nr[1] * SEAT_BEHIND_M)   # v2.16az: the surface behind
             zb_ = gz(pb_)                                 # its back edge (paving top: ground + COVER_UP)
-            zb_ = zh if zb_ is None else zb_ + (_cover_up(pb_) or 0.0)
+            zb_ = zh if zb_ is None else (_rdz(pb_, zb_) if (COVER_DIG_READERS and COVER_REED_DIG) else zb_) + \
+                (_cover_up(pb_) or 0.0)                   # v2.20cd: the paving behind as built
             sta.append((s, zl, zh, math.hypot(far[0] - p0.x, far[1] - p0.y), zl if zf is None else min(zl, zf), zb_,
                         (far[0], far[1])))                # v2.16bd: + its back edge point
         if len(sta) < 2:
@@ -22002,6 +22093,8 @@ def _seat_plan(H, gz0, lv_only=False):
                             except Exception:
                                 g_ = None
                             if g_ is not None:
+                                if COVER_DIG_READERS and COVER_REED_DIG and _cover_up(q) is not None:
+                                    g_ = _rdz(q, g_)      # v2.20cd: the cover as built
                                 g_ += _cover_up(q) or 0.0
                                 w_ = min(1.0, abs(d_) / SEAT_END_BLEND_M)
                                 SEAT_END_N[0] += 1
@@ -22755,6 +22848,35 @@ EDGE_SEAT_RET_N = [0, 0, 0.0]   # v2.20bx: edge seat slabs; v2.20by: wall pieces
 SEAT_WALL = True           # v2.20by: retaining wall on a seat edge with ground > SEAT_DIG_MAX over its top
 SEAT_SOLID_BUILT = True    # v2.20by: seat slabs solid to the lowest built tile point under them
 SEAT_SOLID_N = [0, 0.0]    # v2.20by: seat slabs deepened, largest deepening (m)
+COVER_REED_DIG = True      # v2.20bz: cover + section strip heights through reed_dig_z (False = by)
+COVER_REED_N = [0, 0.0]    # v2.20bz: heights lowered, deepest (m)
+COVER_DIG_TILE = True      # v2.20ca: a dug cover height never under the built tiles (False = bz)
+COVER_OVER_TILE = 0.02     # m, a dug cover over the tile under it (ASSUMED: no two faces in one plane)
+COVER_TILE_N = [0]         # v2.20ca: dug heights held up at the tiles
+TILE_SEAM_DIG = True       # v2.20cb: tile heights (zat) through reed_dig_z; dug heights under a cover not held at its plat
+TILE_SEAM_N = [0, 0]       # v2.20cb: tile heights lowered by the dig, cover heights let under the plat
+SEAT_SHORT_EDGE = True     # v2.20cb: seat slab edges under 0.5 m tested for the seat wall
+COVER_FLOOR_GREEN = True   # v2.20cc: COVER_FLOOR from hard pieces only (green / bare ground covers follow the dig)
+COVER_FLOOR_SOFT = ("park", "ground")   # v2.20cc: the cover materials that do not hold a floor
+COVER_FLOOR_GN = [0]       # v2.20cc: heights left dug under green covers
+COVER_DIG_READERS = True   # v2.20cd: objects, canopy feet, seating rows read the dug cover top (False = cc)
+COVER_DIG_BED_ONLY = True  # v2.20cd: covers dug only inside a reed bed, not in its fade ring (False = cc)
+COVER_DESPIKE = True       # v2.20ce: one-point height spikes on dug cover outlines evened out (False = cd)
+COVER_DESPIKE_TOL = 0.10   # m, the census J tooth size
+COVER_DESPIKE_LEG = 1.0    # m, the census J leg length
+COVER_DESPIKE_N = [0, 0.0] # v2.20ce: points evened out, largest change (m)
+COVER_DESPIKE_TILE = True  # v2.20cf: an evened point held at the built tiles + COVER_OVER_TILE (False = ce)
+COVER_DESPIKE_TN = [0]     # v2.20cf: evened points held up at the tiles
+COVER_SEAT_NODIG = True    # v2.20cg: covers not dug within COVER_SEAT_NODIG_M of a sloped seating top strip (False = cf)
+COVER_SEAT_NODIG_M = 0.10  # m
+COVER_SEAT_NODIG_N = [0]   # v2.20cg: cover heights left undug beside a seating strip
+SEAT_STRIP_U = [None, -1]  # v2.20cg: prepared buffer of the sloped seating strips, SITE_TOP length it was made at
+TILE_FLOOR_GUARD = True    # v2.20cg: tile floor ignores a tile spike (> TILE_FLOOR_SPIKE over the 0.5 m median) (False = cf)
+TILE_FLOOR_SPIKE = 0.5     # m (ASSUMED)
+TILE_FLOOR_GN = [0]        # v2.20cg: tile floors taken from the median round a tile spike
+COVER_DESPIKE_SHARED = False   # v2.20cg: False = outline points shared with another cover are not evened (True = cf)
+REED_DRY_SKIP = True       # v2.20bz: no reed water over a floor standing above it at >= half its samples
+REED_DRY_N = [0, 0.0]      # v2.20bz: reed water areas not built, m2
 CV_PTS = {}                # v2.20bx: 10 m bucket -> [(x, y, z)] survey m: every height point of the covers AS SENT
 CV_TIN = {}                # v2.20bx: bucket -> Tin (built on first use)
 CV_N = [0]                 # v2.20bx: cover points recorded
@@ -23137,6 +23259,126 @@ def _seat_base(H, g, tin, ox, oy):
         if pp_ is not None and pp_.contains(r_):
             return b_
     return g
+
+
+def _gt_floor(q):
+    """v2.20cg TILE_FLOOR_GUARD: the built tile height at q (survey m) for a cover floor; a tile spike (> TILE_FLOOR_SPIKE
+    over the median of 4 readings 0.5 m round q) gives that median"""
+    gt_ = _gt_z((q[0], q[1]))
+    if gt_ is None or not TILE_FLOOR_GUARD:
+        return gt_
+    r_ = [_gt_z((q[0] + dx, q[1] + dy)) for dx, dy in ((0.5, 0.0), (-0.5, 0.0), (0.0, 0.5), (0.0, -0.5))]
+    r_ = sorted(v for v in r_ if v is not None)
+    if len(r_) < 2:
+        return gt_
+    m_ = (r_[(len(r_) - 1) // 2] + r_[len(r_) // 2]) / 2.0
+    if gt_ > m_ + TILE_FLOOR_SPIKE:
+        TILE_FLOOR_GN[0] += 1
+        return m_
+    return gt_
+
+
+def _near_seat_strip(q):
+    """v2.20cg COVER_SEAT_NODIG: True within COVER_SEAT_NODIG_M of a sloped seating top strip (SITE_TOP, callable top)"""
+    if SEAT_STRIP_U[1] != len(SITE_TOP):
+        SEAT_STRIP_U[1] = len(SITE_TOP)
+        SEAT_STRIP_U[0] = None
+        try:
+            sh_ = _shp()
+            from shapely.prepared import prep as prep_
+            G_ = [sh_[1].Polygon(e[4]).buffer(0) for e in SITE_TOP if callable(e[5]) and len(e[4]) >= 3]
+            if G_:
+                SEAT_STRIP_U[0] = prep_(sh_[2].unary_union(G_).buffer(COVER_SEAT_NODIG_M))
+        except Exception:
+            SEAT_STRIP_U[0] = None
+    if SEAT_STRIP_U[0] is None:
+        return False
+    try:
+        return SEAT_STRIP_U[0].contains(_shp()[1].Point(q[0], q[1]))
+    except Exception:
+        return False
+
+
+def _cv_shared(q, P_):
+    """v2.20cg: True where q (survey m) lies on another non-solid cover piece than P_ (within 0.05 m)"""
+    sg_ = _shp()[1]
+    pt_ = sg_.Point(q[0], q[1])
+    try:
+        return any(COVER_PIECES[int(j)]["poly"] is not P_ and not COVER_PIECES[int(j)]["solid"] and
+                   COVER_PIECES[int(j)]["poly"].distance(pt_) < 0.05 for j in COVER_IDX[0].query(pt_.buffer(0.05)))
+    except Exception:
+        return True
+
+
+def _cv_despike(Q, Z, tin, ox, oy, P_=None):
+    """v2.20ce COVER_DESPIKE: Z (cover outline heights at Q, survey m) with one-point spikes evened out where the
+    reed dig moved the point or a neighbour (dug = _rdz lowered the surveyed ground there)"""
+    n = len(Q)
+    if not COVER_DESPIKE or not COVER_REED_DIG or n < 3:
+        return Z
+    dug = []
+    for q in Q:
+        t_ = tin.z(q[0] - ox, q[1] - oy)
+        r_ = _rdz(q, t_) if t_ is not None else None
+        dug.append(t_ is not None and r_ is not None and r_ < t_ - 0.001)
+    if not any(dug):
+        return Z
+    Z = list(Z)
+    for _pass in range(3):
+        ch_ = 0
+        for i in range(n):
+            a, c = i - 1, (i + 1) % n
+            if not (dug[i] or dug[a] or dug[c]):
+                continue
+            if not COVER_DESPIKE_SHARED and P_ is not None and _cv_shared(Q[i], P_):   # v2.20cg
+                continue
+            if (math.hypot(Q[i][0] - Q[a][0], Q[i][1] - Q[a][1]) > COVER_DESPIKE_LEG or
+                    math.hypot(Q[i][0] - Q[c][0], Q[i][1] - Q[c][1]) > COVER_DESPIKE_LEG):
+                continue
+            d1, d2 = Z[i] - Z[a], Z[i] - Z[c]
+            if d1 > COVER_DESPIKE_TOL and d2 > COVER_DESPIKE_TOL:
+                z_ = max(Z[a], Z[c])
+            elif d1 < -COVER_DESPIKE_TOL and d2 < -COVER_DESPIKE_TOL:
+                z_ = min(Z[a], Z[c])
+            else:
+                continue
+            if COVER_DESPIKE_TILE:                        # v2.20cf: never under the built tiles
+                gt_ = _gt_floor(Q[i])                     # v2.20cg (cf: _gt_z)
+                if gt_ is not None and z_ < gt_ + COVER_OVER_TILE:
+                    z_ = min(Z[i], gt_ + COVER_OVER_TILE) if Z[i] >= gt_ + COVER_OVER_TILE else gt_ + COVER_OVER_TILE
+                    COVER_DESPIKE_TN[0] += 1
+                if abs(z_ - Z[i]) < 0.001:
+                    continue
+            COVER_DESPIKE_N[0] += 1
+            COVER_DESPIKE_N[1] = max(COVER_DESPIKE_N[1], abs(Z[i] - z_))
+            Z[i] = z_
+            ch_ += 1
+        if not ch_:
+            break
+    return Z
+
+
+def _rdz(q, z):
+    """v2.20bz COVER_REED_DIG: height z at q (survey m) after the reed bed dig (unchanged when off / no bed near);
+    v2.20cd COVER_DIG_BED_ONLY: only inside a reed bed (under its water)"""
+    if not COVER_REED_DIG or z is None:
+        return z
+    if COVER_DIG_BED_ONLY and reed_water(q) is None:
+        return z
+    if COVER_SEAT_NODIG and _near_seat_strip(q):        # v2.20cg: the cover meets the seating strip undug
+        COVER_SEAT_NODIG_N[0] += 1
+        return z
+    z2_ = reed_dig_z(q, z)
+    if z2_ is not None and z2_ < z - 0.001 and COVER_DIG_TILE:   # v2.20ca: never under the built tiles
+        gt_ = _gt_floor(q)                                # v2.20cg (ca: _gt_z)
+        if gt_ is not None and gt_ + COVER_OVER_TILE > z2_:
+            COVER_TILE_N[0] += 1
+            z2_ = min(z, gt_ + COVER_OVER_TILE)
+    if z2_ is not None and z2_ < z - 0.001:
+        COVER_REED_N[0] += 1
+        COVER_REED_N[1] = max(COVER_REED_N[1], z - z2_)
+        return z2_
+    return z
 
 
 def _gt_min_in(H):
@@ -27129,6 +27371,11 @@ def main():
             z = tz_(c[0] - ox, c[1] - oy)
             if z is None:
                 z = min(pts_t, key=lambda p: (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2)[2]
+            if TILE_SEAM_DIG and z is not None:           # v2.20cb: the tile's own heights dug as the bed samples
+                z2_ = reed_dig_z(c, z)
+                if z2_ is not None and z2_ < z - 0.001:
+                    TILE_SEAM_N[0] += 1
+                    return z2_
             return z
         spot = {}
         for p in pts_t:
@@ -27519,8 +27766,8 @@ def main():
                         Rgt = [(q[0] - n_[0] * hw, q[1] - n_[1] * hw) for q in R_]
                         P_ = Lft + Rgt[::-1]
                         zs_ = [zat(q) for q in P_ + R_]
-                        sm_.append(dict(level=round(base, 3), polygonCoordinates=[dict(xy(q), z=zr(zat(q))) for q in P_],
-                                        sublines=[{"coordinates": [dict(xy(q), z=zr(zat(q))) for q in R_]}],
+                        sm_.append(dict(level=round(base, 3), polygonCoordinates=[dict(xy(q), z=zr(zat(q) if TILE_SEAM_DIG else _rdz(q, zat(q)))) for q in P_],
+                                        sublines=[{"coordinates": [dict(xy(q), z=zr(zat(q) if TILE_SEAM_DIG else _rdz(q, zat(q)))) for q in R_]}],
                                         skirtType="SolidBodyWithSkirt", skirtLevel=GROUND_BASE_M, ridges="AllSmooth",
                                         _mat="ground"))
                         top_ = max(zs_) - z0 + 2.0
@@ -28262,7 +28509,18 @@ def main():
                     made += build_green_kerbs(ac, miss, log, xy, z0, tin, ox, oy)
                 made += build_hill_skins(ac, miss, log, xy, z0, tin, ox, oy)
                 log.append(u"v2.20bx SURF_TOP: %d cover height point(s) recorded; hill skins and kerbs stand on the higher of "
-                           u"the built tiles and covers" % CV_N[0])
+                           u"the built tiles and covers; v2.20bz COVER_REED_DIG %s: %d cover / strip / flood height(s) "
+                           u"lowered by the reed dig so far (deepest %.2f m); v2.20ca COVER_DIG_TILE %s: %d held at the "
+                           u"built tiles + %.2f m; v2.20cb TILE_SEAM_DIG %s: %d tile height(s) dug, %d let under a "
+                           u"cover's plat; v2.20cc COVER_FLOOR_GREEN %s: %d tile height(s) left dug under green covers; v2.20ce "
+                           u"COVER_DESPIKE %s: %d dug outline point(s) evened out (largest %.2f m); v2.20cf COVER_DESPIKE_TILE %s: "
+                           u"%d held at the tiles; v2.20cg COVER_SEAT_NODIG %s: %d left undug beside seating strips; TILE_FLOOR_GUARD %s: "
+                           u"%d tile floor(s) from the median round a tile spike; COVER_DESPIKE_SHARED %s" % (
+                               CV_N[0], COVER_REED_DIG, COVER_REED_N[0], COVER_REED_N[1], COVER_DIG_TILE, COVER_TILE_N[0],
+                               COVER_OVER_TILE, TILE_SEAM_DIG, TILE_SEAM_N[0], TILE_SEAM_N[1], COVER_FLOOR_GREEN,
+                               COVER_FLOOR_GN[0], COVER_DESPIKE, COVER_DESPIKE_N[0], COVER_DESPIKE_N[1],
+                               COVER_DESPIKE_TILE, COVER_DESPIKE_TN[0], COVER_SEAT_NODIG,
+                               COVER_SEAT_NODIG_N[0], TILE_FLOOR_GUARD, TILE_FLOOR_GN[0], COVER_DESPIKE_SHARED))
             except Exception as ex:
                 if _ac_gone(ex):
                     raise
@@ -28428,7 +28686,7 @@ def main():
                 return (P[k][0] + (n1[0] + n2[0]) / d_ * sh, P[k][1] + (n1[1] + n2[1]) / d_ * sh)
             for ke_, (a, b) in enumerate(zip(P, P[1:] + P[:1])):
                 L_ = math.hypot(b[0] - a[0], b[1] - a[1])
-                if L_ < 0.5:
+                if L_ < 0.5 and not (st_ and SEAT_SHORT_EDGE and L_ > 0.01):   # v2.20cb: seat edges too
                     continue
                 nx, ny = NO_[ke_]
                 ch_ = []
@@ -28446,9 +28704,10 @@ def main():
                         continue                           # another slab there, no wall
                     if st_:                                # v2.20by SEAT_WALL: only where the visible ground stands
                         gv_ = []                           # more than SEAT_DIG_MAX over the seat top
-                        for d_o in (0.3, 0.6):
-                            o2_ = ((p0[0] + p1[0]) / 2.0 + nx * d_o, (p0[1] + p1[1]) / 2.0 + ny * d_o)
-                            gv_ += [z for z in (tin.z(o2_[0] - ox, o2_[1] - oy), _sf_z(o2_)) if z is not None]
+                        for f_s in ((0.1, 0.5, 0.9) if COVER_REED_DIG else (0.5,)):   # v2.20bz: 3 along it
+                            for d_o in (0.3, 0.6):
+                                o2_ = (p0[0] + (p1[0] - p0[0]) * f_s + nx * d_o, p0[1] + (p1[1] - p0[1]) * f_s + ny * d_o)
+                                gv_ += [z for z in (tin.z(o2_[0] - ox, o2_[1] - oy), _sf_z(o2_)) if z is not None]
                         if not gv_ or max(gv_) - z0 - lv <= SEAT_DIG_MAX:
                             ch_.append(None)
                             continue
