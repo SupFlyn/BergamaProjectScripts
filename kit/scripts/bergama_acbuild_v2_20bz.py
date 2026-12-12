@@ -37,7 +37,91 @@ Works when: the log's first line is "TAPIR OK <version>" and Archicad's Navigato
 """
 import os, re, json, math, time, glob
 
-VERSION = "v2.20br"   # v2.20br (11 Dec 2026, Aras 17:48 UTC "Every default is fine" on the 123.3 layer questions:
+VERSION = "v2.20bz"   # v2.20bz (12 Dec 2026, Desktop trace site_night_trace_bt130_water.txt of bt130: water slab rows
+#                       24 / 1.30 m -> 60 / 4.07 m, E2 tile overlaps +34 (338.8 m2), all bank zones; his duzenlenmis water
+#                       areas are gone in layers130, so no river pocket covers his reed beds there any more): (A) COVER_REED_DIG:
+#                       the ground covers (bank zones included) and the ground strips on the section lines take their heights
+#                       through reed_dig_z, as the tiles do (REED_COVER_DIG did only the tile points), so no cover / strip
+#                       stands at survey height over a dug reed bed and its water (worst: winter reed slab 40.04 under bank
+#                       grass 44.12 at 31362.5,30749.5); _built_top's cover branch reads the dug ground too, so the flood sees
+#                       them. His reed beds keep their water (Aras 25 Nov "all reed beds needs to be in water").
+#                       (C) REED_DRY_SKIP: a reed bed water area whose dug floor stands over its water top at half or more of
+#                       its samples is not built (slivers over undug ground). (S) SEAT_WALL samples 3 points per 4 m piece
+#                       (by left 8 points over 0.45 m between the middles). (B) not changed: AC.create keeps an element only
+#                       when its data is the same, so the 2.55 m flood slab was made again from the same reading (left to
+#                       a trace). False = by each.
+#                       v2.20by # v2.20by (12 Dec 2026, Desktop dry check site_night_dry_bx130.txt of bx on layers130), his edge
+#                       seats only: (1) SEAT_WALL: ground stood up to 0.53 m over the paving top beside seat_05/06/07 (cap
+#                       0.45 m read on tin.z at the outline; the visible ground is the tile / cover), with no wall. Now
+#                       SEAT_BASE also reads the built tiles on a ring 0.30 m outside the seat, and a seat edge gets a
+#                       retaining wall where the visible ground (tin.z, tiles, covers; 0.30 and 0.60 m out) stands more than
+#                       SEAT_DIG_MAX over its top (uphill only; downhill the seat's own solid face stays the wall).
+#                       (2) SEAT_SOLID_BUILT: air under 9 points (to 0.12 m): a seat slab is now solid down to the lowest
+#                       BUILT tile point under it (its outline and every tile point inside), 0.02 m below. False = bx each.
+#                       v2.20bx # v2.20bx (12 Dec 2026, Desktop dry check site_night_dry_bw130.txt of bw on layers130):
+#                       (1) SURF_TOP: the visible ground is the cover, 0.10-0.17 m over the tiles (0.84 m at hill_01, where
+#                       the cover already floats over the tiles in bt): covers poked through every hill skin (196 points)
+#                       and tiles through by 0.17 m between the 1 m skin points. Now the cover meshes are recorded as sent
+#                       (CV_PTS, as GT_PTS for the tiles) and the hill skins AND the kerbs are made after build_covers on
+#                       the higher of the two (_sf_z); every tile / cover height point inside a hill is a skin point too.
+#                       (2) the kerbs cut at an object whose body reaches from GKERB_CUT_BELOW 0.50 m under the kerb to its
+#                       top (3 Abelia stood on the tiles under the kerb's range). (3) SEAT_NO_RET: his edge seat slabs get
+#                       no retaining walls (bw 54 vs bt 12): with SEAT_BASE the ground uphill is at most 0.45 m over the
+#                       paving top (under RET_MIN_M 0.60, so no wall there); downhill the slab is solid to the lowest ground
+#                       and its own face is the wall (the "dig" under it is the ground the solid seat fills: not visible).
+#                       False = bw each. (4) NAME FIX: bv's edge-seat _seat_cut(J) had the same name as the v2.16af
+#                       _seat_cut(G, Lc, s, sg_) of the seating rows and replaced it (renamed _edge_seat_cut).
+#                       v2.20bw # v2.20bw (12 Dec 2026, Desktop dry check site_night_dry_bv130.txt of bv on layers130):
+#                       (1) HILL_BUILT: the hill skin stood on tin.z; where the built ground is dug (hill_01: tiles 0.84 m
+#                       under tin.z) its rim floated up to 0.95 m (107 of 756 rim points over 0.10 m). Now the skin stands
+#                       on the BUILT ground tiles (_gt_z; tin.z only where no tile point is near), HILL_SKIN_UP 0.02 ->
+#                       0.05 m (73 cover points poked through by up to 0.027 m; ASSUMED). (2) GKERB_AFTER: the kerbs are
+#                       made AFTER the objects and give way to them (a segment is cut where an object body stands, pieces
+#                       under GKERB_MIN_M left out): bv dropped 33 bushes and left 2 of his drawn solids inside a kerb;
+#                       kerb heights now read the built ground too. (3) SEAT_BASE: one ground level per edge seat (all its
+#                       parts: paving / low / high keep their steps), the ground at the seat's middle, raised so the
+#                       ground above the paving top is never more than SEAT_DIG_MAX 0.45 m (ASSUMED): bv dug up to 2.54 m
+#                       under seat_05 and 1.86 m under seat_07 (retaining walls 12 -> 55). False = bv each.
+#                       v2.20bv # v2.20bv (12 Dec 2026, Desktop check ge_check_bt130_bu130.txt of bu on layers130): GREEN_EDGE fixes.
+#                       (1) HILL_SKIN: bu raised tin.z, but covers and tiles sample the ground at their own sparse points:
+#                       covers 105 points under the ground (to 0.26 m) and 114 over 0.5 m above (to 2.01 m), hill_01 not
+#                       formed (-0.10..+0.24 m; measured). Now the ground is NOT changed (HILLS off); each hill is its own
+#                       grass skin Mesh (SurfaceOnlyWithoutSkirt: no body, nothing overlaps) over the cover, HILL_SKIN_UP
+#                       0.02 m over the ground at its outer ring, the hill rise at a HILL_GRID 1.0 m grid + every band ring.
+#                       (2) SEAT_CUT: the timber rings lay inside the paving ring (167 m2 of solid twice): the paving is cut
+#                       out under seat_low / seat_high of the same seat (parts with a hole split through it).
+#                       (3) GKERB_ROCK: kerb segments whose body meets his rocks (tas / kaya, + GKERB_ROCK_M 0.10 m) are
+#                       left out (bu: boulders hitting a body 4 -> 16, one moved 1.69 m). False = v2.20bu.
+#                       v2.20bu # v2.20bu (12 Dec 2026; Aras 22:31 UTC "then change greenays according to new masterplan and start
+#                       working on it" on masterplan layers130; defaults posted 11 Dec ~22:35 UTC; needs MasterplanBase
+#                       v1.23): GREEN_EDGE. (1) HILLS: his grass hills (grass_hills/hill_NN, 5 nested tint rings each) raise
+#                       the ground (tin.z) inside the outer ring: crest height HILL_CREST (the greenery thread's labels v17,
+#                       1.2-1.5 m, his 1.5 m cap; ASSUMED) inside the inner ring, smoothstep between the two rings, 0 at the
+#                       outer ring; covers, tiles and plants follow the ground. (2) GKERB: his kerbs (green_kerb/*, the
+#                       stone band C9C4B8 of each, a ring with a hole) as stone Beams along the band's middle line, width
+#                       = the band width, top GKERB_H 0.15 m over the ground at each end (ASSUMED), segments <= GKERB_SEG
+#                       2.0 m so they follow the ground, bottom on the ground (no body under the ground: covers stay
+#                       clear); registered for OBJ_WALL_CLEAR. (3) his edge seats (edge_seat/*/seat_pave|seat_low|
+#                       seat_high) as MP_SLABS pieces: paving 0.15 m to the ground (quay grey), timber step top +0.45 m and
+#                       +0.90 m over the ground, solid to the ground (COVER_SOLID: the ground goes under; heights ASSUMED).
+#                       False = v2.20bt.
+#                       v2.20bt # v2.20bt (11 Dec 2026, Aras 19:53 UTC "smooth out the lines in 3D model that is fine dont change
+#                       them drastically however smoothing out is allright", about the census I saw-tooth outlines;
+#                       Desktop dry check site_night_drycheck_bt_outline_smooth.txt): OUTLINE_SMOOTH. In AC.create, on
+#                       the outlines and holes of the Meshes, Slabs and Roofs sent (his SVG and masterplan json
+#                       untouched), a point inside a saw run (the census I rule: 3+ alternating turns over 60 deg with
+#                       a leg under 1.5 m) is left out where the outline moves no more than OSM_MOVE_M 0.30 m (ASSUMED)
+#                       and the outline's area changes no more than OSM_AREA 0.5 % (ASSUMED); never two neighbours in
+#                       one pass, the smaller move first; no point moves; one fate per 1 cm spot for the whole run (a
+#                       spot sent once is never left out later; a spot left out is left out of later outlines through
+#                       it); an outline that would cross itself or lose its holes is sent as it was. Kinds smoothed:
+#                       water, buildings, tiles (covers and terraces DROPPED by the dry check: they made neighbouring
+#                       cover / terrace overlaps +0.115 m2 in 5 pairs and sliver gaps +0.20 m2). Desktop dry replay bt
+#                       vs bs (proposal, through the buildings) + census on the real bl dump: I 110 -> 93 rows (with
+#                       covers and terraces it was 84), J 262 -> 260, ground over water slab 27 -> 24 samples (max 1.55
+#                       -> 1.30 m), every other class = bl; largest move 0.27 m, largest area change 0.36 %. Off = br. Rebased by the cloud thread onto v2.20br (the bs-based Desktop stage carried
+#                       the failed bs CAN_SQ_STEP_MIN; this edition has the bt OUTLINE_SMOOTH parts only, unchanged).
+#                       v2.20br # v2.20br (11 Dec 2026, Aras 17:48 UTC "Every default is fine" on the 123.3 layer questions:
 #                       his own canopy area is BUILT): CAN_SQ_SKIP off. The canopy in Aras's area (C12 = Nil area 10)
 #                       is now built by the same CAN_SQUARE rules as the others. False = v2.20bq.
 #                       v2.20bq # v2.20bq (11 Dec 2026, Desktop dry check site_night_drycheck_bo_canopy.txt): CAN_SQ_STEP_TIN. bo
@@ -768,6 +852,8 @@ class AC(object):
                 keep_ix, items2 = [keep_ix[i] for i in k2_], [items2[i] for i in k2_]
             if OBJ_WALL_CLEAR and name in ("CreateWalls", "CreateSlabs"):   # v2.20bg: bodies objects keep out of
                 _ow_reg(name, items2, what)
+            if OUTLINE_SMOOTH and name in OSM_CMDS:       # v2.20bt: saw teeth left out of the outlines sent
+                items2 = _osm_items(name, items2, what)
             if name == "CreateObjects" and OBJ_CLEAR:     # v2.20be: no object's body inside an earlier one's
                 k5_ = _obj_clear(items2, what)
                 if len(k5_) < len(items2):
@@ -1078,7 +1164,8 @@ LABEL_MAT = (("canopy stone plinths", "terrace_stone"), ("canopy timber decks", 
              ("node buildings: glass roof mullions", "frame_grey"), ("node buildings", "our_white"),
              ("node roof facet test", "our_white"), ("node N4 platform columns", "our_white"))
 PIECE_MAT = (("kopruler", "bridge_stone"), ("begum_su_merdiven", "terrace_stone"), ("teras", "timber"),
-             ("iskele_kenari", "quay_grey"), ("su_bitkii", "reed"))   # v1.19: by the median colour of each layer's
+             ("iskele_kenari", "quay_grey"), ("su_bitkii", "reed"),
+             ("seat_pave", "quay_grey"), ("seat_low", "timber"), ("seat_high", "timber"))   # v2.20bu: edge seats   # v1.19: by the median colour of each layer's
 # own picture in master.svg: teras BDAA9B = his wood (Aras 19:11 "decks are wooden"), begum su merdiven E8E2DA = the
 # stepped-terrace stone, iskele kenari CECFCE = grey paving (not in his legend: his own picture colour), kopruler 898582    # his layer (any part of the key) -> material
 TIER_D, TIER_H = 1.20, 0.48                    # v1.19: Aras 19:09 UTC 1.2 m deep; 19:13 "make the height of the steps is 12": 4 steps of 12 x 30 cm merged
@@ -7757,7 +7844,8 @@ MP_SLABS = {"teras": (0.40, 0.0), "begum_su_merdiven": (0.40, 0.0), "iskele_kena
             "araba_yolu": (0.15, 0.0), "doldrurma": (0.05, 0.0), "bisiklet": (0.10, 0.0), "sazlik": (0.05, 0.0),
             "Doldurma_renk": (0.05, 0.0), "Layer_50": (0.05, 0.0),
             "sym_deck": (0.15, 0.15), "sym_bed": (0.40, 0.40), "sym_crop": (0.30, 0.30), "sym_court": (0.10, 0.05), "sym_amphi": (0.40, 0.0),
-            "sym_play": (0.10, 0.05)}   # v2.16af: his symbol layers (sizes ASSUMED: SYM_DECK_T, SYM_BED_H, SYM_COURT_T)   # v2.08: drawing-fix fills, built as green   # v1.47: in his 15 Nov masterplan.svg, built as unsure
+            "sym_play": (0.10, 0.05),
+            "seat_pave": (0.15, 0.0), "seat_low": (0.45, 0.45), "seat_high": (0.90, 0.90)}   # v2.20bu: his edge seats (heights ASSUMED). v2.16af: his symbol layers (sizes ASSUMED: SYM_DECK_T, SYM_BED_H, SYM_COURT_T)   # v2.08: drawing-fix fills, built as green   # v1.47: in his 15 Nov masterplan.svg, built as unsure
 MP_SKIP = ("kanopi", "teras_-_canopy", "desings", "existing_buildings", "builts2", "existing_roads", "heritage",
            "kizil_avlu", "PLANTING_v13_1", "su_texture")   # v2.11ab: su_texture (his water picture areas: ana_su,
 # duzenlenmis) not built as flat slabs any more: the season water bodies are the water (Aras 25 Nov 09:09 UTC "this is
@@ -10157,6 +10245,8 @@ def _built_top(p, gz_s):
             best = top_ if best is None else max(best, top_)
     if best is None:
         up_ = _cover_up(p)
+        if up_ is not None and COVER_REED_DIG:            # v2.20bz: the cover as built (on the dug ground)
+            s_ = _rdz(p, s_)
         return g if up_ is None else s_ + up_
     return best
 
@@ -11830,6 +11920,10 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                 if inr_ and lv_ is not None and wt_ <= lv_ + 0.01:
                     continue                              # the river water is over it already
                 fl_ = [z for z in (reed_dig_z(q, gz(q)) for q in _bed_samples(P_, 4.0)) if z is not None]
+                if REED_DRY_SKIP and not inr_ and fl_ and sum(1 for z in fl_ if z > wt_) * 2 >= len(fl_):
+                    REED_DRY_N[0] += 1                    # v2.20bz: its floor stands over its water: a dry sliver
+                    REED_DRY_N[1] += P_.area
+                    continue
                 th_ = max(REED_DIG_D + 0.10, wt_ - min(fl_) + 0.05) if fl_ else REED_DIG_D + 0.10
                 Pw_ = P_                                  # v2.18ak (JOB 96 B4: winter-water slab 2ed7bf6b, 1063 points,
                 try:                                      # 178 turns, while his rings under it have none: the outline of
@@ -11871,7 +11965,10 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                             gw_[k_] = g_
                 made += [g for g in gw_ if g]
                 log.append(u"reed bed water (v2.18al REED_WATER_MIN_W): %d water area(s) narrower than %.2f m not built "
-                           u"(%.2f m2)" % (REED_WATER_SKIP[0], REED_WATER_MIN_W, REED_WATER_SKIP[1]))
+                           u"(%.2f m2); v2.20bz REED_DRY_SKIP %s: %d area(s) whose dug floor stands over the water at half "
+                           u"or more of its samples not built (%.1f m2)" % (REED_WATER_SKIP[0], REED_WATER_MIN_W,
+                                                                          REED_WATER_SKIP[1], REED_DRY_SKIP, REED_DRY_N[0],
+                                                                          REED_DRY_N[1]))
                 log.append(u"reed bed water (v2.18ak REED_WATER_CLOSE): %d water outline(s) closed over notches under %.1f m, "
                            u"%d outline point(s) fewer" % (REED_WATER_N[0], 2 * REED_WATER_CLOSE_M, REED_WATER_N[1]))
                 log.append(u"reed beds (v2.13): water over %d bed area(s) (%d of them inside the river outline, over "
@@ -14868,6 +14965,12 @@ def build_banks(ac, miss, log, xy, z0, tin, ox, oy, survey):
             run = []
     if skins:
         g_ = ac.create("CreateMeshes", "meshesData", skins, u"bank zones (grass skins, survey SEV_UST / SEV_ALT)")
+        if SURF_TOP:                                      # v2.20bx
+            for d_ in skins:
+                try:
+                    _cv_add(d_, d_["level"] + z0, ox, oy)
+                except Exception:
+                    pass
         made += [g for g in g_ if g]
         EXTRA_OPS.extend((g, "Subtraction", [dict(x=q["x"], y=q["y"]) for q in d["polygonCoordinates"]])
                          for g, d in zip(g_, skins) if g)
@@ -14971,7 +15074,7 @@ COVER_LAYERS = {"kesin_yesil": "park", "belki_yesil": "park", "begum_yesil": "pa
                 "Doldurma_renk": "park", "Layer_50": "park"}   # v2.08: Aras 24 Nov, all green
 # his surface layer -> material: by the layer's name (yesil = green, yol = road, path / circulation = paving, iskele kenari
 # = his quay paving, doldurma = fill); ASSUMED where the name does not say it (master, Layer_49 = green, yeni = paving)
-COVER_SOLID = ("begum_su_merdiven", "sym_deck", "sym_bed", "sym_crop", "sym_court", "sym_amphi", "sym_play")   # his slabs on the ground: the ground goes under their bottom
+COVER_SOLID = ("begum_su_merdiven", "sym_deck", "sym_bed", "sym_crop", "sym_court", "sym_amphi", "sym_play", "seat_pave", "seat_low", "seat_high")   # v2.20bu: + edge seats. his slabs on the ground: the ground goes under their bottom
 COVER_T = {"road": 0.30, "pavement": 0.25, "quay_grey": 0.25, "park": 0.30, "ground": 0.20, "bike": 0.25,
            "path": 0.20, "rubber": 0.15}   # m build-up: ASSUMED
 STRIP_M = 1.5              # v2.11ab: m, his green pieces thinner than this on average give way to the streets
@@ -18908,16 +19011,16 @@ def build_covers(ac, miss, log, xy, z0, tin, ox, oy):
         if p["solid"]:
             continue
         up_ = _up_of(p)                                   # v2.11af: hard surfaces stand COVER_UP above the ground
-        gz = lambda q, up_=up_: (lambda z_: None if z_ is None else z_ + up_)(tin.z(q[0] - ox, q[1] - oy))
+        gz = lambda q, up_=up_: (lambda z_: None if z_ is None else z_ + up_)(_rdz(q, tin.z(q[0] - ox, q[1] - oy)))
         gze_ = gz                                         # v2.19 diff 34 COVER_FLUSH: the outline heights
         if COVER_FLUSH and _up_flush(p) > up_:            # a green piece: lifted inside, on the ground at a bare edge
             COVER_FLUSH_N[0] += 1
             up_ = _up_flush(p)
-            gz = lambda q, up_=up_: (lambda z_: None if z_ is None else z_ + up_)(tin.z(q[0] - ox, q[1] - oy))
+            gz = lambda q, up_=up_: (lambda z_: None if z_ is None else z_ + up_)(_rdz(q, tin.z(q[0] - ox, q[1] - oy)))
             p_id_ = id(p)
 
             def gze_(q, up_=up_, p_id_=p_id_):
-                z_ = tin.z(q[0] - ox, q[1] - oy)
+                z_ = _rdz(q, tin.z(q[0] - ox, q[1] - oy))   # v2.20bz
                 if z_ is None:
                     return None
                 pt_ = sg_.Point(q[0], q[1])
@@ -19034,6 +19137,12 @@ def build_covers(ac, miss, log, xy, z0, tin, ox, oy):
         COVER_SKIN, COVER_SKIN_N[0], COVER_SKIN_TYPE if COVER_SKIN else TOWN_SKIRT))
     for lab, ds in sorted(by.items()):
         g_ = ac.create("CreateMeshes", "meshesData", ds, lab)
+        if SURF_TOP:                                      # v2.20bx: the covers as sent (CV_PTS)
+            for d_ in ds:
+                try:
+                    _cv_add(d_, d_["level"] + z0, ox, oy)
+                except Exception:
+                    pass
         drop_ = getattr(ac, "last_drop", set())           # v2.11ab: built in the other file, not refused
         n_other += len(drop_)
         bad = [d for i_, (d, g) in enumerate(zip(ds, g_)) if not g and i_ not in drop_]
@@ -20345,6 +20454,13 @@ def site_pieces(log):
         log.append(u"FLAG masterplan: %s missing (press MasterplanBase): not built in Archicad" % MP_FILE)
         return []
     J = _mp_json()                                        # v2.16: read once per run
+    try:                                                  # v2.20bv SEAT_CUT
+        _edge_seat_cut(J)
+        if SEAT_CUT_N[0]:
+            log.append(u"v2.20bv SEAT_CUT: %d paving piece(s) of his edge seats cut out under their timber (%.1f m2)" % (
+                SEAT_CUT_N[0], SEAT_CUT_N[1] * 1.0))
+    except Exception as ex:
+        log.append(u"FLAG v2.20bv seat paving not cut (%s)" % ex)
     MP_BIG_N[:] = [0, 0.0]                                # v2.18
     wa = []
     try:
@@ -22640,6 +22756,728 @@ CAP_EDGE_LAND = True       # v2.20at (Desktop trace of v2.20aq, site_night_trace
 #                            pieces): the cap grade's river test uses his river shrunk by CAP_EDGE_M, so a point on the line
 #                            is graded with the land. Replay what-if: 0 teeth on the five outlines. Off = v2.20as
 CAP_EDGE_M = 0.05          # m (Desktop what-if value)
+# v2.20bu GREEN_EDGE (see VERSION): his grass hills, green kerbs and edge seats from masterplan layers130 (MPB v1.23)
+HILLS = False              # v2.20bv: off (the ground stays; HILL_SKIN makes the hills). bu: True
+HILL_SKIN = True           # v2.20bv
+HILL_SKIN_UP = 0.05        # m over the ground at the outer ring (v2.20bw: was 0.02; ASSUMED)
+HILL_BUILT = True          # v2.20bw: the skin stands on the built ground tiles (False = bv: tin.z)
+HILL_GRID = 1.0            # m, inner height points
+HILL_SKIN_N = [0, 0, 0]    # hills, height points, made
+SEAT_CUT = True            # v2.20bv
+SEAT_CUT_N = [0, 0.0]      # paving pieces cut, m2 taken out
+GKERB_ROCK = True          # v2.20bv
+GKERB_ROCK_M = 0.10        # m clearance to his rocks
+GKERB_AFTER = True         # v2.20bw: kerbs made after the objects, cut where an object stands (False = bv)
+GKERB_MIN_M = 0.10         # m, shortest kerb piece kept after a cut
+GKERB_CUT_BELOW = 0.50     # v2.20bx: m under the kerb an object body may start and still cut it
+SURF_TOP = True            # v2.20bx: hill skins + kerbs on the higher of the built tiles and covers, after the covers
+SEAT_NO_RET = True         # v2.20bx: no retaining walls round his edge seat slabs (False = bw)
+EDGE_SEAT_G = set()        # v2.20bx: guids of his edge seat slabs
+EDGE_SEAT_RET_N = [0, 0, 0.0]   # v2.20bx: edge seat slabs; v2.20by: wall pieces, highest ground over a top (m)
+SEAT_WALL = True           # v2.20by: retaining wall on a seat edge with ground > SEAT_DIG_MAX over its top
+SEAT_SOLID_BUILT = True    # v2.20by: seat slabs solid to the lowest built tile point under them
+SEAT_SOLID_N = [0, 0.0]    # v2.20by: seat slabs deepened, largest deepening (m)
+COVER_REED_DIG = True      # v2.20bz: cover + section strip heights through reed_dig_z (False = by)
+COVER_REED_N = [0, 0.0]    # v2.20bz: heights lowered, deepest (m)
+REED_DRY_SKIP = True       # v2.20bz: no reed water over a floor standing above it at >= half its samples
+REED_DRY_N = [0, 0.0]      # v2.20bz: reed water areas not built, m2
+CV_PTS = {}                # v2.20bx: 10 m bucket -> [(x, y, z)] survey m: every height point of the covers AS SENT
+CV_TIN = {}                # v2.20bx: bucket -> Tin (built on first use)
+CV_N = [0]                 # v2.20bx: cover points recorded
+GKERB_CUT_N = [0, 0.0]     # v2.20bw: segments cut at objects, kerb length left out (m)
+SEAT_BASE = True           # v2.20bw: one ground level per edge seat, dig capped (False = bv)
+SEAT_DIG_MAX = 0.45        # m, ground above the seat paving top at most (ASSUMED: one seat step)
+SEAT_PARTS = ("seat_pave", "seat_low", "seat_high")
+SEAT_BASE_G = []           # v2.20bw: [(prepared seat outline, base m, ground range m, raised m, name)]
+SEAT_BASE_N = [0, 0, 0.0]  # v2.20bw: seats, seats raised, largest raise (m)
+HILL_KEY = "grass_hills"
+HILL_CREST = {"hill_01": 1.2, "hill_02": 1.4, "hill_03": 1.4, "hill_04": 1.5, "hill_05": 1.5, "hill_06": 1.5,
+              "hill_07": 1.4, "hill_08": 1.2, "hill_09": 1.4, "hill_10": 1.5, "hill_11": 1.5}   # m, ASSUMED (labels v17)
+HILL_CREST_DEF = 1.2       # m, a hill not in the table (ASSUMED)
+HILL_N = [0, 0.0, 0]       # hills read, largest rise (m), ground points raised
+GKERB = True
+GKERB_KEY = "green_kerb"
+GKERB_FILL = "C9C4B8"      # his stone band (shadow and top bands are drawing only)
+GKERB_H = 0.15             # m, kerb top over the ground (ASSUMED)
+GKERB_SEG = 2.0            # m, longest kerb segment (follows the ground)
+GKERB_W = (0.10, 0.60)     # m, band width kept within this
+GKERB_N = [0, 0, 0.0, 0]   # kerbs, segments, length m, skipped (no ground / bad ring)
+
+
+def _hills(tin, ox, oy, log):
+    """v2.20bu HILLS: wraps tin.z: + the rise of his grass hills (Archicad plan points). True when any hill was made"""
+    S_ = _shp()
+    if not HILLS or not S_:
+        return False
+    J = _mp_json()
+    H_ = []
+    for key, pcs in (J.get("layers") or {}).items():
+        parts = key.split("/")
+        if parts[0] != HILL_KEY:
+            continue
+        rs_ = []
+        for p in pcs:
+            R = [(v[0] - ox, v[1] - oy) for v in p[4]]
+            if p[0] in ("r", "a", "p") and len(R) >= 3:
+                g_ = S_[1].Polygon(R).buffer(0)
+                if g_.area > 0.5:
+                    rs_.append(g_)
+        if len(rs_) < 2:
+            continue
+        rs_.sort(key=lambda g_: -g_.area)
+        out_, in_ = rs_[0], rs_[-1]
+        h_ = HILL_CREST.get(parts[-1], HILL_CREST_DEF)
+        H_.append((out_, out_.boundary, in_, h_, out_.bounds))
+    if not H_:
+        log.append(u"v2.20bu HILLS: no grass hill read (masterplan %s/*; MasterplanBase v1.23 needed)" % HILL_KEY)
+        return False
+    z0_ = tin.z
+    Pt_ = S_[1].Point
+
+    def rise(x, y):
+        for out_, ob_, in_, h_, bb_ in H_:
+            if bb_[0] <= x <= bb_[2] and bb_[1] <= y <= bb_[3]:
+                q_ = Pt_(x, y)
+                if not out_.contains(q_):
+                    continue
+                di_ = in_.distance(q_)
+                if di_ <= 0.0:
+                    return h_
+                do_ = ob_.distance(q_)
+                t_ = do_ / (do_ + di_) if do_ + di_ > 1e-9 else 0.0
+                return h_ * t_ * t_ * (3.0 - 2.0 * t_)
+        return 0.0
+
+    def z_(x, y):
+        z = z0_(x, y)
+        if z is None:
+            return None
+        return z + rise(x, y)
+    tin.z = z_
+    HILL_N[0] = len(H_)
+    HILL_N[1] = max(h_ for _o, _b, _i, h_, _bb in H_)
+    log.append(u"v2.20bu HILLS: %d grass hill(s) raise the ground (crest %s m, ASSUMED; smoothstep from the outer to the "
+               u"inner ring)" % (len(H_), u", ".join(u"%.1f" % h_ for _o, _b, _i, h_, _bb in H_)))
+    return True
+
+
+def _hill_rings(ox, oy):
+    """v2.20bv: [(name, outer polygon, inner polygon, all ring polygons, crest m)] of his grass hills (Archicad plan)"""
+    S_ = _shp()
+    H_ = []
+    for key, pcs in sorted((_mp_json().get("layers") or {}).items()):
+        parts = key.split("/")
+        if parts[0] != HILL_KEY:
+            continue
+        rs_ = []
+        for p in pcs:
+            R = [(v[0] - ox, v[1] - oy) for v in p[4]]
+            if p[0] in ("r", "a", "p") and len(R) >= 3:
+                g_ = S_[1].Polygon(R).buffer(0)
+                if g_.area > 0.5 and g_.geom_type == "Polygon":
+                    rs_.append(g_)
+        if len(rs_) < 2:
+            continue
+        rs_.sort(key=lambda g_: -g_.area)
+        H_.append((parts[-1], rs_[0], rs_[-1], rs_, HILL_CREST.get(parts[-1], HILL_CREST_DEF)))
+    return H_
+
+
+def build_hill_skins(ac, miss, log, xy, z0, tin, ox, oy):
+    """v2.20bv HILL_SKIN: each grass hill as a surface-only grass Mesh over the ground (the ground is not changed)"""
+    S_ = _shp()
+    if not HILL_SKIN or not S_ or "CreateMeshes" in miss:
+        return []
+    items = []
+    for nm_, out_, in_, rs_, h_ in _hill_rings(ox, oy):
+        ob_ = out_.boundary
+
+        def zt_(x, y, out_=out_, in_=in_, ob_=ob_, h_=h_):
+            g = ((_sf_z((x + ox, y + oy)) if SURF_TOP else _gt_z((x + ox, y + oy)))   # v2.20bw: the built tiles;
+                 if HILL_BUILT else None)                                           # v2.20bx: or the cover, higher
+            if g is None:
+                g = tin.z(x, y)
+            if g is None:
+                return None
+            q_ = S_[1].Point(x, y)
+            di_ = in_.distance(q_)
+            if di_ <= 0.0:
+                t_ = 1.0
+            else:
+                do_ = ob_.distance(q_) if out_.contains(q_) else 0.0
+                t_ = do_ / (do_ + di_) if do_ + di_ > 1e-9 else 0.0
+            return g + HILL_SKIN_UP + h_ * t_ * t_ * (3.0 - 2.0 * t_)
+        R_ = list(out_.exterior.coords)[:-1]
+        zo_ = [zt_(q[0], q[1]) for q in R_]
+        if any(z is None for z in zo_):
+            continue
+        inner = []
+        sh_ = out_.buffer(-0.3)
+        for g_ in rs_[1:]:                                 # his band rings
+            L_ = g_.exterior.length
+            for k_ in range(max(4, int(L_ / HILL_GRID))):
+                p_ = g_.exterior.interpolate(k_ * L_ / max(4, int(L_ / HILL_GRID)))
+                inner.append((p_.x, p_.y))
+        inner += _sf_pts(sh_, ox, oy)                      # v2.20bx: every tile / cover point inside it
+        b_ = out_.bounds
+        x_ = b_[0] + HILL_GRID / 2.0
+        while x_ < b_[2]:
+            y_ = b_[1] + HILL_GRID / 2.0
+            while y_ < b_[3]:
+                if sh_.contains(S_[1].Point(x_, y_)):
+                    inner.append((x_, y_))
+                y_ += HILL_GRID
+            x_ += HILL_GRID
+        inner = [(p_, zt_(p_[0], p_[1])) for p_ in inner if sh_.contains(S_[1].Point(p_))]
+        inner = [(p_, z) for p_, z in inner if z is not None]
+        if not inner:
+            continue
+        lo = min(zo_ + [z for _p, z in inner]) - 0.05
+        su_ = lambda q: (q[0] + ox, q[1] + oy)            # plan -> survey (xy takes survey m)
+        items.append(dict(level=round(lo - z0, 3), polygonCoordinates=[dict(xy(su_(q)), z=round(z - lo, 3))
+                                                                         for q, z in zip(R_, zo_)],
+                          sublines=[{"coordinates": [dict(xy(su_(p_)), z=round(z - lo, 3))]} for p_, z in inner],
+                          skirtType="SurfaceOnlyWithoutSkirt", skirtLevel=0.05, ridges="AllSmooth", _mat="park"))
+        HILL_SKIN_N[0] += 1
+        HILL_SKIN_N[1] += len(inner)
+    made = [g for g in ac.create("CreateMeshes", "meshesData", items, u"grass hills (v2.20bv HILL_SKIN)") if g] \
+        if items else []
+    HILL_SKIN_N[2] = len(made)
+    log.append(u"v2.20bv HILL_SKIN: %d grass hill skin(s) (surface-only Mesh, the ground not changed), %d height point(s), "
+               u"%d made; crest %s m (ASSUMED)" % (HILL_SKIN_N[0], HILL_SKIN_N[1], len(made),
+                                                   u", ".join(u"%s %.1f" % (n_, h_) for n_, _o, _i, _r, h_ in
+                                                             _hill_rings(ox, oy))))
+    return made
+
+
+def _edge_seat_cut(J):
+    """v2.20bv SEAT_CUT: in his edge seats the paving ring (seat_pave) is cut out under the timber (seat_low / seat_high)
+    of the same seat; parts with a hole are split through it. Changes J once"""
+    S_ = _shp()
+    if not SEAT_CUT or not S_ or J.get("_seat_cut"):
+        return
+    J["_seat_cut"] = True
+    L = J.get("layers") or {}
+    seats = {}
+    for key in L:
+        parts = key.split("/")
+        if parts[0] == "edge_seat" and len(parts) >= 3:
+            seats.setdefault(u"/".join(parts[:-1]), {})[parts[-1]] = key
+    for pre_, d_ in seats.items():
+        if "seat_pave" not in d_:
+            continue
+        tim_ = [S_[1].Polygon([tuple(v[:2]) for v in p[4]]).buffer(0) for k_ in ("seat_low", "seat_high") if k_ in d_
+                for p in L[d_[k_]] if len(p[4]) >= 3]
+        if not tim_:
+            continue
+        tu_ = S_[2].unary_union(tim_)
+        new_ = []
+        for p in L[d_["seat_pave"]]:
+            if len(p[4]) < 3:
+                continue
+            g0_ = S_[1].Polygon([tuple(v[:2]) for v in p[4]]).buffer(0)
+            g_ = g0_.difference(tu_)
+            pp_ = [q_ for q_ in getattr(g_, "geoms", [g_]) if q_.geom_type == "Polygon" and q_.area >= 0.05]
+            for _pass in range(4):
+                nx_ = []
+                for q_ in pp_:
+                    if not q_.interiors:
+                        nx_.append(q_)
+                        continue
+                    hx_ = S_[1].Polygon(q_.interiors[0]).representative_point().x
+                    cut_ = S_[1].LineString([(hx_, q_.bounds[1] - 1.0), (hx_, q_.bounds[3] + 1.0)])
+                    nx_ += [r_ for r_ in S_[2].split(q_, cut_).geoms if r_.geom_type == "Polygon" and r_.area >= 0.05]
+                pp_ = nx_
+            for q_ in pp_:
+                new_.append([p[0], p[1], p[2], p[3], [[round(c[0], 4), round(c[1], 4)] for c in list(q_.exterior.coords)[:-1]]])
+            SEAT_CUT_N[0] += 1
+            SEAT_CUT_N[1] += g0_.area - sum(q_.area for q_ in pp_)
+        L[d_["seat_pave"]] = new_
+
+
+def _cv_add(m, zbase, ox, oy):
+    """v2.20bx: record the height points of one cover mesh m (Archicad m, z over its level; zbase = level + z0)"""
+    cs_ = list(m.get("polygonCoordinates") or [])
+    for s_ in m.get("sublines") or []:
+        cs_ += list(s_.get("coordinates") or [])
+    for c in cs_:
+        try:
+            x, y, z = c["x"] + ox, c["y"] + oy, c["z"] + zbase
+        except Exception:
+            continue
+        CV_PTS.setdefault((int(x // 10.0), int(y // 10.0)), []).append((x, y, z))
+        CV_N[0] += 1
+
+
+def _cv_z(p):
+    """v2.20bx: the top of the covers at p (survey m), through their points as sent; None where none lie near"""
+    if not CV_PTS or GT_CLS[0] is None:
+        return None
+    k = (int(p[0] // 10.0), int(p[1] // 10.0))
+    T_ = CV_TIN.get(k)
+    if T_ is None:
+        P_ = []
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                P_ += CV_PTS.get((k[0] + dx, k[1] + dy), [])
+        M_ = {}                                           # a point two covers share: the higher one
+        for q_ in P_:
+            kq_ = (round(q_[0], 4), round(q_[1], 4))
+            if kq_ not in M_ or q_[2] > M_[kq_][2]:
+                M_[kq_] = q_
+        P_ = list(M_.values())
+        T_ = False
+        if len(P_) >= 3:
+            try:
+                T_ = _tin_pts(GT_CLS[0], P_)
+            except Exception:
+                T_ = False
+        CV_TIN[k] = T_
+    if not T_:
+        return None
+    try:
+        return T_.z(p[0], p[1])
+    except Exception:
+        return None
+
+
+def _sf_z(p):
+    """v2.20bx SURF_TOP: the visible ground at p (survey m): the higher of the built tiles and the covers"""
+    zs_ = [z for z in (_gt_z(p), _cv_z(p) if SURF_TOP else None) if z is not None]
+    return max(zs_) if zs_ else None
+
+
+def _sf_pts(G_, ox, oy):
+    """v2.20bx: the tile and cover height points (Archicad plan x, y) inside polygon G_ (Archicad plan), 0.2 m apart"""
+    if not SURF_TOP:
+        return []
+    from shapely.prepared import prep as prep_f
+    pg_ = prep_f(G_)
+    b_ = G_.bounds
+    seen_, out_ = set(), []
+    for i_ in range(int((b_[0] + ox) // 10.0), int((b_[2] + ox) // 10.0) + 1):
+        for j_ in range(int((b_[1] + oy) // 10.0), int((b_[3] + oy) // 10.0) + 1):
+            for x, y, _z in GT_PTS.get((i_, j_), []) + CV_PTS.get((i_, j_), []):
+                k_ = (int(round((x - ox) / 0.2)), int(round((y - oy) / 0.2)))
+                if k_ in seen_:
+                    continue
+                if pg_.contains(_shp()[1].Point(x - ox, y - oy)):
+                    seen_.add(k_)
+                    out_.append((x - ox, y - oy))
+    return out_
+
+
+def _gk_z(p_, tin, ox, oy):
+    """v2.20bw: the ground under a kerb point (survey m shapely Point): the built tiles, else tin.z; v2.20bx: the higher
+    of the tiles and the covers"""
+    z_ = (_sf_z((p_.x, p_.y)) if SURF_TOP else _gt_z((p_.x, p_.y))) if HILL_BUILT else None
+    return z_ if z_ is not None else tin.z(p_.x - ox, p_.y - oy)
+
+
+def _gk_cut(a_, b_, z0r_, z1r_, w_, ox, oy, S_):
+    """v2.20bw GKERB_AFTER: the kerb segment a_ -> b_ (survey m) minus the bodies of the objects placed (OBJ_CLEAR_REG,
+    Archicad m, heights over z0) that reach its height range; [(a, b)] survey Points, pieces under GKERB_MIN_M left out"""
+    if not (GKERB_AFTER and OBJ_CLEAR_REG):
+        return [(a_, b_)]
+    L_ = S_[1].LineString([(a_.x - ox, a_.y - oy), (b_.x - ox, b_.y - oy)])
+    bx_ = L_.buffer(w_ / 2.0 + 0.01).bounds
+    cut_, seen_ = [], set()
+    for ci_ in range(int(bx_[0] // 5.0) - 1, int(bx_[2] // 5.0) + 2):
+        for cj_ in range(int(bx_[1] // 5.0) - 1, int(bx_[3] // 5.0) + 2):
+            for q_ in OBJ_CLEAR_REG.get((ci_, cj_), ()):
+                if id(q_) in seen_:
+                    continue
+                seen_.add(id(q_))
+                zl_ = z0r_ - GKERB_CUT_BELOW                  # v2.20bx: objects standing a little lower count
+                if q_["parts"]:
+                    for g_, p0_, p1_ in q_["parts"]:
+                        if min(p1_, z1r_) - max(p0_, zl_) > 0.0:
+                            cut_.append(g_.buffer(w_ / 2.0 + 0.01))
+                elif min(q_["z1"], z1r_) - max(q_["z0"], zl_) > 0.0:
+                    cut_.append(S_[1].Point(q_["x"], q_["y"]).buffer(q_["r"] + w_ / 2.0 + 0.01, 12))
+    if not cut_:
+        return [(a_, b_)]
+    cu_ = S_[2].unary_union(cut_)
+    if not cu_.intersects(L_):
+        return [(a_, b_)]
+    R_ = L_.difference(cu_)
+    out_ = []
+    for g_ in getattr(R_, "geoms", [R_]):
+        if g_.geom_type != "LineString" or g_.length < GKERB_MIN_M:
+            continue
+        c_ = list(g_.coords)
+        out_.append((S_[1].Point(c_[0][0] + ox, c_[0][1] + oy), S_[1].Point(c_[-1][0] + ox, c_[-1][1] + oy)))
+    GKERB_CUT_N[0] += 1
+    GKERB_CUT_N[1] += L_.length - sum(p_.distance(q_) for p_, q_ in out_)
+    return out_
+
+
+def _seat_base(H, g, tin, ox, oy):
+    """v2.20bw SEAT_BASE: the ground level of the edge seat that piece H (survey m) belongs to: the ground at the seat's
+    middle, raised so no ground on its outline stands more than SEAT_DIG_MAX over it; g when H is in no seat"""
+    S_ = _shp()
+    if not SEAT_BASE or not S_:
+        return g
+    if not SEAT_BASE_G:
+        from shapely.prepared import prep as prep_s
+        L = _mp_json().get("layers") or {}
+        seats = {}
+        for key, pcs in L.items():
+            parts = key.split("/")
+            if parts[0] == "edge_seat" and len(parts) >= 3 and parts[-1] in SEAT_PARTS:
+                for p in pcs:
+                    if len(p[4]) >= 3:
+                        seats.setdefault(u"/".join(parts[:-1]), []).append(
+                            S_[1].Polygon([tuple(v[:2]) for v in p[4]]).buffer(0))
+        for nm_, gs_ in sorted(seats.items()):
+            U_ = S_[2].unary_union(gs_)
+            pts_ = [c for g_ in getattr(U_, "geoms", [U_]) if g_.geom_type == "Polygon" for c in g_.exterior.coords]
+            zs_ = [z for z in (tin.z(c[0] - ox, c[1] - oy) for c in pts_) if z is not None]
+            if SEAT_WALL:                                 # v2.20by: + the built tiles 0.30 m round it
+                for g_ in getattr(U_.buffer(0.3), "geoms", [U_.buffer(0.3)]):
+                    if g_.geom_type != "Polygon":
+                        continue
+                    E_ = g_.exterior
+                    for k_ in range(max(4, int(E_.length / 0.5))):
+                        q_ = E_.interpolate(k_ * E_.length / max(4, int(E_.length / 0.5)))
+                        zq_ = _gt_z((q_.x, q_.y))
+                        if zq_ is not None:
+                            zs_.append(zq_)
+            m_ = U_.representative_point()
+            zc_ = tin.z(m_.x - ox, m_.y - oy)
+            if zc_ is None or not zs_:
+                continue
+            b_ = max(zc_, max(zs_) - SEAT_DIG_MAX)
+            SEAT_BASE_G.append((prep_s(U_.buffer(0.05)), b_, max(zs_) - min(zs_), b_ - zc_, nm_))
+            SEAT_BASE_N[0] += 1
+            if b_ - zc_ > 0.005:
+                SEAT_BASE_N[1] += 1
+                SEAT_BASE_N[2] = max(SEAT_BASE_N[2], b_ - zc_)
+        if not SEAT_BASE_G:
+            SEAT_BASE_G.append((None, None, 0.0, 0.0, u""))
+    try:
+        r_ = S_[1].Polygon([tuple(q[:2]) for q in H]).buffer(0).representative_point()
+    except Exception:
+        return g
+    for pp_, b_, _rg, _up, _nm in SEAT_BASE_G:
+        if pp_ is not None and pp_.contains(r_):
+            return b_
+    return g
+
+
+def _rdz(q, z):
+    """v2.20bz COVER_REED_DIG: height z at q (survey m) after the reed bed dig (unchanged when off / no bed near)"""
+    if not COVER_REED_DIG or z is None:
+        return z
+    z2_ = reed_dig_z(q, z)
+    if z2_ is not None and z2_ < z - 0.001:
+        COVER_REED_N[0] += 1
+        COVER_REED_N[1] = max(COVER_REED_N[1], z - z2_)
+        return z2_
+    return z
+
+
+def _gt_min_in(H):
+    """v2.20by: the lowest built tile height under piece H (survey m): its outline (_gt_z) and every tile point inside"""
+    S_ = _shp()
+    zs_ = [z for z in (_gt_z((q[0], q[1])) for q in H) if z is not None]
+    try:
+        G_ = S_[1].Polygon([tuple(q[:2]) for q in H]).buffer(0)
+        b_ = G_.bounds
+        from shapely.prepared import prep as prep_m
+        pg_ = prep_m(G_)
+        for i_ in range(int(b_[0] // 10.0), int(b_[2] // 10.0) + 1):
+            for j_ in range(int(b_[1] // 10.0), int(b_[3] // 10.0) + 1):
+                for x, y, z in GT_PTS.get((i_, j_), []):
+                    if b_[0] <= x <= b_[2] and b_[1] <= y <= b_[3] and pg_.contains(S_[1].Point(x, y)):
+                        zs_.append(z)
+    except Exception:
+        pass
+    return min(zs_) if zs_ else None
+
+
+def _seat_base_log(log):
+    if SEAT_BASE:
+        G_ = [e_ for e_ in SEAT_BASE_G if e_[0] is not None]
+        log.append(u"v2.20bw SEAT_BASE: %d edge seat(s) on one ground level each (all parts keep their steps); %d raised "
+                   u"so the ground above the paving top is at most %.2f m (ASSUMED), largest raise %.2f m; v2.20by "
+                   u"SEAT_SOLID_BUILT %s: %d seat slab(s) made solid deeper to the lowest built tile point, by up to %.2f m; "
+                   u"steepest: %s" % (
+                       SEAT_BASE_N[0], SEAT_BASE_N[1], SEAT_DIG_MAX, SEAT_BASE_N[2], SEAT_SOLID_BUILT, SEAT_SOLID_N[0],
+                       SEAT_SOLID_N[1], u", ".join(
+                           u"%s range %.2f raised %.2f" % (e_[4].split(u"/")[-1], e_[2], e_[3])
+                           for e_ in sorted(G_, key=lambda e_: -e_[2])[:4]) or u"none"))
+
+
+def build_green_kerbs(ac, miss, log, xy, z0, tin, ox, oy):
+    """v2.20bu GKERB: his kerbs on the green pieces nobody walks on, as stone Beams on the band's middle line"""
+    S_ = _shp()
+    if not GKERB or not S_ or "CreateBeams" in miss:
+        return []
+    J = _mp_json()
+    items = []
+    rk_ = None                                            # v2.20bv GKERB_ROCK: his rocks
+    if GKERB_ROCK:
+        rg_ = []
+        for key_, pcs_ in (J.get("layers") or {}).items():
+            pa_ = key_.split("/")
+            if "tas" in pa_ or "kaya" in pa_:
+                for p in pcs_:
+                    if len(p[4]) >= 3:
+                        try:
+                            rg_.append(S_[1].Polygon([tuple(v[:2]) for v in p[4]]).buffer(GKERB_ROCK_M))
+                        except Exception:
+                            pass
+        if rg_:
+            from shapely.prepared import prep as prep_k
+            rk_ = prep_k(S_[2].unary_union(rg_))
+    n_rock_ = 0
+    for key, pcs in sorted((J.get("layers") or {}).items()):
+        parts = key.split("/")
+        if parts[0] != GKERB_KEY:
+            continue
+        rs_ = [[(v[0], v[1]) for v in p[4]] for p in pcs if p[0] in ("r", "a", "p") and len(p[4]) >= 3 and
+               (p[1] or u"").upper() == GKERB_FILL]
+        if len(rs_) < 2:
+            GKERB_N[3] += 1
+            continue
+        gs_ = sorted((S_[1].Polygon(R).buffer(0) for R in rs_), key=lambda g_: -g_.area)
+        out_, in_ = gs_[0], gs_[1]
+        band_ = out_.difference(in_)
+        ln_ = (out_.exterior.length + (in_.exterior.length if in_.geom_type == "Polygon" else out_.exterior.length)) / 2.0
+        w_ = band_.area / ln_ if ln_ > 0 else 0.0
+        if not (GKERB_W[0] <= w_ <= GKERB_W[1]):
+            GKERB_N[3] += 1
+            continue
+        mid_ = out_.buffer(-w_ / 2.0, join_style=2)
+        GKERB_N[0] += 1
+        for g_ in getattr(mid_, "geoms", [mid_]):
+            if g_.geom_type != "Polygon" or g_.is_empty:
+                continue
+            ring_ = g_.exterior.simplify(0.02)
+            L_ = ring_.length
+            n_ = max(3, int(math.ceil(L_ / GKERB_SEG)))
+            P_ = [ring_.interpolate(k_ * L_ / n_) for k_ in range(n_ + 1)]
+            for a0_, b0_ in zip(P_[:-1], P_[1:]):
+                za0_, zb0_ = _gk_z(a0_, tin, ox, oy), _gk_z(b0_, tin, ox, oy)
+                if za0_ is None or zb0_ is None:
+                    continue
+                if rk_ is not None and rk_.intersects(S_[1].LineString([(a0_.x, a0_.y), (b0_.x, b0_.y)]).buffer(w_ / 2.0)):
+                    n_rock_ += 1                          # v2.20bv: the kerb gives way to his rock
+                    continue
+                for a_, b_ in _gk_cut(a0_, b0_, min(za0_, zb0_) - z0, max(za0_, zb0_) + GKERB_H - z0, w_, ox, oy, S_):
+                    za_, zb_ = _gk_z(a_, tin, ox, oy), _gk_z(b_, tin, ox, oy)
+                    if za_ is None or zb_ is None:
+                        continue
+                    items.append(_beam(xy, z0, (a_.x, a_.y), (b_.x, b_.y), za_ + GKERB_H, zb_ + GKERB_H, round(w_, 3),
+                                       GKERB_H, _mat="terrace_stone"))
+                    GKERB_N[1] += 1
+                    GKERB_N[2] += a_.distance(b_)
+                    if OBJ_WALL_CLEAR:
+                        try:
+                            _ow_add(S_[1].LineString([(a_.x - ox, a_.y - oy), (b_.x - ox, b_.y - oy)]).buffer(
+                                w_ / 2.0, cap_style=2), min(za_, zb_) - z0, max(za_, zb_) + GKERB_H - z0, u"wall")
+                        except Exception:
+                            pass
+    made = [g for g in ac.create("CreateBeams", "beamsData", items, u"green kerbs (v2.20bu GKERB)") if g] if items else []
+    log.append(u"v2.20bu GKERB: %d kerb(s), %d stone segment(s), %.0f m, top %.2f m over the ground (ASSUMED), %d made; "
+               u"%d kerb(s) skipped (no stone band / width outside %.2f-%.2f m); v2.20bv: %d segment(s) left out at his "
+               u"rocks; v2.20bw GKERB_AFTER %s: %d segment(s) cut where an object stands, %.1f m left out; heights "
+               u"from the built ground (HILL_BUILT %s)" % (GKERB_N[0], GKERB_N[1], GKERB_N[2], GKERB_H, len(made),
+                                                         GKERB_N[3], GKERB_W[0], GKERB_W[1], n_rock_, GKERB_AFTER,
+                                                         GKERB_CUT_N[0], GKERB_CUT_N[1], HILL_BUILT))
+    return made
+# v2.20bt OUTLINE_SMOOTH (Aras 11 Dec 19:53 UTC "smooth out the lines in 3D model that is fine dont change them drastically
+# however smoothing out is allright"; census class I: runs of 3+ alternating sharp turns with short legs, mostly drawn in
+# his masterplan): in AC.create, on the outlines and holes of every Mesh, Slab and Roof sent (his SVG / masterplan json
+# untouched), a point inside such a saw run is left out when the outline moves no more than OSM_MOVE_M there; never two
+# neighbours in one pass (the smaller move first, ties by x, y: the same on both sides of a shared edge), up to OSM_PASSES
+# passes; one fate per plan spot (OSM_FATE, 1 cm) for the whole run, so an edge two pieces share is smoothed the same in
+# both; an outline whose area changes by more than OSM_AREA, or that would cross itself, or whose holes would leave it,
+# is sent as it was. A spot already sent in an earlier outline is never left out later. Only points are left out:
+# no point moves. False = bs
+OUTLINE_SMOOTH = True  # v2.20bt (see VERSION; False = bs)
+OSM_MOVE_M = 0.30          # m (ASSUMED: "dont change them drastically"): the farthest a left-out point lies from the new outline
+OSM_AREA = 0.005           # share of the outline's area it may change (ASSUMED, 0.5 %)
+OSM_LEG_M = 1.5            # m: the census I rule (poke_census_v3.py zig): a turn is a tooth turn when sharper than OSM_ANG
+OSM_ANG = 60.0             # deg  and one of its two legs is shorter than OSM_LEG_M; a saw = 3+ such turns alternating
+OSM_PASSES = 4
+OSM_CMDS = ("CreateMeshes", "CreateSlabs", "CreateRoofs")
+OSM_KINDS = set(("water", "buildings", "tiles", "other"))   # v2.20bt: the kinds smoothed; "covers" and "terraces" DROPPED by
+#                            the Desktop dry check (neighbouring cover / terrace overlaps +0.115 m2 in 5 pairs, sliver gaps
+#                            +0.20 m2: a point left out of one piece stayed in its neighbour sent later); add them back for a what-if
+OSM_FATE = {}              # v2.20bt: (x, y to 1 cm, sent frame) -> True left out / False kept, for the whole run
+OSM_N = {}                 # v2.20bt: kind -> [outlines smoothed, points left out, largest move m, area change m2 (sum of
+#                            absolute), largest area change %, outlines sent as they were (checks), spots left out earlier but kept]
+
+
+def _osm_kind(what):
+    """v2.20bt: the kind of an element by its step label (for OSM_KINDS and the log)"""
+    w_ = (what or u"").lower()
+    if "ground tile" in w_ or "ground view" in w_ or "ground strip" in w_ or "section slot" in w_:
+        return "tiles"
+    if "water" in w_ or "river" in w_ or "flood" in w_:
+        return "water"
+    if "seating" in w_ or "terrace" in w_ or "amphi" in w_ or "stair" in w_ or "ramp" in w_:
+        return "terraces"
+    if "cover" in w_ or "cycle path" in w_ or "paving" in w_ or "road" in w_ or "town ground" in w_ or "masterplan" in w_:
+        return "covers"
+    if "build" in w_ or "roof" in w_ or "house" in w_ or "node" in w_ or "plinth" in w_ or "canop" in w_ or \
+            "greenhouse" in w_ or "slab" in w_ or "wall" in w_ or "floor" in w_ or "eave" in w_:
+        return "buildings"
+    return "other"
+
+
+def _osm_ring(P):
+    """v2.20bt: (new ring, [left-out points]) of one closed ring P (list of {"x", "y", ...} dicts)"""
+    if not P or len(P) < 5 or not all(isinstance(q, dict) and "x" in q and "y" in q for q in P):
+        return P, []
+    cl_ = abs(P[0]["x"] - P[-1]["x"]) < 1e-9 and abs(P[0]["y"] - P[-1]["y"]) < 1e-9
+    Q = list(P[:-1] if cl_ else P)
+    kq = lambda q: (round(q["x"], 2), round(q["y"], 2))
+    out_ = []
+    for _pass in range(OSM_PASSES):
+        n = len(Q)
+        if n < 5:
+            break
+        tv = []
+        for i in range(n):
+            a, b, c = Q[i - 1], Q[i], Q[(i + 1) % n]
+            v1, v2 = (b["x"] - a["x"], b["y"] - a["y"]), (c["x"] - b["x"], c["y"] - b["y"])
+            l1, l2 = math.hypot(*v1), math.hypot(*v2)
+            if l1 < 1e-4 or l2 < 1e-4:
+                tv.append(0)
+                continue
+            t = math.degrees(math.atan2(v1[0] * v2[1] - v1[1] * v2[0], v1[0] * v2[0] + v1[1] * v2[1]))
+            tv.append((1 if t > 0 else -1) if (abs(t) > OSM_ANG and min(l1, l2) < OSM_LEG_M) else 0)
+        cand = set()
+        if all(tv[i] and tv[i] != tv[i - 1] for i in range(n)):
+            cand = set(range(n))
+        else:
+            i0 = next((i for i in range(n) if not (tv[i] and tv[i] != tv[i - 1])), 0)   # a run never starts mid-saw
+            run = []
+            for k in range(n + 1):
+                i = (i0 + k) % n
+                if k < n and tv[i] and (not run or tv[run[-1]] != tv[i]):
+                    run.append(i)
+                    continue
+                if len(run) >= 3:
+                    cand |= set(run)
+                run = [i] if (k < n and tv[i]) else []
+        el_ = []
+        for i in range(n):
+            f_ = OSM_FATE.get(kq(Q[i]))
+            if f_ is False or (i not in cand and f_ is not True):
+                continue
+            a, b, c = Q[i - 1], Q[i], Q[(i + 1) % n]
+            mv_ = _seg_d((b["x"], b["y"]), (a["x"], a["y"]), (c["x"], c["y"]))
+            if mv_ <= OSM_MOVE_M:
+                el_.append((mv_, b["x"], b["y"], i))
+        pick = set()
+        for mv_, _x, _y, i in sorted(el_):
+            if (i - 1) % n not in pick and (i + 1) % n not in pick and len(Q) - len(pick) > 4:
+                pick.add(i)
+        if not pick:
+            break
+        out_ += [Q[i] for i in pick]
+        Q = [q for i, q in enumerate(Q) if i not in pick]
+    if not out_:
+        return P, []
+    return (Q + [Q[0]] if cl_ else Q), out_
+
+
+def _osm_items(name, items, what):
+    """v2.20bt OUTLINE_SMOOTH: copies of the items with saw teeth left out of their outlines and holes (see OUTLINE_SMOOTH).
+    Every point sent is remembered (OSM_FATE): a spot sent once is never left out later, a spot left out is left out of
+    every later outline through it where the move allows (an edge two pieces share stays one edge)"""
+    kd_ = _osm_kind(what)
+    N_ = OSM_N.setdefault(kd_, [0, 0, 0.0, 0.0, 0.0, 0, 0])
+    kq = lambda q: (round(q["x"], 2), round(q["y"], 2))
+
+    def seen_(R_):
+        for q in R_ or []:
+            if isinstance(q, dict) and "x" in q and "y" in q:
+                k_ = kq(q)
+                if OSM_FATE.get(k_) is True:
+                    N_[6] += 1                            # left out of an earlier outline, kept in this one
+                else:
+                    OSM_FATE[k_] = False
+    on_ = kd_ in OSM_KINDS and _shp() is not None
+    sg_ = _shp()[1] if on_ else None
+    res = []
+    for d_ in items:
+        if not isinstance(d_, dict) or not d_.get("polygonCoordinates"):
+            res.append(d_)
+            continue
+        rings = [d_["polygonCoordinates"]] + [h_.get("polygonCoordinates") or [] for h_ in (d_.get("holes") or [])]
+        if not on_ or any("arc" in str(k_).lower() for k_ in d_):   # not smoothed (arcs, or a kind left out): remembered
+            for R_ in rings:
+                seen_(R_)
+            res.append(d_)
+            continue
+        new_, gone_ = [], []
+        for R_ in rings:
+            r_, o_ = _osm_ring(R_)
+            new_.append(r_)
+            gone_.append(o_)
+        ok_, mv_, da_, dp_ = any(gone_), 0.0, 0.0, 0.0
+        try:
+            xy_ = lambda R_: [(q["x"], q["y"]) for q in R_]
+            for R_, r_, o_ in zip(rings, new_, gone_):
+                if not ok_:
+                    break
+                if not o_:
+                    continue
+                a0_, a1_ = sg_.Polygon(xy_(R_)), sg_.Polygon(xy_(r_))
+                if not a1_.is_valid or a0_.area <= 0 or abs(a1_.area - a0_.area) > OSM_AREA * a0_.area:
+                    ok_ = False
+                    break
+                mv_ = max([mv_] + [a1_.exterior.distance(sg_.Point(q["x"], q["y"])) for q in o_])
+                da_ += abs(a1_.area - a0_.area)
+                dp_ = max(dp_, 100.0 * abs(a1_.area - a0_.area) / a0_.area)
+            if ok_ and mv_ > OSM_MOVE_M + 1e-6:
+                ok_ = False
+            if ok_ and len(new_) > 1:
+                ok_ = sg_.Polygon(xy_(new_[0]), [xy_(h_) for h_ in new_[1:] if len(h_) >= 3]).is_valid or not \
+                    sg_.Polygon(xy_(rings[0]), [xy_(h_) for h_ in rings[1:] if len(h_) >= 3]).is_valid
+        except Exception:
+            ok_ = False
+        if not ok_:
+            N_[5] += 1 if any(gone_) else 0
+            for R_ in rings:
+                seen_(R_)
+            res.append(d_)
+            continue
+        for o_ in gone_:
+            for q in o_:
+                OSM_FATE[kq(q)] = True
+        for r_ in new_:
+            seen_(r_)
+        d2_ = dict(d_)
+        d2_["polygonCoordinates"] = new_[0]
+        if d_.get("holes"):
+            d2_["holes"] = [dict(h_, polygonCoordinates=r_) for h_, r_ in zip(d_["holes"], new_[1:])]
+        N_[0] += sum(1 for o_ in gone_ if o_)
+        N_[1] += sum(len(o_) for o_ in gone_)
+        N_[2] = max(N_[2], mv_)
+        N_[3] += da_
+        N_[4] = max(N_[4], dp_)
+        res.append(d2_)
+    return res
+
+
+def _osm_log(log):
+    """v2.20bt: the OUTLINE_SMOOTH log line"""
+    if not OUTLINE_SMOOTH:
+        return
+    log.append(u"v2.20bt OUTLINE_SMOOTH on (saw runs of 3+ turns over %.0f deg with a leg under %.1f m; a point left out only "
+               u"where the outline moves <= %.2f m, area change <= %.1f %%; one fate per spot for shared edges): %s" % (
+                   OSM_ANG, OSM_LEG_M, OSM_MOVE_M, 100.0 * OSM_AREA, u"; ".join(
+                       u"%s %d outline(s) smoothed, %d point(s) left out, largest move %.2f m, area change %.1f m2 (largest "
+                       u"%.2f %%), %d sent as they were (checks), %d spot(s) left out of an earlier outline kept" % (k_, v_[0], v_[1], v_[2], v_[3], v_[4], v_[5], v_[6])
+                       for k_, v_ in sorted(OSM_N.items())) or u"nothing to smooth"))
+
+
 # v2.20bp RIVER_LINE_LAND (Desktop trace site_night_trace_J_I.txt: the largest real cause of the census J teeth, a point on
 # or just inside his river line reading the river bed while its neighbours read the land): one "in his river" test, his
 # river shrunk by RIVER_LINE_M, in SEAT_GZ, _seat_tin, _bed_pts' seam reading and the tile / section strip lip; lone
@@ -24865,6 +25703,8 @@ def build_site(ac, miss, log, xy, z0, tin, ox, oy, pieces):
             continue
         zs_known.append(g)
         th, up = MP_SLABS[nm]
+        if SEAT_BASE and nm in SEAT_PARTS:                 # v2.20bw: one ground level per edge seat, dig capped
+            g = _seat_base(H, g, tin, ox, oy)
         if nm == "kopruler" and any(math.hypot(c[0] - hp[0], c[1] - hp[1]) < 30.0 for _hn, hp, _hk, _hw in HIST_BRIDGES):
             n_hist_dk += 1                                 # v1.69: the historic bridge is built with its own deck
             continue
@@ -24979,6 +25819,12 @@ def build_site(ac, miss, log, xy, z0, tin, ox, oy, pieces):
             if gl_ and g + up - min(gl_) > th:
                 th = round(g + up - min(gl_), 3)
                 n_solid += 1
+            if SEAT_SOLID_BUILT and nm in SEAT_PARTS:      # v2.20by: down to the lowest built tile point under it
+                lb_ = _gt_min_in(H)
+                if lb_ is not None and g + up - (lb_ - 0.02) > th + 0.005:
+                    SEAT_SOLID_N[0] += 1
+                    SEAT_SOLID_N[1] = max(SEAT_SOLID_N[1], g + up - (lb_ - 0.02) - th)
+                    th = round(g + up - (lb_ - 0.02), 3)
         data.append(dict(level=round(g + up - z0, 3), thickness=th, polygonCoordinates=[xy(q) for q in H],
                          _mat=PIECE_KEY.get(id(H))))                       # v1.18: his legend material
         keep.append((nm, R))
@@ -25023,6 +25869,8 @@ def build_site(ac, miss, log, xy, z0, tin, ox, oy, pieces):
     _reg_ops([None if (kp and kp[0] == "kopruler") else g_ for g_, kp in zip(gs_, keep)], data, seo=not SEO_BLD_ONLY)   # v1.29: a bridge
     # deck spans the river: it neither cuts the bed nor gets retaining walls
     for g_, kp in zip(gs_, keep):
+        if g_ and kp and SEAT_NO_RET and kp[0] in SEAT_PARTS:   # v2.20bx
+            EDGE_SEAT_G.add(g_)
         if g_ and kp:                                      # v1.19: tiers are his outline cut, not checked whole
             SITE_REC.append((g_, kp[0], kp[1]))
         elif g_:                                           # v2.16av: a seating row / tier slab of his stepped terraces
@@ -25412,6 +26260,7 @@ def main():
     NET_C.clear()
     SEO_OPS[:], SEO_TERR[:], CANOPY_REC[:], EXTRA_OPS[:], KERB_OPS[:] = [], [], [], [], []
     SEO_NO.clear()                                        # v2.16be
+    OSM_FATE.clear(); OSM_N.clear()                       # v2.20bt
     RL_IDX[:] = [None, None, None]; RL_FORCE[0] = None; RL_PTS.clear(); RL_N[:] = [0, 0.0, 0, 0.0, 0]   # v2.20bp
     SEAT_SEO_N[:] = [0, 0, 0.0]                           # v2.19 diff 37
     del SEAT_SEO_DIAG[:]                                  # v2.19 diff 41
@@ -25612,6 +26461,12 @@ def main():
                        for p in pts]
         except Exception as ex:
             log.append(u"FLAG v2.18bs court pads not made (%s)" % ex)
+    try:                                                  # v2.20bu HILLS: his grass hills raise the ground
+        if _hills(tin, ox, oy, log):
+            pts = [(p[0], p[1], tin.z(p[0] - ox, p[1] - oy) if tin.z(p[0] - ox, p[1] - oy) is not None else p[2])
+                   for p in pts]
+    except Exception as ex:
+        log.append(u"FLAG v2.20bu hills not made (%s)" % ex)
     zmin_all = min(p[2] for p in pts) if pts else 0.0
     bld, skipped = [], 0
     LB_ = {}                                              # v1.44: survey floor labels by 20 m cell
@@ -26702,8 +27557,8 @@ def main():
                         Rgt = [(q[0] - n_[0] * hw, q[1] - n_[1] * hw) for q in R_]
                         P_ = Lft + Rgt[::-1]
                         zs_ = [zat(q) for q in P_ + R_]
-                        sm_.append(dict(level=round(base, 3), polygonCoordinates=[dict(xy(q), z=zr(zat(q))) for q in P_],
-                                        sublines=[{"coordinates": [dict(xy(q), z=zr(zat(q))) for q in R_]}],
+                        sm_.append(dict(level=round(base, 3), polygonCoordinates=[dict(xy(q), z=zr(_rdz(q, zat(q)))) for q in P_],
+                                        sublines=[{"coordinates": [dict(xy(q), z=zr(_rdz(q, zat(q)))) for q in R_]}],
                                         skirtType="SolidBodyWithSkirt", skirtLevel=GROUND_BASE_M, ridges="AllSmooth",
                                         _mat="ground"))
                         top_ = max(zs_) - z0 + 2.0
@@ -27356,6 +28211,16 @@ def main():
             if GEOS_RETRY and SCOPE[0] == "proposal" and SP and not bs_:   # v2.19 diff 39: 0 pieces = stop
                 STOP_41[0] = u"masterplan pieces: 0 built of %d" % len(SP)
             site_accuracy(ac, log, ox, oy)                # v1.16: read back + compare, FLAG over 5 cm
+            try:                                          # v2.20bu GKERB: his kerbs
+                if not GKERB_AFTER:
+                    made += build_green_kerbs(ac, miss, log, xy, z0, tin, ox, oy)
+                if not SURF_TOP:
+                    made += build_hill_skins(ac, miss, log, xy, z0, tin, ox, oy)   # v2.20bv
+                _seat_base_log(log)                           # v2.20bw
+            except Exception as ex:
+                if _ac_gone(ex):
+                    raise
+                log.append(u"FLAG v2.20bu green kerbs not built (%s: %s)" % (type(ex).__name__, ex))
         except Exception as ex:
             import traceback
             log.append(u"FLAG masterplan pieces not built (%s: %s) %s" % (type(ex).__name__, ex,
@@ -27414,12 +28279,34 @@ def main():
         except Exception as ex:
             import traceback
             log.append(u"FLAG objects not built (%s: %s) %s" % (type(ex).__name__, ex, traceback.format_exc()[-400:]))
+        if GKERB_AFTER and not SURF_TOP:                  # v2.20bw: his kerbs after the objects, giving way to them
+            try:
+                _progress(u"python step (v2.20bw): build_green_kerbs")
+                made += build_green_kerbs(ac, miss, log, xy, z0, tin, ox, oy)
+            except Exception as ex:
+                if _ac_gone(ex):
+                    raise
+                log.append(u"FLAG v2.20bw green kerbs not built (%s: %s)" % (type(ex).__name__, ex))
         try:                                              # v1.88: roads, parks, his areas on the lowered ground
             _progress(u"python step (v2.18ag timing): build_covers")
             made += build_covers(ac, miss, log, xy, z0, tin, ox, oy)
         except Exception as ex:
             import traceback
             log.append(u"FLAG ground covers not built (%s: %s) %s" % (type(ex).__name__, ex, traceback.format_exc()[-400:]))
+        if SURF_TOP:                                      # v2.20bx: kerbs + hill skins on the built covers
+            try:
+                _progress(u"python step (v2.20bx): build_green_kerbs + build_hill_skins")
+                if GKERB_AFTER:
+                    made += build_green_kerbs(ac, miss, log, xy, z0, tin, ox, oy)
+                made += build_hill_skins(ac, miss, log, xy, z0, tin, ox, oy)
+                log.append(u"v2.20bx SURF_TOP: %d cover height point(s) recorded; hill skins and kerbs stand on the higher of "
+                           u"the built tiles and covers; v2.20bz COVER_REED_DIG %s: %d cover / strip / flood height(s) "
+                           u"lowered by the reed dig so far (deepest %.2f m)" % (CV_N[0], COVER_REED_DIG, COVER_REED_N[0],
+                                                                                COVER_REED_N[1]))
+            except Exception as ex:
+                if _ac_gone(ex):
+                    raise
+                log.append(u"FLAG v2.20bx green kerbs / hill skins not built (%s: %s)" % (type(ex).__name__, ex))
         try:                                              # v1.30: roads, parks, kerbs, walls
             _progress(u"python step (v2.18ag timing): build_town")
             made += build_town(ac, miss, log, xy, z0, tin, ox, oy, rects, inside)
@@ -27559,6 +28446,11 @@ def main():
         for i_, (og, P, lv) in enumerate(OPS):
             if lv is None or len(P) < 3 or not any(inside(q, r) for q in P for r in rects):
                 continue
+            st_ = og in EDGE_SEAT_G                        # v2.20bx SEAT_NO_RET: his edge seats are their own wall
+            if st_:
+                EDGE_SEAT_RET_N[0] += 1
+                if not SEAT_WALL:
+                    continue
             if og in SEAT_G:                               # v2.16av (Aras 29 Nov 06:47 UTC "remove these walls from
                 N_TERR_WALL[0] += 1                        # stepped terraces"): his rows step down to the water
                 continue                                   # themselves; no retaining wall round them
@@ -27592,6 +28484,19 @@ def main():
                            for j_, bx in enumerate(boxes)):
                         ch_.append(None)
                         continue                           # another slab there, no wall
+                    if st_:                                # v2.20by SEAT_WALL: only where the visible ground stands
+                        gv_ = []                           # more than SEAT_DIG_MAX over the seat top
+                        for f_s in ((0.1, 0.5, 0.9) if COVER_REED_DIG else (0.5,)):   # v2.20bz: 3 along it
+                            for d_o in (0.3, 0.6):
+                                o2_ = (p0[0] + (p1[0] - p0[0]) * f_s + nx * d_o, p0[1] + (p1[1] - p0[1]) * f_s + ny * d_o)
+                                gv_ += [z for z in (tin.z(o2_[0] - ox, o2_[1] - oy), _sf_z(o2_)) if z is not None]
+                        if not gv_ or max(gv_) - z0 - lv <= SEAT_DIG_MAX:
+                            ch_.append(None)
+                            continue
+                        EDGE_SEAT_RET_N[1] += 1
+                        EDGE_SEAT_RET_N[2] = max(EDGE_SEAT_RET_N[2], max(gv_) - z0 - lv)
+                        ch_.append((p0, p1, lv - RET_FOOT_M, max(gv_) - z0))
+                        continue
                     gz_ = tin.z(o[0] - ox, o[1] - oy)
                     if gz_ is None:
                         ch_.append(None)
@@ -27613,6 +28518,11 @@ def main():
                     rw_d.append(dict(polygonCoordinates=[xy(p0), xy(p1), xy((p1[0] + nx * RET_T_M, p1[1] + ny * RET_T_M)),
                                                          xy((p0[0] + nx * RET_T_M, p0[1] + ny * RET_T_M))], level=None))
         if rw:
+            if SEAT_NO_RET:
+                log.append(u"v2.20bx SEAT_NO_RET: %d edge seat slab(s) of his without the general retaining walls (solid to "
+                           u"the lowest ground); v2.20by SEAT_WALL %s: %d wall piece(s) where the visible ground stands more "
+                           u"than %.2f m over a seat top (highest %.2f m)" % (
+                               EDGE_SEAT_RET_N[0], SEAT_WALL, EDGE_SEAT_RET_N[1], SEAT_DIG_MAX, EDGE_SEAT_RET_N[2]))
             gw = ac.create("CreateWalls", "wallsData", rw, u"retaining walls (stone, %.2f m)" % RET_T_M)
             made += [g for g in gw if g]
             _reg_ops(gw, rw_d)                             # they cut the terrain too
@@ -27620,6 +28530,7 @@ def main():
                        u"its top (threshold ASSUMED: the 600 mm drop at which Approved Document K asks for guarding)"
                        % (sum(1 for g in gw if g), RET_MIN_M))
     dead_bb = []                                          # v1.34: boxes of the deleted elements (for publishing)
+    _osm_log(log)                                         # v2.20bt
     if not reuse:
         left_ = set(g for v in KEEP.values() for g in v)   # last-pass elements this pass did not ask for again
         dead = [it for it in old_items if it[1] in left_]   # v1.44: left_ = AcBuild elements only (BGA- ids)
