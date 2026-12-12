@@ -37,20 +37,7 @@ Works when: the log's first line is "TAPIR OK <version>" and Archicad's Navigato
 """
 import os, re, json, math, time, glob
 
-VERSION = "v2.20bz"   # v2.20bz (12 Dec 2026, Desktop trace site_night_trace_bt130_water.txt of bt130: water slab rows
-#                       24 / 1.30 m -> 60 / 4.07 m, E2 tile overlaps +34 (338.8 m2), all bank zones; his duzenlenmis water
-#                       areas are gone in layers130, so no river pocket covers his reed beds there any more): (A) COVER_REED_DIG:
-#                       the ground covers (bank zones included) and the ground strips on the section lines take their heights
-#                       through reed_dig_z, as the tiles do (REED_COVER_DIG did only the tile points), so no cover / strip
-#                       stands at survey height over a dug reed bed and its water (worst: winter reed slab 40.04 under bank
-#                       grass 44.12 at 31362.5,30749.5); _built_top's cover branch reads the dug ground too, so the flood sees
-#                       them. His reed beds keep their water (Aras 25 Nov "all reed beds needs to be in water").
-#                       (C) REED_DRY_SKIP: a reed bed water area whose dug floor stands over its water top at half or more of
-#                       its samples is not built (slivers over undug ground). (S) SEAT_WALL samples 3 points per 4 m piece
-#                       (by left 8 points over 0.45 m between the middles). (B) not changed: AC.create keeps an element only
-#                       when its data is the same, so the 2.55 m flood slab was made again from the same reading (left to
-#                       a trace). False = by each.
-#                       v2.20by # v2.20by (12 Dec 2026, Desktop dry check site_night_dry_bx130.txt of bx on layers130), his edge
+VERSION = "v2.20ch"   # v2.20ch (12 Dec 2026; Aras 13:05-13:19 UTC, refs Behance "Tree Structure" + McNeel forum 214153 slatted roof, "change the shape to be just like what we draw in the masterplan", "Slopes etc is fine", slats "1meter"): v2.20by + CAN_TREE: the canopy roof cut exactly to his kanopi outline, tree columns (trunk + 4 branches to the X diagonals), slats per triangle parallel to its outer edge 1.0 m apart. False = v2.20by. | v2.20by (12 Dec 2026, Desktop dry check site_night_dry_bx130.txt of bx on layers130), his edge
 #                       seats only: (1) SEAT_WALL: ground stood up to 0.53 m over the paving top beside seat_05/06/07 (cap
 #                       0.45 m read on tin.z at the outline; the visible ground is the tile / cover), with no wall. Now
 #                       SEAT_BASE also reads the built tiles on a ring 0.30 m outside the seat, and a seat edge gets a
@@ -4396,6 +4383,12 @@ CAN_SQ_STEP_EDGE = True    # v2.20bo (see VERSION; False = bn)
 CAN_SQ_STEP_DZ = 0.9 * 6.0 * math.tan(math.radians(8.0))   # v2.20bo: m (~0.76), largest ground difference two modules
 #                                                           sharing an edge keep in one group (CAN_SQ_M, CAN_MAX_DEG)
 CAN_SQ_STEP_TIN = True     # v2.20bq (see VERSION)
+CAN_TREE = True            # v2.20ch (see VERSION; False = v2.20by)
+CAN_TREE_KEEP = 0.02       # v2.20ch: a module is kept when this share of it lies inside his outline, then cut to it (ASSUMED: drops slivers)
+CAN_TREE_SPLIT_M = 2.6     # v2.20ch: m, trunk top (branch split) over its foot (ASSUMED; >= CAN_CLEAR_M 2.30 DfT headroom)
+CAN_TREE_BR_W = 0.30       # v2.20ch: m, branch section (steel, square Beam tool; ASSUMED)
+CAN_TREE_SLAT_SP = 1.0     # v2.20ch: m, slats of a sliced triangle (Aras 12 Dec 13:19 UTC "1meter")
+CAN_TREE_N = dict()        # v2.20ch: log counts of the last build
 CAN_SQ_STEP_GAP = 0.05     # v2.20bn: m, the higher group's frame bottom over the lower group's roof top at a step
 CAN_SQ_COLS = []           # v2.20bi: (plan x, plan y, radius, z bottom, z top) of every canopy column, for FURN_SPACE
 CAN_DRY_N = [0, 0, 0.0, []]   # v2.19 diff 19: hubs left out, modules left out, m2 left out, [(x, y, mast m)] over CAN_MAST_FLAG_M
@@ -4711,7 +4704,7 @@ def _can_modules_sq(groups, log, gfun=None, tfun=None):
                     i = 0
                     while ox_ + i * M < x1:
                         sq = sg_.box(ox_ + i * M, oy_ + j * M, ox_ + (i + 1) * M, oy_ + (j + 1) * M)
-                        if sq.intersection(gl).area >= CAN_SQ_KEEP * M * M:
+                        if sq.intersection(gl).area >= (CAN_TREE_KEEP if CAN_TREE else CAN_SQ_KEEP) * M * M:
                             mods.append((i, j))
                         i += 1
                     j += 1
@@ -4727,7 +4720,7 @@ def _can_modules_sq(groups, log, gfun=None, tfun=None):
             best = (0.0, [(i, 0) for i in range(nn_)], cxl - nn_ * M / 2.0, cyl - M / 2.0)
         _s, mods, ox_, oy_ = best
         i0 = min(m[0] for m in mods)
-        V, km, tris, ptype, low, ncell = [], {}, [], [], [], []
+        V, km, tris, ptype, low, ncell, odir = [], {}, [], [], [], [], []
 
         gid_ = dict((m, 0) for m in mods)                 # v2.20bn CAN_SQ_STEP: level group of each module
         if CAN_SQ_STEP and gfun is not None:
@@ -4796,11 +4789,14 @@ def _can_modules_sq(groups, log, gfun=None, tfun=None):
                     t3 = t3[::-1]
                 tris.append(tuple(t3))
                 ptype.append(CAN_SQ_TYPES[kind][key_])
+                odir.append("u" if key_ in ("N", "S", "UR") else "v")   # v2.20ch: the axis of its outer edge
                 n_[ptype[-1]] += 1
         Ug = so_.unary_union([sg_.Polygon([B_(*q) for q in sg_.box(ox_ + i * M, oy_ + j * M, ox_ + (i + 1) * M,
                                                                      oy_ + (j + 1) * M).exterior.coords]) for i, j in mods])
         Ug = max(getattr(Ug, "geoms", [Ug]), key=lambda q: q.area)
         H = [tuple(q) for q in sg_.polygon.orient(Ug, 1.0).exterior.coords[:-1]]
+        if CAN_TREE:                                      # v2.20ch: the canopy outline = his drawn area
+            H = [tuple(q) for q in sg_.polygon.orient(g, 1.0).exterior.coords[:-1]]
         rings = [groups[k][0] for k in range(len(polys)) if polys[k].intersects(g)]
         steps_ = []                                       # v2.20bn: (node of the higher group, node of the lower) at
         at_ = {}                                          # one plan point
@@ -4818,7 +4814,7 @@ def _can_modules_sq(groups, log, gfun=None, tfun=None):
         n_["built"] += len(mods) * M * M
         out.append(dict(rings=rings, H=H, V=V, tris=tris, low=low, s=M, u=u, ncell=ncell, cells=list(mods),
                         cin=[u] * len(V), hex=[None] * len(V), nb=[[] for _k in V], o=B_(ox_, oy_), e2=None,
-                        sq=True, ptype=ptype, steps=steps_))
+                        sq=True, ptype=ptype, steps=steps_, odir=odir, clip=(g if CAN_TREE else None)))
     CAN_SQ_N.clear()
     CAN_SQ_N.update(n_)
     log.append(u"canopies (v2.20bi CAN_SQUARE, Nil's rules): %d canopy area(s), %d left out in Aras's own area; %d modules of "
@@ -4842,19 +4838,48 @@ def _slats_dir(P, Z, v, sp, w0=0.0):
     """v2.18 CAN_MODULAR: louvre slats square to v (so along the canopy's grid axis) under a facet, at w0 + (k + 0.5) sp
     across: [(plan a, plan b, z a, z b)]; Z = the underside heights at P (the slat top lies on it)"""
     w = [q[0] * v[0] + q[1] * v[1] for q in P]
+    n_ = len(P)                                           # v2.20ch: any plan polygon (cut triangles), crossings paired
     out = []
     t = w0 + (math.floor((min(w) - w0) / sp) + 0.5) * sp
     while t < max(w) - 1e-6:
         pts = []
-        for i in range(3):
-            a, b = P[i], P[(i + 1) % 3]
-            wa, wb = w[i], w[(i + 1) % 3]
+        for i in range(n_):
+            a, b = P[i], P[(i + 1) % n_]
+            wa, wb = w[i], w[(i + 1) % n_]
             if (wa - t) * (wb - t) < 0:
                 f = (t - wa) / (wb - wa)
-                pts.append(((a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f), Z[i] + (Z[(i + 1) % 3] - Z[i]) * f))
-        if len(pts) == 2 and math.hypot(pts[0][0][0] - pts[1][0][0], pts[0][0][1] - pts[1][0][1]) > 0.3:
-            out.append((pts[0][0], pts[1][0], pts[0][1], pts[1][1]))
+                pts.append(((a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f), Z[i] + (Z[(i + 1) % n_] - Z[i]) * f))
+        pts.sort(key=lambda q: q[0][0] * v[1] - q[0][1] * v[0])
+        for k in range(0, len(pts) - 1, 2):
+            if math.hypot(pts[k][0][0] - pts[k + 1][0][0], pts[k][0][1] - pts[k + 1][0][1]) > 0.3:
+                out.append((pts[k][0], pts[k + 1][0], pts[k][1], pts[k + 1][1]))
         t += sp
+    return out
+
+
+def _tri_z(P, Z, q):
+    """v2.20ch: the height at plan point q on the plane through triangle P (heights Z)"""
+    (x1, y1), (x2, y2), (x3, y3) = P
+    d = (y2 - y3) * (x1 - x3) + (x3 - x2) * (y1 - y3)
+    if abs(d) < 1e-12:
+        return sum(Z) / 3.0
+    l1 = ((y2 - y3) * (q[0] - x3) + (x3 - x2) * (q[1] - y3)) / d
+    l2 = ((y3 - y1) * (q[0] - x3) + (x1 - x3) * (q[1] - y3)) / d
+    return l1 * Z[0] + l2 * Z[1] + (1.0 - l1 - l2) * Z[2]
+
+
+def _can_clip(P3, A):
+    """v2.20ch CAN_TREE: triangle P3 cut to his canopy area A (shapely): [plan ring] of the pieces >= CAN_MIN_FACET"""
+    sg_ = _shp()[1]
+    pc_ = sg_.Polygon(P3).buffer(0).intersection(A)
+    out = []
+    for g in getattr(pc_, "geoms", [pc_]):
+        if g.geom_type != "Polygon" or g.area < CAN_MIN_FACET:
+            continue
+        g = sg_.polygon.orient(g.simplify(0.01), 1.0)
+        r_ = [tuple(q) for q in g.exterior.coords[:-1]]
+        if len(r_) >= 3:
+            out.append(r_)
     return out
 
 
@@ -4899,6 +4924,7 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
     groups_ = canopy_groups(log)
     CAN_WALK_N[:] = [0, 0.0, 0, 0]
     CAN_SQ_COLS[:] = []
+    CAN_TREE_N.clear()
     specs = _can_modules_sq(groups_, log, gb_, lambda p: tin.z(p[0] - ox, p[1] - oy)) if CAN_SQUARE else None   # v2.20bi CAN_SQUARE: Nil's square modules
     if specs is None:
         specs = _can_modules(groups_, log, gb_) if CAN_MODULAR else None   # v2.18 CAN_MODULAR: one module grid per canopy
@@ -4918,6 +4944,7 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
             continue
         H, V, mod_ = sp_["H"], sp_["V"], sp_.get("tris") is not None   # H the outline, V the facet corners
         sq_ = bool(sp_.get("sq"))                              # v2.20bi CAN_SQUARE
+        tree_ = sq_ and CAN_TREE and sp_.get("clip") is not None   # v2.20ch CAN_TREE
         frh_ = CAN_SQ_FR_H if sq_ else CAN_FR_H
         H0 = sp_["rings"][0]
         n_c += 1
@@ -5068,6 +5095,7 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
         zf = [z_ - (0.0 if CAN_FRAME_FACE else CAN_SLAT_H) for z_ in zu]   # frame top at each corner (louvres rest
         #                                                          on it; v2.19 diff 26 CAN_FRAME_FACE: the skin rests on it)
         fedge = {}
+        tedge_ = {}                                                # v2.20ch: frame members on the cut piece edges
         if mod_:                                                   # v2.18: slats so that a whole number fits one
             hm_ = sp_["s"] * math.sqrt(3.0) / 2.0                  # module height: every module the same panel
             sp_slat = hm_ / max(1, int(round(hm_ / CAN_SLAT_SP)))
@@ -5120,6 +5148,46 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
                 fedge[(min(i_, j_), max(i_, j_))] = True
             Zt_ = [zv[k] for k in t3]
             Zs_ = [zu[k] for k in t3]
+            if tree_:                                          # v2.20ch CAN_TREE: the triangle cut to his outline;
+                Zfr_ = [zf[k] for k in t3]                     # each piece on the triangle's own planes
+                frt_ = _facet_roof(P3, Zs_, u)
+                pcs_ = _can_clip(P3, sp_["clip"])
+                if not pcs_:
+                    CAN_TREE_N["out"] = CAN_TREE_N.get("out", 0) + 1
+                    continue
+                if len(pcs_) > 1 or len(pcs_[0]) != 3:
+                    CAN_TREE_N["cut"] = CAN_TREE_N.get("cut", 0) + 1
+                ax_ = sp_["odir"][ti_]                         # slats along the axis of the outer edge
+                nrm_ = v if ax_ == "u" else u
+                w0t_ = sp_["o"][0] * nrm_[0] + sp_["o"][1] * nrm_[1]
+                for Pc_ in pcs_:
+                    Ztc_ = [_tri_z(P3, Zt_, q) for q in Pc_]
+                    Zsc_ = [_tri_z(P3, Zs_, q) for q in Pc_]
+                    Zfc_ = [_tri_z(P3, Zfr_, q) for q in Pc_]
+                    for m_ in range(len(Pc_)):
+                        q0_, q1_ = Pc_[m_], Pc_[(m_ + 1) % len(Pc_)]
+                        z0_, z1_ = Zfc_[m_], Zfc_[(m_ + 1) % len(Pc_)]
+                        ke_ = tuple(sorted(((round(q0_[0], 2), round(q0_[1], 2), round(z0_, 2)),
+                                           (round(q1_[0], 2), round(q1_[1], 2), round(z1_, 2)))))
+                        tedge_.setdefault(ke_, (q0_, q1_, z0_, z1_))
+                    if CAN_SQ_CLEAR and OBJ_WALL_CLEAR:
+                        try:
+                            pg_ = _shp()[1].Polygon([(xy(q)["x"], xy(q)["y"]) for q in Pc_]).buffer(CAN_FR_W / 2.0, join_style=2)
+                            _ow_add(pg_, min(Zfc_) - frh_ - z0, max(Ztc_) - z0, u"canopy")
+                            CAN_SQ_N["reg_t"] = CAN_SQ_N.get("reg_t", 0) + 1
+                        except Exception as ex:
+                            CAN_SQ_N["reg_err"] = u"%s: %s" % (type(ex).__name__, ex)
+                    if sp_["ptype"][ti_] == "sliced":          # slats in the skin layer, top on the roof top
+                        for a_, b_, za_, zb_ in _slats_dir(Pc_, Ztc_, nrm_, CAN_TREE_SLAT_SP, w0t_):
+                            slats.append(_beam(xy, z0, a_, b_, za_, zb_, CAN_SLAT_W, CAN_SLAT_H))
+                            CAN_SQ_N["slats"] = CAN_SQ_N.get("slats", 0) + 1
+                        continue
+                    roofs.append(dict(level=0.0, polygonCoordinates=[dict(xy(q), z=round(z_ - z0, 3)) for q, z_ in zip(Pc_, Ztc_)],
+                                      **({"_mat": mt_} if mt_ else {})))
+                    if frt_:
+                        roofs_r.append(_roof(xy, z0, Pc_, Zsc_, frt_, CAN_T, **({"_mat": mt_} if mt_ else {})))
+                        roofs_m.append(roofs[-1])
+                continue
             if sq_ and CAN_SQ_CLEAR and OBJ_WALL_CLEAR and _shp():   # v2.20bm: the module triangle as a clear body
                 try:
                     pg_ = _shp()[1].Polygon([(xy(q)["x"], xy(q)["y"]) for q in P3]).buffer(CAN_FR_W / 2.0, join_style=2)
@@ -5158,11 +5226,15 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
                     continue
                 for a_, b_, zs_ in _slats(P3, Zs_, fr, CAN_SLAT_SP):   # horizontal louvres: top on the skin
                     slats.append(_beam(xy, z0, a_, b_, zs_, zs_, CAN_SLAT_W, CAN_SLAT_H))   # underside, ends on two
-        for (i_, j_) in sorted(fedge):                          # frame members; the steel frame: one member per facet
+        for (i_, j_) in (() if tree_ else sorted(fedge)):        # frame members; the steel frame: one member per facet
             a_, b_ = V[i_], V[j_]                               # edge, top on the louvre bottoms, corner to corner
             if math.hypot(b_[0] - a_[0], b_[1] - a_[1]) < 0.05:
                 continue
             frame.append(_beam(xy, z0, a_, b_, zf[i_], zf[j_], CAN_FR_W, frh_))
+        for _k, (a_, b_, za_, zb_) in sorted(tedge_.items()):   # v2.20ch: one member per cut piece edge (his
+            if math.hypot(b_[0] - a_[0], b_[1] - a_[1]) < 0.05:   # outline edge included)
+                continue
+            frame.append(_beam(xy, z0, a_, b_, za_, zb_, CAN_FR_W, frh_))
 
         def frame_top(p):
             """v2.16: the frame top right above plan point p (the skin underside plane there - louvre depth)"""
@@ -5443,6 +5515,30 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
                 if fb_ - top0 < 1.5:
                     n_x["low"] += 1
                     continue
+                br_ = []                                       # v2.20ch CAN_TREE: (branch end, its top)
+                if tree_:
+                    if not sp_["clip"].covers(_shp()[1].Point(base)):
+                        CAN_TREE_N["t_out"] = CAN_TREE_N.get("t_out", 0) + 1
+                        continue
+                    for j_ in sorted(adj_[k]):                 # the middle of each diagonal member to a corner
+                        if j_ == k:
+                            continue
+                        pm_ = ((V[k][0] + V[j_][0]) / 2.0, (V[k][1] + V[j_][1]) / 2.0)
+                        if not sp_["clip"].covers(_shp()[1].Point(pm_)):
+                            CAN_TREE_N["br_out"] = CAN_TREE_N.get("br_out", 0) + 1
+                            continue
+                        br_.append((pm_, (zf[k] + zf[j_]) / 2.0 - frh_ / 2.0))
+                    if br_:
+                        fb_ = max(top0 + 0.5, min(top0 + CAN_TREE_SPLIT_M, min(z_ for _p, z_ in br_) - CAN_TREE_BR_W - 0.3))
+                        if fb_ - top0 < CAN_CLEAR_M:
+                            CAN_TREE_N["low"] = CAN_TREE_N.get("low", 0) + 1
+                    else:
+                        CAN_TREE_N["no_br"] = CAN_TREE_N.get("no_br", 0) + 1
+                for pm_, zm_ in br_:
+                    arms.append(_beam(xy, z0, base, pm_, fb_ + CAN_TREE_BR_W / 2.0, zm_, CAN_TREE_BR_W, CAN_TREE_BR_W))
+                    CAN_TREE_N["br"] = CAN_TREE_N.get("br", 0) + 1
+                if br_:
+                    CAN_TREE_N["trees"] = CAN_TREE_N.get("trees", 0) + 1
                 trunks.append(dict(coordinates=dict(xy(base), z=round(top0 - z0, 3)), height=round(fb_ - top0, 3),
                                    circleBased=True, width=CAN_SQ_COL_D, _zz=(round(top0 - z0, 3), round(fb_ - z0, 3))))
                 pb_ = xy(base)
@@ -5620,6 +5716,16 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
                            CAN_SQ_N.get("foot_n", 0), u"lowest (v2.20bo)" if CAN_SQ_STEP_EDGE else u"highest",
                            CAN_SQ_N.get("foot_up", 0.0),
                            (u"; registry error: " + CAN_SQ_N["reg_err"]) if CAN_SQ_N.get("reg_err") else u""))
+        if CAN_TREE:
+            t_ = CAN_TREE_N
+            log.append(u"%scanopies (v2.20ch CAN_TREE): roof cut to his outline (modules kept >= %.0f %% inside; %d triangle(s) "
+                       u"cut, %d wholly outside); %d tree(s): trunk %.2f m, %d branch(es) %.2f m to the X diagonal middles "
+                       u"(%d outside his outline left out), %d tree place(s) outside his outline, %d without a branch, %d "
+                       u"split under %.2f m; slats %.2f x %.2f m, %.2f m apart, along each triangle's outer edge" % (
+                           u"FLAG " if (t_.get("t_out", 0) or t_.get("low", 0) or t_.get("no_br", 0)) else u"",
+                           CAN_TREE_KEEP * 100.0, t_.get("cut", 0), t_.get("out", 0), t_.get("trees", 0), CAN_SQ_COL_D,
+                           t_.get("br", 0), CAN_TREE_BR_W, t_.get("br_out", 0), t_.get("t_out", 0), t_.get("no_br", 0),
+                           t_.get("low", 0), CAN_CLEAR_M, CAN_SLAT_W, CAN_SLAT_H, CAN_TREE_SLAT_SP))
     else:
       log.append(u"canopies built: %d (%d facets, %d steel frame members, %d louvres, %d Y columns on %d base plates and "
                u"%d piers, %d arms, %d deck bays, %d glazed rooms with a roof slab, %d planters); %d sliver facet(s) under "
@@ -10245,8 +10351,6 @@ def _built_top(p, gz_s):
             best = top_ if best is None else max(best, top_)
     if best is None:
         up_ = _cover_up(p)
-        if up_ is not None and COVER_REED_DIG:            # v2.20bz: the cover as built (on the dug ground)
-            s_ = _rdz(p, s_)
         return g if up_ is None else s_ + up_
     return best
 
@@ -11920,10 +12024,6 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                 if inr_ and lv_ is not None and wt_ <= lv_ + 0.01:
                     continue                              # the river water is over it already
                 fl_ = [z for z in (reed_dig_z(q, gz(q)) for q in _bed_samples(P_, 4.0)) if z is not None]
-                if REED_DRY_SKIP and not inr_ and fl_ and sum(1 for z in fl_ if z > wt_) * 2 >= len(fl_):
-                    REED_DRY_N[0] += 1                    # v2.20bz: its floor stands over its water: a dry sliver
-                    REED_DRY_N[1] += P_.area
-                    continue
                 th_ = max(REED_DIG_D + 0.10, wt_ - min(fl_) + 0.05) if fl_ else REED_DIG_D + 0.10
                 Pw_ = P_                                  # v2.18ak (JOB 96 B4: winter-water slab 2ed7bf6b, 1063 points,
                 try:                                      # 178 turns, while his rings under it have none: the outline of
@@ -11965,10 +12065,7 @@ def build_selinos(ac, miss, log, xy, z0, tin, ox, oy, rects, inside, contours, p
                             gw_[k_] = g_
                 made += [g for g in gw_ if g]
                 log.append(u"reed bed water (v2.18al REED_WATER_MIN_W): %d water area(s) narrower than %.2f m not built "
-                           u"(%.2f m2); v2.20bz REED_DRY_SKIP %s: %d area(s) whose dug floor stands over the water at half "
-                           u"or more of its samples not built (%.1f m2)" % (REED_WATER_SKIP[0], REED_WATER_MIN_W,
-                                                                          REED_WATER_SKIP[1], REED_DRY_SKIP, REED_DRY_N[0],
-                                                                          REED_DRY_N[1]))
+                           u"(%.2f m2)" % (REED_WATER_SKIP[0], REED_WATER_MIN_W, REED_WATER_SKIP[1]))
                 log.append(u"reed bed water (v2.18ak REED_WATER_CLOSE): %d water outline(s) closed over notches under %.1f m, "
                            u"%d outline point(s) fewer" % (REED_WATER_N[0], 2 * REED_WATER_CLOSE_M, REED_WATER_N[1]))
                 log.append(u"reed beds (v2.13): water over %d bed area(s) (%d of them inside the river outline, over "
@@ -19011,16 +19108,16 @@ def build_covers(ac, miss, log, xy, z0, tin, ox, oy):
         if p["solid"]:
             continue
         up_ = _up_of(p)                                   # v2.11af: hard surfaces stand COVER_UP above the ground
-        gz = lambda q, up_=up_: (lambda z_: None if z_ is None else z_ + up_)(_rdz(q, tin.z(q[0] - ox, q[1] - oy)))
+        gz = lambda q, up_=up_: (lambda z_: None if z_ is None else z_ + up_)(tin.z(q[0] - ox, q[1] - oy))
         gze_ = gz                                         # v2.19 diff 34 COVER_FLUSH: the outline heights
         if COVER_FLUSH and _up_flush(p) > up_:            # a green piece: lifted inside, on the ground at a bare edge
             COVER_FLUSH_N[0] += 1
             up_ = _up_flush(p)
-            gz = lambda q, up_=up_: (lambda z_: None if z_ is None else z_ + up_)(_rdz(q, tin.z(q[0] - ox, q[1] - oy)))
+            gz = lambda q, up_=up_: (lambda z_: None if z_ is None else z_ + up_)(tin.z(q[0] - ox, q[1] - oy))
             p_id_ = id(p)
 
             def gze_(q, up_=up_, p_id_=p_id_):
-                z_ = _rdz(q, tin.z(q[0] - ox, q[1] - oy))   # v2.20bz
+                z_ = tin.z(q[0] - ox, q[1] - oy)
                 if z_ is None:
                     return None
                 pt_ = sg_.Point(q[0], q[1])
@@ -22777,10 +22874,6 @@ EDGE_SEAT_RET_N = [0, 0, 0.0]   # v2.20bx: edge seat slabs; v2.20by: wall pieces
 SEAT_WALL = True           # v2.20by: retaining wall on a seat edge with ground > SEAT_DIG_MAX over its top
 SEAT_SOLID_BUILT = True    # v2.20by: seat slabs solid to the lowest built tile point under them
 SEAT_SOLID_N = [0, 0.0]    # v2.20by: seat slabs deepened, largest deepening (m)
-COVER_REED_DIG = True      # v2.20bz: cover + section strip heights through reed_dig_z (False = by)
-COVER_REED_N = [0, 0.0]    # v2.20bz: heights lowered, deepest (m)
-REED_DRY_SKIP = True       # v2.20bz: no reed water over a floor standing above it at >= half its samples
-REED_DRY_N = [0, 0.0]      # v2.20bz: reed water areas not built, m2
 CV_PTS = {}                # v2.20bx: 10 m bucket -> [(x, y, z)] survey m: every height point of the covers AS SENT
 CV_TIN = {}                # v2.20bx: bucket -> Tin (built on first use)
 CV_N = [0]                 # v2.20bx: cover points recorded
@@ -23163,18 +23256,6 @@ def _seat_base(H, g, tin, ox, oy):
         if pp_ is not None and pp_.contains(r_):
             return b_
     return g
-
-
-def _rdz(q, z):
-    """v2.20bz COVER_REED_DIG: height z at q (survey m) after the reed bed dig (unchanged when off / no bed near)"""
-    if not COVER_REED_DIG or z is None:
-        return z
-    z2_ = reed_dig_z(q, z)
-    if z2_ is not None and z2_ < z - 0.001:
-        COVER_REED_N[0] += 1
-        COVER_REED_N[1] = max(COVER_REED_N[1], z - z2_)
-        return z2_
-    return z
 
 
 def _gt_min_in(H):
@@ -27557,8 +27638,8 @@ def main():
                         Rgt = [(q[0] - n_[0] * hw, q[1] - n_[1] * hw) for q in R_]
                         P_ = Lft + Rgt[::-1]
                         zs_ = [zat(q) for q in P_ + R_]
-                        sm_.append(dict(level=round(base, 3), polygonCoordinates=[dict(xy(q), z=zr(_rdz(q, zat(q)))) for q in P_],
-                                        sublines=[{"coordinates": [dict(xy(q), z=zr(_rdz(q, zat(q)))) for q in R_]}],
+                        sm_.append(dict(level=round(base, 3), polygonCoordinates=[dict(xy(q), z=zr(zat(q))) for q in P_],
+                                        sublines=[{"coordinates": [dict(xy(q), z=zr(zat(q))) for q in R_]}],
                                         skirtType="SolidBodyWithSkirt", skirtLevel=GROUND_BASE_M, ridges="AllSmooth",
                                         _mat="ground"))
                         top_ = max(zs_) - z0 + 2.0
@@ -28300,9 +28381,7 @@ def main():
                     made += build_green_kerbs(ac, miss, log, xy, z0, tin, ox, oy)
                 made += build_hill_skins(ac, miss, log, xy, z0, tin, ox, oy)
                 log.append(u"v2.20bx SURF_TOP: %d cover height point(s) recorded; hill skins and kerbs stand on the higher of "
-                           u"the built tiles and covers; v2.20bz COVER_REED_DIG %s: %d cover / strip / flood height(s) "
-                           u"lowered by the reed dig so far (deepest %.2f m)" % (CV_N[0], COVER_REED_DIG, COVER_REED_N[0],
-                                                                                COVER_REED_N[1]))
+                           u"the built tiles and covers" % CV_N[0])
             except Exception as ex:
                 if _ac_gone(ex):
                     raise
@@ -28486,10 +28565,9 @@ def main():
                         continue                           # another slab there, no wall
                     if st_:                                # v2.20by SEAT_WALL: only where the visible ground stands
                         gv_ = []                           # more than SEAT_DIG_MAX over the seat top
-                        for f_s in ((0.1, 0.5, 0.9) if COVER_REED_DIG else (0.5,)):   # v2.20bz: 3 along it
-                            for d_o in (0.3, 0.6):
-                                o2_ = (p0[0] + (p1[0] - p0[0]) * f_s + nx * d_o, p0[1] + (p1[1] - p0[1]) * f_s + ny * d_o)
-                                gv_ += [z for z in (tin.z(o2_[0] - ox, o2_[1] - oy), _sf_z(o2_)) if z is not None]
+                        for d_o in (0.3, 0.6):
+                            o2_ = ((p0[0] + p1[0]) / 2.0 + nx * d_o, (p0[1] + p1[1]) / 2.0 + ny * d_o)
+                            gv_ += [z for z in (tin.z(o2_[0] - ox, o2_[1] - oy), _sf_z(o2_)) if z is not None]
                         if not gv_ or max(gv_) - z0 - lv <= SEAT_DIG_MAX:
                             ch_.append(None)
                             continue
