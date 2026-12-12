@@ -1,5 +1,22 @@
 # -*- coding: utf-8 -*-
-"""WC module of Aras's board, v1 (12 Dec 2026). Archicad + Tapir, any open file. Asks before it changes anything.
+"""WC module of Aras's board, v3 (12 Dec 2026): tighter rooms, a real accessible WC, lines that meet.
+
+v3 (Aras 21:56 UTC on N6 v96 "these WC solutions are really really bad", "too much lost space", "missing the disabled
+WC ... proper objects which is a disabled WC in the name", 22:00 "refferance line intersections are missing"), same
+layout as N6 v98/v99: far end = accessible WC 1.60 deep x room width with the library part "WC Disabled" (back on the
+plumbing wall, side on the end wall) + a basin, 0.90 door; cubicles 0.75 x 1.46 right up to 1.20 m from the entrance
+wall; 2 basins on the entrance wall in the plumbing corner. Every new wall end goes to the crossing of the wall lines
+it meets (<= 0.40 m). Thin walls (<= 0.10) already inside a WC room = an earlier module run: deleted and redrawn;
+any other wall inside = the room is skipped.
+
+v2 (12 Dec 2026): v1 + one accessible cubicle per WC room.
+
+v2: across the FAR end of every WC room 2.20 m wide or more: 1.60 m deep x the room width (accessible WC 1.50 x 2.20,
+rule sheet plan_furnishing_rules_2026-12-11; Aras 8 Dec: wheelchair cubicle inside the WC room, never a separate room),
+thin wall 0.10 with a 0.90 m door opening into it on the aisle side, pan 0.45 m from the end wall on the plumbing wall.
+No urinals (not on the board). Rooms with walls inside them stay skipped (their cubicles are already drawn).
+
+v1 (12 Dec 2026). Archicad + Tapir, any open file. Asks before it changes anything.
 
 Aras 12 Dec 19:55-20:00 UTC: "your furnishings are too inaccurate", example board Arch3310 "many of those solutions are
 modular anyways you can directly copy it", "becareful how i drew the toilet walls", "those are generic archicad walls
@@ -15,8 +32,8 @@ basins, urinals and partition objects inside it are deleted and the module is dr
 already has walls inside it, that is not a rectangle, has no door, or is too small for 1 cubicle + 1.0 m aisle.
 It uses the WC and basin library parts already in the file (else "WC" / "Basin"). It does not save.
 
-Run:  python bergama_wc_module_v1.py            (asks which open Archicad)
-      python bergama_wc_module_v1.py 19724      (that Archicad's port)
+Run:  python bergama_wc_module_v3.py            (asks which open Archicad)
+      python bergama_wc_module_v3.py 19724      (that Archicad's port)
 """
 import json, math, re, sys, urllib.request
 
@@ -117,12 +134,14 @@ def main():
     parts = {}
     for d in od:
         nm = ((d.get("details") or {}).get("libPart") or {}).get("name") or ""
-        if re.search(r"\bwc\b|toilet", nm, re.I) and "wc" not in parts:
+        if re.search(r"disabled|accessible", nm, re.I) and "acc" not in parts:
+            parts["acc"] = nm
+        elif re.search(r"\bwc\b|toilet", nm, re.I) and "wc" not in parts:
             parts["wc"] = nm
         if re.search(r"basin|sink|lavabo", nm, re.I) and "basin" not in parts:
             parts["basin"] = nm
-    p_wc, p_ba = parts.get("wc", "WC"), parts.get("basin", "Basin")
-    print("Parts used: WC = '%s', basin = '%s'" % (p_wc, p_ba))
+    p_wc, p_ba, p_acc = parts.get("wc", "WC"), parts.get("basin", "Basin"), parts.get("acc", "WC Disabled")
+    print("Parts used: WC = '%s', accessible WC = '%s', basin = '%s'" % (p_wc, p_acc, p_ba))
     plan, skip = [], []
     for g, d in zip(zg, zd):
         t = d.get("details") or {}
@@ -135,14 +154,17 @@ def main():
             continue
         x0, y0, x1, y1 = rc
         inside = lambda x, y, m=0.0: x0 - m <= x <= x1 + m and y0 - m <= y <= y1 + m
-        inner = 0
-        for w in wd:
+        inner, oldw = 0, []
+        for w_g, w in zip(wg, wd):
             wt = w.get("details") or {}
             if w.get("floorIndex", fl) != fl or not wt.get("begCoordinate"):
                 continue
             b, e = wt["begCoordinate"], wt["endCoordinate"]
             if inside(b["x"], b["y"], -0.2) and inside(e["x"], e["y"], -0.2):
-                inner += 1
+                if (wt.get("begThickness") or wt.get("thickness") or 1.0) <= 0.105:
+                    oldw.append(w_g)            # v3: an earlier module run: redrawn
+                else:
+                    inner += 1
         if inner:
             skip.append("%s (floor %s): %d walls inside it already" % (nm, fl, inner))
             continue
@@ -172,14 +194,16 @@ def main():
             ou = y0 if u_dir == 1 else y1
             ov = x0 if v_dir == 1 else x1
             W = lambda u, v: (ov + v_dir * v, ou + u_dir * u)
-        n = max(0, min(8, int((L - 1.1 - 1.2 - 0.1) / (CW + PT))))
+        AC = 1.60 + PT if Wd >= 2.2 else 0.0
+        n = max(0, min(8, int((L - AC - 1.20) / (CW + PT))))
         aisle = Wd - CD - PT
-        if n == 0 or aisle < 1.0:
+        if (n == 0 and not AC) or aisle < 1.0:
             skip.append("%s (floor %s): %.2f x %.2f m too small (cubicles %d, aisle %.2f)" % (nm, fl, L, Wd, n, aisle))
             continue
-        f_ = W(0.0, 1.0)
-        f0 = W(0.0, 0.0)
-        face = math.degrees(math.atan2(f_[1] - f0[1], f_[0] - f0[0]))       # fixtures look away from the plumbing wall
+        ang = lambda a, b: math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
+        face = ang(W(0.0, 0.0), W(0.0, 1.0))           # fixtures look away from the plumbing wall
+        f_in = ang(W(1.0, 0.0), W(0.0, 0.0))           # ... from the far end wall toward the entrance
+        f_ent = ang(W(0.0, 0.0), W(1.0, 0.0))          # ... from the entrance wall into the room
         old = []
         for g_o, d_o, b_o in zip(og, od, ob):
             nm_o = ((d_o.get("details") or {}).get("libPart") or {}).get("name") or ""
@@ -188,24 +212,34 @@ def main():
                                                                                      (b_["yMin"] + b_["yMax"]) / 2.0):
                 old.append(g_o)
         walls, doors, objs = [], [], []
+        if AC:
+            a_, b_ = W(L - AC + PT / 2.0, 0.0), W(L - AC + PT / 2.0, Wd)
+            off_ = CD + PT + aisle / 2.0
+            q_ = W(L - 0.8, Wd / 2.0)
+            if (b_[0] - a_[0]) * (q_[1] - a_[1]) - (b_[1] - a_[1]) * (q_[0] - a_[0]) < 0:
+                a_, b_, off_ = b_, a_, Wd - off_
+            walls.append((a_, b_, [off_], 0.9))
+            objs.append((p_acc, W(L - 0.45, 0.0), face, W(L, 0.0)))         # back on the plumbing wall, side on the end wall
+            objs.append((p_ba, W(L, Wd - 0.15 - 0.3), f_in, None))
         for i in range(n):
-            uc = L - (i * (CW + PT) + CW + PT / 2.0)
-            walls.append((W(uc, 0.0), W(uc, CD + PT), []))
-            objs.append((p_wc, W(L - (i * (CW + PT) + CW / 2.0), 0.0), "back"))
-        a_, b_ = W(L, CD + PT / 2.0), W(L - n * (CW + PT), CD + PT / 2.0)
-        offs = [i * (CW + PT) + CW / 2.0 for i in range(n)]
-        q_ = W(L - CW / 2.0, CD / 2.0)
-        if (b_[0] - a_[0]) * (q_[1] - a_[1]) - (b_[1] - a_[1]) * (q_[0] - a_[0]) < 0:
-            a_, b_, offs = b_, a_, [n * (CW + PT) - o for o in offs]
-        walls.append((a_, b_, offs))
-        u_b = L - n * (CW + PT) - 0.1
-        for k in range(2):
-            objs.append((p_ba, W(u_b - 0.3 - k * 0.6, 0.0), "back"))
-        plan.append({"name": nm, "fl": fl, "n": n, "aisle": aisle, "old": old, "walls": walls, "objs": objs,
+            uc = L - AC - (i * (CW + PT) + CW + PT / 2.0)
+            walls.append((W(uc, 0.0), W(uc, CD + PT), [], DW))
+            objs.append((p_wc, W(L - AC - (i * (CW + PT) + CW / 2.0), 0.0), face, None))
+        if n:
+            a_, b_ = W(L - AC, CD + PT / 2.0), W(L - AC - n * (CW + PT), CD + PT / 2.0)
+            offs = [i * (CW + PT) + CW / 2.0 for i in range(n)]
+            q_ = W(L - AC - CW / 2.0, CD / 2.0)
+            if (b_[0] - a_[0]) * (q_[1] - a_[1]) - (b_[1] - a_[1]) * (q_[0] - a_[0]) < 0:
+                a_, b_, offs = b_, a_, [n * (CW + PT) - o for o in offs]
+            walls.append((a_, b_, offs, DW))
+        for k in range(2):           # basins on the entrance wall, from the plumbing corner
+            objs.append((p_ba, W(0.0, 0.15 + 0.3 + k * 0.65), f_ent, None))
+        plan.append({"name": nm, "fl": fl, "n": n, "ac": bool(AC), "aisle": aisle, "old": old + oldw, "walls": walls, "objs": objs,
                      "face": face, "size": (L, Wd)})
     for p in plan:
-        print("  %-28s floor %s  %.2f x %.2f m: delete %d old fixtures, %d cubicles, aisle %.2f m, 2 basins" % (
-            p["name"][:28], p["fl"], p["size"][0], p["size"][1], len(p["old"]), p["n"], p["aisle"]))
+        print("  %-28s floor %s  %.2f x %.2f m: delete %d old fixtures, %s%d cubicles, aisle %.2f m, 2 basins" % (
+            p["name"][:28], p["fl"], p["size"][0], p["size"][1], len(p["old"]), "1 accessible + " if p["ac"] else
+            "FLAG no accessible cubicle (under 2.20 m wide) + ", p["n"], p["aisle"]))
     for s in skip:
         print("  FLAG skipped: %s" % s)
     if not plan:
@@ -222,27 +256,88 @@ def main():
         names = []
     hin = next((x for x in names if "internal" in x.lower()), None) or next((x for x in names if "generic" in x.lower()), None)
     tot = {"del": 0, "walls": 0, "doors": 0, "objs": 0}
+    # v3: which side of an Outside line the body takes in this file (probe wall, deleted again)
+    side = "left"
+    try:
+        pr = call(port, "CreateWalls", {"wallsData": [{"begCoordinate": {"x": -900.0, "y": -900.0}, "endCoordinate": {"x": -898.0, "y": -900.0},
+                  "floorIndex": 0, "zCoordinate": 0.0, "height": 1.0, "structureType": "Basic", "thickness": 0.2,
+                  "referenceLineLocation": "Outside"}]})
+        pg = [((e or {}).get("elementId") or {}).get("guid") for e in (pr.get("elements") or [])]
+        pg = [g for g in pg if g]
+        if pg:
+            bb = box(chunks(port, "Get2DBoundingBoxes", pg, "boundingBoxes2D")[0]) or {}
+            call(port, "DeleteElements", {"elements": [{"elementId": {"guid": g}} for g in pg]})
+            side = "right" if bb.get("yMin", -900.0) < -900.05 else "left"
+    except Exception as ex:
+        print("  probe wall failed (%s): body taken as left" % ex)
+    print("Outside line: body on the %s of begin -> end in this file" % side)
+    lines = []
+    for w in wd:
+        wt = w.get("details") or {}
+        if wt.get("begCoordinate"):
+            lines.append((w.get("floorIndex", 0), (wt["begCoordinate"]["x"], wt["begCoordinate"]["y"]),
+                          (wt["endCoordinate"]["x"], wt["endCoordinate"]["y"])))
+
+    def snap(fl_, a, b, others):
+        """ends within 0.40 m of a crossing with a non-parallel wall line move to that crossing"""
+        out = [a, b]
+        for k_ in (0, 1):
+            ux, uy = b[0] - a[0], b[1] - a[1]
+            ln = math.hypot(ux, uy) or 1.0
+            ux, uy = ux / ln, uy / ln
+            E_, best = out[k_], None
+            for f2, c0, c1 in others:
+                if f2 != fl_:
+                    continue
+                vx, vy = c1[0] - c0[0], c1[1] - c0[1]
+                lj = math.hypot(vx, vy) or 1.0
+                vx, vy = vx / lj, vy / lj
+                den = ux * vy - uy * vx
+                if abs(den) < 0.5:
+                    continue
+                t = ((c0[0] - a[0]) * vy - (c0[1] - a[1]) * vx) / den
+                X = (a[0] + ux * t, a[1] + uy * t)
+                dist = math.hypot(X[0] - E_[0], X[1] - E_[1])
+                sj = (X[0] - c0[0]) * vx + (X[1] - c0[1]) * vy
+                if dist <= 0.40 and -0.40 <= sj <= lj + 0.40 and (best is None or dist < best[0]):
+                    best = (dist, X)
+            if best:
+                out[k_] = best[1]
+        return out[0], out[1]
+    n_snap = 0
     for p in plan:
         if p["old"]:
             call(port, "DeleteElements", {"elements": [{"elementId": {"guid": g}} for g in p["old"]]})
             tot["del"] += len(p["old"])
-        wl = []
-        for (a, b, _o) in p["walls"]:
+        wl, fin = [], []
+        new_lines = []
+        for (a, b, _o, _w) in p["walls"]:
             dx, dy = b[0] - a[0], b[1] - a[1]
             L = math.hypot(dx, dy) or 1.0
-            ox, oy = dy / L * PT / 2.0, -dx / L * PT / 2.0     # Outside line, body on the left: line moved right by t/2
-            wl.append({"begCoordinate": {"x": round(a[0] + ox, 4), "y": round(a[1] + oy, 4)},
-                       "endCoordinate": {"x": round(b[0] + ox, 4), "y": round(b[1] + oy, 4)},
+            sg = 1.0 if side == "left" else -1.0              # Outside line moved half the thickness away from the body
+            ox, oy = sg * dy / L * PT / 2.0, -sg * dx / L * PT / 2.0
+            new_lines.append((p["fl"], (a[0] + ox, a[1] + oy), (b[0] + ox, b[1] + oy)))
+        for (a, b, offs, _w), (f_, a2, b2) in zip(p["walls"], new_lines):
+            a3, b3 = snap(f_, a2, b2, lines + [q for q in new_lines if q[1] != a2])
+            n_snap += (a3 != a2) + (b3 != b2)
+            ux, uy = b2[0] - a2[0], b2[1] - a2[1]
+            ln = math.hypot(ux, uy) or 1.0
+            sh = ((a2[0] - a3[0]) * ux + (a2[1] - a3[1]) * uy) / ln   # door offsets keep their place
+            fin.append([o_ + sh for o_ in offs])
+            a, b = a3, b3
+            wl.append({"begCoordinate": {"x": round(a[0], 4), "y": round(a[1], 4)},
+                       "endCoordinate": {"x": round(b[0], 4), "y": round(b[1], 4)},
                        "floorIndex": p["fl"], "zCoordinate": 0.0, "height": WH, "structureType": "Basic",
                        "thickness": PT, "referenceLineLocation": "Outside"})
         wgs = [((e or {}).get("elementId") or {}).get("guid") for e in
                (call(port, "CreateWalls", {"wallsData": wl}).get("elements") or [])]
         tot["walls"] += sum(1 for g in wgs if g)
         dl = []
-        for (a, b, offs), g in zip(p["walls"], wgs):
+        lines += new_lines
+        for (a, b, _offs, dw_), g, offs in zip(p["walls"], wgs, fin):
             for off in offs:
                 if g:
-                    e = {"ownerWallId": {"guid": g}, "centerOffset": round(off, 3), "width": DW, "height": DH,
+                    e = {"ownerWallId": {"guid": g}, "centerOffset": round(off, 3), "width": dw_, "height": DH,
                          "sillHeight": 0.0, "oSide": True, "reflected": False}
                     if hin:
                         e["favoriteName"] = hin
@@ -255,7 +350,7 @@ def main():
             tot["doors"] += sum(1 for e in (r.get("elements") or []) if (e or {}).get("elementId"))
         # objects: made at the spot, then moved so their 2D box sits flush on the plumbing wall, centred on the spot
         ol = [{"libraryPartName": nm, "coordinates": {"x": round(pt[0], 4), "y": round(pt[1], 4), "z": 0.0},
-               "angle": round(angle_for(p["face"]), 5), "floorIndex": p["fl"]} for nm, pt, _k in p["objs"]]
+               "angle": round(angle_for(fc), 5), "floorIndex": p["fl"]} for nm, pt, fc, _e in p["objs"]]
         try:
             r = call(port, "CreateObjects", {"objectsData": ol})
         except Exception:
@@ -263,25 +358,30 @@ def main():
         ogs = [((e or {}).get("elementId") or {}).get("guid") for e in (r.get("elements") or [])]
         bbs = chunks(port, "Get2DBoundingBoxes", [g for g in ogs if g], "boundingBoxes2D")
         mv, k = [], 0
-        fx, fy = math.cos(math.radians(p["face"])), math.sin(math.radians(p["face"]))
-        for (nm, pt, _k), g in zip(p["objs"], ogs):
+        for (nm, pt, fc, end_), g in zip(p["objs"], ogs):
             if not g:
                 continue
             b = box(bbs[k]) or {}
             k += 1
             if not b:
                 continue
+            fx, fy = math.cos(math.radians(fc)), math.sin(math.radians(fc))
             cx, cy = (b["xMin"] + b["xMax"]) / 2.0, (b["yMin"] + b["yMax"]) / 2.0
-            hd = ((b["xMax"] - b["xMin"]) if abs(fx) > 0.5 else (b["yMax"] - b["yMin"])) / 2.0
-            tx, ty = pt[0] + fx * (hd + 0.01), pt[1] + fy * (hd + 0.01)        # back 1 cm off the wall face
+            hx, hy = (b["xMax"] - b["xMin"]) / 2.0, (b["yMax"] - b["yMin"]) / 2.0
+            if abs(fx) > 0.5:      # back on the wall at x = pt.x; along y centred on pt, or its side on the end wall
+                tx = pt[0] + (1 if fx > 0 else -1) * (hx + 0.01)
+                ty = pt[1] if end_ is None else end_[1] - (1 if end_[1] > pt[1] else -1) * (hy + 0.01)
+            else:
+                ty = pt[1] + (1 if fy > 0 else -1) * (hy + 0.01)
+                tx = pt[0] if end_ is None else end_[0] - (1 if end_[0] > pt[0] else -1) * (hx + 0.01)
             mv.append({"elementId": {"guid": g}, "moveVector": {"x": round(tx - cx, 4), "y": round(ty - cy, 4), "z": 0.0}})
         if mv:
             call(port, "MoveElements", {"elementsWithMoveVectors": mv})
         tot["objs"] += sum(1 for g in ogs if g)
         print("  %s floor %s: %d walls, %d doors wanted, %d fixtures made" % (p["name"], p["fl"], sum(1 for g in wgs if g),
                                                                            len(dl), sum(1 for g in ogs if g)))
-    print("Done: %d old fixtures deleted, %d thin walls, %d doors, %d fixtures in %d rooms. Not saved: check, then save." % (
-        tot["del"], tot["walls"], tot["doors"], tot["objs"], len(plan)))
+    print("Done: %d old fixtures / module walls deleted, %d thin walls (%d ends to line crossings), %d doors, %d fixtures"
+          " in %d rooms. Not saved: check, then save." % (tot["del"], tot["walls"], n_snap, tot["doors"], tot["objs"], len(plan)))
     print("Check the fixture heights in 3D on upper floors (made at 0 over their story).")
 
 
