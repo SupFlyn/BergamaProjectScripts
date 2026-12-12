@@ -1,5 +1,83 @@
 # -*- coding: utf-8 -*-
-"""Bergama N6 research centre, building script v87 (12 Dec 2026): v86 with the plans optimized by Aras's plan rules.
+"""Bergama N6 research centre, building script v95 (12 Dec 2026): v94 + Aras's public stair core, reference lines on
+the real outer faces and meeting at every junction, no glass / no windows on service rooms.
+
+v95 (Aras 21:15 UTC "you havent looked at the n6 building that i have done vertical circulation changes like i have
+added shafts", "outside face lines are not showing outside faces", "you still use glass on every room ... WC has glass
+in front which it shoudlnt", "referance lines are not matching"):
+- public stair + lift as in his v91 hand edit (dump 12 Dec): core x 289.69..291.99, y 12.54..15.64, three walls 0.30 m
+  (open to the west = lift door to the hall), 2 storeys high; U stair round it x 289.69..293.99, y 10.54..17.64
+  (baseline = the core's outer faces, flight 2.0); Vertical circulation zone x 289.69..294, y 10.24..18; the side
+  corridor's door moves to its south wall (from the cafe), the gallery's terrace door to its short east side.
+- the side of the body of an Outside wall is MEASURED in the file (one probe wall per structure type, deleted again)
+  instead of assumed; every wall is drawn so its body lies on the planned side: outline walls with the line on the
+  outer face, walls between rooms centred on their line.
+- reference lines meet: every main wall end within 0.40 m of a crossing wall's line goes to the crossing point of the
+  two lines (doors and windows keep their place).
+- no windows in WCs, stores, janitor, changing, waste and plant rooms; roof infill pieces are glass only above a
+  glass facade side of the room under them (was: any public room).
+
+v94 (12 Dec 2026): v93 + one accessible cubicle per WC room.
+
+v94: the board module has no accessible cubicle; Aras's own rule (8 Dec, v92 comment: "the LAST cubicle is the
+wheelchair cubicle ... never a separate room") keeps one: across the FAR end of every WC room, 1.60 m deep x the room
+width (>= 2.20; accessible WC 1.50 x 2.20, rule sheet plan_furnishing_rules_2026-12-11 sec. WC, UK source there), thin
+wall 0.10 with a 0.90 m door opening into it on the aisle side, pan centred 0.45 m from the end wall on the plumbing
+wall. Urinals: none (not on the board).
+
+v93 (12 Dec 2026): v92 + Aras's back-of-house row + the WC module of his
+board + walls between rooms on an Outside reference line + solid roof infill over service rooms.
+
+v93 (Aras 12 Dec 19:55-20:01 UTC "your furnishings are too inaccurate", "too much space behind the toilets", "you put
+glass walls where you shouldnt", "you still drawing the inside walls with center referance line", the example board
+Arch3310 "many of those solutions are modular anyways you can directly copy it", "becareful how i drew the toilet
+walls", "those are generic archicad walls that are just thin and putted a door on it", "rebuild ... from fresh files"):
+- WC rooms = the board's WC module (enlarged plan "WC 9.750 m2", 1:50, measured from the PDF): cubicles 0.75 m clear x
+  1.46 m deep in a row on one long wall (plumbing wall), partitions = thin generic Walls 0.10 m with ONE thin front Wall
+  carrying a 0.60 m Door per cubicle opening INTO the cubicle, pan on the back wall; 2 basins on the same wall at the
+  door end; aisle in front. Wall height 2.40 m and door height 2.00 m ASSUMED (not readable on the board). The board
+  module has no accessible cubicle and no urinals: none drawn (FLAG line).
+- public back-of-house row from Aras's hand edits of v91 (dump 12 Dec): corridor 1.5 m clear (wall centres y 10.315 /
+  11.965) from the stair hall, 3 m bays north of it: WC women, WC men, First aid, Baby room; Cafe kitchen x 306..312 y
+  11.965..15 with its door at x 310.9 from the cafe; Storage (was janitor + cafe store) y 15..18; the Entry control
+  zone is gone. Public stair: unchanged (the stair base holds it; Tapir draws no stairs) FLAG.
+- every wall between two rooms takes referenceLineLocation Outside, its line moved by half the thickness so the body
+  stays centred where it was.
+- roof infill triangles over the public outer walls are glass only over public rooms (hall, cafe, exhibition,
+  gallery); over WCs, stores, kitchen, first aid, baby room and staff rooms they are solid.
+
+v92: v91 with the zone self-check fixed.
+
+v92: v91 paired the zone guids with the room list after the merge (one off after each merged group), so the zone
+height self-check and the board zone data read the wrong room; both now use the merged zone list ZRZ. Model unchanged.
+
+v91: v90 with one zone per open space.
+
+v91 (Aras 12 Dec 18:59 UTC "dont draw zones, next to each other like this, merge them"): rooms of one open space (same
+floor, same grp, same name, touching) get ONE zone = the union outline of their clear rectangles, one label; height,
+code, category from the largest piece. A group whose union is not one outline without holes stays split (FLAG).
+
+v90: v89 with the slabs at the back of the display order.
+
+v90 (Aras 12 Dec 18:56 UTC "push the slabs to the most bottom layer"): every slab gets drawIndex 1 (Send to Back) through
+SetDetailsOfElements, so zones, furniture, stairs and walls draw over the slabs on the plan; one log line, FLAG if refused.
+
+v89: v88 with no zone called "Atrium".
+
+v89 (Aras 12 Dec 18:55 UTC "dont write atrium"): the public zones atrA/atrB/atrC are named "Entrance hall"; the cafe and
+the first floor void name it the same way. No zone name says atrium (internal keys and kind "atrium" unchanged).
+
+v88: v87 + W supports under the outermost roof corners.
+
+v88 (Aras 12 Dec 18:46-18:47 UTC: "update the n6 building ... v supports, supports the outermost corners of the roof",
+"make it this W like structure on the most outermost corners", picture = Begum's corner V pair): every outer (convex)
+corner of the main roof (5), the tail roof (2) and the public roof (4) gets ONE W = two V columns side by side, round
+timber POST_D like the other V's. Their two middle arms meet under the corner (heads CW_MID apart, they touch, never
+cross), the outer arms reach out along the two eaves (CORNER W, wraps the corner in plan). Sizes (DESIGN, mine):
+heads CW_IN inside both roof edges, outer heads CW_S along each edge, feet CW_G in from the edge. Each corner tries
+in order: corner W, smaller corner W, straight W along edge A, straight W along edge B; a try is dropped when a
+foot or arm stands in a room / seating area / deck, passes through a lower roof, or comes closer than POST_D + 0.10
+to any other column (3D, sampled). Corner without a valid try = FLAG line, no support (never a plain post).
 
 v87 (Aras 12 Dec 15:20-15:32 UTC, thread "Optimize plans of the three proposals"; rules A1-A12 in
 research/plan_furnishing_rules_2026-12-11/00_RULES_plan_and_furnishing_2026-12-11.md section 1b; sheets
@@ -404,7 +482,7 @@ Keep Archicad free of clicks while it runs (SaveProject fails on "ongoing user i
 """
 import colorsys, json, math, os, shutil, sys, time, urllib.request
 
-VERSION = "v87"
+VERSION = "v95"
 HOME = os.path.expanduser("~")
 ROOT = os.path.join(HOME, "Downloads", "Bergama")
 OUT_DIR = os.path.join(ROOT, "output", "n6_building")
@@ -665,7 +743,7 @@ RAIL_H = 1.1                                  # guard rails (ASSUMED)
 Z_RDG = Z_VAL + S10 * GRID                    # every plane is one 6 m bay wide: ridge 1.00 m over the valley
 Z1V, Z1R = FLOOR_H + Z_VAL, FLOOR_H + Z_RDG   # first floor bodies: roof underside +7.00 valley / +8.00 ridge
 ROOMS = []
-NOWIN = ("stair", "lift", "ustore", "void")
+NOWIN = ("stair", "lift", "ustore", "void", "store", "wc", "change", "waste", "tech0")   # v95: no glass on service rooms
 HIGHWIN = ("store", "wc", "change", "waste", "tech0")
 # v52 daylight (Aras 10 Dec 14:20 UTC "prioritise about how the light will enter the space"). DESIGN RULE OF THUMB:
 # side light is taken to reach DAY_K x the window head height into a room. Source of the figure: K. Mansy, "Daylight
@@ -822,36 +900,33 @@ def layout():
     b = "public"
     R(b, 0, "ex0b", "Exhibition, ground floor", 261, 0, 264, 18, "pub", "2.1", grp="ex0", win="high", free=True)
     R(b, 0, "ex0", "Exhibition, ground floor", 264, 0, 279, 18, "pub", "2.1", grp="ex0", kind="exh", win="high")
-    R(b, 0, "exin", "Entry control", 279, 6, 282, 12, "pub", "2.1", [("E", None, W)], grp="ex0")
+    R(b, 0, "exin", "Exhibition, ground floor", 279, 6, 282, 12, "pub", "2.1", [("E", None, W)], grp="ex0")   # v93: no Entry control zone
     R(b, 0, "sec", "Info + security", 279, 0, 282, 6, "serv", "9.4", [("E", None, 0.9)], kind="single")
     R(b, 0, "xsto", "Exhibition store", 279, 12, 282, 18, "serv", "S", [("W", None, W)], kind="store")   # v87: only from the exhibition
-    R(b, 0, "atrA", "Atrium", 282, 0, 294, 12, "pub", "1.1", [("S", 284.5, 1.8)], grp="atr0", kind="atrium", glass="S")
+    R(b, 0, "atrA", "Entrance hall", 282, 0, 294, 10.24, "pub", "1.1", [("S", 284.5, 1.8)], grp="atr0", kind="atrium", glass="S")
     # v57 core against the north wall: lift x 289.6..291.84 with the stair round it (opens south to the atrium)
-    R(b, 0, "atrB", "Atrium", 282, 12, 287.6, 18, "pub", "1.1", grp="atr0", free=True)
-    R(b, 0, "atrC", "Atrium", 287.6, 12, 294, 13.3, "pub", "1.1", grp="atr0", free=True)
-    R(b, 0, "pst0", "Vertical circulation", 287.6, 13.3, 294, 18, grp="atr0", kind="stair")
-    R(b, 0, "pcor", "Side corridor", 294, 9, 306, 12, grp="atr0")
-    R(b, 0, "faid", "First aid", 300, 12, 303, 18, "pub", "1.9", [("S", None, 0.9)], kind="aid")
-    R(b, 0, "baby", "Baby room", 303, 12, 306, 18, "pub", "1.7", [("S", None, 0.9)], kind="rest")
-    # v55 (Aras 18:58 UTC): ONE cafe x 294..312 (former cafe + kitchen + play corner); kitchen in the janitor's place,
-    # janitor between the WCs and the kitchen (my choices)
-    R(b, 0, "pwcW", "WC women", 294, 12, 297, 18, "serv", "1.10", [("S", None, 0.9)], kind="wc")
-    R(b, 0, "pwcM", "WC men", 297, 12, 300, 18, "serv", "1.10", [("S", None, 0.9)], kind="wc")
-    R(b, 0, "pjan", "Janitor + cleaning store", 306, 15, 309, 18, "serv", "9.3", [("N", None, 0.9)], kind="store")   # v87: back door to the north
-    R(b, 0, "pkst", "Cafe store", 309, 15, 312, 18, "serv", "S", [("N", None, 1.2), ("S", None, 0.9)], kind="store")   # v87: deliveries from the north
-    # (cafe first: its own south door, near the atrium, decides where the serving counter goes = the east end, by the
-    # kitchen door; the terrace door sits south of the counter)
-    R(b, 0, "cafe", "Cafe (open to the atrium)", 294, 0, 312, 9, "pub", "1.4", [("S", 298.5, W), ("E", 1.5, W)], grp="atr0",
+    # v95: Aras's core + stair (his v91 hand edit): hall to x 289.69, Vertical circulation x 289.69..294, y 10.24..18
+    R(b, 0, "atrB", "Entrance hall", 282, 10.24, 289.69, 18, "pub", "1.1", grp="atr0", free=True)
+    R(b, 0, "pst0", "Vertical circulation", 289.69, 10.24, 294, 18, grp="atr0", kind="stair")
+    # v93: back-of-house row as Aras drew it by hand on v91 (wall centres y 10.315 / 11.965, 3 m bays, wall y 15)
+    R(b, 0, "pcor", "Side corridor", 294, 10.315, 306, 11.965, "circ", "", [("S", None, 1.0)])   # v95: door from the cafe
+    R(b, 0, "pwcW", "WC women", 294, 11.965, 297, 18, "serv", "1.10", [("S", None, 0.9)], kind="wc")
+    R(b, 0, "pwcM", "WC men", 297, 11.965, 300, 18, "serv", "1.10", [("S", None, 0.9)], kind="wc")
+    R(b, 0, "faid", "First aid", 300, 11.965, 303, 18, "pub", "1.9", [("S", None, 0.9)], kind="aid")
+    R(b, 0, "baby", "Baby room", 303, 11.965, 306, 18, "pub", "1.7", [("S", None, 0.9)], kind="rest")
+    R(b, 0, "pkit", "Cafe kitchen", 306, 11.965, 312, 15, "pub", "1.5", [("S", 310.9, 0.9)], kind="kitchen", win="high")
+    R(b, 0, "pjan", "Storage", 306, 15, 312, 18, "serv", "S", [("S", None, 0.9), ("N", None, 1.2)], kind="store")
+    R(b, 0, "cafe", "Cafe (open to the entrance hall)", 294, 0, 312, 9, "pub", "1.4", [("S", 298.5, W), ("E", 1.5, W)], grp="atr0",
       kind="cafe", glass="SE")
-    R(b, 0, "pkit", "Cafe kitchen", 306, 9, 312, 15, "pub", "1.5", [("S", 309.0, 1.0, "slide")],
-      kind="kitchen", win="high")
+    R(b, 0, "cafe2", "Cafe (open to the entrance hall)", 294, 9, 306, 10.315, "pub", "1.4", grp="atr0", free=True)
+    R(b, 0, "cafe3", "Cafe (open to the entrance hall)", 306, 9, 312, 11.965, "pub", "1.4", grp="atr0", free=True)
     R(b, 1, "ex1b", "Exhibition, first floor", 261, 0, 264, 18, "pub", "2.1", grp="ex1", win="high", free=True)
     R(b, 1, "ex1", "Exhibition, first floor", 264, 0, 282, 18, "pub", "2.1", [("E", 13.5, W)], grp="ex1", kind="exh",
       win="high")
-    R(b, 1, "void", "Void over the atrium", 282, 0, 294, 9, grp="gal", kind="void", glass="S")
-    R(b, 1, "galA", "Gallery + visitors' lounge", 282, 9, 287.6, 18, "pub", "1.3", grp="gal", kind="lounge")
-    R(b, 1, "galC", "Gallery + visitors' lounge", 287.6, 9, 294, 13.3, "pub", "1.3", [("E", 11.0, W)], grp="gal", free=True)
-    R(b, 1, "pst1", "Vertical circulation", 287.6, 13.3, 294, 18, grp="gal", kind="stair")
+    R(b, 1, "void", "Void over the entrance hall", 282, 0, 294, 9, grp="gal", kind="void", glass="S")
+    R(b, 1, "galA", "Gallery + visitors' lounge", 282, 9, 289.69, 18, "pub", "1.3", grp="gal", kind="lounge")
+    R(b, 1, "galC", "Gallery + visitors' lounge", 289.69, 9, 294, 10.24, "pub", "1.3", [("E", None, 1.0)], grp="gal", free=True)
+    R(b, 1, "pst1", "Vertical circulation", 289.69, 10.24, 294, 18, grp="gal", kind="stair")
 
 
 # ====================================================================== geometry from the rooms
@@ -1331,8 +1406,125 @@ def roofs():
         vcol(260.0, y, -1.0, 0, N6_VH, pub_zroof)
     for y in (11.5, 16.0):                            # east: north of the east cafe terrace (y 0..9)
         vcol(313.0, y, 1.0, 0, N6_VH, pub_zroof)
+    corner_ws()
     # RAMP x 60 -> 12, y -6..-3: a sloped plate, top 0.00 -> +4.00 (1 in 12, ASSUMED)
     # v65 (Aras 20:02 UTC "remove the ramp"): no ramp plate
+
+
+
+# v88 corner W supports (DESIGN sizes, mine)
+CW_S, CW_G, CW_IN, CW_MID = 3.6, 1.0, 0.4, 0.25    # outer head along the edge / foot in from the edge / head inset / middle head off the corner
+
+
+def corner_ws():
+    """v88 (Aras 12 Dec 18:46-18:47 UTC): a W (two V columns, middle arms meeting under the corner) on every outer
+    roof corner. See the header. Adds to VCOL; one log line per corner + a total"""
+    def pip(x, y, poly):
+        c = False
+        for (x0, y0), (x1, y1) in zip(poly, poly[1:] + poly[:1]):
+            if (y0 > y) != (y1 > y) and x < x0 + (y - y0) * (x1 - x0) / (y1 - y0):
+                c = not c
+        return c
+
+    def inside(x, y, poly, m):
+        return pip(x, y, poly) and all(pip(x + dx, y + dy, poly) for dx, dy in ((m, 0), (-m, 0), (0, m), (0, -m)))
+    xk, xa, xb = N6_XK, N6_RP[0][0], N6_RP[-1][0]
+    MAIN = [(xa, -20.4), (xk, -20.4), (xk, -4.8), (xb, -4.8), (xb, 20.4), (xa, 20.4)]
+    TAIL = [(-14.4, -32.4), (8.4, -32.4), (8.4, -18.0), (-14.4, -18.0)]
+    pa, pb = PUB_RP[0][0], PUB_RP[-1][0]
+    PUB = [(pa, -4.8), (pb, -4.8), (pb, 20.4), (pa, 20.4)]
+    zt = lambda x, y: n6_ztail(y)
+    big, small = [(CW_S, CW_G), (CW_S * 2.0 / 3.0, CW_G * 0.8)], [(CW_S / 2.0, CW_G / 2.0)]
+    # (name, corner, u = along edge A into the roof, v = along edge B into the roof, roof outline, z of the underside,
+    #  lower roofs the arms must not pass through, sizes)
+    CORN = [("main NW", (xa, 20.4), (0, -1), (1, 0), MAIN, n6_zroof, [TAIL], big),
+            ("main SW", (xa, -20.4), (0, 1), (1, 0), MAIN, n6_zroof, [TAIL], big),
+            ("main S knee", (xk, -20.4), (0, 1), (-1, 0), MAIN, n6_zroof, [TAIL], big),
+            ("main SE", (xb, -4.8), (0, 1), (-1, 0), MAIN, n6_zroof, [TAIL], big),
+            ("main NE", (xb, 20.4), (0, -1), (-1, 0), MAIN, n6_zroof, [TAIL], big),
+            ("tail SW", (-14.4, -32.4), (0, 1), (1, 0), TAIL, zt, [], small),
+            ("tail SE", (8.4, -32.4), (0, 1), (-1, 0), TAIL, zt, [], small),
+            ("public NW", (pa, 20.4), (0, -1), (1, 0), PUB, pub_zroof, [], big),
+            ("public SW", (pa, -4.8), (0, 1), (1, 0), PUB, pub_zroof, [], big),
+            ("public SE", (pb, -4.8), (0, 1), (-1, 0), PUB, pub_zroof, [], big),
+            ("public NE", (pb, 20.4), (0, -1), (-1, 0), PUB, pub_zroof, [], big)]
+    ground = [(r["fl"], (r["x0"], r["y0"], r["x1"], r["y1"])) for r in ROOMS]
+    ground += [(f_, (x0, y0, x1, y1)) for _n, f_, x0, y0, x1, y1, _k in OUTSEAT]
+    decks = [(x0, y0, x1, y1) for _n, x0, y0, x1, y1 in DECKS + F1SLAB]
+
+    def inr(x, y, rc, m):
+        return rc[0] - m < x < rc[2] + m and rc[1] - m < y < rc[3] + m
+
+    def pts(a):
+        (fx, fy, hx, hy, hz) = a
+        return [(fx + (hx - fx) * k / 30.0, fy + (hy - fy) * k / 30.0, hz * k / 30.0) for k in range(31)]
+
+    def dist(a, b):
+        return min(math.sqrt((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2) for p in pts(a) for q in pts(b))
+    others = list(VCOL) + [(x_, y_, x_, y_, FLOOR_H - SLAB_T) for x_, y_ in YPOST]
+    clr = POST_D + 0.10
+    n_ok = 0
+    for name, (kx, ky), u, v, poly, zf, below, sizes in CORN:
+        hm = (kx + CW_IN * (u[0] + v[0]), ky + CW_IN * (u[1] + v[1]))
+        add = lambda p, d, t: (p[0] + d[0] * t, p[1] + d[1] * t)
+        tries = []
+        for s_, g_ in sizes:
+            f1 = add(add(hm, u, s_ / 2.0), v, g_)
+            f2 = add(add(hm, v, s_ / 2.0), u, g_)
+            tries.append(("corner W %.1f m" % s_, [(f1, add(hm, u, s_)), (f1, add(hm, u, CW_MID)), (f2, add(hm, v, CW_MID)), (f2, add(hm, v, s_))]))
+        s_, g_ = sizes[0]
+        for lab, e, n in (("W along edge A", u, v), ("W along edge B", v, u)):
+            f1 = add(add(hm, e, s_ / 2.0), n, g_)
+            f2 = add(add(hm, e, 1.5 * s_), n, g_)
+            tries.append((lab, [(f1, hm), (f1, add(hm, e, s_ - CW_MID)), (f2, add(hm, e, s_ + CW_MID)), (f2, add(hm, e, 2.0 * s_))]))
+        done, why = None, []
+        for lab, arms in tries:
+            arm5 = []
+            bad = ""
+            for (fx, fy), (hx, hy) in arms:
+                hz = zf(hx, hy)
+                if hz is None or not inside(hx, hy, poly, 0.25):
+                    bad = "head off the roof"
+                    break
+                arm5.append((fx, fy, hx, hy, hz))
+            for a in arm5:
+                if bad:
+                    break
+                for x, y, z in pts(a):
+                    fl = 0 if z < FLOOR_H - 0.3 else 1
+                    if any(f_ == fl and inr(x, y, rc, 0.20) for f_, rc in ground):
+                        bad = "in a room or seating area"
+                    elif FLOOR_H - 0.6 < z < FLOOR_H + 0.3 and any(inr(x, y, rc, 0.15) for rc in decks):
+                        bad = "through a deck"
+                    elif z > 2.0 and any(pip(x, y, b_) for b_ in below):
+                        bad = "through a lower roof"
+                    if bad:
+                        break
+            if not bad:
+                for i, a in enumerate(arm5):
+                    for b in others + arm5[i + 1:]:
+                        if (b[0], b[1]) == (a[0], a[1]):
+                            continue                  # two arms of one V share their foot
+                        if dist(a, b) < clr:
+                            bad = "too close to another column"
+                            break
+                    if bad:
+                        break
+            if bad:
+                why.append("%s: %s" % (lab, bad))
+                continue
+            done = (lab, arm5)
+            break
+        if done:
+            VCOL.extend(done[1])
+            others.extend(done[1])
+            n_ok += 1
+            log("corner W %s: %s, feet (%.2f, %.2f) + (%.2f, %.2f), heads z %.2f..%.2f" % (
+                name, done[0], done[1][0][0], done[1][0][1], done[1][2][0], done[1][2][1],
+                min(a[4] for a in done[1]), max(a[4] for a in done[1])))
+        else:
+            log("FLAG corner W %s not made (%s)" % (name, "; ".join(why)))
+    log("corner W supports: %d of %d roof corners%s" % (n_ok, len(CORN), "" if n_ok == len(CORN) else "  FLAG"))
 
 
 def wall_tops():
@@ -1399,6 +1591,12 @@ def wall_tops():
             if zmax > s["top"] + 0.03:
                 # v53 R8: on the public body the triangles over the outer walls are glass
                 pub_gl = s["k"][0] == "ex" and (s["c"] if s["ax"] == "v" else s["a"]) > X_SPLIT
+                if pub_gl:      # v93: glass only over public rooms, solid over WCs, stores, kitchen, first aid, staff
+                    m_ = (lo + hi) / 2.0
+                    q_ = (s["c"] + s["k"][2] * 0.05, m_) if s["ax"] == "v" else (m_, s["c"] + s["k"][2] * 0.05)
+                    rq_ = room_at(fl, *q_)
+                    sd_ = ("E" if s["k"][2] < 0 else "W") if s["ax"] == "v" else ("N" if s["k"][2] < 0 else "S")
+                    pub_gl = bool(rq_) and sd_ in rq_["glass"]     # v95: glass only over a glass facade side
                 XW.append({"fl": fl, "ax": s["ax"], "c": s["c"], "a": lo, "b": hi,
                            "k": (("gl", GLASS_T, s["k"][2]) if pub_gl else s["k"][:3]) + ("infill",), "ops": [],
                            "z0": s["top"], "top": zmax + 0.3, "exp": zmax, "trim": [i], "tag": "roof infill"})
@@ -1427,12 +1625,13 @@ def flight(tag, ax, lat, s_a, s_b, z):
                "riserHeight": RISER, "treadDepth": TREAD, "_tag": tag})
 
 
-def ustair(tag, lx0, ly0, opens):
+def ustair(tag, lx0, ly0, opens, x1=None, y1=None):
     """v57: Aras's stair round a lift shaft whose low corner is (lx0, ly0): U baseline = three sides of the shaft,
     walked clockwise, the open side (lift door, first and last step) facing opens = "S" or "W"; the flights lie
     outside the baseline (his stair: baseline x 288.70..290.94, element x 286.70..292.94). Riser count, flight width
     and landings come from the Stair defaults of the file (his stair); stepNum is ignored there (Desktop probe)"""
-    x1, y1 = lx0 + LIFT_S, ly0 + LIFT_S
+    x1 = lx0 + LIFT_S if x1 is None else x1
+    y1 = ly0 + LIFT_S if y1 is None else y1
     pts = {"S": [(lx0, ly0), (lx0, y1), (x1, y1), (x1, ly0)], "W": [(lx0, y1), (x1, y1), (x1, ly0), (lx0, ly0)]}[opens]
     ST.append({"baseLinePoints": [P(*q) for q in pts], "zCoordinate": round(dz(lx0), 4), "floorIndex": 0,
                "totalHeight": FLOOR_H, "flightWidth": STAIR_W, "_tag": tag,
@@ -1441,11 +1640,17 @@ def ustair(tag, lx0, ly0, opens):
 
 
 def stairs():
-    for tag, lx0, ly0, opens in (("research", 1.3, -6.82, "W"), ("education", 25.6, 13.3, "W"), ("public atrium", 289.6, 13.3, "S")):
-        ustair(tag + " stair", lx0, ly0, opens)
+    for tag, lx0, ly0, opens, x1, y1 in (("research", 1.3, -6.82, "W", None, None), ("education", 25.6, 13.3, "W", None, None),
+                                         ("public atrium", 289.69, 12.54, "W", 291.99, 15.64)):    # v95: Aras's core
+        ustair(tag + " stair", lx0, ly0, opens, x1, y1)
         # v59: Aras's "Elevator" object in the well, placed as in his sample (footprint centre 0.14 m to the left of the
         # well centre and 0.19 m towards its back, seen from the open side), front to the open side
         cx, cy = lx0 + LIFT_S / 2.0, ly0 + LIFT_S / 2.0
+        if x1 is not None:      # v95: his core walls 0.30 (open west): the well is x lx0..x1-0.30, y ly0+0.30..y1-0.30
+            cx, cy = (lx0 + x1 - 0.30) / 2.0, (ly0 + y1) / 2.0
+            for ax_, c_, a_, b_ in (("v", x1 - 0.15, ly0, y1), ("h", ly0 + 0.15, lx0, x1), ("h", y1 - 0.15, lx0, x1)):
+                XW.append({"fl": 0, "ax": ax_, "c": c_, "a": a_, "b": b_, "k": ("in", 0.30, 0, "fixed"), "ops": [],
+                           "z0": 0.0, "top": 2 * FLOOR_H, "tag": "lift core wall"})
         ex_, ey_, face = (cx - 0.14, cy + 0.19, 270.0) if opens == "S" else (cx + 0.19, cy + 0.14, 180.0)
         e_ = put("Elevator", ex_, ey_, face, round(dz(lx0), 4))
         e_["floorIndex"] = 0
@@ -1477,6 +1682,7 @@ PART_FP = {"Armchair 04": ("k", 0.70, 0.60, 0.80), "Bar Stool": ("c", 0.40, 0.40
            "WC": ("b", 0.44, 0.66, 0.40), "Wheelchair": ("k", 0.65, 1.10, 0.91)}
 FLOOR_PARTS = ("Office Desk Rect", "Office Chair 04", "School Desk", "Chair 05", "Office Table", "Designer Sofa 03")
 OBJ = []
+CUB = []     # v93: WC cubicle walls (thin generic walls) + the door offsets on the front wall
 SEATS = {}   # room key -> seats / workplaces placed (log)
 
 
@@ -1826,22 +2032,48 @@ def furnish(r):
         else:
             along("Outdoor Bench", "hi", 0.6, L - 0.6, gap=0.6, off=0.25, seat=3)
     elif k == "wc":
-        # entrance zone 1.6 m with the basins, then cubicles 0.9 m wide x 1.45 m deep on one long wall behind
-        # partition panels; the LAST cubicle is the wheelchair cubicle, 2.2 m wide (never a separate room, Aras 8 Dec)
-        men = "men" in r["name"].lower() and "women" not in r["name"].lower()
-        along("Basin", "hi", 0.3 if d_lo else L - 1.5, 1.5 if d_lo else L - 0.3, gap=0.0, cap=2)
-        ws = [0.9] * max(0, int((L - 1.6 - 2.2) / 0.9)) + [2.2]
-        t = 1.6
-        o("Partition Panel", mu(t), 0.38, UPL)
-        o("Partition Panel", mu(t), 1.08, UPL)
-        for w_ in ws:
-            o("WC", mu(t + (w_ / 2.0 if w_ < 1.0 else 0.5)), 0.36, VP, seat=1)
-            o("Partition Panel", mu(t + w_), 0.38, UPL)
-            o("Partition Panel", mu(t + w_), 1.08, UPL)
-            o("Partition Panel", mu(t + w_ / 2.0), 1.45, VP)
-            t += w_
-        if men and Wd >= 2.4:
-            along("Urinal", "hi", 2.2 if d_lo else L - 3.6, 3.6 if d_lo else L - 2.2, gap=0.45, cap=2)
+        # v93: the WC module of Aras's board (Arch3310 enlarged plan "WC 9.750 m2", 1:50): a row of cubicles 0.75 clear
+        # x 1.46 deep on the long wall away from the room door (plumbing wall), thin generic walls 0.10 with a 0.60 door
+        # per cubicle opening inwards, pan on the back wall; 2 basins on the same wall between the row and the door end
+        CW, CD, PT = 0.75, 1.46, 0.10
+        ps = "hi" if d_side == "lo" else "lo"
+        D = (lambda d: -0.1 + d) if ps == "lo" else (lambda d: Wd + 0.1 - d)
+        f_out = VP if ps == "lo" else VM
+        U = lambda d: mu(L + 0.1 - d)          # d = distance from the far end wall face back toward the door end
+        AC = 1.60 + PT if Wd + 0.2 >= 2.2 else 0.0       # v94: accessible cubicle across the far end
+        n = max(0, min(8, int((L + 0.2 - 1.1 - 1.2 - 0.1 - AC) / (CW + PT))))
+        aisle = Wd + 0.2 - CD - PT
+        if (n == 0 and not AC) or aisle < 1.0:
+            log("FLAG WC module does not fit %s (floor %d): %d cubicles, aisle %.2f m" % (r["name"], fl, n, aisle))
+        wl = lambda d0, v0, d1, v1: (f(U(d0), v0), f(U(d1), v1))
+        if AC and aisle >= 1.0:
+            p0_, p1_ = wl(AC - PT / 2.0, D(0.0), AC - PT / 2.0, D(Wd + 0.2))
+            q_ = f(U(0.8), D((Wd + 0.2) / 2.0))
+            off_, ln_ = CD + PT + aisle / 2.0, Wd + 0.2
+            if (p1_[0] - p0_[0]) * (q_[1] - p0_[1]) - (p1_[1] - p0_[1]) * (q_[0] - p0_[0]) < 0:
+                p0_, p1_, off_ = p1_, p0_, ln_ - off_
+            CUB.append({"fl": fl, "p0": p0_, "p1": p1_, "doors": [off_], "dw": 0.9})
+            o("WC", U(0.45), D(0.03 + PART_FP["WC"][2] / 2.0), f_out, seat=1)
+        if n:
+            for i in range(n):
+                dc = AC + i * (CW + PT) + CW + PT / 2.0
+                p0_, p1_ = wl(dc, D(0.0), dc, D(CD + PT))
+                CUB.append({"fl": fl, "p0": p0_, "p1": p1_, "doors": []})
+                o("WC", U(AC + i * (CW + PT) + CW / 2.0), D(0.03 + PART_FP["WC"][2] / 2.0), f_out, seat=1)
+            p0_, p1_ = wl(AC, D(CD + PT / 2.0), AC + n * (CW + PT), D(CD + PT / 2.0))
+            q_ = f(U(AC + CW / 2.0), D(CD / 2.0))
+            offs = [i * (CW + PT) + CW / 2.0 for i in range(n)]
+            ln_ = n * (CW + PT)
+            if (p1_[0] - p0_[0]) * (q_[1] - p0_[1]) - (p1_[1] - p0_[1]) * (q_[0] - p0_[0]) < 0:
+                p0_, p1_, offs = p1_, p0_, [ln_ - x_ for x_ in offs]     # cubicles on the LEFT: doors open to the left
+            CUB.append({"fl": fl, "p0": p0_, "p1": p1_, "doors": offs})
+        if n or AC:
+            d0 = AC + n * (CW + PT) + 0.1
+            for kb in range(2):
+                o("Basin", U(d0 + 0.3 + kb * 0.6), D(0.03 + PART_FP["Basin"][2] / 2.0), f_out)
+            log("WC module %s (floor %d): %s%d cubicles 0.75 x 1.46, aisle %.2f m, 2 basins on the plumbing wall" % (
+                r["name"], fl, "1 accessible cubicle 1.60 x %.2f + " % (Wd + 0.2) if AC else "FLAG no accessible cubicle (room under 2.20 wide) + ",
+                n, aisle))
     elif k == "exh":
         # islands = a 2.4 m panel wall + two plinths 0.9 m high (case tops <= 0.915) + a bench in front; routes of at
         # least 1.525 m between the islands and along the walls (Smithsonian accessible exhibition design)
@@ -2112,13 +2344,45 @@ def build(ac):
             return FLOOR_H - SLAB_T, FLOOR_H - SLAB_T
         return min(zc), max(zc)
 
+    def off_right(p0, p1, h):
+        dx_, dy_ = p1[0] - p0[0], p1[1] - p0[1]
+        n_ = math.hypot(dx_, dy_) or 1.0
+        ox_, oy_ = dy_ / n_ * h, -dx_ / n_ * h
+        return P(p0[0] + ox_, p0[1] + oy_), P(p1[0] + ox_, p1[1] + oy_)
+
+    # ---- v95: which side of an Outside line the body takes, MEASURED per structure type (probe wall, deleted again)
+    def probe_side(struct):
+        d_ = {"begCoordinate": P(-900.0, -900.0), "endCoordinate": P(-898.0, -900.0), "floorIndex": 0, "zCoordinate": 0.0,
+              "height": 1.0, "referenceLineLocation": "Outside", "structureType": struct}
+        if struct == "Composite":
+            d_["compositeId"] = comp
+        else:
+            d_["thickness"] = 0.2
+        try:
+            g_ = [g for g in ac.create("CreateWalls", "wallsData", [d_], "probe wall (%s, Outside)" % struct) if g]
+            bx_ = boxes(g_) if g_ else []
+            if g_:
+                ac.t("DeleteElements", {"elements": [{"elementId": {"guid": g}} for g in g_]})
+            if bx_ and bx_[0]:
+                side_ = "right" if bx_[0]["yMin"] < -900.05 else "left"
+                log("Outside line probe %s: body %s of begin -> end (y %.2f..%.2f)" % (struct, side_, bx_[0]["yMin"], bx_[0]["yMax"]))
+                return side_
+        except Exception as ex:
+            log("FLAG Outside line probe %s failed: %s" % (struct, str(ex)[:160]))
+        log("FLAG Outside line probe %s not read: body taken as LEFT (as up to v94)" % struct)
+        return "left"
+    BODY = {"Composite": probe_side("Composite") if comp else "left", "Basic": probe_side("Basic")}
+
     # ---- walls (zCoordinate = height over the wall's HOME storey, proven on v29; tops in this script are absolute)
     W, WS = [], []
     for s in SEG + XW:
         typ, t_, inside = s["k"][:3]
         fl = s["fl"]
+        st_ = "Composite" if typ == "ex" else "Basic"
         p0, p1 = ((s["c"], s["a"]), (s["c"], s["b"])) if s["ax"] == "v" else ((s["a"], s["c"]), (s["b"], s["c"]))
         s["rev"] = (s["ax"] == "v" and inside == 1) or (s["ax"] == "h" and inside == -1)   # interior on the LEFT of beg->end
+        if inside and BODY[st_] == "right":
+            s["rev"] = not s["rev"]                     # v95: the body goes right in this file: walk the other way
         if s["rev"]:
             p0, p1 = p1, p0
         z0 = s.get("z0", fl * FLOOR_H)
@@ -2127,15 +2391,51 @@ def build(ac):
         if typ == "ex":
             d.update({"structureType": "Composite", "compositeId": comp, "referenceLineLocation": "Outside"})
         else:   # v59: every wall on an outline or floor edge (glass, infill, rail) has its outside face on that line
-                # (Aras 19:27 UTC "outside face", 19:28 "this goes for everything"); walls between two rooms stay centred
-            d.update({"structureType": "Basic", "thickness": t_,
-                      "referenceLineLocation": "Outside" if inside else "Center"})
+            d.update({"structureType": "Basic", "thickness": t_, "referenceLineLocation": "Outside"})
+            if not inside:      # v93/v95: a wall between two rooms keeps its body centred on its line: the Outside line
+                                # moves half the thickness away from the measured body side
+                d["begCoordinate"], d["endCoordinate"] = off_right(p0, p1, t_ / 2.0 if BODY["Basic"] == "left" else -t_ / 2.0)
             if typ == "gl" and glass:
                 d["buildingMaterialId"] = glass
             if typ == "tw" and wood:
                 d["buildingMaterialId"] = wood
         W.append(d)
         WS.append(s)
+    # ---- v95 (Aras 21:15 UTC "referance lines are not matching"): main wall ends within 0.40 m of a crossing wall's
+    # line go to the crossing point of the two lines; doors / windows keep their place (offset corrected)
+    n_main, n_snap = len(SEG), 0
+    for i_ in range(n_main):
+        d_i = W[i_]
+        for end_ in ("begCoordinate", "endCoordinate"):
+            b_, e_ = d_i["begCoordinate"], d_i["endCoordinate"]
+            ux, uy = e_["x"] - b_["x"], e_["y"] - b_["y"]
+            ln = math.hypot(ux, uy) or 1.0
+            ux, uy = ux / ln, uy / ln
+            E_ = d_i[end_]
+            best = None
+            for j_ in range(n_main):
+                if j_ == i_ or W[j_]["floorIndex"] != d_i["floorIndex"]:
+                    continue
+                bj, ej = W[j_]["begCoordinate"], W[j_]["endCoordinate"]
+                vx, vy = ej["x"] - bj["x"], ej["y"] - bj["y"]
+                lj = math.hypot(vx, vy) or 1.0
+                vx, vy = vx / lj, vy / lj
+                den = ux * vy - uy * vx
+                if abs(den) < 0.5:
+                    continue                            # (near) parallel
+                t = ((bj["x"] - b_["x"]) * vy - (bj["y"] - b_["y"]) * vx) / den
+                X = (b_["x"] + ux * t, b_["y"] + uy * t)
+                dist = math.hypot(X[0] - E_["x"], X[1] - E_["y"])
+                sj = (X[0] - bj["x"]) * vx + (X[1] - bj["y"]) * vy
+                if dist <= 0.40 and -0.40 <= sj <= lj + 0.40 and (best is None or dist < best[0]):
+                    best = (dist, X)
+            if best and best[0] > 1e-4:
+                if end_ == "begCoordinate":
+                    WS[i_]["_db"] = WS[i_].get("_db", 0.0) + ((E_["x"] - best[1][0]) * ux + (E_["y"] - best[1][1]) * uy)
+                d_i[end_] = P(*best[1])
+                n_snap += 1
+    log("reference lines: %d wall ends moved to the crossing of their lines (Outside body: composite %s, basic %s)" % (
+        n_snap, BODY["Composite"], BODY["Basic"]))
     wg = ac.create("CreateWalls", "wallsData", W, "walls (%d runs + %d upper pieces and rails)" % (len(SEG), len(XW)))
     for s, g in zip(WS, wg):
         s["guid"] = g
@@ -2169,6 +2469,17 @@ def build(ac):
         slab(r["cx0"], r["cy0"], r["cx1"], r["cy1"], r["fl"] * FLOOR_H + CEIL_H + 0.1, r["fl"], 0.10)
     sg = ac.create("CreateSlabs", "slabsData", SL, "slabs (%d ground floor, %d first floor + decks, %d half landings, %d ceilings at %.2f m)" % (
         len(GFSLAB), len(F1SLAB) + len(DECKS), len(LAND), len(ceil), CEIL_H))
+    # v90 (Aras 12 Dec 18:56 UTC "push the slabs to the most bottom layer"): slabs to the back of the Display Order
+    # (drawIndex 1 = Edit > Display Order > Send to Back) so zones, furniture, stairs and walls draw over them
+    try:
+        gs = [g for g in sg if g]
+        n_bad = 0
+        for i in range(0, len(gs), 200):
+            r = ac.t("SetDetailsOfElements", {"elementsWithDetails": [{"elementId": {"guid": g}, "details": {"drawIndex": 1}} for g in gs[i:i + 200]]})
+            n_bad += sum(1 for e in (r.get("executionResults") or []) if isinstance(e, dict) and e.get("success") is False)
+        log("slabs sent to back (display order 1): %d of %d%s" % (len(gs) - n_bad, len(gs), "  FLAG" if n_bad else ""))
+    except Exception as ex:
+        log("FLAG slabs not sent to back (this Tapir may not take drawIndex): %s" % ex)
     try:
         fl_ = ac.t("GetAttributesByType", {"attributeType": "Fill"}).get("attributes") or []
         fid = fl_[0].get("attributeId") or {"guid": fl_[0].get("guid")}
@@ -2201,7 +2512,7 @@ def build(ac):
         if not s.get("guid"):
             continue
         for kind, p, w, h, sill in s["ops"]:
-            e = {"ownerWallId": {"guid": s["guid"]}, "centerOffset": round((s["b"] - p) if s["rev"] else (p - s["a"]), 3),
+            e = {"ownerWallId": {"guid": s["guid"]}, "centerOffset": round(((s["b"] - p) if s["rev"] else (p - s["a"])) + s.get("_db", 0.0), 3),
                  "width": round(w, 3), "height": h, "sillHeight": sill}
             key = (s["fl"], s["ax"], round(s["c"], 3), round(p, 3))
             if kind == "fold":
@@ -2414,14 +2725,91 @@ def build(ac):
     # ---- zones + framed labels, both floors. v52 (Aras 10 Dec 14:14 UTC "reshape the zones on the sections aswell to
     # not float outside of rooms"): each zone is as high as its room is clear (room_h), stands on the floor finish
     # (floor thickness 0) and is not linked to the storey above. Fields from the laptop probe of 10 Dec.
-    Z = []
+    # v91 (Aras 18:59 UTC "dont draw zones, next to each other like this, merge them"): pieces of one open space
+    # (same floor + grp + name, touching) -> ONE zone with the union outline
+    def touch(a, b):
+        ox = min(a["cx1"], b["cx1"]) - max(a["cx0"], b["cx0"])
+        oy = min(a["cy1"], b["cy1"]) - max(a["cy0"], b["cy0"])
+        return (ox > 0.05 and oy > -0.05) or (oy > 0.05 and ox > -0.05)
+
+    def outline(rs):
+        """union of axis-aligned rectangles -> one loop of corner points (counter-clockwise), or None"""
+        xs = sorted(set(round(v, 4) for r in rs for v in (r["cx0"], r["cx1"])))
+        ys = sorted(set(round(v, 4) for r in rs for v in (r["cy0"], r["cy1"])))
+        cov = set()
+        for i in range(len(xs) - 1):
+            for j in range(len(ys) - 1):
+                mx, my = (xs[i] + xs[i + 1]) / 2.0, (ys[j] + ys[j + 1]) / 2.0
+                if any(r["cx0"] < mx < r["cx1"] and r["cy0"] < my < r["cy1"] for r in rs):
+                    cov.add((i, j))
+        nxt = {}
+        for i, j in cov:
+            for (di, dj), a, b in (((0, -1), (i, j), (i + 1, j)), ((1, 0), (i + 1, j), (i + 1, j + 1)),
+                                   ((0, 1), (i + 1, j + 1), (i, j + 1)), ((-1, 0), (i, j + 1), (i, j))):
+                if (i + di, j + dj) not in cov:
+                    if a in nxt:
+                        return None                       # two spaces touch at a corner only
+                    nxt[a] = b
+        if not nxt:
+            return None
+        st = min(nxt)
+        loop, c = [st], nxt[st]
+        while c != st:
+            loop.append(c)
+            c = nxt.get(c)
+            if c is None or len(loop) > len(nxt):
+                return None
+        if len(loop) != len(nxt):
+            return None                                   # a hole or a second piece
+        pts = [(xs[i], ys[j]) for i, j in loop]
+        out = []
+        for k, q in enumerate(pts):
+            a_, b_ = pts[k - 1], pts[(k + 1) % len(pts)]
+            if (a_[0] == q[0] == b_[0]) or (a_[1] == q[1] == b_[1]):
+                continue
+            out.append(q)
+        return out
     for r in ZR:
         r["zh"], r["zh_max"] = room_h(r)
-        Z.append({"name": r["name"], "numberStr": r["code"], "floorIndex": r["fl"],
-                  "height": round(r["zh"], 3), "floorThickness": 0.0, "relativeTopStory": 0, "topOffset": 0.0,
-                  "bottomOffset": 0.0,
-                  "geometry": {"polygonCoordinates": rect(r["cx0"], r["cy0"], r["cx1"], r["cy1"])},
-                  "stampPosition": P((r["cx0"] + r["cx1"]) / 2.0, (r["cy0"] + r["cy1"]) / 2.0)})
+    groups, used = [], set()
+    for k, r in enumerate(ZR):
+        if k in used:
+            continue
+        g_ = [k]
+        used.add(k)
+        if r["grp"]:
+            q = [k]
+            while q:
+                a = ZR[q.pop()]
+                for m, b in enumerate(ZR):
+                    if m not in used and b["fl"] == a["fl"] and b["grp"] == a["grp"] and b["name"] == a["name"] and touch(a, b):
+                        used.add(m)
+                        g_.append(m)
+                        q.append(m)
+        groups.append(g_)
+    Z, ZR_ = [], []
+    n_mg, n_split = 0, 0
+    for g_ in groups:
+        rs = [ZR[k] for k in g_]
+        big_ = max(rs, key=lambda r: (r["cx1"] - r["cx0"]) * (r["cy1"] - r["cy0"]))
+        poly = outline(rs) if len(rs) > 1 else None
+        if len(rs) > 1 and poly is None:
+            n_split += 1
+            log("FLAG zones of %s (floor %d) not merged: their outline is not one loop" % (big_["name"], big_["fl"]))
+        parts = [(big_, [P(x, y) for x, y in poly])] if poly else [(r, rect(r["cx0"], r["cy0"], r["cx1"], r["cy1"])) for r in rs]
+        if poly:
+            n_mg += len(rs) - 1
+        for r, pc in parts:
+            Z.append({"name": r["name"], "numberStr": r["code"], "floorIndex": r["fl"],
+                      "height": round(r["zh"], 3), "floorThickness": 0.0, "relativeTopStory": 0, "topOffset": 0.0,
+                      "bottomOffset": 0.0,
+                      "geometry": {"polygonCoordinates": pc},
+                      "stampPosition": P((r["cx0"] + r["cx1"]) / 2.0, (r["cy0"] + r["cy1"]) / 2.0)})
+            ZR_.append(r)
+    log("zones merged: %d pieces joined into their open space, %d zones for %d rooms%s" % (
+        n_mg, len(Z), len(ZR), "  FLAG %d groups left split" % n_split if n_split else ""))
+    ZR0 = ZR
+    ZR = ZRZ = ZR_
     try:
         have = zone_categories(ac)
         n_c = 0
@@ -2445,6 +2833,7 @@ def build(ac):
         for e in LB:
             e.pop("labelClass", None)
         ac.create("CreateLabels", "labelsData", LB, "zone labels (%s, favorite class)" % ZFAV)
+    ZR = ZR0                                               # v91: furniture + checks per room again
     # ---- furniture (first floor objects: absolute height first; one probe object shows how Tapir reads z on floor 1)
     empty = []
     for r in ZR:
@@ -2481,6 +2870,27 @@ def build(ac):
                ("floorIndex",))
     if empty:
         log("FLAG rooms left without furniture: %s" % ", ".join(empty))
+    # ---- v93: WC cubicles = thin generic walls (0.10, 2.40 m ASSUMED) + one door 0.60 x 2.00 (ASSUMED) per cubicle
+    if CUB:
+        CW_ = []
+        for c_ in CUB:
+            b_, e_ = off_right(c_["p0"], c_["p1"], 0.05 if BODY["Basic"] == "left" else -0.05)
+            CW_.append({"begCoordinate": b_, "endCoordinate": e_, "floorIndex": c_["fl"],
+                        "zCoordinate": round(dz(c_["p0"][0]), 4), "height": 2.4, "structureType": "Basic",
+                        "thickness": 0.10, "referenceLineLocation": "Outside"})
+        cg = ac.create("CreateWalls", "wallsData", CW_, "WC cubicle walls (%d)" % len(CW_))
+        cd_ = []
+        for c_, g in zip(CUB, cg):
+            for off in c_["doors"]:
+                if g:
+                    e = {"ownerWallId": {"guid": g}, "centerOffset": round(off, 3), "width": c_.get("dw", 0.6), "height": 2.0,
+                         "sillHeight": 0.0, "oSide": True, "reflected": False}
+                    if hin:
+                        e["favoriteName"] = hin
+                    cd_.append(e)
+        dgc = retry("CreateDoors", "doorsData", cd_, "WC cubicle doors", ("oSide", "reflected"))
+        log("WC cubicles: %d of %d walls, %d of %d doors%s" % (sum(1 for g in cg if g), len(CW_), sum(1 for g in dgc if g),
+            len(cd_), "" if all(cg) and all(dgc) else "  FLAG"))
     cnt_p = {}
     for e in OBJ:
         cnt_p[e["libraryPartName"]] = cnt_p.get(e["libraryPartName"], 0) + 1
@@ -2523,14 +2933,14 @@ def build(ac):
           [(g, e["libraryPartName"], [("zMin", FLOOR_H + dz(e["coordinates"]["x"]), 0.1)]) for g, e in zip(og, OBJ) if e.get("floorIndex") == 1 and e["libraryPartName"] in FLOOR_PARTS][:60])
     check("zones (stand on their floor, top = the room's clear height: nothing above the slab, ceiling or roof underside)",
           [(g, "F%d %s" % (r["fl"], r["name"]), [("zMin", r["fl"] * FLOOR_H + dz(r["x0"]), 0.06),
-                                                  ("zMax", r["fl"] * FLOOR_H + r["zh"] + dz(r["x0"]), 0.06)]) for g, r in zip(zg, ZR)])
+                                                  ("zMax", r["fl"] * FLOOR_H + r["zh"] + dz(r["x0"]), 0.06)]) for g, r in zip(zg, ZRZ)])
     # ---- board data (zones only; the board script v8 reads one storey and is NOT run on this version)
     try:
         os.makedirs(os.path.dirname(BOARD_JSON), exist_ok=True)
         with open(BOARD_JSON, "w", encoding="utf-8") as f_:
             json.dump({"version": VERSION, "x_split": X_SPLIT, "dz_x_split": PUB_DZ, "floor_h": FLOOR_H, "wings": [],
                        "zones": [{"name": z_["name"], "fi": r["fl"], "poly": z_["geometry"]["polygonCoordinates"], "no": 0,
-                                  "code": r["code"], "area": round(r["area"], 1)} for z_, r in zip(Z, ZR)]}, f_, indent=1)
+                                  "code": r["code"], "area": round(r["area"], 1)} for z_, r in zip(Z, ZRZ)]}, f_, indent=1)
         log("board data: %s (%d zones, no wings: board v8 does not fit two storeys)" % (BOARD_JSON, len(Z)))
     except Exception as ex:
         log("FLAG board data not written: %s" % ex)
