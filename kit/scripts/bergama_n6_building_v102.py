@@ -1,10 +1,13 @@
 # -*- coding: utf-8 -*-
-"""Bergama N6 research centre, building script v102 (12 Dec 2026): visiting + graduate desks over the soil + water lab.
+"""Bergama N6 research centre, building script v102 (12 Dec 2026): administration suite over the soil + water lab.
 
-v102 (Aras 22:05 UTC "we need to find a function to the space that is on most top left part"; his v91 rename of the
-office below to plain "Research office" 6.2): the first-floor void over the soil + water lab (x -12..-3, y 10.5..18)
-gets a floor and becomes "Visiting + graduate desks" (programme FINAL v5 row 6.3: 15 desks, 60 m2), door from the
-corridor end; the office below is "Research office" (6.2). The lab below is single height. Default pick on his card.
+v102 (Aras 22:05 UTC "we need to find a function to the space that is on most top left part", 22:10 "none of those
+functions are worthy", "find something proper"): the first-floor void over the soil + water lab (x -12..-3,
+y 10.5..18) gets a floor and becomes the "Administration" suite (programme FINAL v5 rows 6.5-6.10: secretary/waiting
+10, accounting 15, HR 10, education + outreach 15, IT 10 = 60 m2; until now squeezed into one 9 x 6 room), beside the
+office service + archive (6.12/6.13) and across the corridor from the Director (6.4). Its old room (x -12..-3,
+y -3..3) becomes "Meeting room 2": the programme asks for 2 meeting rooms (6.11, 2 x 12 people) and N6 had one.
+The office below the suite is "Research office" (6.2, his v91 name). The lab below is single height.
 
 v101 (12 Dec 2026): glass runs stop at the wall they meet.
 
@@ -893,9 +896,9 @@ def layout():
     R(b, 0, "plant", "Plant room", -3, -30, 6, -24, "serv", "", [("N", -1.5, W)], kind="tech0")
     # first floor y 18..-18: offices; lounge band across the wing with the glass box over the main door
     R(b, 1, "roff", "Research office", -12, 3, -3, 10.5, "off", "6.2", [("E", 9, 1.0)], kind="office")
-    R(b, 1, "vis", "Visiting + graduate desks", -12, 10.5, -3, 18, "off", "6.3", [("E", 11.2, 1.0)], kind="office")   # v102
-    R(b, 1, "admin", "Administration office", -12, -3, -3, 3, "off", "6.5-6.10", [("E", None, 1.0)], kind="office")
-    R(b, 1, "meet", "Meeting room", -12, -9, -3, -3, "off", "6.11", [("E", None, 1.0)], kind="table")
+    R(b, 1, "admin", "Administration", -12, 10.5, -3, 18, "off", "6.5-6.10", [("E", 11.2, 1.0)], kind="office")   # v102
+    R(b, 1, "meet2", "Meeting room 2", -12, -3, -3, 3, "off", "6.11", [("E", None, 1.0)], kind="table")   # v102
+    R(b, 1, "meet", "Meeting room 1", -12, -9, -3, -3, "off", "6.11", [("E", None, 1.0)], kind="table")
     R(b, 1, "cor1", "Corridor", -3, -9, 0, 12, grp="lng")
     R(b, 1, "osrv", "Office service + archive", -3, 12, 6, 18, "off", "6.12/6.13", [("S", -1.5, 1.0)], kind="store")
     R(b, 1, "lead", "Lead researchers' office", 0, 9, 6, 12, "off", "6.1", [("W", None, 0.9)], kind="single")
