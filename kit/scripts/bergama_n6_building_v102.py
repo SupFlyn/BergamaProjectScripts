@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
 """Bergama N6 research centre, building script v102 (12 Dec 2026): administration suite over the soil + water lab.
 
+v102 also (Aras 22:13 UTC "dont divide same functions that are next to each other we have talked about this"): pieces of
+one open space whose clear edges stop up to 0.25 m short of each other (a wall elsewhere on the shared line pulls one
+edge back: staff lounge 65.99 + 19.60 m2) are now merged too; the strip between them joins the one zone.
+
 v102 (Aras 22:05 UTC "we need to find a function to the space that is on most top left part", 22:10 "none of those
 functions are worthy", "find something proper"): the first-floor void over the soil + water lab (x -12..-3,
 y 10.5..18) gets a floor and becomes the "Administration" suite (programme FINAL v5 rows 6.5-6.10: secretary/waiting
@@ -2861,7 +2865,25 @@ def build(ac):
     def touch(a, b):
         ox = min(a["cx1"], b["cx1"]) - max(a["cx0"], b["cx0"])
         oy = min(a["cy1"], b["cy1"]) - max(a["cy0"], b["cy0"])
-        return (ox > 0.05 and oy > -0.05) or (oy > 0.05 and ox > -0.05)
+        return (ox > 0.05 and oy > -0.25) or (oy > 0.05 and ox > -0.25)   # v102: a wall elsewhere on the shared line
+                                                                          # pulls one clear edge back (staff lounge 0.07)
+
+    def bridges(rs):
+        """v102 (Aras 22:13 UTC "dont divide same functions that are next to each other"): the strip between two
+        touching pieces whose clear edges stop short of each other (<= 0.25), over their common length"""
+        out = []
+        for i, a in enumerate(rs):
+            for b in rs[i + 1:]:
+                for lo, hi in ((a, b), (b, a)):
+                    gx = hi["cx0"] - lo["cx1"]
+                    oy0, oy1 = max(lo["cy0"], hi["cy0"]), min(lo["cy1"], hi["cy1"])
+                    if 1e-4 < gx <= 0.25 and oy1 - oy0 > 0.05:
+                        out.append({"cx0": lo["cx1"], "cx1": hi["cx0"], "cy0": oy0, "cy1": oy1})
+                    gy = hi["cy0"] - lo["cy1"]
+                    ox0, ox1 = max(lo["cx0"], hi["cx0"]), min(lo["cx1"], hi["cx1"])
+                    if 1e-4 < gy <= 0.25 and ox1 - ox0 > 0.05:
+                        out.append({"cx0": ox0, "cx1": ox1, "cy0": lo["cy1"], "cy1": hi["cy0"]})
+        return out
 
     def outline(rs):
         """union of axis-aligned rectangles -> one loop of corner points (counter-clockwise), or None"""
@@ -2923,7 +2945,7 @@ def build(ac):
     for g_ in groups:
         rs = [ZR[k] for k in g_]
         big_ = max(rs, key=lambda r: (r["cx1"] - r["cx0"]) * (r["cy1"] - r["cy0"]))
-        poly = outline(rs) if len(rs) > 1 else None
+        poly = outline(rs + bridges(rs)) if len(rs) > 1 else None
         if len(rs) > 1 and poly is None:
             n_split += 1
             log("FLAG zones of %s (floor %d) not merged: their outline is not one loop" % (big_["name"], big_["fl"]))
