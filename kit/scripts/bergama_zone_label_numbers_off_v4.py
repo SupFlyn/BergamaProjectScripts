@@ -1,5 +1,16 @@
 # -*- coding: utf-8 -*-
-"""Zone labels without numbers, v2 (12 Dec 2026). Archicad + Tapir, runs on the file that is open.
+"""Zone labels without numbers, v4 (12 Dec 2026). Archicad + Tapir, runs on the file that is open.
+
+v4 (laptop read-back of N6 v96, 21:35 UTC): the zone stamp keeps one switch per drawing scale (bShowZoneNum_0 / _50 /
+_100 / _200, bShowMeasuredArea_50 ...). v3 matched only the switch whose display name said "number" (_0), so numbers
+still showed at 1:50 / 1:100 / 1:200, and the area came on at 1:50 only. v4 matches the parameter NAME as well
+(num / nr / height / code anywhere in it, not only as a word) and turns the chosen area switch ON at every scale
+(same name without its _scale ending). Names and everything else stay untouched.
+
+v3 (Aras 21:12 UTC "in the zone label please give square meters"): the area shows again. On every zone stamp / zone
+label that is not vertical circulation, ONE area switch is turned ON (the first Boolean whose name says area and not
+gross / perimeter / volume / unit / decimal / wall / reduced / ratio); zone number, height, size and code stay OFF;
+stair / lift / core labels stay deleted and their stamps empty.
 
 v2 (Aras 19:52 UTC "dont label the vertical circulations"): zones whose name says stair, lift, elevator, core or
 vertical circulation lose their labels (label elements deleted) and their stamp shows nothing (every on/off switch of
@@ -16,13 +27,15 @@ What it does, and nothing else:
 It never moves, deletes, renames or re-numbers anything; zone data (number, name, area) stays as it is.
 Prints what it switched per library part and a total. Run again any time (it skips what is already off).
 
-Run:  python bergama_zone_label_numbers_off_v2.py            (finds the Archicad; asks which one if several are open)
-      python bergama_zone_label_numbers_off_v2.py 19724      (that Archicad's port)
+Run:  python bergama_zone_label_numbers_off_v4.py            (finds the Archicad; asks which one if several are open)
+      python bergama_zone_label_numbers_off_v4.py 19724      (that Archicad's port)
 """
 import json, re, sys, urllib.request
 
 VERT = re.compile(r"(stair|lift|elevator|vertical circulation|\bcore\b)", re.I)
-HIT = re.compile(r"(number|\bnum|\bnr\b|area|height|\bhgt|size|code)", re.I)
+AREA = re.compile(r"area", re.I)
+NOTAREA = re.compile(r"(gross|perimeter|volume|unit|decimal|wall|reduc|subtract|ratio|percent|calc.*method)", re.I)
+HIT = re.compile(r"(number|num|\bnr\b|nr_|area|height|hgt|size|code)", re.I)
 SKIP = re.compile(r"(name|font|pen|frame|leader|outline|style)", re.I)
 
 
@@ -151,25 +164,40 @@ def main():
             ps = (e or {}).get("parameters") or []
             if g in loose and not any("zone" in ("%s %s" % (p.get("name", ""), p.get("displayName", ""))).lower() for p in ps):
                 continue                       # a label that is not a zone label
-            off = []
+            off, on_ = [], None
+            if g.upper() not in vert:      # v3: the area shows
+                for p in ps:
+                    txt = "%s %s" % (p.get("name", ""), p.get("displayName", ""))
+                    if p.get("type") == "Boolean" and AREA.search(txt) and not NOTAREA.search(txt) and not SKIP.search(txt):
+                        on_ = p
+                        break
+            base_ = re.sub(r"_\d+$", "", on_["name"]) if on_ is not None else None
+            ons_ = [p for p in ps if base_ and p.get("type") == "Boolean" and re.sub(r"_\d+$", "", p.get("name", "")) == base_]
             for p in ps:
+                if any(p is q for q in ons_):
+                    continue
                 txt = "%s %s" % (p.get("name", ""), p.get("displayName", ""))
                 allof = g.upper() in vert              # v2: a vertical circulation stamp shows nothing
                 if p.get("type") == "Boolean" and p.get("value") is True and (allof or (HIT.search(txt) and not SKIP.search(txt))):
                     off.append(p["name"])
                     seen.setdefault(p["name"], p.get("displayName", ""))
-            if off:
-                changes.append({"elementId": {"guid": g}, "gdlParameters": [{"name": n, "value": False} for n in off]})
+            gp = [{"name": n, "value": False} for n in off]
+            for q in ons_:
+                if q.get("value") is not True:
+                    gp.append({"name": q["name"], "value": True})
+                    seen.setdefault("ON: " + q["name"], q.get("displayName", ""))
+            if gp:
+                changes.append({"elementId": {"guid": g}, "gdlParameters": gp})
     if not changes:
         print("Nothing to switch off: no zone stamp or zone label shows a number through an on/off switch.")
         return
-    print("Switching off: " + "; ".join("%s (%s)" % (n, d) for n, d in sorted(seen.items())))
+    print("Switching (off unless marked ON): " + "; ".join("%s (%s)" % (n, d) for n, d in sorted(seen.items())))
     n_ok = 0
     for i in range(0, len(changes), 100):
         r = call(port, "SetGDLParametersOfElements", {"elementsWithGDLParameters": changes[i:i + 100]})
         res = r.get("executionResults") or []
         n_ok += sum(1 for x in res if isinstance(x, dict) and x.get("success") is not False) if res else len(changes[i:i + 100])
-    print("Done: numbers switched off on %d of %d zone stamps / labels. Nothing else was changed." % (n_ok, len(changes)))
+    print("Done: numbers off, area on, on %d of %d zone stamps / labels. Nothing else was changed." % (n_ok, len(changes)))
 
 
 if __name__ == "__main__":
