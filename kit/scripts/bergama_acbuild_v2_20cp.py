@@ -37,7 +37,7 @@ Works when: the log's first line is "TAPIR OK <version>" and Archicad's Navigato
 """
 import os, re, json, math, time, glob
 
-VERSION = "v2.20ch"   # v2.20ch (12 Dec 2026; Aras 13:05-13:19 UTC, refs Behance "Tree Structure" + McNeel forum 214153 slatted roof, "change the shape to be just like what we draw in the masterplan", "Slopes etc is fine", slats "1meter"): v2.20by + CAN_TREE: the canopy roof cut exactly to his kanopi outline, tree columns (trunk + 4 branches to the X diagonals), slats per triangle parallel to its outer edge 1.0 m apart. False = v2.20by. | v2.20by (12 Dec 2026, Desktop dry check site_night_dry_bx130.txt of bx on layers130), his edge
+VERSION = "v2.20cp"   # v2.20cp (12 Dec 2026; Aras 19:44 UTC: limited sections hide their limit line, all drawings): v2.20co + SEC_HIDE_RANGE (On-Screen View Options showMarkerRange off in the files that hold sections). v2.20co: v2.20co (12 Dec 2026; Aras 19:26-19:27 UTC on the canopy sample, BMR-140: outermost modules "cant stand on their own"; "dont change the moves on the Z heights"): v2.20cn + CAN_D_TREE: a D module with no X module beside it in its row gets its own tree (6 branches); roof heights unchanged. | v2.20cn (12 Dec 2026; N6 v88 / v89 merged while v2.20cm was written): the master links the NEWEST built N6 file (Bergama_N6_building_v<n>.pln, latest saved), not v87. Else = v2.20cm. | v2.20cm (12 Dec 2026; Aras 18:42-18:44 UTC, masterplan B19_setB_layers123-son.svg (card x64: vectors = layers130, read by MasterplanBase v1.25), "link all the buildings and canopies into the master file", "i dont want any of the files that are below to have links", "keep clear from building tiles ... dont draw them in proposal file", 18:31 UTC section locations): v2.20cl + SUB_NO_LINKS / NB_NO_BUILD (no hotlink, pad or building below the master; every building footprint and placeholder kept clear of tiles, covers, plants and objects; master links N6 v87, hub fix2, Begum plan_v2 from output\\linked_buildings\\master_links.json, flat) + SEC_V10 (N1, N5, N6 cuts through their buildings) + PIC_SKIP_IDS (his loose road-edge shading picture). | v2.20cl (12 Dec 2026; laptop build of ck: "FLAG canopies not built (TypeError: format argument 1 ...)" in the CAN_TREE log line, so the canopies / sample file ran on and the N6 hotlink was placed in the canopies file): the CAN_TREE log line formats whole; the canopies and canopy_sample files stop right after the canopy step, also when it fails. | v2.20ck (12 Dec 2026; Aras 15:05 UTC "link canopies to the site file from a seperate file", card 15:06 UTC "No steps, one level"): v2.20cj + CAN_OWN_FILE: all canopies only in <master>_canopies.pln (scope "canopies"), none in the proposal / context / site files, the master hotlinks it with the proposal and context; the one-canopy sample moves to a project named "canopy_sample"; CAN_SQ_STEP False: one connected roof per canopy, no level steps; each module follows the ground slope (Aras 15:06 UTC "you can make the modules it self sloped"; facets still <= CAN_MAX_DEG). | v2.20cj (12 Dec 2026; Aras 15:04 UTC on the canopies file, BMR-106: "really small parts which is weird dont do that", "filleted kind of smoother modules ... dont do that aswell stick to what we have on design"): v2.20ci + CAN_TREE_CLIP False: whole 6 m modules again; CAN_SQ_STEP_GAP 0 (a step's higher frame sits on the lower roof, "modules dont connect they do float") (kept where >= CAN_SQ_KEEP inside, as v2.20by), no triangle cut to his outline; trees, branches and slats as v2.20ch. | v2.20ci (12 Dec 2026; Aras 14:40 UTC "crate a seperate file for it called canopies and just produce a single one of that canopies ... that example covers everything", "put the site tile beneath it"): v2.20ch + CAN_SAMPLE: a project whose name holds "canopies" builds ONE canopy (the stepped one with the most modules) and the ground tiles under it, nothing else. | v2.20ch (12 Dec 2026; Aras 13:05-13:19 UTC, refs Behance "Tree Structure" + McNeel forum 214153 slatted roof, "change the shape to be just like what we draw in the masterplan", "Slopes etc is fine", slats "1meter"): v2.20by + CAN_TREE: the canopy roof cut exactly to his kanopi outline, tree columns (trunk + 4 branches to the X diagonals), slats per triangle parallel to its outer edge 1.0 m apart. False = v2.20by. | v2.20by (12 Dec 2026, Desktop dry check site_night_dry_bx130.txt of bx on layers130), his edge
 #                       seats only: (1) SEAT_WALL: ground stood up to 0.53 m over the paving top beside seat_05/06/07 (cap
 #                       0.45 m read on tin.z at the outline; the visible ground is the tile / cover), with no wall. Now
 #                       SEAT_BASE also reads the built tiles on a ring 0.30 m outside the seat, and a seat edge gets a
@@ -514,7 +514,7 @@ PROGRESS_FILE = os.path.join(BERGAMA_ROOT, "logs", "bergama_acbuild_progress%s.t
 # CreateHotlinkInstances; on a rebuild the recorded instance is moved with ChangeHotlinkInstances and every node re-read
 # with UpdateHotlinks). A row whose file is missing, or whose origin / rotation is not known (NEEDS_ORIGIN), keeps the
 # generated building and writes a FLAG line. The generator draws no community hub (no row). Off = v2.18bv (v2.19 stage 11)
-LINKED_BUILDINGS = True
+LINKED_BUILDINGS = False   # v2.20cm: off (SUB_NO_LINKS: no hotlink below the master; MB_TABLE rows go to the master)
 LB_DIR = os.path.join(_BG, "output")              # Downloads\Bergama\output (a junction to Project Files\output on the Desktop)
 # key: (file under LB_DIR or None, origin = survey x, y of the file's own 0,0 or None, rotation = deg CCW of the file's +X
 #       in plan or None, floor = survey m of the file's story 0 (None = the generator's floor), source of the values)
@@ -819,6 +819,28 @@ class AC(object):
             for d_ in items:
                 if isinstance(d_, dict) and d_.get("libraryPartName") in PART_TOK:
                     d_["_ph"] = PART_TOK[d_["libraryPartName"]]
+        cn_ = (what or u"").lower().startswith(u"canopy")   # v2.20ck CAN_OWN_FILE: canopies only in their own file
+        if CAN_OWN_FILE and ((SCOPE[0] == "canopies" and not cn_) or (SCOPE[0] in ("proposal", "context", "site") and cn_)):
+            self.last_drop = set(range(len(items)))
+            return [None] * len(items)
+        if SCOPE[0] == "canopy_sample" and not SAMPLE_GO[0] and not cn_:   # v2.20ci
+            if (what or u"").lower().startswith(u"ground tile") and CAN_SAMPLE_BOX[0] is None:
+                SAMPLE_DEFER.append((name, key, items, what))
+            if CAN_SAMPLE_BOX[0] is None or not (what or u"").lower().startswith(u"ground tile"):
+                self.last_drop = set(range(len(items)))   # left to no file: no refusal retries
+                return [None] * len(items)
+            b_, m_ = CAN_SAMPLE_BOX[0], CAN_SAMPLE_M
+            k6_ = [i for i, d_ in enumerate(items) if _bbox(d_) and _bbox(d_)[0] <= b_[2] + m_ and _bbox(d_)[2] >= b_[0] - m_
+                   and _bbox(d_)[1] <= b_[3] + m_ and _bbox(d_)[3] >= b_[1] - m_]
+            SAMPLE_GO[0] = True                           # its own layer (terrain), past this filter
+            try:
+                r6_ = self.create(name, key, [items[i] for i in k6_], what) if k6_ else []
+            finally:
+                SAMPLE_GO[0] = False
+            out6_ = [None] * len(items)
+            for i, g_ in zip(k6_, r6_):
+                out6_[i] = g_
+            return out6_
         try:
             keep_ix, items2 = _in_site(name, items, what, self.log)
             if name == "CreateObjects" and LB_OBJ_OFF and LB_OBJ_RINGS:   # v2.19 diff 30: none in a linked footprint
@@ -2636,15 +2658,17 @@ def _set_scope(ac, log):
         if any(w_ in bn_ for w_ in AC_REFUSE):
             raise RuntimeError(u"PROJECT_GUARD: \"%s\" is a building / hub file (AC_REFUSE): AcBuild never builds in it; "
                                u"nothing built" % nm_)
-    SCOPE[0] = "proposal" if u"_proposal" in low_ else "context" if u"_context" in low_ else \
+    SCOPE[0] = "canopy_sample" if u"canopy_sample" in low_ else "canopies" if u"canopies" in low_ else "proposal" if u"_proposal" in low_ else "context" if u"_context" in low_ else \
         "buildings" if u"building" in low_ else ("master" if SPLIT_FILES else "site")   # v2.10: three files
-    if SCOPE[0] in ("buildings", "proposal", "context"):
+    if SCOPE[0] in ("buildings", "proposal", "context", "canopies", "canopy_sample"):
         CACHE_DIR = os.path.join(BERGAMA_ROOT, "cached", "bergama_archicad_" + SCOPE[0])
         SEO_PENDING = os.path.join(CACHE_DIR, "seo_pending.json")
     os.makedirs(CACHE_DIR, exist_ok=True)
     log.append(u"scope (v1.52, v2.10): %s file (project \"%s\"): %s; cache %s" % (
         SCOPE[0], nm_ or u"untitled", {
             "buildings": u"only our canopies + node buildings (hotlink this file into the site file)",
+            "canopy_sample": u"v2.20ci CAN_SAMPLE: one sample canopy and the ground tiles under it",
+            "canopies": u"v2.20ck CAN_OWN_FILE: all canopies, nothing else (hotlinked by the master)",
             "proposal": u"everything whose middle lies inside the working area (hotlinked into the master file)",
             "context": u"everything whose middle lies outside the working area (hotlinked into the master file)",
             "master": u"the sections, their helpers and the views; the proposal and context files as hotlinks",
@@ -2773,7 +2797,7 @@ def _hotlinks(ac, log):
         pth = (r_.get("projectPath") or u"") if isinstance(r_, dict) else u""
         if not pth.lower().endswith(u".pln"):
             raise RuntimeError(u"project path not known (%s)" % pth)
-        srcs = [pth[:-4] + u"_proposal.pln", pth[:-4] + u"_context.pln"]
+        srcs = [pth[:-4] + u"_proposal.pln", pth[:-4] + u"_context.pln"] + ([pth[:-4] + u"_canopies.pln"] if CAN_OWN_FILE else [])
         miss_ = [x for x in srcs if not os.path.isfile(x)]
         if miss_:
             log.append(u"FLAG hotlinks (v2.10): %s not found: build those files first (build_next does)" % u", ".join(
@@ -2808,7 +2832,7 @@ def _hotlinks(ac, log):
         N0 = nodes_()
         used_ = set()
         for x in srcs:
-            sfx = x[-len(u"_proposal.pln"):].lower() if x.lower().endswith(u"_proposal.pln") else u"_context.pln"
+            sfx = next((s_ for s_ in (u"_proposal.pln", u"_canopies.pln") if x.lower().endswith(s_)), u"_context.pln")
             cur_ = [n_ for n_ in N0 if n_[3] and same_(n_[1], x)]
             old_ = [n_ for n_ in N0 if n_[3] and n_[0] not in used_ and not same_(n_[1], x) and n_[2].lower().endswith(sfx)]
             if cur_:
@@ -3531,6 +3555,181 @@ def _lb_obj_in(d_):
         return False
     p_ = (c_["x"], c_["y"])
     return any(bx_[0] <= p_[0] <= bx_[2] and bx_[1] <= p_[1] <= bx_[3] and _inpoly(p_, R_) for R_, bx_ in LB_OBJ_RINGS)
+
+
+# v2.20cm SUB_NO_LINKS (Aras 12 Dec 2026 18:43 UTC "link all the buildings and canopies into the master file", "i dont want
+# any of the files that are below to have links", "keep clear from building tiles we'll be adding our own buildings via
+# links dont draw them in proposal file"): only the master holds hotlinks (proposal, context, canopies and every building
+# file of MB_TABLE, flat, one level). The proposal places no hotlink and no pad and draws no building (NB_NO_BUILD: no
+# generated node / desings building; his greenhouses stay); every MB_TABLE footprint (as placed) and every building
+# placeholder of his stays clear: no ground tile (a hole, as a terrace footprint: TERR_FOOT), no ground cover (NB_RINGS),
+# no tree / plant / reed (TERR_FOOT), no object (LB_OBJ_RINGS). The proposal writes MB_JSON (each row's file, origin,
+# rotation, floor); the master places the files from it (_mb_place). Off = v2.20cl (LINKED_BUILDINGS in the proposal)
+SUB_NO_LINKS = True
+NB_NO_BUILD = True
+# key: (file under LB_DIR, or a glob pattern there = its newest match; origin = survey x, y of the file's own 0,0;
+#       rotation = deg CCW of the file's +X; n = the first n rings of MB_FOOT carry the floor rule; source)
+MB_TABLE = {
+    "N6": ("n6_building/Bergama_N6_building_v[0-9]*.pln", (31029.782, 31148.855), 310.090, 2,   # v2.20cn: newest built
+           u"frame of LB_TABLE N6 (v29..v34; v87-v89 SITE_ROT 310.090); floor from the lab rings (file x < 150)"),
+    "HUB": ("community_hub/Bergama_hub1_fix2.pln", (29695.203, 32668.687), 310.094, 2,
+            u"hub rev4 ground-floor outline (hub_rev4_data.json EXT fi 0) fitted onto his nil bina1 + bina2 (IoU 1.000, "
+            u"cloud fit 12 Dec 2026 on layers123-son)"),
+    "BEGUM": ("begum_community/*plan_v2*.pln", (30523.937, 31516.079), 321.588, 3,
+              u"Begum roof-plan outlines (begum_mass_export.json of Begum_community_board.pln) fitted onto his begum "
+              u"plan picture (IoU 0.925: the picture is an older plan state; about 0.5 m ASSUMED)"),
+}
+# file-frame footprints (m): N6 = v87 layout() floor-0 rooms + 0.18 m (lab rings, then the public ring); HUB = rev4
+# ground-floor outline; BEGUM = her roof-plan outlines (3 buildings)
+MB_FOOT = {
+    "N6": [[(6.18, 18.18), (6.18, -8.82), (12.18, -8.82), (12.18, -18.18), (6.18, -18.18), (6.18, -30.18), (-12.18, -30.18), (-12.18, 18.18)],
+             [(48.18, 18.18), (48.18, -0.18), (11.82, -0.18), (11.82, 18.18)],
+             [(260.82, -0.18), (260.82, 18.18), (312.18, 18.18), (312.18, -0.18)]],
+    "HUB": [[(68.25, 8.04), (63.82, 17.91), (63.82, 26.20), (104.23, 26.20), (104.23, 4.47), (97.39, 4.47), (91.97, 2.52), (91.97, 4.45), (89.26, 4.45), (84.10, 2.63), (84.10, 4.42), (81.43, 4.42), (76.19, 2.52), (76.19, 4.38), (73.57, 4.38), (68.25, 2.63)],
+             [(53.35, 25.41), (53.42, 17.55), (51.72, 17.55), (46.47, 15.89), (46.48, 17.49), (44.06, 17.49), (39.28, 16.07), (39.28, 17.49), (36.73, 17.49), (31.85, 16.02), (31.85, 17.46), (29.09, 17.46), (29.09, 29.39), (48.61, 29.34)]],
+    "BEGUM": [[(85.18, -64.04), (85.18, -74.04), (54.23, -74.04), (54.23, -54.39), (77.88, -54.39), (77.88, -47.63), (81.23, -47.63), (81.23, -44.34), (117.93, -44.34), (117.93, -55.29), (81.83, -55.29), (81.83, -64.04)],
+             [(111.33, -64.64), (132.18, -64.64), (132.18, -76.79), (111.33, -76.79)],
+             [(141.98, -61.29), (121.28, -61.29), (121.28, -44.34), (141.98, -44.34)]],
+}
+MB_JSON = os.path.join(_BG, "output", "linked_buildings", "master_links.json")
+
+
+# v2.20cm SEC_V10 (Aras 12 Dec 2026 18:31 UTC "have you updated the section locations ? according to the latest changes on
+# the node changes"; kit/Data/section_lines.json v10): each node's A / B cut (same names, same direction and length as
+# v9) moved square to itself so it cuts its node's current building the longest (0.5 m steps within 60 m of the
+# building's middle): N1 = Nil's hub (HUB), N5 = Begum's 3 buildings (BEGUM), N6-A = the N6 lab body; N6-B runs along the
+# N6 axis through the lab and the public body (60 m past each middle). N2, N3, N4 (no building) as v9. {} = sections.json
+SEC_HIDE_RANGE = True   # v2.20cp (Aras 12 Dec 19:44 UTC "if a section is limited lenght section please make it hide that line", "apply this for ALL drawings")
+SEC_V10 = {
+    "N1-A": ((29923.83, 32728.31), (29503.61, 32405.93)),
+    "N1-B": ((29919.23, 32411.33), (29672.32, 32733.16)),
+    "N2-A": ((29889.54, 32402.75), (29807.47, 32159.63)),
+    "N2-B": ((30118.07, 32235.92), (29814.26, 32338.47)),
+    "N3-A": ((30195.07, 32105.59), (29978.40, 31962.48)),
+    "N3-B": ((30159.63, 31964.67), (30060.20, 32115.21)),
+    "N4-A": ((30306.31, 32046.22), (30049.45, 31867.09)),
+    "N4-B": ((30250.01, 31830.91), (30157.80, 31963.13)),
+    "N5-A": ((30686.38, 31573.48), (30430.80, 31282.53)),
+    "N5-B": ((30428.64, 31586.21), (30679.74, 31281.26)),
+    "N6-A": ((31096.37, 31289.48), (30864.36, 30843.07)),
+    "N6-B": ((30996.76, 31184.95), (31261.30, 30890.86))
+}
+MB_FOOT_SV = []            # v2.20cm: (polygon, bottom, prepared, bounds) survey m; added to TERR_FOOT in cover_plan
+
+
+def _mb_path(fn_):
+    """v2.20cm: the full path of a MB_TABLE file (a glob pattern: its newest match), or None when not on this PC"""
+    p_ = os.path.join(LB_DIR, fn_)
+    if "*" in fn_ or "?" in fn_:
+        g_ = sorted(glob.glob(p_), key=os.path.getmtime)
+        return g_[-1] if g_ else None
+    return p_ if os.path.isfile(p_) else None
+
+
+def _mb_plan(tin, ox, oy, NB, log):
+    """v2.20cm SUB_NO_LINKS: every MB_TABLE row's footprint placed (survey m) and its floor (NR_FLOOR_UP over the 80 %
+    highest surveyed ground under its first n rings, 4 m samples); these footprints and his placeholders (NB) kept clear
+    (NB_RINGS, LB_OBJ_RINGS, MB_FOOT_SV); the proposal writes MB_JSON for the master"""
+    del MB_FOOT_SV[:]
+    if not SUB_NO_LINKS:
+        return
+    S_ = _shp()
+    rows = []
+    for key in sorted(MB_TABLE):
+        fn_, org_, rot_, nf_, src_ = MB_TABLE[key]
+        R_ = [R0_ for R0_ in _lb_place(MB_FOOT.get(key) or [], org_, rot_) if len(R0_) >= 3]
+        zs_ = []
+        for R0_ in R_[:nf_]:
+            x0_, y0_ = min(q[0] for q in R0_), min(q[1] for q in R0_)
+            x1_, y1_ = max(q[0] for q in R0_), max(q[1] for q in R0_)
+            x_ = x0_ + 2.0
+            while x_ < x1_:
+                y_ = y0_ + 2.0
+                while y_ < y1_:
+                    if _inpoly((x_, y_), R0_):
+                        z_ = tin.z(x_ - ox, y_ - oy)
+                        if z_ is not None:
+                            zs_.append(z_)
+                    y_ += 4.0
+                x_ += 4.0
+        zs_.sort()
+        fl_ = round(zs_[int(0.8 * (len(zs_) - 1))] + NR_FLOOR_UP, 3) if zs_ else None
+        p_ = _mb_path(fn_)
+        rows.append(dict(key=key, file=p_ or os.path.join(LB_DIR, fn_), on_pc=bool(p_), origin_survey=list(org_),
+                         rotation_deg=rot_, floor_survey=fl_, ground_samples=len(zs_),
+                         ground_min=round(zs_[0], 3) if zs_ else None, source=src_,
+                         rings_survey=[[[round(q[0], 3), round(q[1], 3)] for q in R0_] for R0_ in R_]))
+        if not p_:
+            log.append(u"FLAG v2.20cm master links: %s: %s not on this PC: its footprint is kept clear all the same" % (
+                key, os.path.join(LB_DIR, fn_)))
+        if fl_ is None:
+            log.append(u"FLAG v2.20cm master links: %s: no surveyed ground under its footprint: no floor" % key)
+        NB_RINGS.extend([list(R0_) for R0_ in R_])
+        LB_OBJ_RINGS.extend([(R1_, (min(q[0] for q in R1_), min(q[1] for q in R1_), max(q[0] for q in R1_),
+                                    max(q[1] for q in R1_))) for R1_ in ([(q[0] - ORIGIN[0], q[1] - ORIGIN[1])
+                                                                          for q in R0_] for R0_ in R_)])
+        if S_:
+            from shapely.prepared import prep as prep_f
+            bot_ = (zs_[0] if zs_ else (fl_ or 0.0)) - 0.5
+            for R0_ in R_:
+                g_ = S_[1].Polygon(R0_).buffer(0)
+                if g_.geom_type == "Polygon" and not g_.is_empty:
+                    MB_FOOT_SV.append((g_, bot_, prep_f(g_.buffer(-0.05)), g_.bounds))
+    if S_:                                                # his placeholders (NB) too: nothing built in them
+        from shapely.prepared import prep as prep_f
+        for b in NB:
+            for R0_ in (b.get("lb_rings") or [b.get("foot") or []]):
+                if len(R0_) < 3:
+                    continue
+                g_ = S_[1].Polygon([tuple(q[:2]) for q in R0_]).buffer(0)
+                if g_.geom_type == "Polygon" and not g_.is_empty:
+                    MB_FOOT_SV.append((g_, b.get("gmin", b.get("ground", 0.0)) - 0.5, prep_f(g_.buffer(-0.05)), g_.bounds))
+    log.append(u"v2.20cm master links: %s; %d footprint ring(s) kept clear (no tile, cover, plant or object)" % (
+        u"; ".join(u"%s floor %s (%d samples, %s)" % (r_["key"], r_["floor_survey"], r_["ground_samples"],
+                                                     u"on this PC" if r_["on_pc"] else u"FLAG not on this PC")
+                   for r_ in rows), len(MB_FOOT_SV)))
+    if SCOPE[0] != "proposal":
+        return
+    try:
+        os.makedirs(os.path.dirname(MB_JSON), exist_ok=True)
+        with open(MB_JSON, "w", encoding="utf-8") as f_:
+            json.dump(dict(version=VERSION, written=time.strftime("%Y-%m-%d %H:%M:%S"), origin=list(ORIGIN),
+                           coordinates=u"survey m; Archicad = survey - origin", rows=rows), f_, indent=1,
+                      ensure_ascii=False)
+    except Exception as ex:
+        log.append(u"FLAG v2.20cm master links: %s not written (%s)" % (MB_JSON, ex))
+
+
+def _mb_place(ac, log):
+    """v2.20cm SUB_NO_LINKS: in the master, every row of MB_JSON (written by the proposal) placed as a hotlink at its
+    origin / rotation / floor (_lb_hotlinks), flat beside the proposal, context and canopies files"""
+    if not SUB_NO_LINKS or SCOPE[0] != "master":
+        return
+    try:
+        with open(MB_JSON, encoding="utf-8") as f_:
+            J_ = json.load(f_)
+    except Exception as ex:
+        log.append(u"FLAG v2.20cm master links: %s not read (%s): build the proposal with v2.20cm first; no building "
+                   u"linked" % (MB_JSON, ex))
+        return
+    o_ = J_.get("origin") or [0.0, 0.0]
+    z0_ = 0.0
+    try:
+        st_ = ac.t("GetStories")
+        z0_ = next((s_["level"] for s_ in st_.get("stories", []) if s_.get("index") == 0), 0.0)
+    except Exception as ex:
+        log.append(u"FLAG v2.20cm master links: stories not read (%s): story 0 taken at 0.00" % ex)
+    ready = {}
+    for r_ in J_.get("rows") or []:
+        k_ = r_.get("key")
+        p_ = _mb_path(MB_TABLE[k_][0]) if k_ in MB_TABLE else (r_.get("file") if os.path.isfile(r_.get("file") or u"")
+                                                               else None)
+        if not p_ or r_.get("floor_survey") is None:
+            log.append(u"FLAG v2.20cm master links: %s not linked (%s)" % (
+                k_, u"file not on this PC" if not p_ else u"no floor"))
+            continue
+        ready[k_] = dict(path=p_, origin=tuple(r_["origin_survey"]), rot=r_["rotation_deg"], floor=r_["floor_survey"])
+    _lb_hotlinks(ac, log, lambda p: {"x": round(p[0] - o_[0], 3), "y": round(p[1] - o_[1], 3)}, z0_, ready)
 
 
 def _in_site(name, items, what, log):
@@ -4377,19 +4576,31 @@ CAN_SQ_FR_H = 0.6          # v2.20bi: m, steel frame depth (columns 18 m apart; 
 CAN_SQ_SKIP = ()   # v2.20br: off, his area is built (v2.20bi..v2.20bq: ((31291.1, 30762.0),)). v2.20bi: survey points in Aras's own area (C12 = Nil area 10): left out
 CAN_SQ_N = dict()          # v2.20bi: log counts of the last build
 CAN_SQ_CLEAR = True        # v2.20bm (see VERSION; False = bl)
-CAN_SQ_STEP = True         # v2.20bn (see VERSION; Aras card 11 Dec 16:34 UTC; False = bm)
+CAN_SQ_STEP = False        # v2.20ck (Aras card 12 Dec 15:06 UTC "No steps, one level"); was True v2.20bn (see VERSION; Aras card 11 Dec 16:34 UTC; False = bm)
 CAN_SQ_STEP_H = 1.5        # v2.20bn: m, ground range inside one level group (as CAN_STEP_H; ASSUMED)
 CAN_SQ_STEP_EDGE = True    # v2.20bo (see VERSION; False = bn)
 CAN_SQ_STEP_DZ = 0.9 * 6.0 * math.tan(math.radians(8.0))   # v2.20bo: m (~0.76), largest ground difference two modules
 #                                                           sharing an edge keep in one group (CAN_SQ_M, CAN_MAX_DEG)
 CAN_SQ_STEP_TIN = True     # v2.20bq (see VERSION)
 CAN_TREE = True            # v2.20ch (see VERSION; False = v2.20by)
+CAN_TREE_CLIP = False      # v2.20cj: False = whole modules (no slivers, no rounded cut edges); True = v2.20ch cut
 CAN_TREE_KEEP = 0.02       # v2.20ch: a module is kept when this share of it lies inside his outline, then cut to it (ASSUMED: drops slivers)
 CAN_TREE_SPLIT_M = 2.6     # v2.20ch: m, trunk top (branch split) over its foot (ASSUMED; >= CAN_CLEAR_M 2.30 DfT headroom)
 CAN_TREE_BR_W = 0.30       # v2.20ch: m, branch section (steel, square Beam tool; ASSUMED)
 CAN_TREE_SLAT_SP = 1.0     # v2.20ch: m, slats of a sliced triangle (Aras 12 Dec 13:19 UTC "1meter")
 CAN_TREE_N = dict()        # v2.20ch: log counts of the last build
-CAN_SQ_STEP_GAP = 0.05     # v2.20bn: m, the higher group's frame bottom over the lower group's roof top at a step
+# v2.20co CAN_D_TREE (Aras 12 Dec 2026 19:26 UTC on Bergama_canopy_sample: "some of the outermost modules cant stand on
+# their own for example bmr 140"; 19:27 "dont change the moves on the Z heights"): a D module with no X module beside it
+# along its row (i -1 / i +1: the end of a row, X, D, D with no X after it) gets its own tree at its middle: trunk as the
+# X trees, 6 branches to the middles of its 4 frame edges and to the two quarter points of its diagonal member. Roof
+# heights unchanged. False = v2.20cn
+CAN_D_TREE = True
+CAN_OWN_FILE = True        # v2.20ck: canopies only in their own file (<master>_canopies.pln), hotlinked by the master
+CAN_SAMPLE_BOX = [None]    # v2.20ci: plan box (Archicad m) of the sample canopy in the "canopies" file
+CAN_SAMPLE_M = 6.0         # v2.20ci: m, ground tiles overlapping the sample canopy box grown by this are built
+SAMPLE_DEFER = []          # v2.20ci: ground tile creates held until the sample canopy is known
+SAMPLE_GO = [False]        # v2.20ci: True while the held tiles under the sample are sent
+CAN_SQ_STEP_GAP = 0.0      # v2.20cj (Aras 15:04 UTC "modules dont connect they do float"): the higher frame bears on the lower roof (was 0.05). v2.20bn: m, the higher group's frame bottom over the lower group's roof top at a step
 CAN_SQ_COLS = []           # v2.20bi: (plan x, plan y, radius, z bottom, z top) of every canopy column, for FURN_SPACE
 CAN_DRY_N = [0, 0, 0.0, []]   # v2.19 diff 19: hubs left out, modules left out, m2 left out, [(x, y, mast m)] over CAN_MAST_FLAG_M
 
@@ -4704,7 +4915,7 @@ def _can_modules_sq(groups, log, gfun=None, tfun=None):
                     i = 0
                     while ox_ + i * M < x1:
                         sq = sg_.box(ox_ + i * M, oy_ + j * M, ox_ + (i + 1) * M, oy_ + (j + 1) * M)
-                        if sq.intersection(gl).area >= (CAN_TREE_KEEP if CAN_TREE else CAN_SQ_KEEP) * M * M:
+                        if sq.intersection(gl).area >= (CAN_TREE_KEEP if (CAN_TREE and CAN_TREE_CLIP) else CAN_SQ_KEEP) * M * M:
                             mods.append((i, j))
                         i += 1
                     j += 1
@@ -4795,7 +5006,7 @@ def _can_modules_sq(groups, log, gfun=None, tfun=None):
                                                                      oy_ + (j + 1) * M).exterior.coords]) for i, j in mods])
         Ug = max(getattr(Ug, "geoms", [Ug]), key=lambda q: q.area)
         H = [tuple(q) for q in sg_.polygon.orient(Ug, 1.0).exterior.coords[:-1]]
-        if CAN_TREE:                                      # v2.20ch: the canopy outline = his drawn area
+        if CAN_TREE and CAN_TREE_CLIP:                    # v2.20ch: the canopy outline = his drawn area
             H = [tuple(q) for q in sg_.polygon.orient(g, 1.0).exterior.coords[:-1]]
         rings = [groups[k][0] for k in range(len(polys)) if polys[k].intersects(g)]
         steps_ = []                                       # v2.20bn: (node of the higher group, node of the lower) at
@@ -4808,13 +5019,23 @@ def _can_modules_sq(groups, log, gfun=None, tfun=None):
             for a_ in range(len(ks_)):
                 for b_ in range(a_ + 1, len(ks_)):
                     steps_.append((ks_[b_][1], ks_[a_][1]))
+        dsup_ = []                                        # v2.20co CAN_D_TREE: D modules with no X beside them
+        if CAN_TREE and CAN_D_TREE:
+            xs_ = set(m for m in mods if CAN_SQ_REPEAT[(m[0] - i0) % len(CAN_SQ_REPEAT)] == "X")
+            for i, j in mods:
+                if (i, j) in xs_ or (i - 1, j) in xs_ or (i + 1, j) in xs_:
+                    continue
+                q_ = gid_[(i, j)]
+                dsup_.append((B_(ox_ + (i + 0.5) * M, oy_ + (j + 0.5) * M),
+                              (km[(q_, i, j)], km[(q_, i + 1, j)], km[(q_, i + 1, j + 1)], km[(q_, i, j + 1)])))
+        n_["dsup"] = n_.get("dsup", 0) + len(dsup_)
         n_["step_pairs"] = n_.get("step_pairs", 0) + len(steps_)
         n_["areas"] += 1
         n_["mods"] += len(mods)
         n_["built"] += len(mods) * M * M
         out.append(dict(rings=rings, H=H, V=V, tris=tris, low=low, s=M, u=u, ncell=ncell, cells=list(mods),
                         cin=[u] * len(V), hex=[None] * len(V), nb=[[] for _k in V], o=B_(ox_, oy_), e2=None,
-                        sq=True, ptype=ptype, steps=steps_, odir=odir, clip=(g if CAN_TREE else None)))
+                        sq=True, ptype=ptype, steps=steps_, odir=odir, dsup=dsup_, clip=(g if (CAN_TREE and CAN_TREE_CLIP) else None)))
     CAN_SQ_N.clear()
     CAN_SQ_N.update(n_)
     log.append(u"canopies (v2.20bi CAN_SQUARE, Nil's rules): %d canopy area(s), %d left out in Aras's own area; %d modules of "
@@ -4931,6 +5152,13 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
     if specs is None:
         specs = [dict(rings=[H0], H=_with_folds(H0, folds)) for H0, folds in groups_]
         specs = [dict(sp_, V=sp_["H"]) for sp_ in specs if len(sp_["H"]) >= 3]
+    if SCOPE[0] == "canopy_sample" and specs:            # v2.20ci CAN_SAMPLE: the stepped canopy with the most modules
+        specs = [max(specs, key=lambda sp_: (bool(sp_.get("steps")), len(sp_.get("cells") or ()), len(sp_.get("H") or ())))]
+        bx_ = [xy(q) for q in specs[0]["H"]]
+        CAN_SAMPLE_BOX[0] = [min(q["x"] for q in bx_), min(q["y"] for q in bx_), max(q["x"] for q in bx_), max(q["y"] for q in bx_)]
+        log.append(u"canopies (v2.20ci CAN_SAMPLE): sample canopy %d modules, %s, plan box %s (Archicad m)" % (
+            len(specs[0].get("cells") or ()), u"stepped" if specs[0].get("steps") else u"FLAG not stepped (no stepped canopy)",
+            u", ".join(u"%.1f" % c_ for c_ in CAN_SAMPLE_BOX[0])))
     n_r = dict(rooms=0, doors=0, spouts=0, planters=0, glass=0, timber=0, green=0)
     RIV_U = [None, None]                                  # v2.18 CAN_LIVELY: his river outline, for the lift
     if CAN_LIVELY and _shp() is not None and SEL.get("river"):
@@ -4944,7 +5172,7 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
             continue
         H, V, mod_ = sp_["H"], sp_["V"], sp_.get("tris") is not None   # H the outline, V the facet corners
         sq_ = bool(sp_.get("sq"))                              # v2.20bi CAN_SQUARE
-        tree_ = sq_ and CAN_TREE and sp_.get("clip") is not None   # v2.20ch CAN_TREE
+        tree_ = sq_ and CAN_TREE                               # v2.20ch CAN_TREE (v2.20cj: with or without the cut)
         frh_ = CAN_SQ_FR_H if sq_ else CAN_FR_H
         H0 = sp_["rings"][0]
         n_c += 1
@@ -5151,7 +5379,7 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
             if tree_:                                          # v2.20ch CAN_TREE: the triangle cut to his outline;
                 Zfr_ = [zf[k] for k in t3]                     # each piece on the triangle's own planes
                 frt_ = _facet_roof(P3, Zs_, u)
-                pcs_ = _can_clip(P3, sp_["clip"])
+                pcs_ = _can_clip(P3, sp_["clip"]) if sp_.get("clip") is not None else [list(P3)]
                 if not pcs_:
                     CAN_TREE_N["out"] = CAN_TREE_N.get("out", 0) + 1
                     continue
@@ -5485,6 +5713,8 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
                 n_r["planters"] += 1
         # Y columns: base plate on the deck of its bay (or a concrete pier in the ground), trunk to the fork, two arms
         # ending inside the frame members of the two outline edges at its corner
+        if sq_ and tree_ and CAN_D_TREE:                       # v2.20co: a tree under every lone D module
+            cols = list(cols) + [(("d",) + tuple(cs_), c_) for c_, cs_ in (sp_.get("dsup") or ())]
         for k, base in cols:
             bay_ = next((fl_ for R_, fl_ in bays if _inpoly(base, R_)), None)
             if bay_ is None:                                   # no deck here: a concrete pier, its top 0.25 m above
@@ -5517,14 +5747,24 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
                     continue
                 br_ = []                                       # v2.20ch CAN_TREE: (branch end, its top)
                 if tree_:
-                    if not sp_["clip"].covers(_shp()[1].Point(base)):
+                    if sp_.get("clip") is not None and not sp_["clip"].covers(_shp()[1].Point(base)):
                         CAN_TREE_N["t_out"] = CAN_TREE_N.get("t_out", 0) + 1
                         continue
-                    for j_ in sorted(adj_[k]):                 # the middle of each diagonal member to a corner
-                        if j_ == k:
+                    if isinstance(k, tuple):                   # v2.20co: a lone D module (corners TL TR BR BL):
+                        c4_ = k[1:]                            # the middles of its 4 frame edges + 2 diagonal
+                        for a_, b_ in ((c4_[0], c4_[1]), (c4_[1], c4_[2]), (c4_[2], c4_[3]), (c4_[3], c4_[0])):
+                            br_.append((((V[a_][0] + V[b_][0]) / 2.0, (V[a_][1] + V[b_][1]) / 2.0),
+                                        (zf[a_] + zf[b_]) / 2.0 - frh_ / 2.0))
+                        for w_ in (0.25, 0.75):                # quarter points (TL - BR diagonal member)
+                            a_, b_ = c4_[0], c4_[2]
+                            br_.append(((V[a_][0] + (V[b_][0] - V[a_][0]) * w_, V[a_][1] + (V[b_][1] - V[a_][1]) * w_),
+                                        zf[a_] + (zf[b_] - zf[a_]) * w_ - frh_ / 2.0))
+                        CAN_TREE_N["d_trees"] = CAN_TREE_N.get("d_trees", 0) + 1
+                    for j_ in (() if isinstance(k, tuple) else sorted(adj_[k])):   # the middle of each diagonal member
+                        if j_ == k:                            # to a corner
                             continue
                         pm_ = ((V[k][0] + V[j_][0]) / 2.0, (V[k][1] + V[j_][1]) / 2.0)
-                        if not sp_["clip"].covers(_shp()[1].Point(pm_)):
+                        if sp_.get("clip") is not None and not sp_["clip"].covers(_shp()[1].Point(pm_)):
                             CAN_TREE_N["br_out"] = CAN_TREE_N.get("br_out", 0) + 1
                             continue
                         br_.append((pm_, (zf[k] + zf[j_]) / 2.0 - frh_ / 2.0))
@@ -5718,12 +5958,12 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
                            (u"; registry error: " + CAN_SQ_N["reg_err"]) if CAN_SQ_N.get("reg_err") else u""))
         if CAN_TREE:
             t_ = CAN_TREE_N
-            log.append(u"%scanopies (v2.20ch CAN_TREE): roof cut to his outline (modules kept >= %.0f %% inside; %d triangle(s) "
+            log.append((u"%scanopies (v2.20ch CAN_TREE): " + (u"roof cut to his outline" if CAN_TREE_CLIP else u"v2.20cj whole modules, no cut") + u" (modules kept >= %.0f %% inside; %d triangle(s) "
                        u"cut, %d wholly outside); %d tree(s): trunk %.2f m, %d branch(es) %.2f m to the X diagonal middles "
                        u"(%d outside his outline left out), %d tree place(s) outside his outline, %d without a branch, %d "
-                       u"split under %.2f m; slats %.2f x %.2f m, %.2f m apart, along each triangle's outer edge" % (
+                       u"split under %.2f m; slats %.2f x %.2f m, %.2f m apart, along each triangle's outer edge") % (
                            u"FLAG " if (t_.get("t_out", 0) or t_.get("low", 0) or t_.get("no_br", 0)) else u"",
-                           CAN_TREE_KEEP * 100.0, t_.get("cut", 0), t_.get("out", 0), t_.get("trees", 0), CAN_SQ_COL_D,
+                           (CAN_TREE_KEEP if CAN_TREE_CLIP else CAN_SQ_KEEP) * 100.0, t_.get("cut", 0), t_.get("out", 0), t_.get("trees", 0), CAN_SQ_COL_D,
                            t_.get("br", 0), CAN_TREE_BR_W, t_.get("br_out", 0), t_.get("t_out", 0), t_.get("no_br", 0),
                            t_.get("low", 0), CAN_CLEAR_M, CAN_SLAT_W, CAN_SLAT_H, CAN_TREE_SLAT_SP))
     else:
@@ -6927,7 +7167,8 @@ PIC_SKIP_KEYS = ("araba_yolu", "begum_su_merdiven", "ana_su", "duzenlenmis")   #
 #                            logs\check_picturetrace_2026-11-28.txt: his road lines give 53,186 m2 of thickened lines);
 #                            his stepped terraces are built from their drawn outlines (the picture is their texture);
 #                            the water pictures stay water (v2.11ab)
-PIC_SKIP_IDS = ("70788c",)       # v2.16ao: picture ids (start) of the same kind: Doldurma_renk thin lines, about 8,200 m2
+PIC_SKIP_IDS = ("70788c", "0997f35ad2af")   # v2.20cm: + his road-edge shading strip copy at the root of layers123-son (no layer)
+#       # v2.16ao: picture ids (start) of the same kind: Doldurma_renk thin lines, about 8,200 m2
 PIC_DUP_SHARE = 0.95       # v2.16bd: a traced picture piece with this share of its area on his drawn rings of the same
 #                            layer is a copy of them and left out (B19: hrdscape_png = his 8 circulation rings); 0 = off
 PIC_N = {}                 # v2.16ao: counts of the merge, for the log
@@ -17598,6 +17839,7 @@ def cover_plan(log, tin, ox, oy, SP, bld, survey):
         del TERR_FOOT[:]
         log.append(u"FLAG ground (v2.18an TERR_HOLE): the terrace footprints not made (%s); the ground is lowered under "
                    u"the terraces as before" % ex)
+    TERR_FOOT.extend(MB_FOOT_SV)                          # v2.20cm SUB_NO_LINKS: building footprints are holes too
     try:                                                  # v2.18ao (JOB 101 (a): 10.0 m2 of rows under another cover mesh):
         if TERR_FOOT:                                     # no other surface piece lies inside a terrace footprint
             FU_ = so_.unary_union([f_[0] for f_ in TERR_FOOT])
@@ -26375,6 +26617,7 @@ def main():
     _set_scope(ac, log)                                   # v1.52: site file or buildings file (by the project name)
     if SCOPE[0] == "master" and os.environ.get("BERGAMA_LINKS_ONLY", "").strip() == "1":   # v2.18ag (Aras 1 Dec
         _hotlinks(ac, log)                                # 07:21 UTC "Why rebuild ? Just check and build on top"): the
+        _mb_place(ac, log)                                # v2.20cm: the building files, flat
         log.append(u"master (v2.18ag, BERGAMA_LINKS_ONLY=1): only its hotlinks pointed at this version's _proposal / "   # master
                    u"_context files; its sections, views and helpers are those of the master it was copied from")   # copy
         return u"%s\n%s %s, links only, %.1f s" % (u"\n".join(log), GH_LABEL, VERSION, time.time() - t0)   # only relinks
@@ -26404,6 +26647,8 @@ def main():
     if os.path.isfile(PARTS_FILE):                        # v1.45: rebuild switch
         with open(PARTS_FILE, encoding="utf-8") as f_:
             PARTS.update(l_.strip() for l_ in f_ if l_.strip() and not l_.startswith("#"))
+    if SCOPE[0] in ("canopies", "canopy_sample"):        # v2.20ci: filtered in AC.create
+        PARTS.clear()
     if SCOPE[0] == "buildings":                           # v1.52: the buildings file holds only our buildings
         PARTS.clear()
         PARTS.add("buildings")
@@ -26415,6 +26660,11 @@ def main():
     mpb = glob.glob(os.path.join(BERGAMA_ROOT, "cached", "bergama_masterplanbase*", "*.json"))
     log.append(u"MasterplanBase: %s (proposals come in AcBuild v2)" % (mpb[0] if mpb else u"not written yet"))
     cuts = [(c["name"], tuple(c["A"]), tuple(c["B"])) for c in S["cuts"]]
+    if SEC_V10:                                           # v2.20cm: the cut lines of section_lines v10 (same names)
+        cuts = [(n_, SEC_V10[n_][0], SEC_V10[n_][1]) if n_ in SEC_V10 else (n_, a_, b_) for n_, a_, b_ in cuts]
+        log.append(u"sections (v2.20cm SEC_V10): %d cut line(s) from section_lines v10 (N1, N5, N6 through their "
+                   u"buildings), %d from sections.json" % (sum(1 for c_ in cuts if c_[0] in SEC_V10),
+                                                           sum(1 for c_ in cuts if c_[0] not in SEC_V10)))
     if not cuts:
         raise RuntimeError(u"sections.json holds no cut: press Sections first")
     ox = round(sum(p[0] for _, a, b in cuts for p in (a, b)) / (2 * len(cuts)), -2)
@@ -26635,6 +26885,13 @@ def main():
     LB_OBJ_RINGS[:] = [(R_, (min(q[0] for q in R_), min(q[1] for q in R_), max(q[0] for q in R_), max(q[1] for q in R_)))
                        for R_ in ([(q[0] - ORIGIN[0], q[1] - ORIGIN[1]) for q in R0_] for b in NB if b.get("lb_key")
                                   for R0_ in (b.get("lb_rings") or []) if len(R0_) >= 3)]
+    try:                                                  # v2.20cm SUB_NO_LINKS: building footprints kept clear
+        _mb_plan(tin, ox, oy, NB, log)
+    except Exception as ex:
+        if _ac_gone(ex):
+            raise
+        del MB_FOOT_SV[:]
+        log.append(u"FLAG v2.20cm master links not planned (%s: %s): footprints not kept clear" % (type(ex).__name__, ex))
     try:
         gh_ground(tin, ox, oy, log)                       # v2.16an: greenhouses are buildings for every clash check
     except Exception as ex:
@@ -28285,6 +28542,15 @@ def main():
         except Exception as ex:
             import traceback
             log.append(u"FLAG canopies not built (%s: %s) %s" % (type(ex).__name__, ex, traceback.format_exc()[-400:]))
+        if SCOPE[0] == "canopies":                        # v2.20ck CAN_OWN_FILE: the canopies file is done (v2.20cl: also
+            return u"%s\n%s %s, canopies file, %.1f s" % (u"\n".join(log), GH_LABEL, VERSION, time.time() - t0)   # on a failure)
+        if SCOPE[0] == "canopy_sample":                   # v2.20ci CAN_SAMPLE: the ground tiles under it, then done
+            n6_ = 0
+            for nm6_, ky6_, it6_, wh6_ in SAMPLE_DEFER:
+                n6_ += len([g_ for g_ in ac.create(nm6_, ky6_, it6_, wh6_) if g_])
+            log.append(u"%scanopies (v2.20ci CAN_SAMPLE): %d ground tile element(s) built under the sample canopy "
+                       u"(box + %.0f m) of %d held create(s)" % (u"" if n6_ else u"FLAG ", n6_, CAN_SAMPLE_M, len(SAMPLE_DEFER)))
+            return u"%s\n%s %s, canopies sample file, %.1f s" % (u"\n".join(log), GH_LABEL, VERSION, time.time() - t0)
         try:                                              # v1.16: his masterplan pieces on his points
             _progress(u"python step (v2.18ag timing): build_site")
             bs_ = build_site(ac, miss, log, xy, z0, tin, ox, oy, [p for p in SP if p[0] not in ("rock", "su_bitkii", "sazlik")])
@@ -28444,6 +28710,10 @@ def main():
         #                                                   placeholder of a node whose rows are placed)
         #                                                   generated; diff 15: nor a stand-in (no placeholder of his)
         GH_PLAN[:] = [g for k_, g in enumerate(sorted(GH_ALL, key=lambda g_: g_["c"][0])) if u"GH%d" % (k_ + 1) not in LB_READY]
+        if NB_NO_BUILD:                                   # v2.20cm: no building drawn here (they come as links)
+            log.append(u"v2.20cm NB_NO_BUILD: no node / desings building and no linked-building pad or hotlink in "
+                       u"this file (%d placeholder(s) of his kept clear); the master links the building files" % len(NB))
+            NB, LB_READY = [], {}
         try:                                              # v1.14: the node buildings
             _progress(u"python step (v2.18ag timing): build_nodes")
             made += build_nodes(ac, miss, log, xy, z0, NB)
@@ -28466,7 +28736,7 @@ def main():
             log.append(u"FLAG greenhouses not built (%s: %s) %s" % (type(ex).__name__, ex, traceback.format_exc()[-400:]))
         GH_PLAN[:] = GH_ALL                               # v2.19: the full lists again for every later step
         NB = NB_ALL
-        if LB_READY:
+        if LB_READY and not SUB_NO_LINKS:
             try:                                          # v2.19 LINKED_BUILDINGS: their pads, then their files
                 _progress(u"python step (v2.19): linked buildings")
                 made += _lb_pads(ac, miss, log, xy, z0, LB_READY)
@@ -29090,6 +29360,16 @@ def main():
             ac.t("ChangeWindow", {"windowType": "FloorPlan", "storyIndex": 0})
         except Exception as ex:
             log.append(u"floor plan not activated (%s)" % ex)
+        if SEC_HIDE_RANGE:                                # v2.20cp: the limit (depth) lines of limited sections hidden
+            try:
+                vo_ = ac.t("GetViewOptions", {})
+                ac.t("SetViewOptions", {"modelViewOptionIndex": vo_.get("modelViewOptionIndex", 0),
+                                        "viewOptions": {"onScreenViewOptions": {"showMarkerRange": False}}})
+                log.append(u"sections (v2.20cp SEC_HIDE_RANGE): On-Screen View Options > Marker Range off (limit "
+                           u"lines of limited sections hidden; Archicad never prints them)")
+            except Exception as ex:
+                log.append(u"FLAG sections (v2.20cp): Marker Range not switched off (%s): View > On-Screen View "
+                           u"Options > Marker Range by hand" % ex)
         moved = []
         if secs and ac.has("GetDetailsOfElements"):        # v1.4: a section whose line moved is made again
             nms = list(secs)
@@ -29213,6 +29493,7 @@ def main():
     published = False
     if not SRC_ONLY:
         _hotlinks(ac, log)                                # v2.10: the master places / updates both files
+        _mb_place(ac, log)                                # v2.20cm: the building files, flat
         views = old.get("views") or {}
         try:
             tree = ac.t("GetNavigatorItemTree", {"navigatorMapId": "ProjectMap"})
