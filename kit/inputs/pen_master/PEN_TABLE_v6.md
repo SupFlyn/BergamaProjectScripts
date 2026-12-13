@@ -124,26 +124,26 @@ Palette (Aras 13 Dec 17:02 UTC image, 9 hex; Cream Beige printed FF5F1EB read as
 | 118 | C8A7A1 | 0.10 | Fills - color 6 | 573938 0.13 |
 | 119 | BFBAB2 | 0.10 | Backgrounds - color 6 | DECBCB 0.13 |
 | 120 | A6A69D | 0.13 | Symbols General - Color 6 | 000000 0.13 |
-| 121 | FFFFFF | 0.10 | undefined (spare) |  |
-| 122 | FFFFFF | 0.10 | undefined (spare) |  |
-| 123 | FFFFFF | 0.10 | undefined (spare) |  |
-| 124 | FFFFFF | 0.10 | undefined (spare) |  |
-| 125 | FFFFFF | 0.10 | undefined (spare) |  |
-| 126 | FFFFFF | 0.10 | undefined (spare) |  |
-| 127 | FFFFFF | 0.10 | undefined (spare) |  |
-| 128 | FFFFFF | 0.10 | undefined (spare) |  |
-| 129 | FFFFFF | 0.10 | undefined (spare) |  |
-| 130 | FFFFFF | 0.10 | undefined (spare) |  |
-| 131 | FFFFFF | 0.10 | undefined (spare) |  |
-| 132 | FFFFFF | 0.10 | undefined (spare) |  |
-| 133 | FFFFFF | 0.10 | undefined (spare) |  |
-| 134 | FFFFFF | 0.10 | undefined (spare) |  |
-| 135 | FFFFFF | 0.10 | undefined (spare) |  |
-| 136 | FFFFFF | 0.10 | undefined (spare) |  |
-| 137 | FFFFFF | 0.10 | undefined (spare) |  |
-| 138 | FFFFFF | 0.10 | undefined (spare) |  |
-| 139 | FFFFFF | 0.10 | undefined (spare) |  |
-| 140 | FFFFFF | 0.10 | undefined (spare) |  |
+| 121 | FFFFFF | 0.10 | Backgrounds (white) |  |
+| 122 | FFFFFF | 0.10 | Backgrounds (white) |  |
+| 123 | FFFFFF | 0.10 | Backgrounds (white) |  |
+| 124 | FFFFFF | 0.10 | Backgrounds (white) |  |
+| 125 | FFFFFF | 0.10 | Backgrounds (white) |  |
+| 126 | FFFFFF | 0.10 | Backgrounds (white) |  |
+| 127 | FFFFFF | 0.10 | Backgrounds (white) |  |
+| 128 | FFFFFF | 0.10 | Backgrounds (white) |  |
+| 129 | FFFFFF | 0.10 | Backgrounds (white) |  |
+| 130 | FFFFFF | 0.10 | Backgrounds (white) |  |
+| 131 | FFFFFF | 0.10 | Backgrounds (white) |  |
+| 132 | FFFFFF | 0.10 | Backgrounds (white) |  |
+| 133 | FFFFFF | 0.10 | Backgrounds (white) |  |
+| 134 | FFFFFF | 0.10 | Backgrounds (white) |  |
+| 135 | FFFFFF | 0.10 | Backgrounds (white) |  |
+| 136 | FFFFFF | 0.10 | Backgrounds (white) |  |
+| 137 | FFFFFF | 0.10 | Backgrounds (white) |  |
+| 138 | FFFFFF | 0.10 | Backgrounds (white) |  |
+| 139 | FFFFFF | 0.10 | Backgrounds (white) |  |
+| 140 | FFFFFF | 0.10 | Backgrounds (white) |  |
 | 141 | A6A69D | 0.10 | Generic - Cut Cores | 000000 0.35 |
 | 142 | BFBAB2 | 0.10 | Plastic membranes - Cut Lines | 7F7F7F 0.35 |
 | 143 | C8A7A1 | 0.10 | Masonry blocks - Cut Lines | E1662B 0.35 |
@@ -258,3 +258,4 @@ Palette (Aras 13 Dec 17:02 UTC image, 9 hex; Cream Beige printed FF5F1EB read as
 | 252 | BFBAB2 | 0.13 | Palette role: car road |  |
 | 253 | 4D4D4D | 0.13 | Palette role: board text |  |
 | 254 | C8A7A1 | 0.13 | Palette role: board titles |  |
+| 255 | F5F1EB | 0.10 | spare - palette light |  |

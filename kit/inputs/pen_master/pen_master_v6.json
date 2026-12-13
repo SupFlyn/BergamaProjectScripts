@@ -602,102 +602,102 @@
 "121": {
 "hex": "FFFFFF",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "Backgrounds (white)"
 },
 "122": {
 "hex": "FFFFFF",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "Backgrounds (white)"
 },
 "123": {
 "hex": "FFFFFF",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "Backgrounds (white)"
 },
 "124": {
 "hex": "FFFFFF",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "Backgrounds (white)"
 },
 "125": {
 "hex": "FFFFFF",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "Backgrounds (white)"
 },
 "126": {
 "hex": "FFFFFF",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "Backgrounds (white)"
 },
 "127": {
 "hex": "FFFFFF",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "Backgrounds (white)"
 },
 "128": {
 "hex": "FFFFFF",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "Backgrounds (white)"
 },
 "129": {
 "hex": "FFFFFF",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "Backgrounds (white)"
 },
 "130": {
 "hex": "FFFFFF",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "Backgrounds (white)"
 },
 "131": {
 "hex": "FFFFFF",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "Backgrounds (white)"
 },
 "132": {
 "hex": "FFFFFF",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "Backgrounds (white)"
 },
 "133": {
 "hex": "FFFFFF",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "Backgrounds (white)"
 },
 "134": {
 "hex": "FFFFFF",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "Backgrounds (white)"
 },
 "135": {
 "hex": "FFFFFF",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "Backgrounds (white)"
 },
 "136": {
 "hex": "FFFFFF",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "Backgrounds (white)"
 },
 "137": {
 "hex": "FFFFFF",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "Backgrounds (white)"
 },
 "138": {
 "hex": "FFFFFF",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "Backgrounds (white)"
 },
 "139": {
 "hex": "FFFFFF",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "Backgrounds (white)"
 },
 "140": {
 "hex": "FFFFFF",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "Backgrounds (white)"
 },
 "141": {
 "hex": "A6A69D",
@@ -1268,5 +1268,10 @@
 "hex": "C8A7A1",
 "w": 0.13,
 "desc": "Palette role: board titles"
+},
+"255": {
+"hex": "F5F1EB",
+"w": 0.1,
+"desc": "spare - palette light"
 }
 }
