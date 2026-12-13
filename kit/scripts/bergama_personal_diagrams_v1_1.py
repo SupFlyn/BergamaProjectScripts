@@ -682,12 +682,14 @@ def d_axo(cfg, ex, out):
     for gi, g in enumerate(gs):
         top = 18 + gi * bh + 8
         sh.text(8, top - 3, bodyname(gi), 2.8, C["title"])
-        gap = max(g[2] - g[0], g[3] - g[1]) * 0.55
+        sel = lambda z: g[0] - 1 <= z["polygon"][0][0] <= g[2] + 1 and g[1] - 1 <= z["polygon"][0][1] <= g[3] + 1
+        # v1.5 (Aras 13 Dec: axo drawn tiny): only this body's floors, smaller lift between them -> fills its box
+        stories = sorted(set(z["story"] for z in ex["zones"] if sel(z))) or [0]
+        gap = max(g[2] - g[0], g[3] - g[1]) * 0.28
         allp = [iso(x, y, i * gap) for i, s in enumerate(stories) for x, y in ((g[0], g[1]), (g[2], g[1]), (g[2], g[3]), (g[0], g[3]))]
         xs, ys = [p[0] for p in allp], [p[1] for p in allp]
         k = min((W - 16) / (max(xs) - min(xs)), (bh - 14) / (max(ys) - min(ys)))
         T = (lambda mx, my, k_, top: (lambda p: (8 + (p[0] - mx) * k_, top + (my - p[1]) * k_)))(min(xs), max(ys), k, top)
-        sel = lambda z: g[0] - 1 <= z["polygon"][0][0] <= g[2] + 1 and g[1] - 1 <= z["polygon"][0][1] <= g[3] + 1
         for i, s in enumerate(stories):
             for z in sorted([z for z in ex["zones"] if z["story"] == s and sel(z)], key=lambda z: -sum(p[0] + p[1] for p in z["polygon"]) / len(z["polygon"])):
                 sh.line([T(iso(x, y, i * gap)) for x, y in z["polygon"]], C["line"], 0.15, closed=True, fill=C[role_of(z, cfg["cats"])], fo=0.92, hand=False)

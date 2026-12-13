@@ -46,6 +46,7 @@ def main():
     # v1.2: Archicad drawings cut from the scratch view pages (whole views at 1/scale, content box bottom-left at
     # scratch_pos_mm from the paper's bottom-left) and set into their frames, vector, true scale
     vp = os.path.join(odir, "%s_views_1to%d.pdf" % (who, bx.get("scale", 200)))
+    reflow(bx, vp, flags)                                   # v1.8: a row too wide for the page -> its overflow moves to a new line
     compact(bx, vp, flags)                                  # v1.7: rows shrink to the drawings, slack goes to the last row
     nd = 0
     cuts, vd2 = {}, None
@@ -249,14 +250,14 @@ def compact(bx, vp, flags):
         if i is not None:
             rs = [r_ for r_ in content_rects(vd[i]) if not r_.is_empty]
             if rs:
-                nh = min(nh, biggest_cluster(rs).height / MM + 6.0)      # frame starts under its title; 6 mm air
+                nh = biggest_cluster(rs).height / MM + 6.0               # v1.8: frame = drawing + 6 mm air (grows too: never cut)
         k = round(d_["T"], 1)
         ob, h = rows.get(k, (0.0, 0.0))
         rows[k] = (max(ob, d_["B"]), max(h, nh))
     vd.close()
-    shr = [(B_, max(0.0, (B_ - T_) - h)) for T_, (B_, h) in rows.items()]
+    shr = [(B_, (B_ - T_) - h) for T_, (B_, h) in rows.items()]     # v1.8: negative = row grows
     slack = sum(s_ for _, s_ in shr)
-    if slack < 1:
+    if abs(slack) < 1:
         return
     els = bx["drawings"] + bx["boxes"]
     lastT = max(e["T"] for e in els)
@@ -273,11 +274,72 @@ def compact(bx, vp, flags):
         if q["y_top"] > 80:                                 # title band at the top stays
             q["y_top"] = Y(q["y_top"] + 2.0) - 2.0              # titles sit 2 mm above their frame
     flags.append("INFO rows compacted: %.0f mm freed, last row %.0f -> %.0f mm high" % (slack, lastB - lastT, lastB - t0))
+    if lastB - t0 < 120:
+        flags.append("FLAG last row only %.0f mm high (drawings take the page)" % (lastB - t0))
+
+
+def reflow(bx, vp, flags, G=9.0, LBL=7.0, X0=20.0, X1=821.0):
+    """v1.8 (Aras 13 Dec: frames widened over their neighbours, Begum plans cut): every drawing frame gets the width it
+    needs (drawn width + 4 mm); in a row whose frames no longer fit side by side the overflow moves to a NEW LINE under
+    the row (everything below moves down; compact() then sizes the rows). 1/scale kept, nothing scaled or cut."""
+    if not (bx.get("drawings") and os.path.isfile(vp)):
+        return
+    vd = fitz.open(vp)
+    need = {}
+    for d_ in bx["drawings"]:
+        i = find_page(vd, bx, d_)
+        rs = [r_ for r_ in content_rects(vd[i]) if not r_.is_empty] if i is not None else []
+        c = biggest_cluster(rs) if rs else None
+        need[id(d_)] = (max(d_["R"] - d_["L"], c.width / MM + 4.0) if c else d_["R"] - d_["L"],
+                        max(d_["B"] - d_["T"], c.height / MM + 6.0) if c else d_["B"] - d_["T"])
+    vd.close()
+    texts = bx.get("texts", [])
+
+    def title_of(d_):
+        return [q for q in texts if abs(q["x"] - d_["L"]) < 1.0 and -LBL - 1 <= q["y_top"] - d_["T"] <= 1.0]
+
+    def push(y, dy):                                         # everything starting below y moves down by dy
+        for e in bx["drawings"] + bx["boxes"]:
+            if e["T"] > y + 0.5:
+                e["T"] += dy
+                e["B"] += dy
+        for q in texts:
+            if q["y_top"] > y + 0.5:
+                q["y_top"] += dy
+    for T0 in sorted(set(round(d_["T"], 1) for d_ in bx["drawings"])):
+        row = sorted([d_ for d_ in bx["drawings"] if round(d_["T"], 1) == T0], key=lambda d_: d_["L"])
+        x = max(X0, row[0]["L"] - 0.0)
+        over = []
+        for d_ in row:
+            w, h = need[id(d_)]
+            tt = title_of(d_)
+            if x + w > X1 + 0.5 and d_ is not row[0]:
+                over.append((d_, w, h, tt))
+                continue
+            L_ = min(x, X1 - w) if d_ is row[0] else x
+            for q in tt:
+                q["x"] += L_ - d_["L"]
+            d_["L"], d_["R"] = L_, L_ + w
+            x = d_["R"] + G
+        rowB = max(d_["B"] for d_ in row if all(d_ is not o[0] for o in over))
+        for d_, w, h, tt in over:                            # new line under the row
+            dy = h + LBL + G
+            push(rowB, dy)
+            T_new = rowB + G + LBL
+            for q in tt:
+                q["x"] += X0 - d_["L"]
+                q["y_top"] += T_new - d_["T"]
+            d_["L"], d_["R"], d_["T"], d_["B"] = X0, X0 + w, T_new, T_new + (d_["B"] - d_["T"])
+            rowB = d_["B"]
+            flags.append("INFO %s: %.0f mm wide, moved to its own line (row too wide at 1/%d)" % (d_["label"], w, bx.get("scale", 200)))
 
 
 def trim_pdf(page):
     """area actually drawn on a diagram page (paths, text, images) + 2 mm"""
-    rs = [fitz.Rect(d["rect"]) for d in page.get_drawings() if d.get("rect")]
+    pr = page.rect                                            # v1.8: page-size backgrounds / white fills are not drawing
+    rs = [fitz.Rect(d["rect"]) for d in page.get_drawings() if d.get("rect")
+          and not (d.get("fill") and min(d["fill"]) > 0.97 and not d.get("color"))
+          and not (d["rect"].width > pr.width * 0.9 and d["rect"].height > pr.height * 0.9)]
     rs += [fitz.Rect(w[:4]) for w in page.get_text("words")]
     rs += [fitz.Rect(b["bbox"]) for b in page.get_image_info()]
     rs = [r for r in rs if not r.is_empty and r.width < page.rect.width * 0.995]
@@ -293,10 +355,11 @@ def trim_pix(pm):
     """non-white area of a picture (sampled grid), in pixels"""
     st = max(1, max(pm.width, pm.height) // 500)
     x0, y0, x1, y1 = pm.width, pm.height, 0, 0
+    bg = pm.pixel(1, 1)[:3]                                   # v1.8: canvas colour from the corner (light grey canvases too)
     for y in range(0, pm.height, st):
         for x in range(0, pm.width, st):
             px = pm.pixel(x, y)
-            if (pm.alpha and px[-1] < 10) or min(px[:3]) >= 245:
+            if (pm.alpha and px[-1] < 10) or min(px[:3]) >= 245 or max(abs(a - b) for a, b in zip(px[:3], bg)) < 12:
                 continue
             x0, y0, x1, y1 = min(x0, x), min(y0, y), max(x1, x), max(y1, y)
     if x1 <= x0 or y1 <= y0:
