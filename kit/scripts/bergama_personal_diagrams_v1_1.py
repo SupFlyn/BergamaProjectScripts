@@ -441,7 +441,7 @@ def underlay(sh, mst, cv, scale, L, T, R, B):
         return lambda p: (L + (p[0] - x0) * mmu, T + (p[1] - y0) * mmu)
     L2, T2 = L + (clip.x0 / kx - x0) * mmu, T + (clip.y0 / ky - y0) * mmu
     sh.pg.show_pdf_page(fitz.Rect(L2 * PT, T2 * PT, (L2 + clip.width / kx * mmu) * PT, (T2 + clip.height / ky * mmu) * PT), src, 0, clip=clip, keep_proportion=False)
-    sh.line([(L, T), (R, T), (R, B), (L, B)], C["white"], 0.1, closed=True, fill=C["white"], fo=0.35, hand=False)   # wash: overlay reads first
+    # v1.4 (Aras 13 Dec 20:18 "do not change the masterplan"): no white wash, the masterplan print shows as it is
     return lambda p: (L + (p[0] - x0) * mmu, T + (p[1] - y0) * mmu)
 
 
@@ -499,6 +499,8 @@ def d_site(cfg, ex, mst, out):
             tomm = (lambda cx, cy, L_, R_: (lambda p: ((L_ + R_) / 2 + (p[0] - cx) * k, Hh / 2 - (p[1] - cy) * k)))(
                 (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, L, R)
         inb = lambda q: g[0] - 1 <= q[0] <= g[2] + 1 and g[1] - 1 <= q[1] <= g[3] + 1
+        if mst:                                                # v1.4: on the masterplan nothing of the model is drawn over it
+            continue                                           # (buildings keep the masterplan's own colours)
         for z in [z for z in ex["zones"] if z["story"] == 0 and inb(z["polygon"][0])]:
             sh.line([tomm(to_survey(p, cfg)) for p in z["polygon"]], C["line"], 0.08, closed=True, fill=C[role_of(z, cfg["cats"])], hand=False)
         for P in g[4]:

@@ -702,9 +702,9 @@ def stage_layout():
     D = lambda n: os.path.join(ddir, n)
     I = lambda n: next((os.path.join(idir, n + e) for e in (".png", ".jpg", ".jpeg") if os.path.isfile(os.path.join(idir, n + e))), None)
     slot(D("corridor.png"), 9, 12, rows["A"][0], rows["A"][1], u"CORRIDOR CONTEXT")
-    slot(D("idea.png"), 1, 4, rows["B"][0], rows["B"][1], u"IDEA + RULES")
-    slot(D("zones.png"), 5, 8, rows["B"][0], rows["B"][1], u"ABSTRACT ZONES")
-    slot(D("users.png"), 9, 12, rows["B"][0], rows["B"][1], u"USERS")
+    slot(I("idea_gpt") or D("idea.png"), 1, 4, rows["B"][0], rows["B"][1], u"IDEA + RULES")
+    slot(I("zones_gpt") or D("zones.png"), 5, 8, rows["B"][0], rows["B"][1], u"ABSTRACT ZONES")
+    slot(I("users_gpt") or D("users.png"), 9, 12, rows["B"][0], rows["B"][1], u"USERS")
     slot(D("site.png"), 1, 12, rows["C"][0], rows["C"][1], u"SITE PLAN + CIRCULATION   1/500")
     if SINGLE:                                             # wireframe v3: right column beside the plans
         slot(I("programme"), 10, 12, rows["D"][0], rows["F"][1], u"PROGRAMME + VERTICAL CIRCULATION")

@@ -117,6 +117,13 @@ def main():
     for b in bx["boxes"]:
         box = fitz.Rect(b["L"] * MM * sx, b["T"] * MM * sy, b["R"] * MM * sx, b["B"] * MM * sy)
         p = b.get("path")
+        gk = {"IDEA": "idea", "ABSTRACT": "zones", "USERS": "users"}.get(b["label"].split()[0].upper())
+        if gk:                                                # v1.7: ChatGPT redraw (Aras 13 Dec 20:18) in input\ wins
+            for e_ in (".png", ".jpg", ".jpeg"):
+                q_ = os.path.join(ROOT, "input", "personal_boards", who, gk + "_gpt" + e_)
+                if os.path.isfile(q_):
+                    p = q_
+                    break
         if not p or not os.path.isfile(p):
             empty.append(b["label"])
             continue
