@@ -610,6 +610,11 @@ def d_zones(cfg, ex, out):
         for r, (a, mx, my, zz) in sorted(roles.items(), key=lambda kv: -kv[1][0]):
             cx_, cy_ = P(mx / a, my / a)
             rad = max(6.0, math.sqrt(a / tot) * min(colw, Hh) * 0.42)
+            # v1.5 (Aras 13 Dec 17:44 "dont cut it off half"): blob stays whole inside its body column and the page
+            rad = min(rad, (colw - 6) / (2 * 1.25 * 1.12), (Hh - 40) / (2 * 0.85 * 1.12))
+            hx, hy = rad * 1.25 * 1.12, rad * 0.85 * 1.12
+            cx_ = min(max(cx_, bi * colw + 3 + hx), (bi + 1) * colw - 3 - hx)
+            cy_ = min(max(cy_, 16 + hy), Hh - 22 - hy)
             pts = [(cx_ + rad * (1 + sh.rnd.uniform(-0.12, 0.12)) * math.cos(t_ / 14.0 * math.pi) * 1.25,
                     cy_ + rad * (1 + sh.rnd.uniform(-0.12, 0.12)) * math.sin(t_ / 14.0 * math.pi) * 0.85) for t_ in range(28)]
             sh.line(pts, C["line"], 0.3, closed=True, fill=C[r], fo=0.75)
