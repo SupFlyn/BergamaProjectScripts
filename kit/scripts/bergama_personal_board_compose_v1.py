@@ -57,8 +57,11 @@ def main():
         bytag = {}
         for i, q in enumerate(vd):                          # v1.3b: pages found by their tag text ZZSCRnn
             for w_ in q.get_text("words"):
-                if w_[4].startswith("ZZSCR"):
-                    bytag[w_[4]] = i
+                if w_[4].startswith("ZZSCR"):                  # v1.8e: several pages per tag (old scratch layouts) -> keep the fullest
+                    n_ = len(q.get_drawings()) + len(q.get_images())
+                    if w_[4] not in bytag or n_ > bytag[w_[4]][1]:
+                        bytag[w_[4]] = (i, n_)
+        bytag = dict((t_, v_[0]) for t_, v_ in bytag.items())
         k = 1000.0 / bx.get("scale", 200)                     # mm on paper per model m
         px, py = bx.get("scratch_pos_mm", [20.0, 20.0])
         for d_ in bx["drawings"]:
