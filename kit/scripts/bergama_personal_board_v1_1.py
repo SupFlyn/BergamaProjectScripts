@@ -30,7 +30,7 @@ M, G, NCOL = 20.0, 9.0, 12                  # margins, gutter, columns (wirefram
 CW = (SHEET[0] - 2 * M - (NCOL - 1) * G) / NCOL
 TITLE_HEX, TEXT_HEX = "c8a7a1", "4D4D4D"
 # zone role colours (Aras's palette 13 Dec, hex sampled from his photo)
-ROLE_HEX = {"calm": "F5F1EB", "quiet": "D2C4B5", "active": "EBD5D0", "controlled": "C8A7A1", "service": "BFBAB2", "circ": "FAF9F7",
+ROLE_HEX = {"calm": "DED9D2", "quiet": "BAC5BF", "active": "D0BFBF", "controlled": "B9C2C9", "service": "CCCAC4", "circ": "E2E1DC",
             "deck": "D6A49A", "green": "A6A69D"}     # v1.3e: outdoor roles from the palette (deck Anjou Pear, green Aventurine)
 WHO = {
     "n6": {"match": "n6", "title": u"N6 RESEARCH + EDUCATION CENTRE",

@@ -35,11 +35,16 @@ def main():
     sx = sy = 1.0
     PEN = {5: (0x38, 0x3A, 0x3E), 6: (0x85, 0x62, 0x59), 253: (0x38, 0x3A, 0x3E), 254: (0x85, 0x62, 0x59)}   # pen master: text 4D4D4D, titles c8a7a1
     ocg_t = doc.add_ocg("Texts", on=True)
-    for q in bx.get("texts", []):
-        c = tuple(v / 255.0 for v in PEN.get(q.get("pen"), PEN[5]))
-        fs = q["h"] * MM / 0.72                               # Archicad text height = cap height (mm) -> font size (pt)
-        pg.insert_text(fitz.Point(q["x"] * MM, q["y_top"] * MM), q["text"], fontsize=fs,
-                       fontname="hebo" if q.get("bold") else "helv", color=c, oc=ocg_t)
+    def put_texts():                                          # v1.8f: texts drawn LAST, on a white strip, so no drawing covers a title
+        for q in bx.get("texts", []):
+            c = tuple(v / 255.0 for v in PEN.get(q.get("pen"), PEN[5]))
+            fs = q["h"] * MM / 0.72                           # Archicad text height = cap height (mm) -> font size (pt)
+            fn = "hebo" if q.get("bold") else "helv"
+            x, y = q["x"] * MM, q["y_top"] * MM
+            if q["h"] < 5:                                    # drawing / box titles only (not the big title band)
+                w = fitz.get_text_length(q["text"], fontname=fn, fontsize=fs)
+                pg.draw_rect(fitz.Rect(x - 1 * MM, y - fs * 0.95, x + w + 1 * MM, y + fs * 0.3), color=None, fill=(1, 1, 1), overlay=True, oc=ocg_t)
+            pg.insert_text(fitz.Point(x, y), q["text"], fontsize=fs, fontname=fn, color=c, oc=ocg_t)
     if not bx.get("texts"):
         print("FLAG no texts in the boxes json (board v1.4 layout stage not run): board without titles")
     done, empty, flags = [], [], []
@@ -157,6 +162,7 @@ def main():
             if os.path.isfile(q) and not (q == vec and os.path.getsize(vec) >= MAX_PDF):
                 shutil.copy2(q, os.path.join(pp, safe(b["label"]) + os.path.splitext(q)[1]))
     out = os.path.join(odir, "%s_personal_board_A0_composed.pdf" % who)
+    put_texts()
     doc.save(out, garbage=3, deflate=True)
     open(os.path.join(pp, "%s_board.svg" % who), "w", encoding="utf-8").write(pg.get_svg_image(text_as_path=False))
     pg.get_pixmap(dpi=100).save(os.path.join(odir, "%s_personal_board_composed_preview.png" % who))
