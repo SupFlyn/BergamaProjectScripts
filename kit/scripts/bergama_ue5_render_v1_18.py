@@ -1,5 +1,56 @@
 # -*- coding: utf-8 -*-
-"""Bergama Group 6: UE5 RENDER v1.10 (13 Dec 2026): perspective renders in Unreal Engine 5.8 from the Archicad master.
+"""Bergama Group 6: UE5 RENDER v1.18 (13 Dec 2026): perspective renders in Unreal Engine 5.8 / 5.9 from the Archicad master.
+
+NEW IN v1.18 (Aras 13 Dec 20:34 UTC on the first four renders: "no textures, no surroundings (trees bushes and such)";
+20:35 "720p renders are fine"):
+- textures: an imported scan is found through the import task's own result (v1.4-v1.17 looked it up by file name,
+  missed it, and UE showed its default checker); EVERY surface gets a scan (paint / plaster, metal, fabric, tiles, wood,
+  concrete, stone, paving), the palette only tints it (35-50 %) so the grain shows; unmatched surfaces get plaster;
+- surroundings for the building views: 1 km ground plane with a grass scan, a paved apron round the footprint, and
+  3D plants from Poly Haven (picked live from its model list: grass clumps, shrubs / ferns, trees; FBX, cached) plus
+  any plant FBX put in cached/bergama_ue5/plants/: tall grass + shrubs in the V1 foreground, shrubs round the building,
+  trees beside and behind it, never between the V1 camera and the building;
+- V1: eye level, level camera (vertical edges straight), 3/4 view on the long facade from about half its length;
+- light: same blue hour, less pink (sun 1.5 deg below the horizon, neutral white balance);
+- size: 1080 x 720 px (720p, 3:2), no wider hero.
+
+NEW IN v1.17 (13 Dec 20:25 UTC, Nil laptop UE 5.9.0: "47 actors already imported" but 0 x 0 x 0 m, meshes never saved
+because the editor quit): an import is reused only when its actors have a real size and meshes, else re-imported; the
+imported assets (/Game/Bergama/Site) and the level are saved right after import; the cvar
+r.Lumen.Reflections.HardwareRayTracing (gone in 5.9) is no longer set. Launcher run_ue5_render.ps1 now starts UE with
+-ExecCmds="py <script>" (UE 5.9 quits after -ExecutePythonScript, which killed the render queue).
+Project setting needed for the path tracer on UE 5.9 (Config/DefaultEngine.ini, [/Script/WindowsTargetPlatform.WindowsTargetSettings]):
++D3D12TargetedShaderFormats=PCD3D_SM6
+
+NEW IN v1.16 (13 Dec 20:17 UTC, Nil laptop UE 5.9.0: add_possessable "CineCameraActor: Internal Error - ObjectInstance is
+null!" because the hub cameras were unloaded when the Begum level opened): each view's Level Sequence is made right
+after its camera, while that level is open; PAL_MAP also reads Archicad's Turkish surface names (ahşap, beton, boya,
+cam, sıva, seramik, deri, dokuma, plastik, metal, çatı, ...) as Begum's file uses them.
+
+NEW IN v1.15 (13 Dec 20:15 UTC, Nil laptop UE 5.9.0: GameplayStatics has no attribute 'break_hit_result'): trace()
+reads the hit point from the HitResult itself (blocking_hit + impact_point / location via get_editor_property, else
+to_tuple(), else FLAG once and None); after import every model mesh is made traceable (query collision on, complex
+geometry used as collision), so ground / ceiling / wall traces hit the Archicad meshes.
+
+NEW IN v1.14 (13 Dec 20:13 UTC, Nil laptop UE 5.9.0: "ExponentialHeightFogComponent: Failed to find property
+'volumetric_fog'"): fog uses enable_volumetric_fog; every look-only property (sun, sky, fog, room lights, camera
+filmback / lens / focus, texture flags, glass lighting mode, MRQ anti-aliasing) goes through ssp(), which tries the set
+and logs a FLAG line instead of stopping (one wrong name no longer ends the run).
+
+NEW IN v1.13 (13 Dec 20:11 UTC, Nil laptop on UE 5.9.0: TypeError get_actor_array_bounds takes at most 2 arguments):
+get_actor_array_bounds(actors, False) without the world (2 places); every remaining property set on an engine object or
+struct (actor tags, import options, post-process volume, filmback, focus, Movie Render Queue job / output / anti-aliasing
+settings, import task) goes through set_editor_property (sp); line traces accept a (hit, result) tuple too.
+
+NEW IN v1.12 (13 Dec 20:07 UTC, Nil laptop run 2 on UE 5.9.0: AttributeError 'MaterialExpressionVectorParameter' object
+has no attribute 'parameter_name' in paint_material): every material-expression property is set through
+set_editor_property (helper sp), as UE 5.9 Python no longer exposes them as attributes; the four master materials get
+new names (*_112) so a half-made one from the failed run is never reused; the Poly Haven texture instances MI_<id> are
+reused when they exist (a re-run made them anew).
+
+NEW IN v1.11 (13 Dec 18:30 UTC: Aras saved the building FBX beside the pln copies): a building's FBX is also found as
+Project Files/output/ue5_pln_copies/UE_<key>_*.fbx (UE_hub_nilSon.fbx, UE_begum_SON.fbx, UE_n6_v105.fbx), and in
+Downloads/Bergama itself; the fbx_buildings/<key>/ folder still wins when it holds files.
 
 NEW IN v1.10 (Aras 13 Dec 18:04-18:11 UTC "apply to boards all"): rooms in the zone/interior v4 colours that the plans
 use (circulation E2E1DC, calm public DED9D2, active D0BFBF, quiet BAC5BF, controlled/lab B9C2C9, service + core
@@ -62,10 +113,10 @@ Writes output/bergama_ue5/<page>_<view>.png, cached/bergama_ue5/import.json, log
        (REPLACE_INTERIM) cached/bergama_perspectives/<page>_<view>.png
 Works when: the log lists one "render" line per view, ends with "done" and 0 FLAG lines.
 """
-import os, json, math, glob, time, shutil, datetime, urllib.request
+import os, json, math, glob, time, shutil, datetime, urllib.request, random
 import unreal
 
-VERSION = "v1.10"   # v1.10 (13 Dec 2026): v4 interior + outdoor palette;  v1.9 (13 Dec 2026): + begum, v3 palette;  v1.8 (13 Dec 2026): FINAL palette;  v1.7 (13 Dec 2026): personal-board V1 / V2 per building;  v1.6 (13 Dec 2026): node cameras, palette tint, lit glazing;  v1.5 (Aras 11:04 UTC: the whole-site 3D window takes too long to export): several FBX files (one per Marquee area around the views, all in Archicad project coordinates) picked together and imported into one level; v1.4 (Aras 10:36 UTC "really really high quality really really detailed really really good textures"): every Archicad surface class gets a scanned 4K PBR set (colour, normal, roughness, AO) from Poly Haven (picked live through its API by keywords, most downloaded first; cached), mapped world-aligned at the scan's real size; v1.3 (Aras 10:19 UTC "a bat file to pick the fbx file and auto start"): run_ue5_render.bat writes the picked FBX path to cached/bergama_ue5/fbx_path.txt (the FBX stays where Archicad saved it, beside its textures) and opens UE with this script; v1.2 (Aras 10:16 UTC: the Datasmith exporter page sends him to Twinmotion; its builds cover Archicad 23-29 only, none for AC30 yet): Bergama_site.fbx (Archicad 30 FBX export) imported through Interchange when no .udatasmith is there; v1.1 (Aras 18 Nov 10:15 UTC "unreal engine 5.8.4"): texts say UE 5.8; the Datasmith exporter must be the 5.8 one; v1 (Aras 18 Nov 10:05-10:09 UTC): first UE5 renders from the Archicad model, blue hour, path tracer
+VERSION = "v1.18"   # v1.18 (13 Dec 2026): textures fixed, all surfaces scanned, ground + plants, V1 framing, 720p;  v1.17 (13 Dec 2026): import reuse checked, assets + level saved after import;  v1.16 (13 Dec 2026): sequences made while the level is open, Turkish surface names;  v1.15 (13 Dec 2026): hit point without break_hit_result, traceable meshes;  v1.14 (13 Dec 2026): soft look-only property sets (ssp);  v1.13 (13 Dec 2026): UE 5.9 bounds call + set_editor_property pass;  v1.12 (13 Dec 2026): set_editor_property for material expressions (UE 5.9);  v1.11 (13 Dec 2026): building FBX also beside the pln copies;  v1.10 (13 Dec 2026): v4 interior + outdoor palette;  v1.9 (13 Dec 2026): + begum, v3 palette;  v1.8 (13 Dec 2026): FINAL palette;  v1.7 (13 Dec 2026): personal-board V1 / V2 per building;  v1.6 (13 Dec 2026): node cameras, palette tint, lit glazing;  v1.5 (Aras 11:04 UTC: the whole-site 3D window takes too long to export): several FBX files (one per Marquee area around the views, all in Archicad project coordinates) picked together and imported into one level; v1.4 (Aras 10:36 UTC "really really high quality really really detailed really really good textures"): every Archicad surface class gets a scanned 4K PBR set (colour, normal, roughness, AO) from Poly Haven (picked live through its API by keywords, most downloaded first; cached), mapped world-aligned at the scan's real size; v1.3 (Aras 10:19 UTC "a bat file to pick the fbx file and auto start"): run_ue5_render.bat writes the picked FBX path to cached/bergama_ue5/fbx_path.txt (the FBX stays where Archicad saved it, beside its textures) and opens UE with this script; v1.2 (Aras 10:16 UTC: the Datasmith exporter page sends him to Twinmotion; its builds cover Archicad 23-29 only, none for AC30 yet): Bergama_site.fbx (Archicad 30 FBX export) imported through Interchange when no .udatasmith is there; v1.1 (Aras 18 Nov 10:15 UTC "unreal engine 5.8.4"): texts say UE 5.8; the Datasmith exporter must be the 5.8 one; v1 (Aras 18 Nov 10:05-10:09 UTC): first UE5 renders from the Archicad model, blue hour, path tracer
 BERGAMA_ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 UDS = os.path.join(BERGAMA_ROOT, "cached", "bergama_ue5", "Bergama_site.udatasmith")
 FBX = os.path.join(BERGAMA_ROOT, "cached", "bergama_ue5", "Bergama_site.fbx")   # v1.2: Archicad 30 route
@@ -91,9 +142,9 @@ EYE_M = 1.6                  # m: eye height above the ground (standing person)
 EYE_HIGH_M = 10.0            # m: eye height when no clear spot is found
 CLEAR_M = 25.0               # m clear ahead of the eye
 LENS_MM, LENS_MAX = 24.0, 50.0
-PX_W = 3840                  # px: image width
+PX_W = 1080                  # px: image width (v1.18: Aras 20:35 UTC "720p renders are fine": 1080 x 720)
 ASPECT = 2.0 / 3.0           # v1.6: height / width (3:2)
-HERO = {"N6_eye": 6000}      # v1.6: views rendered wider (A0 hero), px
+HERO = {}                    # v1.18: no wider hero (720p)
 EYE_LENS_MM = 24.0           # v1.6: eye-level shots
 # v1.6 cameras = node views v2.7 SPEC (survey m): key, camera (x, y), target (x, y), camera height over its ground, cone
 NODE_SPEC = [("N1", (29549.80, 32547.70), (29756.40, 32623.40), 55.0, 60.0),
@@ -105,6 +156,7 @@ NODE_SPEC = [("N1", (29549.80, 32547.70), (29756.40, 32623.40), 55.0, 60.0),
 SHOTS = ("aerial", "eye")
 BUILDINGS = ("n6", "hub", "begum")    # v1.7: personal boards; FBX in cached/bergama_ue5/fbx_buildings/<key>/
 BLD_FBX = os.path.join(BERGAMA_ROOT, "cached", "bergama_ue5", "fbx_buildings")
+BLD_FBX_ALT = [os.path.join(BERGAMA_ROOT, "Project Files", "output", "ue5_pln_copies"), BERGAMA_ROOT]   # v1.11
 BLD_OUT = os.path.join(BERGAMA_ROOT, "output", "bergama_ue5", "personal_boards")
 BLD_BOARD = os.path.join(BERGAMA_ROOT, "input", "personal_boards")   # the boards read V1.png / V2.png here
 BLD_EXT_AZ = 225.0           # deg from north: exterior camera side (south-west corner)
@@ -115,10 +167,10 @@ REPLACE_INTERIM = False       # copy the renders over the Rhino interim pictures
 # ---- look (drawing choices, from Aras's reference images 18 Nov; change here)
 SITE_LAT, SITE_LON, TZ_H = 39.11952, 27.18381, 3.0   # Data/selinus_board_data.py line 1440; Turkey UTC+3
 DATE = (2026, 6, 21)         # summer: the terraces dry
-SUN_ELEV_DEG = -3.0          # blue hour, evening side (sun just below the horizon)
+SUN_ELEV_DEG = -1.5          # blue hour, evening side (sun just below the horizon)
 SUN_LUX = 120000.0           # physical sun (the sky brightness follows it)
-WHITE_TEMP = 7200.0          # > 6500 = warmer picture (less blue / purple)
-WHITE_TINT = 0.12            # pulls away from magenta
+WHITE_TEMP = 6500.0          # > 6500 = warmer picture (less blue / purple)
+WHITE_TINT = 0.0             # pulls away from magenta
 EXPOSURE_BIAS = -0.7         # darker, dusk mood
 ROOM_LIGHTS = False          # v1.6: buildings.json (15 Nov) is older than the v104 / hub / Begum buildings: off
 GLASS_GLOW = 2.0             # v1.6: warm emissive strength of glazing (lit rooms at blue hour), path tracer lights with it
@@ -152,28 +204,60 @@ PALETTE = {"calm": "DED9D2", "quiet": "BAC5BF", "active": "D0BFBF", "lab": "B9C2
 # Archicad material name (lower case, contains) -> (Poly Haven words or None = plain paint, palette role, tint 0..1,
 # roughness for plain paint). First matching row wins; rows not here fall through to TEX_MAP. Drawing choices.
 PAL_MAP = [
-    (("water",), None, None, 0, 0),                                        # own material
-    (("glass", "glazing"), None, None, 0, 0),                              # own material (lit glazing)
-    (("foliage", "leaves", "reed"), None, None, 0, 0),                     # left alone
-    (("accent", "door", "feature"), None, "active", 1.0, 0.45),
-    (("frame", "metal", "steel", "alumin", "railing", "mullion", "handrail"), None, "lines", 1.0, 0.35),
-    (("interior", "partition", "gypsum", "paint"), None, "circulation", 1.0, 0.8),
-    (("plaster", "stucco", "lime", "our building white", "facet white", "render"), ("plaster",), "calm", 0.85, 0),
-    (("timber", "wood", "pine", "slat", "deck"), ("wood", "planks"), "deck", 0.6, 0),
-    (("bench", "seat", "furniture", "play"), None, "deck", 1.0, 0.5),
-    (("quay", "pavement", "paving", "pavers", "plaza"), ("paving",), "service", 0.5, 0),
+    (("water", "su -"), None, None, 0, 0),                                        # own material
+    (("glass", "glazing", "cam -"), None, None, 0, 0),                              # own material (lit glazing)
+    (("foliage", "leaves", "leafs", "leaf", "reed", "yaprak", "sazl"), None, None, 0, 0),                     # left alone
+    (("accent", "door", "feature", "kapı", "kapi"), ("plaster",), "active", 0.5, 0),
+    (("frame", "metal", "steel", "alumin", "railing", "mullion", "handrail", "çelik", "celik", "alüminyum", "korkuluk",
+      "krom", "pirinç"), ("metal",), "lines", 0.4, 0),
+    (("interior", "partition", "gypsum", "paint", "boya", "alçı", "alci"), ("plaster",), "circulation", 0.5, 0),
+    (("plaster", "stucco", "lime", "our building white", "facet white", "render", "sıva", "siva"), ("plaster",), "calm", 0.5, 0),
+    (("timber", "wood", "pine", "slat", "deck", "ahşap", "ahsap", "ceviz", "meşe", "mese", "kontrplak", "parke"),
+     ("wood", "planks"), "deck", 0.35, 0),
+    (("bench", "seat", "furniture", "play", "leather", "textile", "deri", "dokuma", "tekstil", "kumaş", "kumas"),
+     ("fabric",), "deck", 0.4, 0),
+    (("quay", "pavement", "paving", "pavers", "plaza", "kaplama", "döşeme", "kilit taşı"), ("paving",), "service", 0.5, 0),
     (("stair",), ("paving",), "active", 0.4, 0),
     (("bike", "cycle"), ("asphalt",), "lab", 0.5, 0),
     (("road", "asphalt"), ("asphalt",), "service", 0.4, 0),
-    (("park", "grass", "lawn"), ("grass",), "green", 0.35, 0),
+    (("park", "grass", "lawn", "çim", "cim -"), ("grass",), "green", 0.35, 0),
     (("planted", "bed", "shrub"), ("grass",), "green", 0.55, 0),
-    (("concrete", "screed", "aac", "bims", " rc", "frame grey", "insulation"), ("concrete",), "service", 0.3, 0),
-    (("roof",), None, "quiet", 1.0, 0.6),
+    (("concrete", "screed", "aac", "bims", " rc", "frame grey", "insulation", "beton", "şap", "yalıtım"), ("concrete",),
+     "service", 0.3, 0),
+    (("roof", "çatı", "cati", "kiremit"), ("metal",), "quiet", 0.5, 0),
+    (("ceramic", "porcelain", "seramik", "porselen", "fayans"), ("tiles",), "circulation", 0.35, 0),
+    (("plastic", "laminate", "plastik", "laminat"), ("plaster",), "service", 0.5, 0),
+    (("stone", "taş", "mermer", "marble", "granit"), ("stone", "wall"), "quiet", 0.4, 0),
 ]
+DEFAULT_ROW = ((), ("plaster",), "calm", 0.4, 0)   # v1.18: any surface no row names
+# ---- v1.18 surroundings (drawing choices)
+GROUND_M = 1000.0            # m: ground plane side
+APRON_M = 6.0                # m: paved strip round the footprint
+VEG_PER_GROUP = 3            # Poly Haven plant models per group (grass, shrub, tree)
+N_GRASS, N_SHRUB, N_TREE = 520, 140, 26
+VEG_DIR = os.path.join(BERGAMA_ROOT, "cached", "bergama_ue5", "plants_polyhaven")
+PLANTS_LOCAL = os.path.join(BERGAMA_ROOT, "cached", "bergama_ue5", "plants")   # any plant FBX Aras unzips here
 PH_API = "https://api.polyhaven.com"
 TEX_DIR = os.path.join(BERGAMA_ROOT, "cached", "bergama_ue5", "textures")
 
 LOG = []
+
+
+def sp(o, **kw):
+    """v1.12: set editor properties (UE 5.9 Python has no plain attributes for material-expression properties)"""
+    for k, v in kw.items():
+        o.set_editor_property(k, v)
+    return o
+
+
+def ssp(o, **kw):
+    """v1.14: look-only properties: try each set, log a FLAG line on failure and carry on"""
+    for k, v in kw.items():
+        try:
+            o.set_editor_property(k, v)
+        except Exception as ex:
+            log(u"FLAG %s.%s not set (%s)" % (type(o).__name__, k, str(ex)[:120]))
+    return o
 
 
 def log(s):
@@ -228,11 +312,11 @@ def world():
 
 def actors(tag=None):
     a = EAS.get_all_level_actors()
-    return [x for x in a if tag is None or tag in [str(t) for t in x.tags]]
+    return [x for x in a if tag is None or tag in [str(t) for t in x.get_editor_property("tags")]]
 
 
 def tag(a, t):
-    a.tags = list(a.tags) + [unreal.Name(t)]
+    sp(a, tags=list(a.get_editor_property("tags")) + [unreal.Name(t)])
 
 
 def spawn(cls, loc=(0, 0, 0), rot=None, t="BGA_rig"):
@@ -246,12 +330,58 @@ def trace(a, b):
     h = unreal.SystemLibrary.line_trace_single(world(), unreal.Vector(*a), unreal.Vector(*b),
                                                unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, True, [],
                                                unreal.DrawDebugTrace.NONE, True)
+    if isinstance(h, tuple):                              # v1.13: (hit?, result) on some engine versions
+        h = h[-1] if h and h[0] else None
     if not h:
         return None
-    for v in unreal.GameplayStatics.break_hit_result(h):
-        if isinstance(v, unreal.Vector):
-            return v
+    try:                                                  # v1.15: UE 5.9 has no GameplayStatics.break_hit_result
+        if not h.get_editor_property("blocking_hit"):
+            return None
+    except Exception:
+        pass
+    for k in ("impact_point", "location"):
+        try:
+            v = h.get_editor_property(k)
+            if v is not None:
+                return unreal.Vector(v.x, v.y, v.z)
+        except Exception:
+            pass
+    try:
+        for v in h.to_tuple():
+            if isinstance(v, unreal.Vector):
+                return v
+    except Exception:
+        pass
+    if not _TRACE_FLAG:
+        _TRACE_FLAG.append(1)
+        log(u"FLAG trace: hit point not readable from %s: traces count as no hit" % type(h).__name__)
     return None
+
+
+_TRACE_FLAG = []
+
+
+def make_traceable(ds):
+    """v1.15: query collision on every model mesh and its own triangles used as collision (traces need it)"""
+    n, seen = 0, set()
+    for a in ds:
+        for c in a.get_components_by_class(unreal.StaticMeshComponent):
+            try:
+                c.set_collision_enabled(unreal.CollisionEnabled.QUERY_ONLY)
+            except Exception:
+                pass
+            sm = c.get_editor_property("static_mesh")
+            if sm and sm.get_path_name() not in seen:
+                seen.add(sm.get_path_name())
+                try:
+                    bs = sm.get_editor_property("body_setup")
+                    if bs:
+                        bs.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+                        n += 1
+                except Exception as ex:
+                    if n == 0 and len(seen) == 1:
+                        log(u"FLAG collision setup not set (%s)" % str(ex)[:120])
+    log(u"traceable: %d meshes use their own triangles as collision" % n)
 
 
 def open_level(level=LEVEL):
@@ -290,8 +420,18 @@ def import_model(given=None, stamp=STAMP):
             old = json.load(f)
     have = actors("BGA_ds")
     if have and old.get("files") == st["files"]:
-        log(u"model: %d actors already imported, %d file(s) unchanged" % (len(have), len(srcs)))
-        return have
+        ok_ = False                                       # v1.17: reuse only a real, saved import
+        try:
+            _, ex0 = unreal.GameplayStatics.get_actor_array_bounds(have, False)
+            meshes = sum(1 for a in have for c in a.get_components_by_class(unreal.StaticMeshComponent)
+                         if c.get_editor_property("static_mesh"))
+            ok_ = max(ex0.x, ex0.y, ex0.z) > 1.0 and meshes > 0
+        except Exception:
+            pass
+        if ok_:
+            log(u"model: %d actors already imported, %d file(s) unchanged" % (len(have), len(srcs)))
+            return have
+        log(u"model: the earlier import is empty (no size or meshes): imported again")
     for a in have:
         EAS.destroy_actor(a)
     before = set(x.get_path_name() for x in actors())
@@ -305,7 +445,9 @@ def import_model(given=None, stamp=STAMP):
                 op = sc.get_options(unreal.DatasmithImportOptions)
             except Exception:
                 op = sc.get_options()
-            op.base_options.scene_handling = unreal.DatasmithImportScene.CURRENT_LEVEL
+            bo = op.get_editor_property("base_options")
+            sp(bo, scene_handling=unreal.DatasmithImportScene.CURRENT_LEVEL)
+            sp(op, base_options=bo)
             res = sc.import_scene(DS_DEST)
             sc.destroy_scene()
             if not res.import_succeed:
@@ -314,7 +456,7 @@ def import_model(given=None, stamp=STAMP):
             im = unreal.InterchangeManager.get_interchange_manager_scripted()
             sd = unreal.InterchangeManager.create_source_data(src)
             pa = unreal.ImportAssetParameters()
-            pa.is_automated = True
+            sp(pa, is_automated=True)
             sub = "".join(ch if ch.isalnum() else "_" for ch in os.path.splitext(os.path.basename(src))[0])
             ok = im.import_scene(DS_DEST + "/" + sub, sd, pa)
             if ok is False:
@@ -327,14 +469,20 @@ def import_model(given=None, stamp=STAMP):
     with open(stamp, "w", encoding="utf-8") as f:
         json.dump(dict(st, version=VERSION, actors=len(new), when=time.strftime("%Y-%m-%d %H:%M:%S")), f)
     log(u"model: %d file(s) imported, %d actors, %.0f s" % (len(srcs), len(new), time.time() - t0))
+    try:                                                  # v1.17: keep the import when the editor closes
+        EAL.save_directory(DS_DEST, only_if_is_dirty=True, recursive=True)
+        LES.save_current_level()
+        log(u"model: assets in %s and the level saved" % DS_DEST)
+    except Exception as ex:
+        log(u"FLAG model not saved after import (%s)" % str(ex)[:120])
     return new
 
 
 def water_material():
-    p = "/Game/Bergama/M_BGA_Water110"     # v1.10: v4 river 9AACB5, darkened x 0.08
+    p = "/Game/Bergama/M_BGA_Water_112"     # v1.10: v4 river 9AACB5, darkened x 0.08
     if EAL.does_asset_exist(p):
         return EAL.load_asset(p)
-    m = unreal.AssetToolsHelpers.get_asset_tools().create_asset("M_BGA_Water110", "/Game/Bergama", unreal.Material,
+    m = unreal.AssetToolsHelpers.get_asset_tools().create_asset("M_BGA_Water_112", "/Game/Bergama", unreal.Material,
                                                                unreal.MaterialFactoryNew())
     ML = unreal.MaterialEditingLibrary
     for prop, val in ((unreal.MaterialProperty.MP_BASE_COLOR, (0.026, 0.033, 0.037)),
@@ -342,10 +490,10 @@ def water_material():
                       (unreal.MaterialProperty.MP_METALLIC, 0.0)):
         if isinstance(val, tuple):
             n = ML.create_material_expression(m, unreal.MaterialExpressionConstant3Vector)
-            n.constant = unreal.LinearColor(val[0], val[1], val[2], 1.0)
+            sp(n, constant=unreal.LinearColor(val[0], val[1], val[2], 1.0))
         else:
             n = ML.create_material_expression(m, unreal.MaterialExpressionConstant)
-            n.r = val
+            sp(n, r=val)
         ML.connect_material_property(n, "", prop)
     ML.recompile_material(m)
     EAL.save_loaded_asset(m)
@@ -405,35 +553,50 @@ def ph_maps(aid):
 
 def import_tex(path, dest, kind):
     t = unreal.AssetImportTask()
-    t.filename, t.destination_path, t.automated, t.save, t.replace_existing = path, dest, True, True, True
+    sp(t, filename=path, destination_path=dest, automated=True, save=True, replace_existing=True)
     unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([t])
-    tex = EAL.load_asset(dest + "/" + os.path.splitext(os.path.basename(path))[0])
+    tex = None                                            # v1.18: the task's own result (the name lookup missed it)
+    for op in list(t.get_editor_property("imported_object_paths") or []):
+        o = EAL.load_asset(str(op))
+        if isinstance(o, unreal.Texture):
+            tex = o
+            break
+    if tex is None:
+        stem = os.path.splitext(os.path.basename(path))[0].lower()
+        for ap in EAL.list_assets(dest, recursive=True):
+            o = EAL.load_asset(ap)
+            if isinstance(o, unreal.Texture) and stem.replace(".", "_") in o.get_name().lower():
+                tex = o
+                break
+    if tex is None:
+        log(u"FLAG texture not found after import: %s" % path)
+        return None
     if tex and kind != "col":
-        tex.set_editor_property("srgb", False)
+        ssp(tex, srgb=False)
         if kind == "nor":
-            tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
+            ssp(tex, compression_settings=unreal.TextureCompressionSettings.TC_NORMALMAP)
         EAL.save_loaded_asset(tex)
     return tex
 
 
 def master_material():
     """M_BGA_Scan: world-aligned colour, normal, roughness x AO from texture parameters, TileCM = real scan size"""
-    p = "/Game/Bergama/M_BGA_Scan16"        # v1.6: + Tint (palette) and TintAmt
+    p = "/Game/Bergama/M_BGA_Scan_112"        # v1.6: + Tint (palette) and TintAmt
     if EAL.does_asset_exist(p):
         return EAL.load_asset(p)
-    m = unreal.AssetToolsHelpers.get_asset_tools().create_asset("M_BGA_Scan16", "/Game/Bergama", unreal.Material,
+    m = unreal.AssetToolsHelpers.get_asset_tools().create_asset("M_BGA_Scan_112", "/Game/Bergama", unreal.Material,
                                                                unreal.MaterialFactoryNew())
     ML = unreal.MaterialEditingLibrary
     size = ML.create_material_expression(m, unreal.MaterialExpressionScalarParameter, -900, 0)
-    size.parameter_name, size.default_value = "TileCM", 200.0
+    sp(size, parameter_name="TileCM", default_value=200.0)
     wat = EAL.load_asset("/Engine/Functions/Engine_MaterialFunctions01/Texturing/WorldAlignedTexture")
     wan = EAL.load_asset("/Engine/Functions/Engine_MaterialFunctions01/Texturing/WorldAlignedNormal")
 
     def tex_param(name, y, normal=False, fn=wat):
         to = ML.create_material_expression(m, unreal.MaterialExpressionTextureObjectParameter, -600, y)
-        to.parameter_name = name
+        sp(to, parameter_name=name)
         if normal:
-            to.sampler_type = unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL
+            sp(to, sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
         fc = ML.create_material_expression(m, unreal.MaterialExpressionMaterialFunctionCall, -300, y)
         fc.set_editor_property("material_function", fn)
         ML.connect_material_expressions(to, "", fc, "TextureObject")
@@ -448,16 +611,16 @@ def master_material():
     ML.connect_material_expressions(ao, "XYZ Texture", mul, "B")
     # v1.6: base colour = lerp(scan, grey(scan) x Tint x 2, TintAmt): the scan keeps its grain, the palette its hue
     tint = ML.create_material_expression(m, unreal.MaterialExpressionVectorParameter, -300, -600)
-    tint.parameter_name, tint.default_value = "Tint", unreal.LinearColor(0.5, 0.5, 0.5, 1.0)
+    sp(tint, parameter_name="Tint", default_value=unreal.LinearColor(0.5, 0.5, 0.5, 1.0))
     tam = ML.create_material_expression(m, unreal.MaterialExpressionScalarParameter, -300, -700)
-    tam.parameter_name, tam.default_value = "TintAmt", 0.0
+    sp(tam, parameter_name="TintAmt", default_value=0.0)
     gry = ML.create_material_expression(m, unreal.MaterialExpressionDesaturation, 0, -500)
     ML.connect_material_expressions(col, "XYZ Texture", gry, "")
     tm = ML.create_material_expression(m, unreal.MaterialExpressionMultiply, 150, -550)
     ML.connect_material_expressions(gry, "", tm, "A")
     ML.connect_material_expressions(tint, "", tm, "B")
     t2 = ML.create_material_expression(m, unreal.MaterialExpressionMultiply, 300, -550)
-    t2.const_b = 2.0
+    sp(t2, const_b=2.0)
     ML.connect_material_expressions(tm, "", t2, "A")
     lp = ML.create_material_expression(m, unreal.MaterialExpressionLinearInterpolate, 450, -400)
     ML.connect_material_expressions(col, "XYZ Texture", lp, "A")
@@ -481,16 +644,16 @@ def lin(hexs):
 
 def paint_material():
     """v1.6 M_BGA_Paint: plain palette colour + roughness (frames, doors, furniture, interior walls)"""
-    p = "/Game/Bergama/M_BGA_Paint"
+    p = "/Game/Bergama/M_BGA_Paint_112"
     if EAL.does_asset_exist(p):
         return EAL.load_asset(p)
-    m = unreal.AssetToolsHelpers.get_asset_tools().create_asset("M_BGA_Paint", "/Game/Bergama", unreal.Material,
+    m = unreal.AssetToolsHelpers.get_asset_tools().create_asset("M_BGA_Paint_112", "/Game/Bergama", unreal.Material,
                                                                unreal.MaterialFactoryNew())
     ML = unreal.MaterialEditingLibrary
     c = ML.create_material_expression(m, unreal.MaterialExpressionVectorParameter, -400, 0)
-    c.parameter_name, c.default_value = "Color", unreal.LinearColor(0.5, 0.5, 0.5, 1.0)
+    sp(c, parameter_name="Color", default_value=unreal.LinearColor(0.5, 0.5, 0.5, 1.0))
     r = ML.create_material_expression(m, unreal.MaterialExpressionScalarParameter, -400, 200)
-    r.parameter_name, r.default_value = "Rough", 0.6
+    sp(r, parameter_name="Rough", default_value=0.6)
     ML.connect_material_property(c, "", unreal.MaterialProperty.MP_BASE_COLOR)
     ML.connect_material_property(r, "", unreal.MaterialProperty.MP_ROUGHNESS)
     ML.recompile_material(m)
@@ -500,14 +663,14 @@ def paint_material():
 
 def glass_material():
     """v1.6 M_BGA_GlassLit: thin clear glass with a warm 2700 K glow = lit rooms behind the glazing at blue hour"""
-    p = "/Game/Bergama/M_BGA_GlassLit"
+    p = "/Game/Bergama/M_BGA_GlassLit_112"
     if EAL.does_asset_exist(p):
         return EAL.load_asset(p)
-    m = unreal.AssetToolsHelpers.get_asset_tools().create_asset("M_BGA_GlassLit", "/Game/Bergama", unreal.Material,
+    m = unreal.AssetToolsHelpers.get_asset_tools().create_asset("M_BGA_GlassLit_112", "/Game/Bergama", unreal.Material,
                                                                unreal.MaterialFactoryNew())
     m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
     try:
-        m.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+        ssp(m, translucency_lighting_mode=unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
     except Exception:
         pass
     ML = unreal.MaterialEditingLibrary
@@ -517,10 +680,10 @@ def glass_material():
                       (unreal.MaterialProperty.MP_OPACITY, 0.35)):
         if isinstance(val, tuple):
             n = ML.create_material_expression(m, unreal.MaterialExpressionConstant3Vector)
-            n.constant = unreal.LinearColor(val[0], val[1], val[2], 1.0)
+            sp(n, constant=unreal.LinearColor(val[0], val[1], val[2], 1.0))
         else:
             n = ML.create_material_expression(m, unreal.MaterialExpressionConstant)
-            n.r = val
+            sp(n, r=val)
         ML.connect_material_property(n, "", prop)
     ML.recompile_material(m)
     EAL.save_loaded_asset(m)
@@ -554,8 +717,8 @@ def set_palette(ds):
                     continue
                 nm = mi.get_name().lower().replace("_", " ")
                 row = next((r for r in PAL_MAP if any(k in nm for k in r[0])), None)
-                if row is None:
-                    continue
+                if row is None:                           # v1.18: no flat Archicad colour left
+                    row = DEFAULT_ROW
                 done.add((c.get_path_name(), i))
                 kw, words, colname, amt, rough = row
                 if "glass" in kw:
@@ -568,11 +731,13 @@ def set_palette(ds):
                 if key not in made:
                     made[key] = None
                     nmi = "MI_P_%s_%s" % (colname.replace(" ", ""), "_".join(words or ("paint",)))
-                    pick = ph_pick(words, cat) if (words and cat) else None
+                    pick = (ph_pick(words, cat) or ph_pick(("plaster",), cat)) if (words and cat) else None
                     try:
                         if pick:
                             aid, info = pick
                             maps = ph_maps(aid)
+                            if not maps.get("col"):
+                                raise RuntimeError(u"no colour map in %s" % aid)
                             T = {k: import_tex(v, "/Game/Bergama/Tex/" + aid, k) for k, v in maps.items()}
                             inst = mi_get(nmi)
                             ML.set_material_instance_parent(inst, master)
@@ -638,9 +803,11 @@ def set_textures(ds, skip=frozenset()):
                         maps = ph_maps(aid)
                         dest = "/Game/Bergama/Tex/" + aid
                         T = {k: import_tex(v, dest, k) for k, v in maps.items()}
-                        inst = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
-                            "MI_" + aid, "/Game/Bergama/Tex", unreal.MaterialInstanceConstant,
-                            unreal.MaterialInstanceConstantFactoryNew())
+                        ip = "/Game/Bergama/Tex/MI_" + aid                # v1.12: reused on a re-run
+                        inst = EAL.load_asset(ip) if EAL.does_asset_exist(ip) else \
+                            unreal.AssetToolsHelpers.get_asset_tools().create_asset(
+                                "MI_" + aid, "/Game/Bergama/Tex", unreal.MaterialInstanceConstant,
+                                unreal.MaterialInstanceConstantFactoryNew())
                         ML = unreal.MaterialEditingLibrary
                         ML.set_material_instance_parent(inst, master)
                         for k, pn in (("col", "Col"), ("nor", "Nor"), ("rough", "Rough"), ("ao", "AO")):
@@ -671,23 +838,23 @@ def light_rig(ox, oy, sy, gz):
     sun = spawn(unreal.DirectionalLight, (0, 0, gz * 100 + 5000), unreal.MathLibrary.make_rot_from_x(v))
     lc = sun.get_component_by_class(unreal.DirectionalLightComponent)
     lc.set_mobility(unreal.ComponentMobility.MOVABLE)
-    lc.set_editor_property("atmosphere_sun_light", True)
-    lc.set_editor_property("intensity", SUN_LUX)
+    ssp(lc, atmosphere_sun_light=True)
+    ssp(lc, intensity=SUN_LUX)
     spawn(unreal.SkyAtmosphere)
     sk = spawn(unreal.SkyLight, (0, 0, gz * 100 + 5000))
     sc = sk.get_component_by_class(unreal.SkyLightComponent)
     sc.set_mobility(unreal.ComponentMobility.MOVABLE)
-    sc.set_editor_property("real_time_capture", True)
+    ssp(sc, real_time_capture=True)
     fg = spawn(unreal.ExponentialHeightFog, (0, 0, gz * 100))
     fc = fg.get_component_by_class(unreal.ExponentialHeightFogComponent)
-    fc.set_editor_property("fog_density", FOG_DENSITY)
-    fc.set_editor_property("volumetric_fog", True)          # atmospheric depth, light shafts through crowns
+    ssp(fc, fog_density=FOG_DENSITY)
+    ssp(fc, enable_volumetric_fog=True)          # atmospheric depth, light shafts through crowns
     try:
-        lc.set_editor_property("enable_light_shaft_bloom", True)
+        ssp(lc, enable_light_shaft_bloom=True)
     except Exception:
         pass
     pp = spawn(unreal.PostProcessVolume)
-    pp.unbound = True
+    sp(pp, unbound=True)
     s = pp.settings
     for k, val in (("white_temp", WHITE_TEMP), ("white_tint", WHITE_TINT), ("auto_exposure_bias", EXPOSURE_BIAS),
                    ("path_tracing_enable_denoiser", True), ("path_tracing_max_bounces", 32),
@@ -697,7 +864,7 @@ def light_rig(ox, oy, sy, gz):
             s.set_editor_property(k, val)
         except Exception as ex:
             log(u"FLAG post process %s not set (%s)" % (k, ex))
-    pp.settings = s
+    sp(pp, settings=s)
     log(u"sun: %s %02d:%02d local, %.1f deg below the horizon, azimuth %.0f deg from north; white %.0f K tint %+.2f, "
         u"exposure %+.1f" % ("%d-%02d-%02d" % DATE, int(hr), round(hr % 1 * 60), -SUN_ELEV_DEG,
                              math.degrees(math.atan2(e, n)) % 360, WHITE_TEMP, WHITE_TINT, EXPOSURE_BIAS))
@@ -719,11 +886,11 @@ def light_rig(ox, oy, sy, gz):
             pl = spawn(unreal.PointLight, ((b["c"][0] - ox) * 100, (b["c"][1] - oy) * 100 * sy, z * 100))
             c = pl.get_component_by_class(unreal.PointLightComponent)
             c.set_mobility(unreal.ComponentMobility.MOVABLE)
-            c.set_editor_property("intensity_units", unreal.LightUnits.LUMENS)
-            c.set_editor_property("intensity", ROOM_LM)
-            c.set_editor_property("use_temperature", True)
-            c.set_editor_property("temperature", ROOM_K)
-            c.set_editor_property("attenuation_radius", 0.75 * max(b["L"], b["D"]) * 100)
+            ssp(c, intensity_units=unreal.LightUnits.LUMENS)
+            ssp(c, intensity=ROOM_LM)
+            ssp(c, use_temperature=True)
+            ssp(c, temperature=ROOM_K)
+            ssp(c, attenuation_radius=0.75 * max(b["L"], b["D"]) * 100)
             k += 1
     log(u"room lights: %d (%.0f lm, %.0f K) in %s" % (k, ROOM_LM, ROOM_K, u", ".join(sorted(B)) or u"none"))
     return B
@@ -783,9 +950,10 @@ def site_jobs(ox, oy):
     """v1.6 site views (moved out of main in v1.7)"""
     open_level()
     ds = import_model()
+    make_traceable(ds)                                    # v1.15
     NV = node_views()                                     # v1.6
     views = [(k, s, {"eye": cs}) for k, s, cs, ts, h, cone in NV]
-    c, ext = unreal.GameplayStatics.get_actor_array_bounds(world(), ds, False)
+    c, ext = unreal.GameplayStatics.get_actor_array_bounds(ds, False)
     lo, hi = c - ext, c + ext
 
     def inside(sy):
@@ -859,17 +1027,232 @@ def site_jobs(ox, oy):
         cam.set_actor_label(u"BGA_" + name)
         cc = cam.get_cine_camera_component()
         fb = cc.get_editor_property("filmback")
-        fb.sensor_width, fb.sensor_height = 36.0, 36.0 * H / W
-        cc.set_editor_property("filmback", fb)
-        cc.set_editor_property("current_focal_length", lens)
+        sp(fb, sensor_width=36.0, sensor_height=36.0 * H / W)
+        ssp(cc, filmback=fb)
+        ssp(cc, current_focal_length=lens)
         fs = cc.get_editor_property("focus_settings")
-        fs.focus_method = unreal.CameraFocusMethod.DISABLE
-        cc.set_editor_property("focus_settings", fs)
-        jobs.append((name, cam, W, H, LEVEL, OUT_DIR, None))
+        sp(fs, focus_method=unreal.CameraFocusMethod.DISABLE)
+        ssp(cc, focus_settings=fs)
+        jobs.append((name, make_seq(name, cam), W, H, LEVEL, OUT_DIR, None))   # v1.16: level open
         log(u"view %s (%s): camera %.1f, %.1f at %.1f m -> target %.1f, %.1f at %.1f m, %.0f m, %.0f mm lens, %d x %d px" % (
             name, why, e[0], e[1], ze, ts[0], ts[1], look_z, dist, lens, W, H))
     LES.save_current_level()
     return jobs
+
+
+def make_scan(nmi, words, colname, amt, cat):
+    """v1.18: a palette-tinted scan material instance (reused); None when no scan could be made"""
+    pick = ph_pick(words, cat) if cat else None
+    if not pick:
+        return None
+    aid, info = pick
+    maps = ph_maps(aid)
+    T = {k: import_tex(v, "/Game/Bergama/Tex/" + aid, k) for k, v in maps.items()}
+    if not T.get("col"):
+        return None
+    ML = unreal.MaterialEditingLibrary
+    inst = mi_get(nmi)
+    ML.set_material_instance_parent(inst, master_material())
+    for k, pn in (("col", "Col"), ("nor", "Nor"), ("rough", "Rough"), ("ao", "AO")):
+        if T.get(k):
+            ML.set_material_instance_texture_parameter_value(inst, pn, T[k])
+    dim = info.get("dimensions") or [2000, 2000]
+    ML.set_material_instance_scalar_parameter_value(inst, "TileCM", float(dim[0]) / 10.0)
+    ML.set_material_instance_vector_parameter_value(inst, "Tint", lin(PALETTE[colname]))
+    ML.set_material_instance_scalar_parameter_value(inst, "TintAmt", float(amt))
+    EAL.save_loaded_asset(inst)
+    log(u"surroundings scan %s: Poly Haven '%s'" % (nmi, info.get("name", aid)))
+    return inst
+
+
+def mesh_actor(mesh, loc, yaw=0.0, scale=(1.0, 1.0, 1.0), t="BGA_env", collide=False):
+    a = EAS.spawn_actor_from_object(mesh, unreal.Vector(*loc), unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw))
+    if a is None:
+        return None
+    tag(a, t)
+    a.set_actor_scale3d(unreal.Vector(*scale))
+    if not collide:
+        for c in a.get_components_by_class(unreal.StaticMeshComponent):
+            try:
+                c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+            except Exception:
+                pass
+    return a
+
+
+def import_meshes(src, dest):
+    """import one FBX as static mesh assets (reused when dest already holds some) -> [StaticMesh]"""
+    have = [EAL.load_asset(p) for p in EAL.list_assets(dest, recursive=True)] if EAL.does_directory_exist(dest) else []
+    have = [o for o in have if isinstance(o, unreal.StaticMesh)]
+    if have:
+        return have
+    t = unreal.AssetImportTask()
+    sp(t, filename=src, destination_path=dest, automated=True, save=True, replace_existing=True)
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([t])
+    out = []
+    for op in list(t.get_editor_property("imported_object_paths") or []):
+        o = EAL.load_asset(str(op))
+        if isinstance(o, unreal.StaticMesh):
+            out.append(o)
+    if not out and EAL.does_directory_exist(dest):
+        out = [o for o in (EAL.load_asset(p) for p in EAL.list_assets(dest, recursive=True)) if isinstance(o, unreal.StaticMesh)]
+    return out
+
+
+_PLANTS = {}
+
+
+def plants():
+    """v1.18: {grass|shrub|tree: [StaticMesh]} from Poly Haven models (cached) + cached/bergama_ue5/plants/*.fbx"""
+    if _PLANTS:
+        return _PLANTS
+    G = {"grass": [], "shrub": [], "tree": []}
+
+    def group(h):
+        if "tree" in h and not any(w in h for w in ("trunk", "stump", "log", "branch", "root")):
+            return "tree"
+        if "grass" in h:
+            return "grass"
+        if any(w in h for w in ("shrub", "bush", "fern", "plant", "flower", "nettle", "dandelion")):
+            return "shrub"
+        return None
+    try:
+        cat = _get(PH_API + "/assets?t=models")
+        cand = {"grass": [], "shrub": [], "tree": []}
+        for aid, a in cat.items():
+            h = (aid + " " + a.get("name", "") + " " + " ".join(a.get("tags", [])) + " " +
+                 " ".join(a.get("categories", []))).lower()
+            if not any(w in h for w in ("nature", "plant", "vegetation", "grass", "tree", "shrub", "bush", "fern")):
+                continue
+            g = group(h)
+            if g:
+                cand[g].append((a.get("download_count", 0), aid))
+        for g, lst in cand.items():
+            for _, aid in sorted(lst, reverse=True)[:VEG_PER_GROUP]:
+                try:
+                    fl = _get(PH_API + "/files/" + aid)
+                    e = None
+                    for res in ("2k", "1k", "4k"):
+                        e = ((fl.get("fbx") or {}).get(res) or {}).get("fbx")
+                        if e:
+                            break
+                    if not e:
+                        log(u"FLAG plant %s: no FBX download" % aid)
+                        continue
+                    root = os.path.join(VEG_DIR, aid)
+                    main_ = os.path.join(root, os.path.basename(e["url"].split("?")[0]))
+                    if not os.path.isfile(main_):
+                        _get(e["url"], main_)
+                    for rel, inc in (e.get("include") or {}).items():
+                        dst = os.path.join(root, *rel.split("/"))
+                        if not os.path.isfile(dst):
+                            _get(inc["url"], dst)
+                    ms = import_meshes(main_, "/Game/Bergama/Veg/" + aid)
+                    if ms:
+                        G[g] += ms
+                        log(u"plant %s: Poly Haven '%s', %d mesh(es)" % (g, cat[aid].get("name", aid), len(ms)))
+                except Exception as ex:
+                    log(u"FLAG plant %s failed: %s: %s" % (aid, type(ex).__name__, str(ex)[:120]))
+    except Exception as ex:
+        log(u"FLAG Poly Haven models not reachable (%s)" % str(ex)[:120])
+    for fp in sorted(glob.glob(os.path.join(PLANTS_LOCAL, "**", "*.fbx"), recursive=True)):
+        stem = os.path.splitext(os.path.basename(fp))[0]
+        g = group(stem.lower()) or "shrub"
+        ms = import_meshes(fp, "/Game/Bergama/Veg/local_" + "".join(ch if ch.isalnum() else "_" for ch in stem))
+        G[g] += ms
+        log(u"plant %s: local %s, %d mesh(es)" % (g, fp, len(ms)))
+    _PLANTS.update(G)
+    log(u"plants: %d grass, %d shrub, %d tree meshes" % (len(G["grass"]), len(G["shrub"]), len(G["tree"])))
+    return _PLANTS
+
+
+def surroundings(key, c, ext, lo, cam, look):
+    """v1.18: ground plane, paved apron, plants round one building (UE cm)"""
+    for a in actors("BGA_env"):
+        EAS.destroy_actor(a)
+    try:
+        cat = _get(PH_API + "/assets?t=textures")
+    except Exception:
+        cat = None
+    plane = EAL.load_asset("/Engine/BasicShapes/Plane")
+    gmi = make_scan("MI_ENV_ground", ("grass",), "green", 0.35, cat)
+    ami = make_scan("MI_ENV_apron", ("paving",), "service", 0.4, cat)
+    g = mesh_actor(plane, (c.x, c.y, lo.z - 3.0), 0.0, (GROUND_M, GROUND_M, 1.0), collide=True)
+    if g and gmi:
+        g.get_component_by_class(unreal.StaticMeshComponent).set_material(0, gmi)
+    ap = mesh_actor(plane, (c.x, c.y, lo.z - 1.5), 0.0,
+                    ((2 * ext.x + 2 * APRON_M * 100) / 100.0, (2 * ext.y + 2 * APRON_M * 100) / 100.0, 1.0), collide=True)
+    if ap and ami:
+        ap.get_component_by_class(unreal.StaticMeshComponent).set_material(0, ami)
+    P = plants()
+    rnd = random.Random(sum(ord(ch) for ch in key))
+    bx0, bx1 = c.x - ext.x - 150, c.x + ext.x + 150
+    by0, by1 = c.y - ext.y - 150, c.y + ext.y + 150
+    ax0, ax1 = c.x - ext.x - APRON_M * 100, c.x + ext.x + APRON_M * 100
+    ay0, ay1 = c.y - ext.y - APRON_M * 100, c.y + ext.y + APRON_M * 100
+    vx, vy = look[0] - cam[0], look[1] - cam[1]
+    vd = math.hypot(vx, vy) or 1.0
+
+    def in_box(x, y, x0, x1, y0, y1):
+        return x0 <= x <= x1 and y0 <= y <= y1
+
+    def view(x, y):                                       # (angle off the view axis deg, distance along it cm)
+        px, py = x - cam[0], y - cam[1]
+        d = math.hypot(px, py) or 1.0
+        cs = max(-1.0, min(1.0, (px * vx + py * vy) / (d * vd)))
+        return math.degrees(math.acos(cs)), d
+    n = {"grass": 0, "shrub": 0, "tree": 0}
+
+    def put(grp, x, y, smin, smax):
+        if not P.get(grp):
+            return
+        m = rnd.choice(P[grp])
+        s_ = rnd.uniform(smin, smax)
+        if mesh_actor(m, (x, y, lo.z - 3.0), rnd.uniform(0, 360), (s_, s_, s_)):
+            n[grp] += 1
+    k = 0
+    while n["grass"] < N_GRASS and k < N_GRASS * 6:      # half in the V1 foreground, half round the building
+        k += 1
+        if k % 2:
+            a_ = math.radians(rnd.uniform(-38, 38))
+            r_ = rnd.uniform(250, 1400)
+            ca, sa = math.cos(a_), math.sin(a_)
+            x = cam[0] + (vx * ca - vy * sa) / vd * r_
+            y = cam[1] + (vx * sa + vy * ca) / vd * r_
+        else:
+            x, y = rnd.uniform(c.x - ext.x - 4000, c.x + ext.x + 4000), rnd.uniform(c.y - ext.y - 4000, c.y + ext.y + 4000)
+        if in_box(x, y, ax0, ax1, ay0, ay1):
+            continue
+        put("grass", x, y, 0.9, 1.6)
+    k = 0
+    while n["shrub"] < N_SHRUB and k < N_SHRUB * 8:      # along the apron edge + V1 foreground sides
+        k += 1
+        if k % 3 == 0:
+            a_ = math.radians(rnd.choice((-1, 1)) * rnd.uniform(14, 38))
+            r_ = rnd.uniform(500, 2200)
+            ca, sa = math.cos(a_), math.sin(a_)
+            x = cam[0] + (vx * ca - vy * sa) / vd * r_
+            y = cam[1] + (vx * sa + vy * ca) / vd * r_
+        else:
+            x, y = rnd.uniform(ax0 - 400, ax1 + 400), rnd.uniform(ay0 - 400, ay1 + 400)
+        if in_box(x, y, ax0, ax1, ay0, ay1):
+            continue
+        put("shrub", x, y, 0.8, 1.5)
+    k = 0
+    while n["tree"] < N_TREE and k < N_TREE * 20:        # beside / behind, never between camera and building
+        k += 1
+        x = rnd.uniform(c.x - ext.x - 7000, c.x + ext.x + 7000)
+        y = rnd.uniform(c.y - ext.y - 7000, c.y + ext.y + 7000)
+        if in_box(x, y, ax0 - 300, ax1 + 300, ay0 - 300, ay1 + 300):
+            continue
+        ang, dist = view(x, y)
+        if dist < 600 or (ang < 34 and dist < vd + 1500):
+            continue
+        put("tree", x, y, 0.9, 1.3)
+    log(u"surroundings %s: ground %s, apron %s, %d grass, %d shrubs, %d trees" % (
+        key, "scan" if gmi else "plain", "scan" if ami else "plain", n["grass"], n["shrub"], n["tree"]))
+    if not any(n.values()):
+        log(u"FLAG surroundings %s: no plants placed (no plant models)" % key)
 
 
 def building_jobs():
@@ -877,15 +1260,19 @@ def building_jobs():
     out = []
     for key in BUILDINGS:
         fb = sorted(glob.glob(os.path.join(BLD_FBX, key, "*.fbx")))
+        for alt in BLD_FBX_ALT:                           # v1.11: UE_<key>_*.fbx beside the pln copies
+            if not fb:
+                fb = sorted(glob.glob(os.path.join(alt, "UE_%s_*.fbx" % key)))
         if not fb:
             log(u"FLAG building %s: no FBX in %s: V1 / V2 skipped" % (key, os.path.join(BLD_FBX, key)))
             continue
         lv = "/Game/Bergama/B_" + key
         open_level(lv)
         ds = import_model(fb, os.path.join(BERGAMA_ROOT, "cached", "bergama_ue5", "import_%s.json" % key))
+        make_traceable(ds)                                # v1.15
         pal = set_palette(ds)
         set_textures(ds, pal)
-        c, ext = unreal.GameplayStatics.get_actor_array_bounds(world(), ds, False)
+        c, ext = unreal.GameplayStatics.get_actor_array_bounds(ds, False)
         lo, hi = c - ext, c + ext
         log(u"building %s: %d actors, %.0f x %.0f x %.0f m" % (key, len(ds), 2 * ext.x / 100, 2 * ext.y / 100, 2 * ext.z / 100))
         light_rig(0.0, 0.0, BLD_Y_SIGN, lo.z / 100.0)
@@ -895,16 +1282,20 @@ def building_jobs():
         def down(x, y, z0, z1):
             h = trace((x, y, z0), (x, y, z1))
             return h.z if h else None
-        # V1 exterior
-        az = math.radians(BLD_EXT_AZ)
-        dx, dy = math.sin(az), math.cos(az) * BLD_Y_SIGN          # north = +y in Archicad, flipped in UE
-        half = math.hypot(ext.x, ext.y)
-        D = half / math.tan(math.radians(36.87)) * 1.15            # 24 mm on 36 mm: half angle 36.87 deg
-        ex_, ey_ = c.x + dx * D, c.y + dy * D
-        g = down(ex_, ey_, hi.z + 5000, lo.z - 5000)
-        ez = (g if g is not None else lo.z) + EYE_M * 100
-        tz = lo.z + 0.35 * (hi.z - lo.z)
+        # V1 exterior (v1.18): 3/4 view on the long facade, level camera at eye height
+        if ext.x >= ext.y:
+            lax, nrm, Lh, Sh = (1.0, 0.0), (0.0, -BLD_Y_SIGN), ext.x, ext.y    # facade facing Archicad south
+        else:
+            lax, nrm, Lh, Sh = (0.0, 1.0), (-1.0, 0.0), ext.y, ext.x           # facade facing Archicad west
+        D = max(2000.0, 0.9 * Lh)                                  # about half the length (Lh = half length)
+        ex_ = c.x + nrm[0] * (Sh + D) - lax[0] * 0.45 * Lh
+        ey_ = c.y + nrm[1] * (Sh + D) - lax[1] * 0.45 * Lh
+        g = None
+        ez = lo.z + EYE_M * 100
+        tx_, ty_ = c.x + nrm[0] * Sh + lax[0] * 0.15 * Lh, c.y + nrm[1] * Sh + lax[1] * 0.15 * Lh
+        tz = ez
         W, H = PX_W, int(round(PX_W * ASPECT))
+        surroundings(key, c, ext, lo, (ex_, ey_), (tx_, ty_))      # v1.18
 
         def cam_at(nm, a, b, lens):
             rot = unreal.MathLibrary.make_rot_from_x(unreal.Vector(b[0] - a[0], b[1] - a[1], b[2] - a[2]))
@@ -912,17 +1303,18 @@ def building_jobs():
             cam.set_actor_label(u"BGA_" + nm)
             cc = cam.get_cine_camera_component()
             fbk = cc.get_editor_property("filmback")
-            fbk.sensor_width, fbk.sensor_height = 36.0, 36.0 * H / W
-            cc.set_editor_property("filmback", fbk)
-            cc.set_editor_property("current_focal_length", lens)
+            sp(fbk, sensor_width=36.0, sensor_height=36.0 * H / W)
+            ssp(cc, filmback=fbk)
+            ssp(cc, current_focal_length=lens)
             fs = cc.get_editor_property("focus_settings")
-            fs.focus_method = unreal.CameraFocusMethod.DISABLE
-            cc.set_editor_property("focus_settings", fs)
+            sp(fs, focus_method=unreal.CameraFocusMethod.DISABLE)
+            ssp(cc, focus_settings=fs)
             return cam
         dst = (os.path.join(BLD_OUT, key), os.path.join(BLD_BOARD, key))
-        out.append((u"V1", cam_at(u"B_%s_V1" % key, (ex_, ey_, ez), (c.x, c.y, tz), 24.0), W, H, lv, dst, key))
-        log(u"view %s V1: exterior from %.0f deg, %.0f m from the middle, eye %.1f m over %s, 24 mm, %d x %d px" % (
-            key, BLD_EXT_AZ, D / 100, EYE_M, u"the ground" if g is not None else u"the model bottom (FLAG no ground hit)", W, H))
+        out.append((u"V1", make_seq(u"B_%s_V1" % key, cam_at(u"B_%s_V1" % key, (ex_, ey_, ez), (tx_, ty_, tz), 24.0)),
+                    W, H, lv, dst, key))
+        log(u"view %s V1: 3/4 on the long facade, %.0f m out, eye %.1f m, level camera, 24 mm, %d x %d px" % (
+            key, D / 100, EYE_M, W, H))
         # V2 interior: inside spots on the ground floor
         spots = []
         for ix in range(BLD_GRID):
@@ -953,16 +1345,17 @@ def building_jobs():
         spots.sort(reverse=True)
         dd, x, y, z, r, cz = spots[0]
         look = (x + math.cos(r) * dd, y + math.sin(r) * dd, z - 20)
-        out.append((u"V2", cam_at(u"B_%s_V2" % key, (x, y, z), look, BLD_INT_LENS), W, H, lv, dst, key))
+        out.append((u"V2", make_seq(u"B_%s_V2" % key, cam_at(u"B_%s_V2" % key, (x, y, z), look, BLD_INT_LENS)),
+                    W, H, lv, dst, key))
         for _, sx, sy_, sz, _, scz in spots[:12]:
             pl = spawn(unreal.PointLight, (sx, sy_, scz - 40), None, "BGA_room")
             pc = pl.get_component_by_class(unreal.PointLightComponent)
             pc.set_mobility(unreal.ComponentMobility.MOVABLE)
-            pc.set_editor_property("intensity_units", unreal.LightUnits.LUMENS)
-            pc.set_editor_property("intensity", ROOM_LM)
-            pc.set_editor_property("use_temperature", True)
-            pc.set_editor_property("temperature", ROOM_K)
-            pc.set_editor_property("attenuation_radius", 1200.0)
+            ssp(pc, intensity_units=unreal.LightUnits.LUMENS)
+            ssp(pc, intensity=ROOM_LM)
+            ssp(pc, use_temperature=True)
+            ssp(pc, temperature=ROOM_K)
+            ssp(pc, attenuation_radius=1200.0)
         log(u"view %s V2: interior, %d inside spots, camera at the one with %.0f m clear view, %.0f mm, %d room lights" % (
             key, len(spots), dd / 100, BLD_INT_LENS, min(12, len(spots))))
         LES.save_current_level()
@@ -1004,30 +1397,23 @@ def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     for name, cam, W, H, lv, od, key in jobs:
         sname = name if key is None else u"B_%s_%s" % (key, name)          # v1.7: unique sequence per building view
-        seq = make_seq(sname, cam)
+        seq = cam                                         # v1.16: already a Level Sequence
         j = q.allocate_new_job(unreal.MoviePipelineExecutorJob)
-        j.job_name = sname
-        j.sequence = unreal.SoftObjectPath(seq.get_path_name())
-        j.map = unreal.SoftObjectPath(lv + "." + lv.split("/")[-1])
+        sp(j, job_name=sname, sequence=unreal.SoftObjectPath(seq.get_path_name()),
+           map=unreal.SoftObjectPath(lv + "." + lv.split("/")[-1]))
         cf = j.get_configuration()
         o = cf.find_or_add_setting_by_class(unreal.MoviePipelineOutputSetting)
-        o.output_directory = unreal.DirectoryPath(OUT_DIR)
-        o.file_name_format = "{sequence_name}.{frame_number}"
-        o.output_resolution = unreal.IntPoint(W, H)
-        o.override_existing_output = True
+        sp(o, output_directory=unreal.DirectoryPath(OUT_DIR), file_name_format="{sequence_name}.{frame_number}",
+           output_resolution=unreal.IntPoint(W, H), override_existing_output=True)
         cf.find_or_add_setting_by_class(unreal.MoviePipelineDeferredPass_PathTracer if path
                                         else unreal.MoviePipelineDeferredPassBase)
         cf.find_or_add_setting_by_class(unreal.MoviePipelineImageSequenceOutput_PNG)
         aa = cf.find_or_add_setting_by_class(unreal.MoviePipelineAntiAliasingSetting)
-        aa.override_anti_aliasing = True
-        aa.anti_aliasing_method = unreal.AntiAliasingMethod.AAM_NONE
-        aa.spatial_sample_count = SPP if path else 1
-        aa.temporal_sample_count = 1 if path else 16
-        aa.engine_warm_up_count = WARMUP
-        aa.render_warm_up_count = WARMUP
+        ssp(aa, override_anti_aliasing=True, anti_aliasing_method=unreal.AntiAliasingMethod.AAM_NONE,
+           spatial_sample_count=SPP if path else 1, temporal_sample_count=1 if path else 16,
+           engine_warm_up_count=WARMUP, render_warm_up_count=WARMUP)
         cv = cf.find_or_add_setting_by_class(unreal.MoviePipelineConsoleVariableSetting)
-        for k_, v_ in (("r.MotionBlurQuality", 0), ("r.DepthOfFieldQuality", 0), ("r.Lumen.Reflections.HardwareRayTracing", 1),
-                       ("r.Lumen.HardwareRayTracing", 1), ("r.ScreenPercentage", 100)):
+        for k_, v_ in (("r.MotionBlurQuality", 0), ("r.DepthOfFieldQuality", 0), ("r.Lumen.HardwareRayTracing", 1), ("r.ScreenPercentage", 100)):
             cv.add_or_update_console_variable(k_, v_)
     log(u"queue: %d views, %s, %s samples, %.0f s to set up" % (
         len(jobs), "Path Tracer" if path else "Lumen", SPP if path else 16, time.time() - t0))
