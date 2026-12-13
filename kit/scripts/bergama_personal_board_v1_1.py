@@ -796,7 +796,7 @@ def stage_pdf():
     LAYOUT = u"C-%s personal board" % who.upper()
     st = json.load(open(sf("layout")))
     sets = [s.get("name") for s in t("GetPublisherSets").get("publisherSets", [])]
-    ps = next((s for s in sets if "layout" in (s or "").lower()), sets[0])
+    ps = next((s for s in sets if any(k in (s or "").lower() for k in ("layout", "pafta"))), sets[0])   # v1.6b: Turkish "Paftalar" sets
     pub = []
 
     def walk(n):
