@@ -41,6 +41,11 @@ def main():
         ocg_a = doc.add_ocg("Archicad drawings", on=True)
         vd = fitz.open(vp)
         bywidth = dict((round(q.rect.width / MM), i) for i, q in enumerate(vd))
+        bytag = {}
+        for i, q in enumerate(vd):                          # v1.3b: pages found by their tag text ZZSCRnn
+            for w_ in q.get_text("words"):
+                if w_[4].startswith("ZZSCR"):
+                    bytag[w_[4]] = i
         k = 1000.0 / bx.get("scale", 200)                     # mm on paper per model m
         px, py = bx.get("scratch_pos_mm", [20.0, 20.0])
         for d_ in bx["drawings"]:
@@ -48,7 +53,9 @@ def main():
             if not sc or not sc.get("cb"):
                 flags.append("FLAG %s: no scratch sheet / content box" % d_["label"])
                 continue
-            i = bywidth.get(int(sc["w_mm"])) if int(sc["w_mm"]) in bywidth else next((j for w_, j in bywidth.items() if abs(w_ - sc["w_mm"]) <= 1), None)
+            i = bytag.get(sc.get("tag")) if sc.get("tag") else None
+            if i is None:
+                i = bywidth.get(int(sc["w_mm"])) if int(sc["w_mm"]) in bywidth else next((j for w_, j in bywidth.items() if abs(w_ - sc["w_mm"]) <= 1), None)
             if i is None:
                 flags.append("FLAG %s: scratch page %d mm wide not in %s" % (d_["label"], sc["w_mm"], os.path.basename(vp)))
                 continue

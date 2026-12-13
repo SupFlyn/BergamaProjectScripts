@@ -20,7 +20,7 @@ Every extent is read live from the model. Log: Downloads\\Bergama\\logs\\persona
 """
 import json, math, os, sys, time, urllib.request
 
-VERSION = "v1.3"
+VERSION = "v1.3b"
 ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 LOG_DIR = os.path.join(ROOT, "logs")
 PEN_SET = u"13 Bergama personal 200"
@@ -722,8 +722,13 @@ def scratch_sheets(st, vnames, views):
             cb = _box(rb.get("contentBoxes") or rb.get("boxes") or rb.get("drawings") or rb.get("elements") or rb)
         except Exception as ex:
             log("FLAG content box %s: %s" % (vn, str(ex)[:160]))
+        # v1.3b (laptop 13 Dec: Archicad gives every scratch page the master's size, so pages are found by a tag text)
+        tag = u"ZZSCR%02d" % n
+        r2 = tf("CreateTexts", {"textsData": [{"coordinate": {"x": 0.005, "y": 0.005, "z": 0}, "text": tag, "height": 3.0, "pen": 1,
+                                               "style": {"anchor": "LeftBottom"}}], "databaseId": db}, "scratch tag")
+        ids += [e["elementId"] for e in (r2 or {}).get("elements", []) if isinstance(e, dict) and e.get("elementId")]
         st["scratch_els"] += ids
-        st["scratch"][vn] = {"w_mm": SCR_W0 + n, "cb": cb, "layout": nm}
+        st["scratch"][vn] = {"w_mm": SCR_W0 + n, "cb": cb, "layout": nm, "tag": tag}
         log("scratch %s: %s  content box %s" % (nm, vn, cb))
 
 
