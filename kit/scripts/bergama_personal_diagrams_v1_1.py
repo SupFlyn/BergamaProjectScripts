@@ -20,8 +20,8 @@ ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 PT = 72.0 / 25.4
 DPI = 300
 H = lambda h: tuple(int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
-C = {"calm": H("F5F1EB"), "quiet": H("D2C4B5"), "active": H("EBD5D0"), "controlled": H("C8A7A1"), "service": H("BFBAB2"),
-     "circ": H("FAF9F7"), "deck": H("D6A49A"), "green": H("A6A69D"), "water": H("A3B1C6"), "ped": H("D6A49A"),
+C = {"calm": H("DED9D2"), "quiet": H("BAC5BF"), "active": H("D0BFBF"), "controlled": H("B9C2C9"), "service": H("CCCAC4"),
+     "circ": H("E2E1DC"), "deck": H("D6A49A"), "green": H("A6A69D"), "water": H("A3B1C6"), "ped": H("D6A49A"),
      "bike": H("C8A7A1"), "car": H("BFBAB2"), "line": H("4D4D4D"), "title": H("c8a7a1"), "white": (1, 1, 1)}
 ROLE_NAME = {"calm": u"calm public", "quiet": u"quiet", "active": u"active", "controlled": u"controlled",
              "service": u"service + core", "circ": u"circulation"}
