@@ -19,7 +19,7 @@ try:
 except ImportError:
     import fitz
 
-VERSION = "v1.1"
+VERSION = "v1.2"
 ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 MM = 72.0 / 25.4
 WHO = sys.argv[sys.argv.index("--who") + 1].lower() if "--who" in sys.argv else "n6"
@@ -111,6 +111,10 @@ def pts(poly):
 
 
 def read():
+    try:                                                   # v1.2: elements are listed from the floor plan only
+        t("ChangeWindow", {"windowType": "FloorPlan", "storyIndex": 0})
+    except Exception as ex:
+        log("FLAG ChangeWindow FloorPlan: %s" % str(ex)[:120])
     bm, cp = names("BuildingMaterial"), names("Composite")
     zc = []
     for d in chunked("GetDetailsOfElements", els("Zone"), "detailsOfElements"):
@@ -232,13 +236,15 @@ def draw(bodies_, out_pdf):
     doc = fitz.open()
     pg = doc.new_page(width=W * MM, height=H * MM)
     n = len(bodies_)
-    colw = (W - 70.0) / max(n, 1)                         # right 70 mm = labels
+    LW = 92.0                                              # v1.2: right 92 mm = labels
+    colw = (W - LW) / max(n, 1)
     for bi, g in enumerate(bodies_):
         zg = min(it["b"]["zMin"] for it in g["it"])
         lay = [[] for _ in LAYERS]
         for it in g["it"]:
             lay[layer_of(it, zg)].append(it)
         geo = []                                           # (layer, kind, pts2d, colour, glass)
+        gap = max(GAP, 0.3 * ((g["x1"] - g["x0"]) + (g["y1"] - g["y0"])))   # v1.2: layers clear of each other in the iso
         lift = 0.0
         base = {}
         for li, its in enumerate(lay):
@@ -251,8 +257,8 @@ def draw(bodies_, out_pdf):
                     dep = sum(x + y for x, y, z in P) / len(P) if P else 0.0          # far (big x + y) drawn first
                     geo.append((li, kind, [iso(x, y, z + dz) for x, y, z in P], it["type"] == "CurtainWall", dep))
             top = max(it["b"]["zMax"] for it in its) + dz
-            base[li] = (dz, zmin)
-            lift = top - zg + GAP
+            base[li] = (dz, zmin, max(it["b"]["zMax"] for it in its))
+            lift = top - zg + gap
         if not geo:
             continue
         xs = [p[0] for q in geo for p in q[2]]
@@ -264,7 +270,7 @@ def draw(bodies_, out_pdf):
             return fitz.Point((ox + p[0] * sc) * MM, (oy + p[1] * sc) * MM)
         # dotted drop lines from the body's 4 plan corners through all layers
         for cx, cy in ((g["x0"], g["y0"]), (g["x1"], g["y0"]), (g["x0"], g["y1"]), (g["x1"], g["y1"])):
-            a, b2 = iso(cx, cy, zg), iso(cx, cy, zg + lift - GAP)
+            a, b2 = iso(cx, cy, zg), iso(cx, cy, zg + lift - gap)
             pg.draw_line(P(a), P(b2), color=(0, 0, 0), width=0.25, dashes="[2 1.5] 0")
         # v1.1 (Aras 14:46 refs): black line drawing on white, opaque white faces drawn far -> near (hidden lines gone),
         # glass a light grey, layer outlines a little heavier
@@ -284,15 +290,17 @@ def draw(bodies_, out_pdf):
             for it in its:
                 cnt[it["mat"]] = cnt.get(it["mat"], 0) + 1
             mats = sorted(cnt, key=lambda k: -cnt[k])[:3]
-            yy = oy + iso(g["x1"], g["y0"], zg + base[li][0] + (base[li][1] - zg))[1] * sc
-            yy = max(8, min(H - 10, yy))
+            zmid = (base[li][1] + base[li][2]) / 2 + base[li][0]          # v1.2: leader at the layer's middle height
+            ax_, ay_ = iso(g["x1"], g["y0"], zmid)
+            yy = max(8, min(H - 10, oy + ay_ * sc))
             if bi == n - 1:                                # leader: dashed line + dot from the layer's right corner to the label
-                ax_, ay_ = iso(g["x1"], g["y0"], base[li][1] + base[li][0])
-                p0 = fitz.Point((ox + ax_ * sc) * MM, yy * MM)
+                p0 = fitz.Point((ox + ax_ * sc) * MM, (oy + ay_ * sc) * MM)
                 pg.draw_circle(p0, 0.6 * MM, color=(0, 0, 0), fill=(0, 0, 0))
-                pg.draw_line(p0, fitz.Point((W - 68) * MM, yy * MM), color=(0, 0, 0), width=0.25, dashes="[1.5 1] 0")
-                pg.insert_text(fitz.Point((W - 66) * MM, yy * MM), LAYERS[li][0].upper(), fontsize=6.5, fontname="hebo", color=(0, 0, 0))
-                pg.insert_text(fitz.Point((W - 66) * MM, (yy + 3.2) * MM), ", ".join(mats)[:60], fontsize=5.5, fontname="helv", color=(0.3, 0.3, 0.3))
+                lx = W - LW + 4
+                pg.draw_line(p0, fitz.Point((lx - 2) * MM, yy * MM), color=(0, 0, 0), width=0.25, dashes="[1.5 1] 0")
+                pg.insert_text(fitz.Point(lx * MM, yy * MM), LAYERS[li][0].upper(), fontsize=6.5, fontname="hebo", color=(0, 0, 0))
+                for k_, m_ in enumerate(mats[:3]):         # one material per line, never cut
+                    pg.insert_text(fitz.Point(lx * MM, (yy + 3.2 + 2.6 * k_) * MM), m_, fontsize=5.2, fontname="helv", color=(0.3, 0.3, 0.3))
             log("body %d %s: %s" % (bi + 1, LAYERS[li][0], "; ".join("%s x%d" % (m, cnt[m]) for m in mats)))
     doc.save(out_pdf)
     pg.get_pixmap(dpi=200).save(os.path.splitext(out_pdf)[0] + ".png")
