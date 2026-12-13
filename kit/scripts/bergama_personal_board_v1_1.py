@@ -20,7 +20,7 @@ Every extent is read live from the model. Log: Downloads\\Bergama\\logs\\persona
 """
 import json, math, os, sys, time, urllib.request
 
-VERSION = "v1.3b"
+VERSION = "v1.3c"
 ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 LOG_DIR = os.path.join(ROOT, "logs")
 PEN_SET = u"13 Bergama personal 200"
@@ -365,12 +365,17 @@ def stage_views():
     jobs = []
     for ni in want:
         if ni.get("type") == "StoryItem":                    # v1.1: own plan view per body (same story, own drawing)
-            jobs += [(ni, u"%s | %s" % (ni.get("name"), b["name"])) for b in bodies()]
+            jobs += [(ni, u"%s || %s" % (ni.get("name"), b["name"]), b) for b in bodies()]
         else:
-            jobs.append((ni, ni.get("name")))
-    for ni, nm in jobs:
+            jobs.append((ni, ni.get("name"), None))
+    for ni, nm, b in jobs:
         if nm in views:
             continue
+        if b is not None:                                  # v1.3c (laptop 13 Dec: a cloned plan view keeps the window's zoom):
+            si = next((s_[0] for s_ in stories() if s_[2] == ni.get("name")), None)   # zoom onto this body first
+            if si is not None:
+                tf("ChangeWindow", {"windowType": "FloorPlan", "storyIndex": si}, "plan window")
+                tf("SetZoom", {"zoomBox": {"xMin": b["x0"] - 6, "yMin": b["y0"] - 6, "xMax": b["x1"] + 6, "yMax": b["y1"] + 6}}, "zoom " + nm)
         try:
             r = t("CloneProjectMapItemToViewMap", {"projectMapNavigatorItemId": ni["navigatorItemId"], "parentNavigatorItemId": root["navigatorItemId"]})
         except Exception:
@@ -577,7 +582,7 @@ def stage_layout():
             T += j * ((bs[0]["y1"] - bs[0]["y0"] + 2 * MRG) * k + LBL + G)
         for i, b in enumerate(bs):
             u0, u1 = fit_u(b["x0"] - MRG, b["x1"] + MRG, b, NINE / k if STACK else None)
-            drawing(u"%s | %s" % (sn, b["name"]), (u0, u1, b["y0"] - MRG, b["y1"] + MRG), L, T,
+            drawing(u"%s || %s" % (sn, b["name"]), (u0, u1, b["y0"] - MRG, b["y1"] + MRG), L, T,
                     u"%s  %s  +%.2f" % (sn.upper(), b["name"].upper(), lev))
             T += (b["y1"] - b["y0"] + 2 * MRG) * k + LBL + G
     # E: sections (own view per body), body 1 cols 1-6, body 2 cols 7-12

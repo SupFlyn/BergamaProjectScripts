@@ -50,7 +50,7 @@ def main():
         px, py = bx.get("scratch_pos_mm", [20.0, 20.0])
         for d_ in bx["drawings"]:
             sc = (bx.get("scratch") or {}).get(d_["view"])
-            if not sc or not sc.get("cb"):
+            if not sc:
                 flags.append("FLAG %s: no scratch sheet / content box" % d_["label"])
                 continue
             i = bytag.get(sc.get("tag")) if sc.get("tag") else None
@@ -59,14 +59,23 @@ def main():
             if i is None:
                 flags.append("FLAG %s: scratch page %d mm wide not in %s" % (d_["label"], sc["w_mm"], os.path.basename(vp)))
                 continue
-            cbx, cby, cbx1, cby1 = sc["cb"]
-            u0, u1, v0, v1 = d_["u0"], d_["u1"], d_["v0"], d_["v1"]
-            if d_.get("auto"):                                 # cross sections: their own content box, capped to the frame
-                u0, u1 = cbx, min(cbx1, cbx + (d_["R"] - d_["L"]) / k)
-            H = vd[i].rect.height
-            clip = fitz.Rect((px + (u0 - cbx) * k) * MM, H - (py + (v1 - cby) * k) * MM,
-                             (px + (u1 - cbx) * k) * MM, H - (py + (v0 - cby) * k) * MM)
-            dst = fitz.Rect(d_["L"] * MM * sx, d_["T"] * MM * sy, (d_["L"] + (u1 - u0) * k) * MM * sx, (d_["T"] + (v1 - v0) * k) * MM * sy)
+            # v1.3c: crop = a frame-sized window centred on what is DRAWN on the scratch page (laptop 13 Dec: content
+            # boxes / anchors were not reliable); 1/scale kept (no scaling), so only the frame size matters
+            q = vd[i]
+            rs = [r_ for r_ in content_rects(q) if not r_.is_empty]
+            if not rs:
+                flags.append("FLAG %s: scratch page has nothing drawn" % d_["label"])
+                continue
+            cr = rs[0]
+            for r_ in rs[1:]:
+                cr |= r_
+            fw, fh = (d_["R"] - d_["L"]) * MM, (d_["B"] - d_["T"]) * MM
+            if cr.width > fw + 1 or cr.height > fh + 1:
+                flags.append("FLAG %s: drawn %.0f x %.0f mm, frame %.0f x %.0f mm: middle kept" % (
+                    d_["label"], cr.width / MM, cr.height / MM, fw / MM, fh / MM))
+            cx, cy = (cr.x0 + cr.x1) / 2, (cr.y0 + cr.y1) / 2
+            clip = fitz.Rect(cx - fw / 2, cy - fh / 2, cx + fw / 2, cy + fh / 2)
+            dst = fitz.Rect(d_["L"] * MM * sx, d_["T"] * MM * sy, d_["R"] * MM * sx, d_["B"] * MM * sy)
             pg.show_pdf_page(dst, vd, i, clip=clip, oc=ocg_a)
             nd += 1
         vd.close()
@@ -123,6 +132,24 @@ def main():
     if empty:
         print("FLAG empty boxes (no picture): %s" % ", ".join(empty))
     print("composed: %s  (%d FLAG)" % (out, len(flags) + (1 if empty else 0)))
+
+
+def content_rects(page):
+    """bounding rects of what is drawn on a scratch page: vector paths + text, without the ZZSCR tag and without
+    marks near the right / top paper edge (master ticks)"""
+    W, H = page.rect.width, page.rect.height
+    out = []
+    for d in page.get_drawings():
+        r = d.get("rect")
+        if r and r.x1 < W - 40 * MM and r.y0 > 40 * MM and r.width < W * 0.98:
+            out.append(fitz.Rect(r))
+    for w in page.get_text("words"):
+        if w[4].startswith("ZZSCR"):
+            continue
+        r = fitz.Rect(w[:4])
+        if r.x1 < W - 40 * MM and r.y0 > 40 * MM:
+            out.append(r)
+    return out
 
 
 def safe(s):
