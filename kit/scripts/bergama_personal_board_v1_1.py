@@ -20,7 +20,7 @@ Every extent is read live from the model. Log: Downloads\\Bergama\\logs\\persona
 """
 import json, math, os, sys, time, urllib.request
 
-VERSION = "v1.1"
+VERSION = "v1.1b"
 ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 LOG_DIR = os.path.join(ROOT, "logs")
 PEN_SET = u"13 Bergama personal 200"
@@ -102,11 +102,12 @@ def find_port(match):
         try:
             URL = "http://127.0.0.1:%d" % p
             if _post({"command": "API.IsAlive"}, 2.0).get("result", {}).get("isAlive"):
-                if match in (t("GetProjectInfo").get("projectName") or "").lower():
+                nm = (t("GetProjectInfo").get("projectName") or "").lower()
+                if match in nm and "_board" in nm:           # v1.1b: ONLY a "_board" copy, never Aras's own file
                     return p
         except Exception:
             continue
-    raise SystemExit("STOP: no open Archicad project with '%s' in its name on ports 19723-19744" % match)
+    raise SystemExit("STOP: no open Archicad project with '%s' AND '_board' in its name (ports 19723-19744): open the Save As copy first. Nothing changed." % match)
 
 
 def sf(kind):
@@ -740,8 +741,8 @@ def main():
     name = os.path.splitext(pi.get("projectName") or "untitled")[0]
     PROJ[:] = [name, who]
     log("Bergama personal board %s  %s  who %s  project %s  stages %s" % (VERSION, time.strftime("%Y-%m-%d %H:%M:%S"), who, name, stg))
-    if "board" not in name.lower() and "copy" not in name.lower():
-        log("FLAG the project name has no 'board' / 'copy': this script changes and saves the open file (work on a Save As copy)")
+    if "_board" not in name.lower():
+        raise SystemExit("STOP: %s is not a _board copy. Nothing changed." % name)
     tf("SetDialogAutoClose", {"enabled": True}, "dialog auto close")
     for s in stg:
         globals()["stage_" + s]()
