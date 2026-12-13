@@ -16,8 +16,6 @@ import json, os, sys, time, urllib.request
 ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 PEN_SET = u"13 Bergama personal 200"
 TITLE_HEX, TEXT_HEX = "856259", "383A3E"
-PALETTE = ["D7CEBF", "BDB9A6", "C39C9A", "7F887B", "C5C2BE", "EFECEB", "BAAFA1", "737C70", "7D818A",
-           "B38075", "9A7268", "5D636C", "383A3E", "856259"]   # calm quiet active controlled service circ deck green water ped bike car lines titles
 URL = None
 LOG = []
 
@@ -60,21 +58,33 @@ def hex_rgb(h):
     return dict((k, round(int(h[i:i + 2], 16) / 255.0, 4)) for k, i in (("red", 0), ("green", 2), ("blue", 4)))
 
 
-def pens():
-    """as personal board v1.1 pen_widths (N6 board v9 widths)"""
+# ---- PEN MASTER TABLE v2 (Aras 13 Dec 16:38-16:39 UTC: one pen number = one colour in EVERY file; "dont forget how
+# archicad treats pens" = elements store pen NUMBERS). IDENTICAL in bergama_pen_set_only_v1.py and
+# bergama_personal_board_v1_1.py. Base = copy of "11 Grayscale"; standard pens keep their grayscale COLOURS (only the
+# widths below change, as since the N6 v9 board); the palette lives ONLY on pens 241-254 (PALETTE_FINAL.md):
+# 241 calm D7CEBF | 242 quiet BDB9A6 | 243 active C39C9A | 244 controlled 7F887B | 245 service C5C2BE | 246 circ EFECEB
+# 247 deck BAAFA1 | 248 green 737C70 | 249 water 7D818A | 250 pedestrian B38075 | 251 bike 9A7268 | 252 car 5D636C
+# 253 lines/text 383A3E | 254 titles/scale text 856259
+PALETTE = ["D7CEBF", "BDB9A6", "C39C9A", "7F887B", "C5C2BE", "EFECEB", "BAAFA1", "737C70", "7D818A",
+           "B38075", "9A7268", "5D636C", "383A3E", "856259"]
+PEN_TEXT, PEN_TITLE = 253, 254
+
+
+def master_pens():
     P = [{"index": i, "width": 0.50} for i in (21, 22, 27, 28, 29, 31, 32, 33, 36)]
     P += [{"index": i, "width": 0.35} for i in (7, 8)]
-    P += [{"index": i, "width": 0.25} for i in range(41, 58) if i != 45]
+    P += [{"index": i, "width": 0.25} for i in range(41, 58)]
     P += [{"index": i, "width": 0.13} for i in (1, 2, 3, 9, 10, 11, 12, 13, 81, 82, 86, 87, 88, 89, 90, 91, 92, 93, 96)]
-    P += [{"index": i, "width": 0.10, "color": {"red": 0.55, "green": 0.55, "blue": 0.55}} for i in (4, 24, 44, 64, 84, 104)]
-    P += [{"index": i, "width": 0.10} for i in (14, 34, 54, 74, 94, 114, 83)]
-    P += [{"index": i, "width": 0.25, "color": hex_rgb(TITLE_HEX)} for i in (6, 25, 45)]
-    P += [{"index": i, "width": w, "color": hex_rgb(TEXT_HEX)} for i, w in ((5, 0.18), (65, 0.13), (85, 0.13), (105, 0.10))]
-    # v1b (Aras 13 Dec 15:49 "enter the pens with custom colour with custom hex codes"): final palette roles
-    # (PALETTE_FINAL.md) as custom-colour pens 241-254 (drawing choice of indices), for fills / overrides / 3D Documents
+    P += [{"index": i, "width": 0.10} for i in (4, 24, 44, 64, 84, 104, 14, 34, 54, 74, 94, 114, 83)]
     for k, h in enumerate(PALETTE):
-        P.append({"index": 241 + k, "width": 0.13, "color": hex_rgb(h)})
+        P.append({"index": 241 + k, "width": 0.18 if 241 + k >= 253 else 0.13,
+                  "color": {"red": int(h[0:2], 16) / 255.0, "green": int(h[2:4], 16) / 255.0, "blue": int(h[4:6], 16) / 255.0}})
     return P
+# ---- end PEN MASTER TABLE
+
+
+def pens():
+    return master_pens()
 
 
 def find(project):

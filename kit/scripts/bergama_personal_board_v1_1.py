@@ -320,28 +320,33 @@ def stage_colours():
 
 
 # ---------------- stage: views ----------------
-def pen_widths():
-    """as N6 board v9 (cut 0.50 / 0.25 / outlines 0.13 / furniture 0.10 grey); markers + titles = title colour,
-    annotation = text colour"""
-    P = []
-    for i in (21, 22, 27, 28, 29, 31, 32, 33, 36):
-        P.append({"index": i, "width": 0.50})
-    for i in (7, 8):
-        P.append({"index": i, "width": 0.35})
-    for i in range(41, 58):
-        P.append({"index": i, "width": 0.25})
-    for i in (1, 2, 3, 9, 10, 11, 12, 13, 81, 82, 86, 87, 88, 89, 90, 91, 92, 93, 96):
-        P.append({"index": i, "width": 0.13})
-    for i in (4, 24, 44, 64, 84, 104):
-        P.append({"index": i, "width": 0.10, "color": {"red": 0.55, "green": 0.55, "blue": 0.55}})
-    for i in (14, 34, 54, 74, 94, 114, 83):
-        P.append({"index": i, "width": 0.10})
-    for i in (25, 45):
-        P.append({"index": i, "width": 0.25, "color": hex_rgb(TITLE_HEX)})
-    P.append({"index": 6, "width": 0.25, "color": hex_rgb(TITLE_HEX)})       # board titles + scale text
-    for i, w in ((5, 0.18), (65, 0.13), (85, 0.13), (105, 0.10)):
-        P.append({"index": i, "width": w, "color": hex_rgb(TEXT_HEX)})       # board body text
+# ---- PEN MASTER TABLE v2 (Aras 13 Dec 16:38-16:39 UTC: one pen number = one colour in EVERY file; "dont forget how
+# archicad treats pens" = elements store pen NUMBERS). IDENTICAL in bergama_pen_set_only_v1.py and
+# bergama_personal_board_v1_1.py. Base = copy of "11 Grayscale"; standard pens keep their grayscale COLOURS (only the
+# widths below change, as since the N6 v9 board); the palette lives ONLY on pens 241-254 (PALETTE_FINAL.md):
+# 241 calm D7CEBF | 242 quiet BDB9A6 | 243 active C39C9A | 244 controlled 7F887B | 245 service C5C2BE | 246 circ EFECEB
+# 247 deck BAAFA1 | 248 green 737C70 | 249 water 7D818A | 250 pedestrian B38075 | 251 bike 9A7268 | 252 car 5D636C
+# 253 lines/text 383A3E | 254 titles/scale text 856259
+PALETTE = ["D7CEBF", "BDB9A6", "C39C9A", "7F887B", "C5C2BE", "EFECEB", "BAAFA1", "737C70", "7D818A",
+           "B38075", "9A7268", "5D636C", "383A3E", "856259"]
+PEN_TEXT, PEN_TITLE = 253, 254
+
+
+def master_pens():
+    P = [{"index": i, "width": 0.50} for i in (21, 22, 27, 28, 29, 31, 32, 33, 36)]
+    P += [{"index": i, "width": 0.35} for i in (7, 8)]
+    P += [{"index": i, "width": 0.25} for i in range(41, 58)]
+    P += [{"index": i, "width": 0.13} for i in (1, 2, 3, 9, 10, 11, 12, 13, 81, 82, 86, 87, 88, 89, 90, 91, 92, 93, 96)]
+    P += [{"index": i, "width": 0.10} for i in (4, 24, 44, 64, 84, 104, 14, 34, 54, 74, 94, 114, 83)]
+    for k, h in enumerate(PALETTE):
+        P.append({"index": 241 + k, "width": 0.18 if 241 + k >= 253 else 0.13,
+                  "color": {"red": int(h[0:2], 16) / 255.0, "green": int(h[2:4], 16) / 255.0, "blue": int(h[4:6], 16) / 255.0}})
     return P
+# ---- end PEN MASTER TABLE
+
+
+def pen_widths():
+    return master_pens()
 
 
 def stage_views():
@@ -512,7 +517,12 @@ def stage_layout():
     LAYOUT = u"C-%s personal board" % who.upper()
     fp = sf("layout")
     st = json.load(open(fp)) if os.path.exists(fp) else {}
-    t("CreatePenTables", {"overwriteExisting": True, "penTableDataArray": [{"name": PEN_SET, "isActiveForLayout": True}]})
+    _pts = dict((a_["name"], a_) for a_ in t("GetAttributesByType", {"attributeType": "PenTable"})["attributes"])
+    _src = _pts.get(u"11 Grayscale \u25e9") or next((a_ for n_, a_ in _pts.items() if n_.startswith("11 Grayscale")), None)
+    _pd = {"name": PEN_SET, "isActiveForLayout": True, "pens": master_pens()}
+    if _src:
+        _pd["sourceAttributeId"] = {"attributeId": _src["attributeId"]}
+    t("CreatePenTables", {"overwriteExisting": True, "penTableDataArray": [_pd]})
     found = [d for d in t("GetDatabases", {"types": ["Layout"]})["databases"] if d.get("name") == LAYOUT]
     if found and not st.get("db"):
         st = {"db": found[0]["databaseId"], "els": []}
@@ -695,15 +705,15 @@ def stage_layout():
         log("FLAG empty boxes (picture not found): %s" % ", ".join(holes))
     # texts: title band + one title per drawing / box (title colour pen 6), small body line (pen 5)
     L1 = colx(1, 8)[0]
-    tx = [{"coordinate": {"x": L1 / 1000.0, "y": (SHEET[1] - 38.0) / 1000.0, "z": 0}, "text": CFG["title"], "height": 14.0, "pen": 6,
+    tx = [{"coordinate": {"x": L1 / 1000.0, "y": (SHEET[1] - 38.0) / 1000.0, "z": 0}, "text": CFG["title"], "height": 14.0, "pen": PEN_TITLE,
            "style": {"bold": True, "anchor": "LeftBottom"}},
           {"coordinate": {"x": L1 / 1000.0, "y": (SHEET[1] - 52.0) / 1000.0, "z": 0},
-           "text": u"%s   |   %s   |   ARCH 4410 Panel Review III" % (CFG["person"], CFG["node"]), "height": 6.0, "pen": 6,
+           "text": u"%s   |   %s   |   ARCH 4410 Panel Review III" % (CFG["person"], CFG["node"]), "height": 6.0, "pen": PEN_TITLE,
            "style": {"anchor": "LeftBottom"}},
-          {"coordinate": {"x": L1 / 1000.0, "y": (SHEET[1] - 64.0) / 1000.0, "z": 0}, "text": CFG["idea"], "height": 5.0, "pen": 5,
+          {"coordinate": {"x": L1 / 1000.0, "y": (SHEET[1] - 64.0) / 1000.0, "z": 0}, "text": CFG["idea"], "height": 5.0, "pen": PEN_TEXT,
            "style": {"anchor": "LeftBottom"}}]
     for L, T, s in titles:
-        tx.append({"coordinate": {"x": L / 1000.0, "y": (SHEET[1] - T - 5.0) / 1000.0, "z": 0}, "text": s, "height": 3.5, "pen": 6,
+        tx.append({"coordinate": {"x": L / 1000.0, "y": (SHEET[1] - T - 5.0) / 1000.0, "z": 0}, "text": s, "height": 3.5, "pen": PEN_TITLE,
                    "style": {"bold": True, "anchor": "LeftBottom"}})
     r = tf("CreateTexts", {"textsData": tx, "databaseId": db}, "texts")
     st["els"] += [e["elementId"] for e in (r or {}).get("elements", []) if isinstance(e, dict) and e.get("elementId")]
