@@ -20,7 +20,7 @@ Every extent is read live from the model. Log: Downloads\\Bergama\\logs\\persona
 """
 import json, math, os, sys, time, urllib.request
 
-VERSION = "v1.3c"
+VERSION = "v1.3d"
 ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 LOG_DIR = os.path.join(ROOT, "logs")
 PEN_SET = u"13 Bergama personal 200"
@@ -791,14 +791,21 @@ def stage_pdf():
             log("published file read from the folder: %s" % (written or "FLAG none"))
         for fpdf in written:
             d = fitz.open(fpdf)
-            pg = [i for i, p in enumerate(d) if p.rect.height > 3000]          # A0 portrait page = 3370 pt high
-            pg = [i for i in pg if abs(d[i].rect.width / 72 * 25.4 - SHEET[0]) < 5] or pg     # the A0 portrait page
+            # v1.3d: pages told apart by the ZZSCRnn tag text, never by order or size alone
+            tagged = set(i for i, p_ in enumerate(d) if any(w_[4].startswith("ZZSCR") for w_ in p_.get_text("words")))
+            untag = [i for i in range(len(d)) if i not in tagged]
+            pg = [i for i in untag if abs(d[i].rect.width / 72 * 25.4 - SHEET[0]) < 5 and abs(d[i].rect.height / 72 * 25.4 - SHEET[1]) < 5]
+            if not pg:
+                log("FLAG no untagged %d x %d mm page; page sizes (mm): %s" % (SHEET[0], SHEET[1],
+                    ["%dx%d%s" % (q.rect.width / 72 * 25.4, q.rect.height / 72 * 25.4, " tag" if i in tagged else "") for i, q in enumerate(d)]))
+                pg = [i for i in untag if d[i].rect.height > d[i].rect.width] or untag[:1]
+            log("board page %s of %d, scratch pages %d" % (pg[:1], len(d), len(tagged)))
             if pg:
                 o = fitz.open()
                 o.insert_pdf(d, from_page=pg[0], to_page=pg[0])
                 o.save(os.path.join(odir, "%s_personal_board_A0.pdf" % who))
                 o.close()
-            sp = [i for i, p_ in enumerate(d) if p_.rect.width / 72 * 25.4 > SCR_W0 - 5]                # scratch view pages
+            sp = sorted(tagged)                                                                  # scratch view pages
             if sp:
                 o = fitz.open()
                 for i in sp:
