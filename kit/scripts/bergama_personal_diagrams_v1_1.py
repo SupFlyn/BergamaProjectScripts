@@ -15,7 +15,7 @@ Run:  py -3 bergama_personal_diagrams_v1.py --who n6      Log: Downloads\\Bergam
 """
 import json, math, os, random, re, sys, time
 
-VERSION = "v1.3"
+VERSION = "v1.4"
 ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 PT = 72.0 / 25.4
 DPI = 300
@@ -61,7 +61,7 @@ WHO = {
                   ("text", u"8 m core band (stair, lift, WCs) = sound buffer"),
                   ("text", u"sloped terrace links west GF to east upper floor"),
                   ("text", u"west building = the quiet pavilion")],
-        "bodies": [u"HUB"],
+        "bodies": [u"HUB"], "split_labels": (u"quiet", u"noisy", u"core = buffer"),
     },
     "begum": {
         "origin": (30523.937, 31516.079), "rot": 321.588, "node": "N5",
@@ -644,8 +644,8 @@ def d_zones(cfg, ex, out):
             d = math.hypot(pb[0] - pa[0], pb[1] - pa[1]) or 1.0
             ux, uy = (pb[0] - pa[0]) / d, (pb[1] - pa[1]) / d
             sh.arrow((pa[0] + ux * 5, pa[1] + uy * 5), (pb[0] - ux * 5, pb[1] - uy * 5), C["ped"], 0.35, 1.8)
-        sh.text(bi * colw + 4, 10, (cfg.get("body_names") or [u"body 1", u"body 2"])[bi] if cfg.get("body_names") else
-                (u"lab body" if bi == 0 else u"public body"), 3.2, C["title"])
+        bn = cfg.get("bodies") or cfg.get("body_names") or []
+        sh.text(bi * colw + 4, 10, bn[bi] if bi < len(bn) else u"body %d" % (bi + 1), 3.2, C["title"])   # v1.4: no N6 names on other boards
         log("zones: body %d roles %s, %d touching pairs" % (bi + 1, ", ".join("%s %d m2" % (r, v[0]) for r, v in roles.items()), len(pairs)))
     if len(gs) > 1:
         sh.arrow((colw - 10, Hh - 12), (colw + 10, Hh - 12), C["ped"], 0.5, 2.2)
@@ -808,12 +808,13 @@ def d_idea(cfg, out):
         elif kind == "split":
             sh.line([(L + 4, T + 10), (L + 44, T + 10), (L + 44, T + 34), (L + 4, T + 34)], C["line"], 0.45, closed=True, fill=C["calm"], fo=0.85)
             sh.line([(R - 44, T + 8), (R - 4, T + 8), (R - 4, T + 36), (R - 44, T + 36)], C["line"], 0.45, closed=True, fill=C["controlled"], fo=0.85)
-            sh.text(L + 8, T + 23, "public", 2.6)
-            sh.text(R - 38, T + 23, "lab", 2.6)
+            sl = cfg.get("split_labels") or (u"public", u"lab")
+            sh.text(L + 8, T + 23, sl[0], 2.6)
+            sh.text(R - 38, T + 23, sl[1], 2.6)
             for k_ in range(3):
                 sh.arrow((L - 6, T + 14 + k_ * 7), (L + 3, T + 16 + k_ * 7), C["ped"], 0.3, 1.4)
             sh.line([(R - 49, T + 6), (R - 49, T + 38)], C["title"], 0.6, dash="[1.5 1] 0")
-            sh.text(R - 56, T + 44, "controlled", 2.2, C["title"])
+            sh.text(R - 56, T + 44, sl[2] if len(sl) > 2 else u"controlled", 2.2, C["title"])
         elif kind == "greenhouse":
             sh.line([(L + 4, T + 12), (L + 40, T + 12), (L + 40, T + 36), (L + 4, T + 36)], C["line"], 0.45, closed=True, fill=C["controlled"], fo=0.85)
             sh.line([(L + 40, T + 21), (R - 44, T + 21), (R - 44, T + 27), (L + 40, T + 27)], C["line"], 0.3, closed=True, fill=C["circ"])
