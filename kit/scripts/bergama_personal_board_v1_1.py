@@ -20,7 +20,7 @@ Every extent is read live from the model. Log: Downloads\\Bergama\\logs\\persona
 """
 import json, math, os, sys, time, urllib.request
 
-VERSION = "v1.1b"
+VERSION = "v1.1c"
 ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 LOG_DIR = os.path.join(ROOT, "logs")
 PEN_SET = u"13 Bergama personal 200"
@@ -494,6 +494,7 @@ def stage_layout():
     dd, titles, pics, holes = [], [], [], []
 
     meta = []                                               # (u0, v0, Lm, Bm) per drawing, for the anchor fix
+    dbox = []
     HALF = (colx(1, 6)[1] - colx(1, 6)[0]) / k              # m that fit in half the board
 
     def fit_u(lo, hi, b):
@@ -524,6 +525,7 @@ def stage_layout():
                                    {"x": Lm, "y": Bm + h / 1000.0}]})
         meta.append((u0, v0, Lm, Bm))
         titles.append((L, T, title + u"   1/%d" % SCALE))
+        dbox.append({"label": title, "L": L, "T": T + LBL, "R": L + w, "B": T + LBL + h})     # for post-production crops
         return w
 
     # D: plans, own view per body; ground floor cols 1-6, first floor cols 7-12; bodies stacked
@@ -608,7 +610,8 @@ def stage_layout():
     slot(I("structure"), 10, 12, mid + G, g1, u"STRUCTURE + MATERIAL")
     t("ChangeWindow", {"databaseId": db})
     # boxes for the PDF compose step (bergama_personal_board_compose_v1.py): mm from the sheet's top-left
-    json.dump({"sheet_mm": SHEET, "boxes": [{"path": p_, "label": lb, "L": L_, "T": T_, "R": R_, "B": B_} for p_, L_, T_, R_, B_, lb in pics]},
+    json.dump({"sheet_mm": SHEET, "scale": SCALE, "drawings": dbox,
+               "boxes": [{"path": p_, "label": lb, "L": L_, "T": T_, "R": R_, "B": B_} for p_, L_, T_, R_, B_, lb in pics]},
               open(os.path.join(odir, "%s_board_boxes.json" % who), "w"), indent=1)
     has_pic = _has_cmd("CreatePictures")
     if not has_pic:
