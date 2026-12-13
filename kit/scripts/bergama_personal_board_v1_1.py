@@ -20,7 +20,7 @@ Every extent is read live from the model. Log: Downloads\\Bergama\\logs\\persona
 """
 import json, math, os, sys, time, urllib.request
 
-VERSION = "v1.1d"
+VERSION = "v1.1e"
 ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 LOG_DIR = os.path.join(ROOT, "logs")
 PEN_SET = u"13 Bergama personal 200"
@@ -95,6 +95,9 @@ def api(name, params=None):
     return r.get("result") or {}
 
 
+EXACT = sys.argv[sys.argv.index("--project") + 1] if "--project" in sys.argv else ""     # v1.1e: e.g. Bergama_N6_building_v105
+
+
 def find_port(match):
     ports = [int(sys.argv[sys.argv.index("--port") + 1])] if "--port" in sys.argv else range(19723, 19745)
     global URL
@@ -103,7 +106,8 @@ def find_port(match):
             URL = "http://127.0.0.1:%d" % p
             if _post({"command": "API.IsAlive"}, 2.0).get("result", {}).get("isAlive"):
                 nm = (t("GetProjectInfo").get("projectName") or "").lower()
-                if match in nm and "_board" in nm:           # v1.1b: ONLY a "_board" copy, never Aras's own file
+                ok_ = nm.split(".pln")[0] == EXACT.lower() if EXACT else (match in nm and "_board" in nm)
+                if ok_:                                      # v1.1b: ONLY a "_board" copy, or the exact --project name (v1.1e)
                     return p
         except Exception:
             continue
@@ -774,7 +778,7 @@ def main():
     name = os.path.splitext(pi.get("projectName") or "untitled")[0]
     PROJ[:] = [name, who]
     log("Bergama personal board %s  %s  who %s  project %s  stages %s" % (VERSION, time.strftime("%Y-%m-%d %H:%M:%S"), who, name, stg))
-    if "_board" not in name.lower():
+    if "_board" not in name.lower() and name.lower() != EXACT.lower():
         raise SystemExit("STOP: %s is not a _board copy. Nothing changed." % name)
     tf("SetDialogAutoClose", {"enabled": True}, "dialog auto close")
     for s in stg:
