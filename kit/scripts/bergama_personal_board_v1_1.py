@@ -710,9 +710,7 @@ def stage_layout():
         slot(I("programme"), 10, 12, rows["D"][0], rows["F"][1], u"PROGRAMME + VERTICAL CIRCULATION")
     g0, g1 = rows["G"]
     slot(D("zone_axo.png"), 1, 3, g0, g1, u"ZONE AXONOMETRY")
-    v1 = I("V1")
-    if not v1:
-        v1 = axo_picture(views, odir)
+    v1 = I("V1")                                           # v1.7: no Archicad 3D fallback (Aras 20:19 "all wrong"); UE5 render only
     slot(v1, 4, 6, g0, g1, u"V1  EXTERIOR")
     slot(I("V2"), 7, 9, g0, g1, u"V2  INTERIOR / SECTION PERSPECTIVE")
     mid = g0 + (g1 - g0) * 0.62
