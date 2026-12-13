@@ -202,6 +202,11 @@ def bodies():
         else:
             groups.append({"x0": b["xMin"], "x1": b["xMax"], "y0": b["yMin"], "y1": b["yMax"], "z0": b["zMin"], "z1": b["zMax"], "n": 1})
     groups = [g for g in groups if g["n"] >= 4]                 # stray single elements are not a body
+    # v1.5 (laptop 13 Dec: 13 stray elements 3.8 km east became a 3rd body): a body must hold at least one zone
+    zc = [(sum(p[0] for p in z["poly"]) / len(z["poly"]), sum(p[1] for p in z["poly"]) / len(z["poly"])) for z in zones()]
+    for g in [g for g in groups if not any(g["x0"] <= x <= g["x1"] and g["y0"] <= y <= g["y1"] for x, y in zc)]:
+        log("FLAG element group without zones left off the board: x %.1f..%.1f y %.1f..%.1f (%d elements)" % (g["x0"], g["x1"], g["y0"], g["y1"], g["n"]))
+    groups = [g for g in groups if any(g["x0"] <= x <= g["x1"] and g["y0"] <= y <= g["y1"] for x, y in zc)]
     groups.sort(key=lambda g: -(g["x1"] - g["x0"]) * (g["y1"] - g["y0"]))
     keys = CFG.get("body_keys") or {}
     for g in groups:
