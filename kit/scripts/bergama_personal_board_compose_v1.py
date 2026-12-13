@@ -77,16 +77,20 @@ def main():
             if not rs:
                 flags.append("FLAG %s: scratch page has nothing drawn" % d_["label"])
                 continue
-            cr = rs[0]
-            for r_ in rs[1:]:
-                cr |= r_
+            cr = biggest_cluster(rs)                       # v1.6: stray marks / old drawings on the page are ignored
             fw, fh = (d_["R"] - d_["L"]) * MM, (d_["B"] - d_["T"]) * MM
-            if cr.width > fw + 1 or cr.height > fh + 1:
-                flags.append("FLAG %s: drawn %.0f x %.0f mm, frame %.0f x %.0f mm: middle kept" % (
-                    d_["label"], cr.width / MM, cr.height / MM, fw / MM, fh / MM))
+            L_, R_ = d_["L"] * MM, d_["R"] * MM
+            if cr.width > fw + 1:                          # v1.6: drawing wider than its frame -> frame widened, centred,
+                grow = (cr.width + 4 * MM - fw) / 2        # kept on the paper (20 mm margins); never cut
+                L_, R_ = max(20 * MM, L_ - grow), min(pg.rect.width - 20 * MM, R_ + grow)
+                fw = R_ - L_
+                flags.append("FLAG %s: drawn %.0f mm wide, frame widened to %.0f mm (check neighbours)" % (d_["label"], cr.width / MM, fw / MM))
+            if cr.height > fh + 1:
+                flags.append("FLAG %s: drawn %.0f mm high, frame %.0f mm: middle kept" % (d_["label"], cr.height / MM, fh / MM))
             cx, cy = (cr.x0 + cr.x1) / 2, (cr.y0 + cr.y1) / 2
             clip = fitz.Rect(cx - fw / 2, cy - fh / 2, cx + fw / 2, cy + fh / 2)
-            dst = fitz.Rect(d_["L"] * MM * sx, d_["T"] * MM * sy, d_["R"] * MM * sx, d_["B"] * MM * sy)
+            dst = fitz.Rect(L_, d_["T"] * MM, R_, d_["B"] * MM)
+            pg.draw_rect(dst, color=None, fill=(1, 1, 1), overlay=True)     # clean ground under the drawing
             pg.show_pdf_page(dst, vd, i, clip=clip, oc=ocg_a)
             cuts[d_["label"]] = (i, cr + (-3 * MM, -3 * MM, 3 * MM, 3 * MM))
             nd += 1
@@ -145,6 +149,34 @@ def main():
     if empty:
         print("FLAG empty boxes (no picture): %s" % ", ".join(empty))
     print("composed: %s  (%d FLAG)" % (out, len(flags) + (1 if empty else 0)))
+
+
+def biggest_cluster(rs, gap=15 * MM):
+    """rects grouped when closer than gap; the group with the largest area wins"""
+    cl = []
+    for r in sorted(rs, key=lambda q: q.x0):
+        for c in cl:
+            if r.x0 <= c[0].x1 + gap and r.x1 >= c[0].x0 - gap and r.y0 <= c[0].y1 + gap and r.y1 >= c[0].y0 - gap:
+                c[0] |= r
+                c[1] += r.width * r.height
+                break
+        else:
+            cl.append([fitz.Rect(r), r.width * r.height])
+    merged = True
+    while merged:                                          # merge groups that grew into each other
+        merged = False
+        for i in range(len(cl)):
+            for j in range(i + 1, len(cl)):
+                a, b = cl[i][0], cl[j][0]
+                if a.x0 <= b.x1 + gap and a.x1 >= b.x0 - gap and a.y0 <= b.y1 + gap and a.y1 >= b.y0 - gap:
+                    cl[i][0] |= b
+                    cl[i][1] += cl[j][1]
+                    del cl[j]
+                    merged = True
+                    break
+            if merged:
+                break
+    return max(cl, key=lambda c: c[0].width * c[0].height)[0]
 
 
 def content_rects(page):
