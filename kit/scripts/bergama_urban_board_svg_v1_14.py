@@ -1,5 +1,38 @@
 # -*- coding: utf-8 -*-
-"""Bergama part B URBAN DESIGN boards B1 + B2 from Aras's masterplan SVG, v1.6 (13 Dec 2026). Runs OUTSIDE Archicad/Rhino.
+"""Bergama part B URBAN DESIGN boards B1 + B2 from Aras's masterplan SVG, v1.14 (13 Dec 2026). Runs OUTSIDE Archicad/Rhino.
+
+NEW IN v1.14 (Aras 13 Dec 15:20 UTC "make sure we are sticking to our colour palette ... the final version has sent to
+you today"): the board's own colours from his final palette (refs/palette_aras_2026-12-13.jpg): node boxes + names and
+titles 7F484D (his title colour), section lines + labels Chambourd 53464F. Lines = v1.13. Else = v1.13.
+
+NEW IN v1.13 (Aras 13 Dec 09:27 UTC "5 again not parapendecular to design", his lines on the v22 check): N5-B along
+the N5 buildings' long axis (143.6 deg, measured on the masterplan footprints), N5-A square to it, middles from his
+strokes, both 98 m (section_lines v23). Else = v1.12.
+
+v1.12 (Aras 13 Dec 09:25 UTC "each node insisde should be habe same lenght section in both side"): N4-B and N5-B
+set to their across cut length (N4 125 m, N5 98 m; across defines the length, his 04:22 rule), same middles
+(section_lines v22). Else = v1.11.
+
+v1.11 (Aras 13 Dec 09:23 UTC "4-5 sized are revied of cuts", his lines on the v20 checks): N4, N5 cuts
+shortened to his drawn lengths (N4-A 125, N4-B 128, N5-A 98, N5-B 137 m), middles from his strokes, pairs squared
+(section_lines v21). Else = v1.10.
+
+v1.10 (Aras 13 Dec 09:19 UTC, his lines drawn on the v19 check pictures): N2, N4, N5 sections = his strokes
+(middles + directions read off the pictures, hooks = facing), lengths kept (N2 150 m, N4/N5 230 m); N4/N5 pairs squared
+(his strokes 84 / 86 deg apart, error split); N2 kept as he drew it (61 deg apart, along line follows the bend).
+N1, N3, N6 = v1.9 (section_lines v20). Else = v1.9.
+
+v1.9 (Aras 13 Dec 09:13 UTC, crosses on N2-N5: "All the section cut ahould be parapendecular to eachother
+edge of canal in near"): N2-N5 A square to the canal, B along it, turned about their own middles; canal direction =
+fit of the water-picture edge (ana_su) within 60 m of each A/B crossing: N2 100.6, N3 127.4, N4 138.5, N5 132.0 deg
+(section_lines v19). N1, N6 kept (set by their buildings, 94 / 107 m from the water). Else = v1.8.
+
+v1.8 (Aras 13 Dec 08:51 UTC, his marked line: "Slide it like this"): N1-B slid 11.1 m parallel onto his line,
+west of the N1 buildings (section_lines v18). Else = v1.7.
+
+NEW IN v1.7 (Aras 13 Dec 08:47 UTC: "N1 b is not parallel to building its angled and n6 b also needs to go through the
+building"): section_lines v17. N1-B parallel to the N1 buildings (130.3 deg) through the strip where both footprints
+overlap; N6-B moved 10.5 m onto the middle of the N6 building's long leg. Else = v1.6.
 
 NEW IN v1.6 (Aras 13 Dec 08:42 UTC: "N1 in section should cut though for both and bigger one, n6 secitons should be
 perpendicular to aras building now they are with an angled"): section_lines v16. N1-B through the middles of both N1
@@ -57,7 +90,7 @@ Log: logs/urban_board_svg_<time>.txt
 """
 import os, re, sys, json, time, glob, base64, shutil, subprocess, math
 
-VERSION = "v1.6"
+VERSION = "v1.14"
 ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 CDIR = os.path.join(ROOT, "cached", "bergama_urban_board")
 OUT = os.path.join(ROOT, "output", "urban_board")
@@ -74,33 +107,33 @@ MATRIX0 = [0.294267, -0.34952, -0.34952, -0.294267, 29777.8778, 32932.2147]   # 
 VB0 = (7228.3823513, 1444.835346)                                               # the viewBox that matrix belongs to
 
 SHEET = (2850.0, 590.0)                 # mm
-RED = (0.545, 0.176, 0.176)             # 8B2D2D node boxes
-OLV = (0.439, 0.459, 0.298)             # 70754C section locations
-DK = (0.110, 0.204, 0.227)              # titles
-# survey m; kit/Data/section_lines.json v16 (N1, N6 re-cut 08:42 UTC); v15 (v13 middles + directions; N2, N3 150 m, others 230 m; A across, B along)
+RED = (0x7F / 255.0, 0x48 / 255.0, 0x4D / 255.0)   # 7F484D node boxes (his title colour, 13 Dec)
+OLV = (0x53 / 255.0, 0x46 / 255.0, 0x4F / 255.0)   # 53464F Chambourd: section locations
+DK = (0x7F / 255.0, 0x48 / 255.0, 0x4D / 255.0)    # 7F484D titles
+# survey m; kit/Data/section_lines.json v23 (N5 square to its buildings 09:27 UTC); v22 (N4, N5 both cuts one length 09:25 UTC); v21 (N4, N5 his lengths 09:23 UTC); v20 (N2, N4, N5 his drawn lines 09:19 UTC); v19 (N2-N5 square to the canal 09:13 UTC); v18 (N1-B slid 08:51 UTC); v17 (N1-B, N6-B 08:47 UTC); v16 (N1, N6 re-cut 08:42 UTC); v15 (v13 middles + directions; N2, N3 150 m, others 230 m; A across, B along)
 LINES = {"N1-A": [[29852.74, 32684.36], [29669.4, 32545.5]],
-         "N1-B": [[29806.08, 32533.37], [29694.95, 32734.74]],
-         "N2-A": [[29747.95, 32298.57], [29857.8, 32400.71]],
-         "N2-B": [[29873.07, 32268.24], [29759.64, 32366.4]],
-         "N3-A": [[30036.83, 32286.9], [29920.35, 32192.39]],
-         "N3-B": [[30062.52, 32185.96], [29955.44, 32291.0]],
-         "N4-A": [[30194.73, 31762.98], [30356.57, 31926.41]],
-         "N4-B": [[30116.56, 31968.01], [30282.93, 31809.21]],
-         "N5-A": [[30474.58, 31283.48], [30614.33, 31466.15]],
-         "N5-B": [[30441.91, 31465.12], [30593.99, 31292.59]],
+         "N1-B": [[29838.21, 32551.82], [29689.44, 32727.23]],
+         "N2-A": [[29765.41, 32264.21], [29879.12, 32362.04]],
+         "N2-B": [[29919.23, 32260.92], [29778.52, 32312.9]],
+         "N3-A": [[30038.16, 32285.21], [29919.02, 32194.08]],
+         "N3-B": [[30054.54, 32178.91], [29963.42, 32298.05]],
+         "N4-A": [[30227.68, 31796.93], [30315.03, 31886.34]],
+         "N4-B": [[30173.3, 31913.74], [30262.71, 31826.38]],
+         "N5-A": [[30522.36, 31354.58], [30580.52, 31433.46]],
+         "N5-B": [[30524.92, 31441.65], [30603.79, 31383.5]],
          "N6-A": [[31177.45, 30803.22], [31353.41, 30951.33]],
-         "N6-B": [[31191.37, 30965.25], [31339.49, 30789.3]]}
+         "N6-B": [[31199.43, 30972.03], [31347.54, 30796.08]]}
 # unit vector (survey) each section looks toward, from his hooks
 LOOK = {"N1-A": [0.6038, -0.7972],
-        "N1-B": [-0.8755, -0.4832],
-        "N2-A": [0.6437, -0.7653],
-        "N2-B": [-0.7609, -0.6488],
-        "N3-A": [0.6437, -0.7653],
-        "N3-B": [-0.7609, -0.6488],
-        "N4-A": [-0.6437, 0.7653],
-        "N4-B": [0.7609, 0.6488],
-        "N5-A": [0.6437, -0.7653],
-        "N5-B": [0.7609, 0.6488],
+        "N1-B": [-0.7627, -0.6468],
+        "N2-A": [0.6522, -0.7581],
+        "N2-B": [-0.3465, -0.938],
+        "N3-A": [0.6075, -0.7943],
+        "N3-B": [-0.7943, -0.6075],
+        "N4-A": [-0.7152, 0.6989],
+        "N4-B": [0.6989, 0.7152],
+        "N5-A": [0.8049, -0.5934],
+        "N5-B": [0.5934, 0.8049],
         "N6-A": [-0.644, 0.765],
         "N6-B": [-0.765, -0.644]}
 # k, name, box centre (survey m) = middle of Aras's hand-drawn box (13 Dec 04:17 UTC), box width along the river (m), slide (m)
