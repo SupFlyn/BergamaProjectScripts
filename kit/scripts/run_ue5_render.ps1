@@ -35,5 +35,6 @@ Write-Host ("FBX     " + ($fbx -join "; "))
 Write-Host "Project $up"
 Write-Host "Editor  $ed"
 Write-Host "Script  $py"
-Start-Process -FilePath $ed -ArgumentList "`"$up`"", "-ExecutePythonScript=`"$py`""
+# UE 5.9 quits when an -ExecutePythonScript script returns (that killed the render queue): -ExecCmds keeps the editor open
+Start-Process -FilePath $ed -ArgumentList "`"$up`"", "-ExecCmds=`"py $py`""
 Write-Host "UE is starting; the renders run inside the editor. Log: $bg\logs\bergama_ue5_log.txt"
