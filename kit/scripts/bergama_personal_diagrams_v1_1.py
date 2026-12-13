@@ -15,7 +15,7 @@ Run:  py -3 bergama_personal_diagrams_v1.py --who n6      Log: Downloads\\Bergam
 """
 import json, math, os, random, re, sys, time
 
-VERSION = "v1.6"
+VERSION = "v1.7"
 ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 PT = 72.0 / 25.4
 DPI = 300
@@ -32,7 +32,8 @@ WHO = {
     "n6": {
         # file frame -> survey: turned rot deg CCW about 0,0, moved to origin (AcBuild v2.20co MB_TABLE "N6")
         "origin": (31029.782, 31148.855), "rot": 310.090, "node": "N6",
-        "mp_layer": "aras",            # v1.6 (Aras 13 Dec 23:22 card "Centre on masterplan"): windows aim at N6 as drawn on the masterplan
+        "mp_layer": "aras",
+        "site_break": 0.62,            # v1.7 (Aras 23:24 "one zoomed in site plan, same size, maybe a break line"): one frame, lab | public, break line            # v1.6 (Aras 13 Dec 23:22 card "Centre on masterplan"): windows aim at N6 as drawn on the masterplan
         "cats": {u"N6 Public + exhibition": "calm", u"N6 Conference": "active", u"N6 Teaching": "quiet", u"N6 Research": "controlled",
                  u"N6 Offices + admin": "controlled", u"N6 Staff": "controlled", u"N6 Services": "service", u"N6 Circulation": "circ"},
         # users at the 2050 peak hour: research/research_center_program_2026-12-04/N6_room_program_DRAFT_v1_2026-12-04.md section 1
@@ -455,6 +456,9 @@ def d_site(cfg, ex, mst, out):
     gs = body_groups(ex["slabs"])[:2]
     n_ = len(gs)
     wins = [(i * (W + 9.0) / n_, (i + 1) * (W + 9.0) / n_ - 9.0) for i in range(n_)]
+    brk = cfg.get("site_break") if n_ == 2 else None
+    if brk:                                                    # v1.7: no gap, one frame cut by a break line
+        wins = [(0.0, W * brk), (W * brk, W)]
     svg = lay = None
     if mst:
         s2v, u = s2v_f(mst[2])
@@ -536,6 +540,12 @@ def d_site(cfg, ex, mst, out):
             nent += 1
         if gi:
             sh.line([(L - 4.5, 4), (L - 4.5, Hh - 4)], C["line"], 0.25, hand=False)                 # window divider
+    if brk:                                                    # v1.7: white strip + zig-zag break line at the seam
+        xb = W * brk
+        sh.pg.draw_rect(fitz.Rect((xb - 1.2) * PT, 0, (xb + 1.2) * PT, Hh * PT), color=None, fill=(1, 1, 1), overlay=True)
+        zz = [(xb, 0), (xb, Hh / 2 - 6), (xb - 3, Hh / 2 - 3), (xb + 3, Hh / 2 + 3), (xb, Hh / 2 + 6), (xb, Hh)]
+        sh.line(zz, C["line"], 0.3, hand=False)
+        log("site: one frame with a break line at %.0f mm" % xb)
     log("site: %d windows, entrances %d" % (len(gs), nent))
     if mst:
         north(sh, W - 14, 18, 8, mst[2])
