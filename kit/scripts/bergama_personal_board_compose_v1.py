@@ -46,6 +46,7 @@ def main():
     # v1.2: Archicad drawings cut from the scratch view pages (whole views at 1/scale, content box bottom-left at
     # scratch_pos_mm from the paper's bottom-left) and set into their frames, vector, true scale
     vp = os.path.join(odir, "%s_views_1to%d.pdf" % (who, bx.get("scale", 200)))
+    compact(bx, vp, flags)                                  # v1.7: rows shrink to the drawings, slack goes to the last row
     nd = 0
     cuts, vd2 = {}, None
     if bx.get("drawings") and os.path.isfile(vp):
@@ -123,13 +124,17 @@ def main():
         try:
             if p.lower().endswith(".png") and os.path.isfile(vec) and os.path.getsize(vec) < MAX_PDF:
                 d = fitz.open(vec)
-                r = d[0].rect
-                pg.show_pdf_page(fit(box, r.width, r.height), d, 0, oc=ocg_d if "diagrams" in p.lower() else ocg_p)
+                r = trim_pdf(d[0])                        # v1.7: white margins cut, then fitted + centred in the box
+                pg.show_pdf_page(fitc(box, r.width, r.height), d, 0, clip=r, oc=ocg_d if "diagrams" in p.lower() else ocg_p)
                 d.close()
                 done.append(b["label"] + " (vector)")
             else:
                 pm = fitz.Pixmap(p)
-                pg.insert_image(fit(box, pm.width, pm.height), filename=p, oc=ocg_d if "diagrams" in p.lower() else ocg_p)
+                cl = trim_pix(pm)
+                try:
+                    pg.insert_image(fitc(box, cl.width, cl.height), filename=p, clip=cl, oc=ocg_d if "diagrams" in p.lower() else ocg_p)
+                except TypeError:                         # old PyMuPDF without clip: whole picture, centred
+                    pg.insert_image(fitc(box, pm.width, pm.height), filename=p, oc=ocg_d if "diagrams" in p.lower() else ocg_p)
                 done.append(b["label"])
         except Exception as ex:
             flags.append("FLAG %s: %s" % (b["label"], str(ex)[:200]))
@@ -205,6 +210,98 @@ def fit(box, w, h):
     """largest rect with w:h inside box, top-left aligned"""
     s = min(box.width / w, box.height / h)
     return fitz.Rect(box.x0, box.y0, box.x0 + w * s, box.y0 + h * s)
+
+
+def find_page(vd, bx, d_):
+    """scratch page index of a drawing: by ZZSCR tag, else by page width"""
+    sc = (bx.get("scratch") or {}).get(d_["view"])
+    if not sc:
+        return None
+    if sc.get("tag"):
+        for i, q in enumerate(vd):
+            if any(w_[4] == sc["tag"] for w_ in q.get_text("words")):
+                return i
+    for i, q in enumerate(vd):
+        if abs(q.rect.width / MM - sc["w_mm"]) <= 1:
+            return i
+    return None
+
+
+def compact(bx, vp, flags):
+    """v1.7 (Aras 13 Dec 20:16 'so much gap ... diagrams not even visible'): each row of drawing frames shrinks to its
+    tallest drawing (+ title band); everything below moves up; the freed height stretches the LAST row (3D / mood)."""
+    if not (bx.get("drawings") and os.path.isfile(vp)):
+        return
+    vd = fitz.open(vp)
+    rows = {}
+    for d_ in bx["drawings"]:
+        i = find_page(vd, bx, d_)
+        nh = d_["B"] - d_["T"]
+        if i is not None:
+            rs = [r_ for r_ in content_rects(vd[i]) if not r_.is_empty]
+            if rs:
+                nh = min(nh, biggest_cluster(rs).height / MM + 6.0)      # frame starts under its title; 6 mm air
+        k = round(d_["T"], 1)
+        ob, h = rows.get(k, (0.0, 0.0))
+        rows[k] = (max(ob, d_["B"]), max(h, nh))
+    vd.close()
+    shr = [(B_, max(0.0, (B_ - T_) - h)) for T_, (B_, h) in rows.items()]
+    slack = sum(s_ for _, s_ in shr)
+    if slack < 1:
+        return
+    els = bx["drawings"] + bx["boxes"]
+    lastT = max(e["T"] for e in els)
+    lastB = max(e["B"] for e in els if abs(e["T"] - lastT) < 0.5 or e["T"] >= lastT)
+    t0 = lastT - slack
+
+    def Y(y):
+        if y >= lastT - 0.5:
+            return t0 + (y - lastT) * (lastB - t0) / max(1.0, lastB - lastT)
+        return y - sum(s_ for B_, s_ in shr if B_ <= y + 0.5)
+    for e in els:
+        e["T"], e["B"] = Y(e["T"]), Y(e["B"])
+    for q in bx.get("texts", []):
+        if q["y_top"] > 80:                                 # title band at the top stays
+            q["y_top"] = Y(q["y_top"] + 2.0) - 2.0              # titles sit 2 mm above their frame
+    flags.append("INFO rows compacted: %.0f mm freed, last row %.0f -> %.0f mm high" % (slack, lastB - lastT, lastB - t0))
+
+
+def trim_pdf(page):
+    """area actually drawn on a diagram page (paths, text, images) + 2 mm"""
+    rs = [fitz.Rect(d["rect"]) for d in page.get_drawings() if d.get("rect")]
+    rs += [fitz.Rect(w[:4]) for w in page.get_text("words")]
+    rs += [fitz.Rect(b["bbox"]) for b in page.get_image_info()]
+    rs = [r for r in rs if not r.is_empty and r.width < page.rect.width * 0.995]
+    if not rs:
+        return page.rect
+    u = fitz.Rect(rs[0])
+    for r in rs[1:]:
+        u |= r
+    return (u + (-2 * MM, -2 * MM, 2 * MM, 2 * MM)) & page.rect
+
+
+def trim_pix(pm):
+    """non-white area of a picture (sampled grid), in pixels"""
+    st = max(1, max(pm.width, pm.height) // 500)
+    x0, y0, x1, y1 = pm.width, pm.height, 0, 0
+    for y in range(0, pm.height, st):
+        for x in range(0, pm.width, st):
+            px = pm.pixel(x, y)
+            if (pm.alpha and px[-1] < 10) or min(px[:3]) >= 245:
+                continue
+            x0, y0, x1, y1 = min(x0, x), min(y0, y), max(x1, x), max(y1, y)
+    if x1 <= x0 or y1 <= y0:
+        return fitz.Rect(0, 0, pm.width, pm.height)
+    m = 2 * st
+    return fitz.Rect(max(0, x0 - m), max(0, y0 - m), min(pm.width, x1 + m), min(pm.height, y1 + m))
+
+
+def fitc(box, w, h):
+    """largest rect with w:h inside box (box already starts under its title), centred"""
+    b = fitz.Rect(box)
+    s = min(b.width / w, b.height / h)
+    x0, y0 = b.x0 + (b.width - w * s) / 2, b.y0 + (b.height - h * s) / 2
+    return fitz.Rect(x0, y0, x0 + w * s, y0 + h * s)
 
 
 if __name__ == "__main__":
