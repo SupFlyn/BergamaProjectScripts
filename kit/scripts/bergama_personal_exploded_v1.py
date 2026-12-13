@@ -23,7 +23,9 @@ VERSION = "v1.4"
 ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 MM = 72.0 / 25.4
 WHO = sys.argv[sys.argv.index("--who") + 1].lower() if "--who" in sys.argv else "n6"
-PORT = int(sys.argv[sys.argv.index("--port") + 1]) if "--port" in sys.argv else 19723
+if "--port" not in sys.argv:     # v1.4a: never a default port (19723 = Begum SON on the laptop, never touched)
+    raise SystemExit("STOP: give --port of the building's Archicad. Nothing sent.")
+PORT = int(sys.argv[sys.argv.index("--port") + 1])
 URL = "http://127.0.0.1:%d" % PORT
 GAP = 7.0              # m added between lifted layers (drawing choice)
 LAYERS = [("ground slab", "D1CAB0"), ("columns + beams", "53464F"), ("walls + glazing", "E3E1D5"),

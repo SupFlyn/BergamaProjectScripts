@@ -113,7 +113,9 @@ EXACT = sys.argv[sys.argv.index("--project") + 1] if "--project" in sys.argv els
 
 
 def find_port(match):
-    ports = [int(sys.argv[sys.argv.index("--port") + 1])] if "--port" in sys.argv else range(19723, 19745)
+    if "--port" not in sys.argv:   # no port scan any more: probing hit other open Archicads (Begum SON)
+        raise SystemExit("STOP: give --port of the *_board Archicad. Nothing sent.")
+    ports = [int(sys.argv[sys.argv.index("--port") + 1])]
     global URL
     for p in ports:
         try:
