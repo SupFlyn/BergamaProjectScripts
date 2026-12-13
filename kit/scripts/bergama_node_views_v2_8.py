@@ -1,6 +1,36 @@
 # -*- coding: utf-8 -*-
-"""Bergama node perspectives v2 (13 Dec 2026): ONE Archicad perspective per node N1-N6 from the open MASTER, from the
+"""Bergama node perspectives v2.8 (13 Dec 2026): ONE Archicad perspective per node N1-N6 from the open MASTER, from the
 river side toward the node's design, for the urban board B2.
+
+NEW IN v2.8 (final-master run 13 Dec: N6_v2 showed no building; laptop check: N6 v105 is linked fine, lab at model
+x 700-780, y -698..-623, public block x 900-947, y -892..-834; v2.7 aimed at the old N6 spot, now a filled pit): N6 target =
+middle of lab + public block (survey 31130, 31040), same view direction as v2.7 (from the canal side), 300 m back, 70 m up,
+so both bodies are in the frame. Else = v2.7.
+
+v2.7 (Aras 12:03 UTC "N4 should be more far back"): N4 camera pulled back on the same line, 90 m from the
+canopy (v2.6: 45 m), 40 m up so it looks over the east-bank houses. Else = v2.6.
+
+v2.6 (Aras 11:22 UTC "in n1 also needs to have canal in frame"): N1 camera pulled back on the same line to
+220 m from the buildings (the canal is 89 m out; v2 stood just past it at 104 m, so the canal fell under the frame),
+55 m up. N4, N6 = v2.5. Else = v2.5.
+
+v2.5: N4 target corrected to the west-bank canopy itself (30229.3, 31890.7; v2-v2.4 aimed at a point on the
+EAST bank among the houses), camera over the far (east) water edge 45 m from the canopy, 20 m up, so the canal is the
+foreground and the houses are behind the camera. N6 camera 250 m back on the same line, 60 m up (v2.4 at 170 m left the
+canal below the frame). Else = v2.4.
+
+v2.4 (Aras 10:55 UTC "5 can be also taken from more back to show canal also in 6"): N5 camera pulled back on
+the same line to the far bank, 150 m from the buildings (v2: 84 m), 40 m up, so the canal is in the foreground; N6 =
+v2.3 line, 170 m back (74 m past the water centre), 45 m up to look down onto the canal. N4 = v2.2. Else = v2.3.
+
+v2.3 (Aras 10:54 UTC "N6 can be taken from more back its too much close"): N6 camera pulled back on the same
+line, 170 m from the building (v2: 111 m), 40 m up (v2: 25 m). N4 = v2.2. Else = v2.2.
+
+v2.2: N4 camera 45 m from the canopy (at the far-bank water edge, clear of the context houses that filled the
+v2.1 picture), 30 m up. Else = v2.1.
+
+v2.1: N4 camera moved to the far bank (v2 stood just behind the west-bank canopy, the roof filled half the
+picture): 70 m from the canopy straight across the canal, 15 m up, looking back at it. Else = v2.
 
 Aras 13 Dec 10:07 UTC on the v1 pictures: "Each image should be taken from the river side eye to buildings, n2 needs to be
 more close up in second image little more right slide, 3 also more turn right camera from river above to canopy and
@@ -15,7 +45,7 @@ the west canopy and the red historic building, N4 = west-bank canopy, N5 = N5 bu
 Water centre = middle of the two banks of the water picture (ana_su) in his masterplan 123-son.
 Only the master is used: the open project's name must be Bergama_AC_v<version> with no suffix (v1 once shot a copy).
 Nothing is drawn, saved or changed in the model; only the 3D window's camera moves (the project is NOT saved).
-  py -3 bergama_node_views_v2.py [--port N]
+  py -3 bergama_node_views_v2_7.py [--port N] [--only N4]
 Writes Downloads/Bergama/output/urban_board/views/N1_v2.png ... N6_v2.png; log logs/node_views_v2_<time>.txt
 """
 import json, math, os, re, sys, time, urllib.request
@@ -24,12 +54,12 @@ ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 OUT = os.path.join(ROOT, "output", "urban_board", "views")
 LOGD = os.path.join(ROOT, "logs")
 # key, camera (survey x, y), target (survey x, y), camera height over the ground under it (m), view cone (deg)
-SPEC = [("N1", (29658.48, 32587.57), (29756.40, 32623.40), 25.0, 60.0),
+SPEC = [("N1", (29549.80, 32547.70), (29756.40, 32623.40), 55.0, 60.0),
         ("N2", (29773.30, 32358.70), (29816.60, 32304.80), 28.0, 60.0),
         ("N3", (30027.50, 32138.50), (29941.85, 32252.10), 30.0, 60.0),
-        ("N4", (30229.60, 31911.40), (30184.20, 31865.80), 15.0, 60.0),
-        ("N5", (30500.55, 31356.52), (30565.00, 31410.00), 20.0, 60.0),
-        ("N6", (31170.29, 30819.40), (31265.43, 30877.28), 25.0, 60.0)]
+        ("N4", (30167.90, 31824.90), (30229.30, 31890.70), 40.0, 60.0),
+        ("N5", (30449.60, 31314.30), (30565.00, 31410.00), 40.0, 60.0),
+        ("N6", (30873.80, 30884.00), (31130.00, 31040.00), 70.0, 60.0)]
 MASTER = re.compile(r"^bergama_ac_v[0-9.]+[a-z]*$")
 LOG = []
 URL = [None]
@@ -146,7 +176,7 @@ def open_3d():
 def main():
     os.makedirs(OUT, exist_ok=True)
     find_port()
-    log("Bergama node views v2  %s" % time.strftime("%Y-%m-%d %H:%M:%S"))
+    log("Bergama node views v2.7  %s" % time.strftime("%Y-%m-%d %H:%M:%S"))
     nm = t("GetProjectInfo").get("projectName") or ""
     low = nm.lower()
     if not MASTER.match(low):
@@ -162,7 +192,10 @@ def main():
     base = t("Get3DProjectionSettings")
     sun = (base.get("perspective") or {}).get("sun")
     n_ok = 0
+    only = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else None
     for k, cs, ts, h, cone in SPEC:
+        if only and k not in only:
+            continue
         cam = (cs[0] - O[0], cs[1] - O[1])
         tg = (ts[0] - O[0], ts[1] - O[1])
         gz = ground_z(boxes, tg[0], tg[1])
