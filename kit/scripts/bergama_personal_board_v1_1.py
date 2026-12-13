@@ -20,7 +20,7 @@ Every extent is read live from the model. Log: Downloads\\Bergama\\logs\\persona
 """
 import json, math, os, sys, time, urllib.request
 
-VERSION = "v1.1c"
+VERSION = "v1.1d"
 ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 LOG_DIR = os.path.join(ROOT, "logs")
 PEN_SET = u"13 Bergama personal 200"
@@ -240,6 +240,20 @@ def sections_plan():
             xm = (b["x0"] + b["x1"]) / 2
             out.append({"id": ch, "name": u"Section %s-%s (%s, long)" % (ch, ch, body_name(i)), "a": (xm, b["y0"] - 4), "b": (xm, b["y1"] + 4),
                         "axis": "y", "lo": b["y0"] - 4, "hi": b["y1"] + 4, "depth": lx / 2 + 4, "body": i})
+    # v1.1d (Aras 13 Dec 12:44 "cross section would be nice"): one CROSS section per body, square to the long one,
+    # through the body middle; ids after the long ones (C-C, D-D)
+    n = len(out)
+    for i, b in enumerate(bodies()):
+        lx, ly = b["x1"] - b["x0"], b["y1"] - b["y0"]
+        ch = chr(ord("A") + n + i)
+        if lx >= ly:
+            xm = (b["x0"] + b["x1"]) / 2
+            out.append({"id": ch, "name": u"Section %s-%s (%s, cross)" % (ch, ch, body_name(i)), "a": (xm, b["y0"] - 4), "b": (xm, b["y1"] + 4),
+                        "axis": "y", "lo": b["y0"] - 4, "hi": b["y1"] + 4, "depth": lx / 2 + 4, "body": i, "cross": True})
+        else:
+            ym = (b["y0"] + b["y1"]) / 2
+            out.append({"id": ch, "name": u"Section %s-%s (%s, cross)" % (ch, ch, body_name(i)), "a": (b["x0"] - 4, ym), "b": (b["x1"] + 4, ym),
+                        "axis": "x", "lo": b["x0"] - 4, "hi": b["x1"] + 4, "depth": ly / 2 + 4, "body": i, "cross": True})
     return out
 
 
@@ -366,7 +380,7 @@ def stage_figures():
     old = json.load(open(fp)) if os.path.exists(fp) else {}
     lv = dict((i, z) for i, z, n in stories())
     made, k = {}, 0
-    for s in sections_plan():
+    for s in [q for q in sections_plan() if not q.get("cross")]:          # v1.1d: no figures in cross sections (view frame unverified)
         vn = s["name"]
         if vn not in views:
             log("FLAG figures: view %s missing" % vn)
@@ -481,10 +495,11 @@ def stage_layout():
     z0 = min(b["z0"] for b in bs) - 1.5
     z1 = max(b["z1"] for b in bs) + 1.5
     sec_h = (z1 - z0) * k + LBL
-    rows = {"A": (20.0, 70.0), "B": (79.0, 229.0), "C": (238.0, 408.0)}
-    y = 417.0
+    rows = {"A": (20.0, 70.0), "B": (79.0, 199.0), "C": (208.0, 348.0)}     # v1.1d: B, C 30 mm lower each (room for cross sections)
+    y = 357.0
     rows["D"] = (y, y + plan_h); y += plan_h + G
     rows["E"] = (y, y + sec_h); y += sec_h + G
+    rows["X"] = (y, y + sec_h); y += sec_h + G             # cross sections
     ex = elev_plan()
     rows["F"] = (y, y + sec_h); y += sec_h + G
     rows["G"] = (y, SHEET[1] - M)
@@ -495,6 +510,7 @@ def stage_layout():
 
     meta = []                                               # (u0, v0, Lm, Bm) per drawing, for the anchor fix
     dbox = []
+    auto = set()                                            # drawings framed on their own content box
     HALF = (colx(1, 6)[1] - colx(1, 6)[0]) / k              # m that fit in half the board
 
     def fit_u(lo, hi, b):
@@ -538,10 +554,16 @@ def stage_layout():
                     u"%s  %s  +%.2f" % (sn.upper(), b["name"].upper(), lev))
             T += (b["y1"] - b["y0"] + 2 * MRG) * k + LBL + G
     # E: sections (own view per body), body 1 cols 1-6, body 2 cols 7-12
-    for i, s in enumerate(sections_plan()[:2]):
+    longs = [s for s in sections_plan() if not s.get("cross")]
+    for i, s in enumerate(longs[:2]):
         L = colx(1, 6)[0] if i == 0 else colx(7, 12)[0]
         u0, u1 = fit_u(s["lo"], s["hi"], bs[s["body"]]) if s["axis"] == "x" else (s["lo"], s["hi"])
         drawing(s["name"], (u0, u1, z0, z1), L, rows["E"][0], s["name"].split(" (")[0].upper() + u"  " + body_name(s["body"]).upper())
+    # X: cross sections, body 1 cols 1-6, body 2 cols 7-12; their frame = their own content box (set after the first make)
+    for i, s in enumerate([s for s in sections_plan() if s.get("cross")][:2]):
+        L = colx(1, 6)[0] if i == 0 else colx(7, 12)[0]
+        drawing(s["name"], (s["lo"], s["hi"], z0, z1), L, rows["X"][0], s["name"].split(" (")[0].upper() + u"  " + body_name(s["body"]).upper() + u"  CROSS")
+        auto.add(len(dd) - 1)
     # F: south elevations, own view per body
     for i, e in enumerate(ex[:2]):
         L = colx(1, 6)[0] if i == 0 else colx(7, 12)[0]
@@ -572,6 +594,14 @@ def stage_layout():
                     log("FLAG %s: no content box, position left as sent" % dd[n_]["name"])
                     continue
                 u0, v0, Lm, Bm = meta[n_]
+                if n_ in auto:                              # cross sections: view frame not known in advance
+                    w_ = min((cb[2] - cb[0]) / SCALE, (colx(1, 6)[1] - colx(1, 6)[0]) / 1000.0)
+                    h_ = dd[n_]["clipPolygon"][2]["y"] - Bm
+                    u0, v0 = cb[0], meta[n_][1]
+                    dd[n_]["clipPolygon"] = [{"x": Lm, "y": Bm}, {"x": Lm + w_, "y": Bm}, {"x": Lm + w_, "y": Bm + h_}, {"x": Lm, "y": Bm + h_}]
+                    for db_ in dbox:
+                        if db_["label"] == dd[n_]["name"]:
+                            db_["R"] = db_["L"] + w_ * 1000.0
                 dd[n_]["position"] = {"x": Lm - (u0 - cb[0]) / SCALE, "y": Bm - (v0 - cb[1]) / SCALE}
                 moved += 1
             tf("DeleteElements", {"elements": [{"elementId": i} for i in ids if i]}, "first drawings")
