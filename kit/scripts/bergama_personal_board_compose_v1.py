@@ -124,6 +124,8 @@ def main():
                 if os.path.isfile(q_):
                     p = q_
                     break
+        if b["label"].startswith("V1") and p and "axo" in os.path.basename(p).lower():
+            p = None                                          # v1.7: old Archicad 3D stand-in for V1 dropped
         if not p or not os.path.isfile(p):
             empty.append(b["label"])
             continue
