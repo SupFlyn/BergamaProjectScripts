@@ -19,7 +19,7 @@ try:
 except ImportError:
     import fitz
 
-VERSION = "v1.2"
+VERSION = "v1.3"
 ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 MM = 72.0 / 25.4
 WHO = sys.argv[sys.argv.index("--who") + 1].lower() if "--who" in sys.argv else "n6"
@@ -231,58 +231,92 @@ def rgb(h):
     return tuple(int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
 
 
+def corners(g, its):
+    """v1.3: the footprint's real outer corners = extreme points of the slab outlines (else the 3D box corners)"""
+    P = [(x, y) for it in its if it["type"] == "Slab" for x, y in pts(it["d"].get("polygonOutline"))]
+    if len(P) < 3:
+        return [(g["x0"], g["y0"]), (g["x1"], g["y0"]), (g["x0"], g["y1"]), (g["x1"], g["y1"])]
+    out = []
+    for f in (lambda q: q[0] + q[1], lambda q: q[0] - q[1], lambda q: -q[0] + q[1], lambda q: -q[0] - q[1]):
+        c = max(P, key=f)
+        if c not in out:
+            out.append(c)
+    return out
+
+
+def prep(g):
+    """one building: lifted layers -> geometry in iso (model m, not scaled)"""
+    zg = min(it["b"]["zMin"] for it in g["it"])
+    lay = [[] for _ in LAYERS]
+    roofz = min([it["b"]["zMin"] for it in g["it"] if it["type"] == "Roof"] or [1e9])
+    for it in g["it"]:
+        li = layer_of(it, zg)
+        b = it["b"]
+        if it["type"] == "Slab" and li == 3 and b["zMax"] >= roofz - 0.5:      # v1.3: small slabs up at roof level
+            li = 4
+        if it["type"] == "Slab" and (b["xMax"] - b["xMin"]) * (b["yMax"] - b["yMin"]) < 2.0:
+            continue                                       # v1.3: slab bits under 2 m2 left out
+        lay[li].append(it)
+    gap = max(GAP, 0.3 * ((g["x1"] - g["x0"]) + (g["y1"] - g["y0"])))
+    geo, base, lift = [], {}, 0.0
+    ground = [it for it in lay[0]]
+    for li, its in enumerate(lay):
+        if not its:
+            continue
+        zmin = min(it["b"]["zMin"] for it in its)
+        dz = lift - (zmin - zg) if li else 0.0
+        if li == 1:                                        # v1.3: columns stand on a thin outline of the ground slab
+            for it in ground:
+                for kind, P in shapes(it):
+                    geo.append((li, "base", [iso(x, y, zmin + dz) for x, y, z in P], False, 1e9))
+        for it in its:
+            for kind, P in shapes(it):
+                dep = sum(x + y for x, y, z in P) / len(P) if P else 0.0
+                geo.append((li, kind, [iso(x, y, z + dz) for x, y, z in P], it["type"] == "CurtainWall", dep))
+        base[li] = (dz, zmin, max(it["b"]["zMax"] for it in its))
+        lift = max(it["b"]["zMax"] for it in its) + dz - zg + gap
+    return {"g": g, "zg": zg, "lay": lay, "geo": geo, "base": base, "top": lift - gap, "cor": corners(g, lay[0] + lay[3])}
+
+
 def draw(bodies_, out_pdf):
-    W, H = 261.0, 180.0                                    # mm, like the other diagrams
+    H = 180.0                                              # mm high; width follows the drawing (v1.3: no empty paper)
+    LW, PAD = 62.0, 6.0
+    ps = [q for q in (prep(g) for g in bodies_) if q["geo"]]
+    if not ps:
+        log("FLAG nothing to draw")
+        return
+    ext = []
+    for q in ps:
+        xs = [p[0] for e in q["geo"] for p in e[2]]
+        ys = [p[1] for e in q["geo"] for p in e[2]]
+        ext.append((min(xs), max(xs), min(ys), max(ys)))
+    sc = min((H - 20) / ((e[3] - e[2]) or 1) for e in ext)
+    W = PAD + sum((e[1] - e[0]) * sc + PAD for e in ext) + LW
     doc = fitz.open()
     pg = doc.new_page(width=W * MM, height=H * MM)
-    n = len(bodies_)
-    LW = 92.0                                              # v1.2: right 92 mm = labels
-    colw = (W - LW) / max(n, 1)
-    for bi, g in enumerate(bodies_):
-        zg = min(it["b"]["zMin"] for it in g["it"])
-        lay = [[] for _ in LAYERS]
-        for it in g["it"]:
-            lay[layer_of(it, zg)].append(it)
-        geo = []                                           # (layer, kind, pts2d, colour, glass)
-        gap = max(GAP, 0.3 * ((g["x1"] - g["x0"]) + (g["y1"] - g["y0"])))   # v1.2: layers clear of each other in the iso
-        lift = 0.0
-        base = {}
-        for li, its in enumerate(lay):
-            if not its:
-                continue
-            zmin = min(it["b"]["zMin"] for it in its)
-            dz = lift - (zmin - zg) if li else 0.0
-            for it in its:
-                for kind, P in shapes(it):
-                    dep = sum(x + y for x, y, z in P) / len(P) if P else 0.0          # far (big x + y) drawn first
-                    geo.append((li, kind, [iso(x, y, z + dz) for x, y, z in P], it["type"] == "CurtainWall", dep))
-            top = max(it["b"]["zMax"] for it in its) + dz
-            base[li] = (dz, zmin, max(it["b"]["zMax"] for it in its))
-            lift = top - zg + gap
-        if not geo:
-            continue
-        xs = [p[0] for q in geo for p in q[2]]
-        ys = [p[1] for q in geo for p in q[2]]
-        sc = min((colw - 8) / ((max(xs) - min(xs)) or 1), (H - 20) / ((max(ys) - min(ys)) or 1))
-        ox, oy = bi * colw + 4 - min(xs) * sc, 12 - min(ys) * sc
+    x_at = PAD
+    for bi, (q, e) in enumerate(zip(ps, ext)):
+        g, zg, lay, base = q["g"], q["zg"], q["lay"], q["base"]
+        ox, oy = x_at - e[0] * sc, 12 - e[2] * sc
+        x_at += (e[1] - e[0]) * sc + PAD
 
         def P(p):
             return fitz.Point((ox + p[0] * sc) * MM, (oy + p[1] * sc) * MM)
-        # dotted drop lines from the body's 4 plan corners through all layers
-        for cx, cy in ((g["x0"], g["y0"]), (g["x1"], g["y0"]), (g["x0"], g["y1"]), (g["x1"], g["y1"])):
-            a, b2 = iso(cx, cy, zg), iso(cx, cy, zg + lift - gap)
-            pg.draw_line(P(a), P(b2), color=(0, 0, 0), width=0.25, dashes="[2 1.5] 0")
-        # v1.1 (Aras 14:46 refs): black line drawing on white, opaque white faces drawn far -> near (hidden lines gone),
-        # glass a light grey, layer outlines a little heavier
-        for li, kind, pp, glass, dep in sorted(geo, key=lambda q: (q[0], -q[4])):
+        for cx, cy in q["cor"]:                             # dashed drop lines from the real footprint corners
+            pg.draw_line(P(iso(cx, cy, zg)), P(iso(cx, cy, zg + q["top"])), color=(0, 0, 0), width=0.25, dashes="[2 1.5] 0")
+        for li, kind, pp, glass, dep in sorted(q["geo"], key=lambda r: (r[0], -r[4])):
             if len(pp) < 2:
                 continue
             if kind == "line":
                 pg.draw_line(P(pp[0]), P(pp[1]), color=(0, 0, 0), width=0.6)
+            elif kind == "base":
+                pg.draw_polyline([P(p) for p in pp] + [P(pp[0])], color=(0.55, 0.55, 0.55), width=0.2, dashes="[1 1] 0")
             else:
                 pg.draw_polyline([P(p) for p in pp] + [P(pp[0])], color=(0, 0, 0), fill=(0.93, 0.94, 0.95) if glass else (1, 1, 1),
                                  width=0.35 if li in (0, 3, 4) else 0.25, closePath=True)
-        # labels: layer name + the model's own material names (most used first)
+        last = bi == len(ps) - 1
+        lx = W - LW + 4
+        prev = -99
         for li, its in enumerate(lay):
             if not its or li not in base:
                 continue
@@ -290,18 +324,19 @@ def draw(bodies_, out_pdf):
             for it in its:
                 cnt[it["mat"]] = cnt.get(it["mat"], 0) + 1
             mats = sorted(cnt, key=lambda k: -cnt[k])[:3]
-            zmid = (base[li][1] + base[li][2]) / 2 + base[li][0]          # v1.2: leader at the layer's middle height
-            ax_, ay_ = iso(g["x1"], g["y0"], zmid)
-            yy = max(8, min(H - 10, oy + ay_ * sc))
-            if bi == n - 1:                                # leader: dashed line + dot from the layer's right corner to the label
-                p0 = fitz.Point((ox + ax_ * sc) * MM, (oy + ay_ * sc) * MM)
-                pg.draw_circle(p0, 0.6 * MM, color=(0, 0, 0), fill=(0, 0, 0))
-                lx = W - LW + 4
-                pg.draw_line(p0, fitz.Point((lx - 2) * MM, yy * MM), color=(0, 0, 0), width=0.25, dashes="[1.5 1] 0")
-                pg.insert_text(fitz.Point(lx * MM, yy * MM), LAYERS[li][0].upper(), fontsize=6.5, fontname="hebo", color=(0, 0, 0))
-                for k_, m_ in enumerate(mats[:3]):         # one material per line, never cut
-                    pg.insert_text(fitz.Point(lx * MM, (yy + 3.2 + 2.6 * k_) * MM), m_, fontsize=5.2, fontname="helv", color=(0.3, 0.3, 0.3))
+            zmid = (base[li][1] + base[li][2]) / 2 + base[li][0]
+            cx, cy = max(q["cor"], key=lambda c: c[0] - c[1])          # the corner nearest the label side
+            ax_, ay_ = iso(cx, cy, zmid)
             log("body %d %s: %s" % (bi + 1, LAYERS[li][0], "; ".join("%s x%d" % (m, cnt[m]) for m in mats)))
+            if not last:
+                continue
+            yy = max(8, min(H - 12, oy + ay_ * sc))
+            p0 = fitz.Point((ox + ax_ * sc) * MM, (oy + ay_ * sc) * MM)
+            pg.draw_circle(p0, 0.6 * MM, color=(0, 0, 0), fill=(0, 0, 0))
+            pg.draw_line(p0, fitz.Point((lx - 2) * MM, yy * MM), color=(0, 0, 0), width=0.25, dashes="[1.5 1] 0")
+            pg.insert_text(fitz.Point(lx * MM, yy * MM), LAYERS[li][0].upper(), fontsize=6.5, fontname="hebo", color=(0, 0, 0))
+            for k_, m_ in enumerate(mats):
+                pg.insert_text(fitz.Point(lx * MM, (yy + 3.2 + 2.6 * k_) * MM), m_, fontsize=5.2, fontname="helv", color=(0.3, 0.3, 0.3))
     doc.save(out_pdf)
     pg.get_pixmap(dpi=200).save(os.path.splitext(out_pdf)[0] + ".png")
     doc.close()
