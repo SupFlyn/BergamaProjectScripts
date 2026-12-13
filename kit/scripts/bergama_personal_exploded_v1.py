@@ -19,7 +19,7 @@ try:
 except ImportError:
     import fitz
 
-VERSION = "v1.3"
+VERSION = "v1.4"
 ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 MM = 72.0 / 25.4
 WHO = sys.argv[sys.argv.index("--who") + 1].lower() if "--who" in sys.argv else "n6"
@@ -208,13 +208,15 @@ def shapes(it):
         return [("poly", [(xa, ya, b["zMin"]), (xb, yb, b["zMin"]), (xb, yb, b["zMax"]), (xa, ya, b["zMax"])])]
     if ty == "Column":
         o = d.get("origin") or {}
+        h = max(b["zMax"] - b["zMin"], float(d.get("height") or 0.0))   # v1.4: hub columns came out as dashes
+        z1 = b["zMin"] + h
         ox, oy = float(o.get("x", (b["xMin"] + b["xMax"]) / 2)), float(o.get("y", (b["yMin"] + b["yMax"]) / 2))
         if d.get("isSlanted"):                      # top = the 3D box corner farthest from the foot
             tx, ty_ = max(((cx, cy) for cx in (b["xMin"], b["xMax"]) for cy in (b["yMin"], b["yMax"])),
                           key=lambda c: (c[0] - ox) ** 2 + (c[1] - oy) ** 2)
         else:
             tx, ty_ = ox, oy
-        return [("line", [(ox, oy, b["zMin"]), (tx, ty_, b["zMax"])])]
+        return [("line", [(ox, oy, b["zMin"]), (tx, ty_, z1)])]
     if ty == "Beam" and d.get("begCoordinate"):
         z = b["zMax"]
         return [("line", [(d["begCoordinate"]["x"], d["begCoordinate"]["y"], z), (d["endCoordinate"]["x"], d["endCoordinate"]["y"], z)])]
@@ -225,6 +227,28 @@ def iso(x, y, z):
     """isometric seen from the south-west"""
     c, s = math.cos(math.radians(30)), math.sin(math.radians(30))
     return ((x - y) * c, -(x + y) * s - z)
+
+
+def hatch(pg, Ps, step=1.1 * MM, ang=60.0):
+    """v1.4: thin parallel lines clipped to a closed screen polygon (scanline), for roofs"""
+    a = math.radians(ang)
+    ca, sa = math.cos(a), math.sin(a)
+    R = [(p.x * ca + p.y * sa, -p.x * sa + p.y * ca) for p in Ps]
+    v0, v1 = min(r[1] for r in R), max(r[1] for r in R)
+    v = v0 + step / 2
+    n = len(R)
+    while v < v1:
+        xs = []
+        for i in range(n):
+            (ua, va), (ub, vb) = R[i], R[(i + 1) % n]
+            if (va <= v < vb) or (vb <= v < va):
+                xs.append(ua + (v - va) * (ub - ua) / (vb - va))
+        xs.sort()
+        for k in range(0, len(xs) - 1, 2):
+            p0 = fitz.Point(xs[k] * ca - v * sa, xs[k] * sa + v * ca)
+            p1 = fitz.Point(xs[k + 1] * ca - v * sa, xs[k + 1] * sa + v * ca)
+            pg.draw_line(p0, p1, color=(0.35, 0.35, 0.35), width=0.15)
+        v += step
 
 
 def rgb(h):
@@ -239,7 +263,7 @@ def corners(g, its):
     out = []
     for f in (lambda q: q[0] + q[1], lambda q: q[0] - q[1], lambda q: -q[0] + q[1], lambda q: -q[0] - q[1]):
         c = max(P, key=f)
-        if c not in out:
+        if all(math.hypot(c[0] - o[0], c[1] - o[1]) > 2.0 for o in out):   # v1.4: no doubled drop lines
             out.append(c)
     return out
 
@@ -248,12 +272,9 @@ def prep(g):
     """one building: lifted layers -> geometry in iso (model m, not scaled)"""
     zg = min(it["b"]["zMin"] for it in g["it"])
     lay = [[] for _ in LAYERS]
-    roofz = min([it["b"]["zMin"] for it in g["it"] if it["type"] == "Roof"] or [1e9])
     for it in g["it"]:
         li = layer_of(it, zg)
         b = it["b"]
-        if it["type"] == "Slab" and li == 3 and b["zMax"] >= roofz - 0.5:      # v1.3: small slabs up at roof level
-            li = 4
         if it["type"] == "Slab" and (b["xMax"] - b["xMin"]) * (b["yMax"] - b["yMin"]) < 2.0:
             continue                                       # v1.3: slab bits under 2 m2 left out
         lay[li].append(it)
@@ -269,13 +290,41 @@ def prep(g):
             for it in ground:
                 for kind, P in shapes(it):
                     geo.append((li, "base", [iso(x, y, zmin + dz) for x, y, z in P], False, 1e9))
+            ztop = max(it["b"]["zMax"] for it in its) + dz   # v1.4: ...and carry a thin outline of the deck they hold
+            for it in (lay[3] or lay[4]):
+                for kind, P in shapes(it):
+                    geo.append((li, "base", [iso(x, y, ztop) for x, y, z in P], False, 1e9))
+            hs = sorted(it["b"]["zMax"] - it["b"]["zMin"] for it in its if it["type"] == "Column")
+            if hs:
+                log("columns: %d, height median %.2f m (min %.2f, max %.2f)" % (len(hs), hs[len(hs) // 2], hs[0], hs[-1]))
+        if li == 0:                                        # v1.4: cut plan = ground-floor wall lines on the ground slab
+            gz = max(it["b"]["zMax"] for it in its)
+            for it in g["it"]:
+                if it["type"] in ("Wall", "CurtainWall") and it["b"]["zMin"] <= zg + 1.0:
+                    for kind, P in shapes(it):
+                        if len(P) >= 2:
+                            geo.append((0, "cut", [iso(x, y, gz) for x, y, z in P[:2]], False, -1e9))
         for it in its:
             for kind, P in shapes(it):
+                glass = it["type"] == "CurtainWall"
+                if it["type"] in ("Wall", "CurtainWall") and kind == "poly" and len(P) == 4:
+                    (x0, y0, za), (x1, y1, _), (_, _, zb), _ = P      # v1.4: walls in <= 1.5 m pieces = better hidden lines
+                    n = max(1, int(math.ceil(math.hypot(x1 - x0, y1 - y0) / 1.5)))
+                    for k in range(n):
+                        u0, u1 = k / n, (k + 1) / n
+                        a = (x0 + (x1 - x0) * u0, y0 + (y1 - y0) * u0)
+                        c = (x0 + (x1 - x0) * u1, y0 + (y1 - y0) * u1)
+                        Q = [(a[0], a[1], za), (c[0], c[1], za), (c[0], c[1], zb), (a[0], a[1], zb)]
+                        geo.append((li, "wseg%d%d" % (k == 0, k == n - 1), [iso(x, y, z + dz) for x, y, z in Q], glass,
+                                    (a[0] + a[1] + c[0] + c[1]) / 2))
+                    continue
                 dep = sum(x + y for x, y, z in P) / len(P) if P else 0.0
-                geo.append((li, kind, [iso(x, y, z + dz) for x, y, z in P], it["type"] == "CurtainWall", dep))
+                geo.append((li, kind, [iso(x, y, z + dz) for x, y, z in P], glass, dep))
         base[li] = (dz, zmin, max(it["b"]["zMax"] for it in its))
         lift = max(it["b"]["zMax"] for it in its) + dz - zg + gap
-    return {"g": g, "zg": zg, "lay": lay, "geo": geo, "base": base, "top": lift - gap, "cor": corners(g, lay[0] + lay[3])}
+    gtop = max([it["b"]["zMax"] for it in lay[0]] or [zg])
+    return {"g": g, "zg": gtop, "lay": lay, "geo": geo, "base": base, "top": lift - gap - (gtop - zg),
+            "cor": corners(g, lay[0] or lay[3])}          # v1.4: drop lines from the ground slab itself
 
 
 def draw(bodies_, out_pdf):
@@ -308,12 +357,26 @@ def draw(bodies_, out_pdf):
             if len(pp) < 2:
                 continue
             if kind == "line":
-                pg.draw_line(P(pp[0]), P(pp[1]), color=(0, 0, 0), width=0.6)
+                pg.draw_line(P(pp[0]), P(pp[1]), color=(0, 0, 0), width=0.9)
+            elif kind == "cut":
+                pg.draw_line(P(pp[0]), P(pp[1]), color=(0, 0, 0), width=0.7)
+            elif kind.startswith("wseg"):
+                Q = [P(p) for p in pp]
+                pg.draw_polyline(Q + [Q[0]], color=None, fill=(0.93, 0.94, 0.95) if glass else (1, 1, 1), closePath=True)
+                pg.draw_line(Q[0], Q[1], color=(0, 0, 0), width=0.25)
+                pg.draw_line(Q[3], Q[2], color=(0, 0, 0), width=0.25)
+                if kind[4] == "1":
+                    pg.draw_line(Q[0], Q[3], color=(0, 0, 0), width=0.25)
+                if kind[5] == "1":
+                    pg.draw_line(Q[1], Q[2], color=(0, 0, 0), width=0.25)
             elif kind == "base":
                 pg.draw_polyline([P(p) for p in pp] + [P(pp[0])], color=(0.55, 0.55, 0.55), width=0.2, dashes="[1 1] 0")
             else:
                 pg.draw_polyline([P(p) for p in pp] + [P(pp[0])], color=(0, 0, 0), fill=(0.93, 0.94, 0.95) if glass else (1, 1, 1),
                                  width=0.35 if li in (0, 3, 4) else 0.25, closePath=True)
+                if li == 4 and len(pp) >= 3:
+                    hatch(pg, [P(p) for p in pp])
+                    pg.draw_polyline([P(p) for p in pp] + [P(pp[0])], color=(0, 0, 0), width=0.35, closePath=True)
         last = bi == len(ps) - 1
         lx = W - LW + 4
         prev = -99
