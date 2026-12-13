@@ -183,6 +183,10 @@ def main():
         raise SystemExit("STOP: the open project is %r, not the Bergama_AC master" % nm)
     log("project: %s" % nm)
     O = origin()
+    try:                       # v2.8b (laptop 13 Dec): from a section / layout window the element reads fail: floor plan first
+        t("ChangeWindow", {"windowType": "FloorPlan", "storyIndex": 0})
+    except Exception as ex:
+        log("FLAG floor plan window: %s" % str(ex)[:160])
     boxes = ground_boxes()
     open_3d()
     try:
