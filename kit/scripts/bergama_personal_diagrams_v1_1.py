@@ -15,7 +15,7 @@ Run:  py -3 bergama_personal_diagrams_v1.py --who n6      Log: Downloads\\Bergam
 """
 import json, math, os, random, re, sys, time
 
-VERSION = "v1.4"
+VERSION = "v1.6"
 ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 PT = 72.0 / 25.4
 DPI = 300
@@ -32,6 +32,7 @@ WHO = {
     "n6": {
         # file frame -> survey: turned rot deg CCW about 0,0, moved to origin (AcBuild v2.20co MB_TABLE "N6")
         "origin": (31029.782, 31148.855), "rot": 310.090, "node": "N6",
+        "mp_layer": "aras",            # v1.6 (Aras 13 Dec 23:22 card "Centre on masterplan"): windows aim at N6 as drawn on the masterplan
         "cats": {u"N6 Public + exhibition": "calm", u"N6 Conference": "active", u"N6 Teaching": "quiet", u"N6 Research": "controlled",
                  u"N6 Offices + admin": "controlled", u"N6 Staff": "controlled", u"N6 Services": "service", u"N6 Circulation": "circ"},
         # users at the 2050 peak hour: research/research_center_program_2026-12-04/N6_room_program_DRAFT_v1_2026-12-04.md section 1
@@ -462,12 +463,36 @@ def d_site(cfg, ex, mst, out):
         lay = svg_layers(svg, ["araba_yolu", "paths", "hardscape_general_circulation", "bisiklet_yolu", "bisiklet_parki"]) if svg else {}
         if not svg:
             log("FLAG masterplan SVG not found: no circulation overlay")
+    mpc = []                                                   # v1.6: building clusters of the person's masterplan layer (SVG units)
+    if mst and svg and cfg.get("mp_layer"):
+        shp = svg_layers(svg, [cfg["mp_layer"]]).get(cfg["mp_layer"], [])
+        gap = 30.0 / u
+        for pts, cl, tag in shp:
+            b = [min(x for x, y in pts), min(y for x, y in pts), max(x for x, y in pts), max(y for x, y in pts)]
+            for c_ in mpc:
+                if b[0] <= c_[2] + gap and b[2] >= c_[0] - gap and b[1] <= c_[3] + gap and b[3] >= c_[1] - gap:
+                    c_[0], c_[1], c_[2], c_[3] = min(c_[0], b[0]), min(c_[1], b[1]), max(c_[2], b[2]), max(c_[3], b[3])
+                    break
+            else:
+                mpc.append(b)
+        mpc.sort(key=lambda c_: -(c_[2] - c_[0]) * (c_[3] - c_[1]))
+        log("site: masterplan layer %s: %d building clusters, sizes (m) %s" % (cfg["mp_layer"], len(mpc),
+            ", ".join("%.0fx%.0f" % ((c_[2] - c_[0]) * u, (c_[3] - c_[1]) * u) for c_ in mpc[:4])))
+        if len(mpc) < len(gs):
+            log("FLAG masterplan layer %s has %d clusters for %d bodies: model centres used for the rest" % (cfg["mp_layer"], len(mpc), len(gs)))
     nent = 0
     for gi, (g, (L, R)) in enumerate(zip(gs, wins)):
         sv_pts = [to_survey(p, cfg) for P in g[4] for p in P]
         if mst:
             vpts = [s2v(p) for p in sv_pts]
             cv = ((min(p[0] for p in vpts) + max(p[0] for p in vpts)) / 2, (min(p[1] for p in vpts) + max(p[1] for p in vpts)) / 2)
+            if gi < len(mpc):                                  # v1.6: largest body -> largest masterplan cluster, and so on
+                c_ = mpc[gi]
+                log("site body %d: centred on masterplan cluster (model centre was %.0f m off)" % (gi + 1,
+                    math.hypot((c_[0] + c_[2]) / 2 - cv[0], (c_[1] + c_[3]) / 2 - cv[1]) * u))
+                cv = ((c_[0] + c_[2]) / 2, (c_[1] + c_[3]) / 2)
+                if (c_[3] - c_[1]) * u * 2 > Hh - 6:
+                    log("FLAG site body %d: masterplan building %.0f m tall, window %.0f m" % (gi + 1, (c_[3] - c_[1]) * u, (Hh - 6) / 2))
             span = (max(p[0] for p in vpts) - min(p[0] for p in vpts)) * u
             if span * 1000.0 / 500 > R - L - 10:
                 log("FLAG body %d spans %.0f m along the sheet: more than its 1:500 window (%.0f m)" % (gi + 1, span, (R - L - 10) * 0.5))
