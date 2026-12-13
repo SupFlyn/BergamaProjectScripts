@@ -46,7 +46,7 @@ def main():
     # v1.2: Archicad drawings cut from the scratch view pages (whole views at 1/scale, content box bottom-left at
     # scratch_pos_mm from the paper's bottom-left) and set into their frames, vector, true scale
     vp = os.path.join(odir, "%s_views_1to%d.pdf" % (who, bx.get("scale", 200)))
-    reflow(bx, vp, flags)                                   # v1.8: a row too wide for the page -> its overflow moves to a new line
+    # v1.8d: reflow() switched OFF (laptop 13 Dec: it scrambled N6 + Begum); v1.7 layout + v1.8 trims
     compact(bx, vp, flags)                                  # v1.7: rows shrink to the drawings, slack goes to the last row
     nd = 0
     cuts, vd2 = {}, None
@@ -250,15 +250,14 @@ def compact(bx, vp, flags):
         if i is not None:
             rs = [r_ for r_ in content_rects(vd[i]) if not r_.is_empty]
             if rs:
-                ch_ = biggest_cluster(rs).height / MM + 6.0
-                nh = ch_ if ch_ <= nh * 1.3 else nh                    # v1.8c: grows up to +30 % only (stray geometry)
+                nh = min(nh, biggest_cluster(rs).height / MM + 6.0)      # v1.7 (v1.8d back): rows only shrink
         k = round(d_["T"], 1)
         ob, h = rows.get(k, (0.0, 0.0))
         rows[k] = (max(ob, d_["B"]), max(h, nh))
     vd.close()
-    shr = [(B_, (B_ - T_) - h) for T_, (B_, h) in rows.items()]     # v1.8: negative = row grows
+    shr = [(B_, max(0.0, (B_ - T_) - h)) for T_, (B_, h) in rows.items()]
     slack = sum(s_ for _, s_ in shr)
-    if abs(slack) < 1:
+    if slack < 1:
         return
     els = bx["drawings"] + bx["boxes"]
     lastT = max(e["T"] for e in els)
