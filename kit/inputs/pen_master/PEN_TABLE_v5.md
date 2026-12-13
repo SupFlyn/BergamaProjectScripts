@@ -144,106 +144,106 @@ New palette (Aras 13 Dec 16:46 UTC image, 20 hex). Line pens neutral grey for 1:
 | 138 | FFFFFF | 0.10 | undefined (spare) |  |
 | 139 | FFFFFF | 0.10 | undefined (spare) |  |
 | 140 | FFFFFF | 0.10 | undefined (spare) |  |
-| 141 | BFBFBF | 0.10 | Generic - Cut Cores | 000000 0.35 |
-| 142 | BFBFBF | 0.10 | Plastic membranes - Cut Lines | 7F7F7F 0.35 |
-| 143 | BFBFBF | 0.10 | Masonry blocks - Cut Lines | E1662B 0.35 |
-| 144 | BFBFBF | 0.10 | Tiling - Floor & Wall - Cut Lines | AE480B 0.35 |
-| 145 | BFBFBF | 0.10 | Glass - Cut Lines | 0077B0 0.35 |
-| 146 | BFBFBF | 0.10 | Metals - Cut Lines | 5EAEFF 0.35 |
-| 147 | BFBFBF | 0.10 | Ironwork - Cut Lines | 000000 0.35 |
-| 148 | BFBFBF | 0.10 | Brickwork - Cut Lines | A80F02 0.35 |
-| 149 | BFBFBF | 0.10 | Concrete - Cut Lines | 186722 0.35 |
-| 150 | BFBFBF | 0.10 | Reinforced concrete - Cut Lines | 5B5B00 0.35 |
-| 151 | BFBFBF | 0.10 | Solid plastics - Cut Lines | 8080FF 0.35 |
-| 152 | BFBFBF | 0.10 | Tiles - Roof - Cut Lines | 804040 0.35 |
-| 153 | BFBFBF | 0.10 | Earth - Cut Lines | 5A400A 0.35 |
-| 154 | BFBFBF | 0.10 | Thermal Insulation - Cut Lines | BD8B17 0.35 |
-| 155 | BFBFBF | 0.10 | Timber - Cut Lines | A86B51 0.35 |
-| 156 | BFBFBF | 0.10 | Plasters - Cut Lines | 54689E 0.35 |
-| 157 | BFBFBF | 0.10 | Gypsum - Cut Lines | AF9C12 0.35 |
-| 158 | BFBFBF | 0.10 | Stones - Cut Lines | 7B6544 0.35 |
-| 159 | BFBFBF | 0.10 | Air Space - Cut Lines | 97C9FF 0.35 |
-| 160 | BFBFBF | 0.10 | Particle - Cut Lines | B4A35C 0.35 |
-| 161 | B3B3B3 | 0.10 | Generic - Cut Finishes | 6A6A6A 0.15 |
-| 162 | B3B3B3 | 0.10 | Plastic membranes - Cut Fills | AAAAAA 0.15 |
-| 163 | B3B3B3 | 0.10 | Masonry blocks - Cut Fills | FF9955 0.15 |
-| 164 | B3B3B3 | 0.10 | Tiling - Floor & Wall - Cut Fills | F27E39 0.15 |
+| 141 | 6D7C83 | 0.10 | Generic - Cut Cores | 000000 0.35 |
+| 142 | BEC1AC | 0.10 | Plastic membranes - Cut Lines | 7F7F7F 0.35 |
+| 143 | C78F78 | 0.10 | Masonry blocks - Cut Lines | E1662B 0.35 |
+| 144 | D1A38C | 0.10 | Tiling - Floor & Wall - Cut Lines | AE480B 0.35 |
+| 145 | BAC9CE | 0.10 | Glass - Cut Lines | 0077B0 0.35 |
+| 146 | 6D7C83 | 0.10 | Metals - Cut Lines | 5EAEFF 0.35 |
+| 147 | 6D7C83 | 0.10 | Ironwork - Cut Lines | 000000 0.35 |
+| 148 | C3967F | 0.10 | Brickwork - Cut Lines | A80F02 0.35 |
+| 149 | BEC1AC | 0.10 | Concrete - Cut Lines | 186722 0.35 |
+| 150 | 6D7C83 | 0.10 | Reinforced concrete - Cut Lines | 5B5B00 0.35 |
+| 151 | D0B4B0 | 0.10 | Solid plastics - Cut Lines | 8080FF 0.35 |
+| 152 | C78F78 | 0.10 | Tiles - Roof - Cut Lines | 804040 0.35 |
+| 153 | C3967F | 0.10 | Earth - Cut Lines | 5A400A 0.35 |
+| 154 | F4D0D0 | 0.10 | Thermal Insulation - Cut Lines | BD8B17 0.35 |
+| 155 | D1A38C | 0.10 | Timber - Cut Lines | A86B51 0.35 |
+| 156 | E1D4C3 | 0.10 | Plasters - Cut Lines | 54689E 0.35 |
+| 157 | DBD4B7 | 0.10 | Gypsum - Cut Lines | AF9C12 0.35 |
+| 158 | DBD4B7 | 0.10 | Stones - Cut Lines | 7B6544 0.35 |
+| 159 | BAC9CE | 0.10 | Air Space - Cut Lines | 97C9FF 0.35 |
+| 160 | D1A38C | 0.10 | Particle - Cut Lines | B4A35C 0.35 |
+| 161 | E1D4C3 | 0.10 | Generic - Cut Finishes | 6A6A6A 0.15 |
+| 162 | DEE1D6 | 0.10 | Plastic membranes - Cut Fills | AAAAAA 0.15 |
+| 163 | F7DBD7 | 0.10 | Masonry blocks - Cut Fills | FF9955 0.15 |
+| 164 | F5E8D7 | 0.10 | Tiling - Floor & Wall - Cut Fills | F27E39 0.15 |
 | 165 | BAC9CE | 0.10 | Glass - Cut Fills | 80D6FF 0.15 |
-| 166 | B3B3B3 | 0.10 | Metals - Cut Fills | 97CBFF 0.15 |
-| 167 | B3B3B3 | 0.10 | Ironwork - Cut Fills | 6A6A6A 0.15 |
-| 168 | B3B3B3 | 0.10 | Brickwork - Cut Fills | FE847A 0.15 |
-| 169 | B3B3B3 | 0.10 | Concrete - Cut Fills | 68B353 0.15 |
-| 170 | B3B3B3 | 0.10 | Reinforced concrete - Cut Fills | 9F9F00 0.15 |
-| 171 | B3B3B3 | 0.10 | Solid plastics - Cut Fills | AAAAFF 0.15 |
-| 172 | B3B3B3 | 0.10 | Tiles - Roof - Cut Fills | BF8080 0.15 |
-| 173 | B3B3B3 | 0.10 | Earth - Cut Fills | BF7D1A 0.15 |
-| 174 | B3B3B3 | 0.10 | Thermal Insulation - Cut Fills | E4AD2C 0.15 |
-| 175 | B3B3B3 | 0.10 | Timber - Cut Fills | BF927D 0.15 |
-| 176 | B3B3B3 | 0.10 | Plasters - Cut Fills | 93A0C6 0.15 |
-| 177 | B3B3B3 | 0.10 | Gypsum - Cut Fills | F7E046 0.15 |
-| 178 | B3B3B3 | 0.10 | Stones - Cut Fills | BDA888 0.15 |
-| 179 | B3B3B3 | 0.10 | Air Space - Cut Fills | B7D9FF 0.15 |
-| 180 | B3B3B3 | 0.10 | Particle - Cut Fills | D6CDA7 0.15 |
-| 181 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 182 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 183 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 184 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 185 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 186 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 187 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 188 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 189 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 190 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 191 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 192 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 193 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 194 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 195 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 196 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 197 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 198 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 199 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 200 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 201 | 8C8C8C | 0.10 | MEP System - Contour | 000000 0.05 |
-| 202 | 8C8C8C | 0.10 | Circulation | F300BF 0.13 |
-| 203 | 8C8C8C | 0.10 | Cold Water | 10BD35 0.13 |
-| 204 | 8C8C8C | 0.10 | Exhaust Air | CD8900 0.0 |
-| 205 | 8C8C8C | 0.10 | Extract Air | E4C800 0.13 |
-| 206 | 8C8C8C | 0.10 | Natural Gas | ECE200 0.0 |
-| 207 | 8C8C8C | 0.10 | Hot Water | CD0000 0.13 |
-| 208 | 8C8C8C | 0.10 | Heating Return | 0000FF 0.13 |
-| 209 | 8C8C8C | 0.10 | Heating Supply | A80000 0.13 |
-| 210 | 8C8C8C | 0.10 | Outdoor Air | 51A800 0.13 |
-| 211 | 8C8C8C | 0.10 | Rain Water | 99C2E6 0.13 |
-| 212 | 8C8C8C | 0.10 | Smoke | 7F7F7F 0.13 |
-| 213 | 8C8C8C | 0.10 | Sprinkler | 417E00 0.13 |
-| 214 | 8C8C8C | 0.10 | Supply Air | 0069E6 0.13 |
-| 215 | 8C8C8C | 0.10 | Waste Water | 7E5900 0.13 |
-| 216 | 8C8C8C | 0.10 | Waste Water Ventilation | 7F7F7F 0.13 |
-| 217 | 8C8C8C | 0.10 | Cooling Return | 007E00 0.13 |
-| 218 | 8C8C8C | 0.10 | Cooling Supply | 007E00 0.13 |
-| 219 | 8C8C8C | 0.10 | Cable Tray | F5F500 0.13 |
-| 220 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 221 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 222 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 223 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 224 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 225 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 226 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 227 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 228 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 229 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 230 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 231 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 232 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 233 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 234 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 235 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 236 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 237 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 238 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 239 | E5E5E5 | 0.10 | undefined (spare) |  |
-| 240 | E5E5E5 | 0.10 | undefined (spare) |  |
+| 166 | DEE1D6 | 0.10 | Metals - Cut Fills | 97CBFF 0.15 |
+| 167 | E1D4C3 | 0.10 | Ironwork - Cut Fills | 6A6A6A 0.15 |
+| 168 | FBCDBE | 0.10 | Brickwork - Cut Fills | FE847A 0.15 |
+| 169 | E8DFD0 | 0.10 | Concrete - Cut Fills | 68B353 0.15 |
+| 170 | DBD4B7 | 0.10 | Reinforced concrete - Cut Fills | 9F9F00 0.15 |
+| 171 | F8E4DD | 0.10 | Solid plastics - Cut Fills | AAAAFF 0.15 |
+| 172 | F4D0D0 | 0.10 | Tiles - Roof - Cut Fills | BF8080 0.15 |
+| 173 | ECD1BE | 0.10 | Earth - Cut Fills | BF7D1A 0.15 |
+| 174 | FEF0EF | 0.10 | Thermal Insulation - Cut Fills | E4AD2C 0.15 |
+| 175 | ECD1BE | 0.10 | Timber - Cut Fills | BF927D 0.15 |
+| 176 | F5E8D7 | 0.10 | Plasters - Cut Fills | 93A0C6 0.15 |
+| 177 | FEF0EF | 0.10 | Gypsum - Cut Fills | F7E046 0.15 |
+| 178 | E8DFD0 | 0.10 | Stones - Cut Fills | BDA888 0.15 |
+| 179 | FEF0EF | 0.10 | Air Space - Cut Fills | B7D9FF 0.15 |
+| 180 | F5E8D7 | 0.10 | Particle - Cut Fills | D6CDA7 0.15 |
+| 181 | F5E8D7 | 0.10 | spare - palette light |  |
+| 182 | DEE1D6 | 0.10 | spare - palette light |  |
+| 183 | F7DBD7 | 0.10 | spare - palette light |  |
+| 184 | E8DFD0 | 0.10 | spare - palette light |  |
+| 185 | FBCDBE | 0.10 | spare - palette light |  |
+| 186 | E1D4C3 | 0.10 | spare - palette light |  |
+| 187 | F8E4DD | 0.10 | spare - palette light |  |
+| 188 | ECD1BE | 0.10 | spare - palette light |  |
+| 189 | F4D0D0 | 0.10 | spare - palette light |  |
+| 190 | DBD4B7 | 0.10 | spare - palette light |  |
+| 191 | FEF0EF | 0.10 | spare - palette light |  |
+| 192 | BAC9CE | 0.10 | spare - palette light |  |
+| 193 | BEC1AC | 0.10 | spare - palette light |  |
+| 194 | D0B4B0 | 0.10 | spare - palette light |  |
+| 195 | E8DFD0 | 0.10 | spare - palette light |  |
+| 196 | DEE1D6 | 0.10 | spare - palette light |  |
+| 197 | F5E8D7 | 0.10 | spare - palette light |  |
+| 198 | ECD1BE | 0.10 | spare - palette light |  |
+| 199 | E1D4C3 | 0.10 | spare - palette light |  |
+| 200 | F7DBD7 | 0.10 | spare - palette light |  |
+| 201 | FBCDBE | 0.10 | MEP System - Contour | 000000 0.05 |
+| 202 | C3967F | 0.10 | Circulation | F300BF 0.13 |
+| 203 | FEF0EF | 0.10 | Cold Water | 10BD35 0.13 |
+| 204 | 6D7C83 | 0.10 | Exhaust Air | CD8900 0.0 |
+| 205 | A1A692 | 0.10 | Extract Air | E4C800 0.13 |
+| 206 | DBD4B7 | 0.10 | Natural Gas | ECE200 0.0 |
+| 207 | E8DFD0 | 0.10 | Hot Water | CD0000 0.13 |
+| 208 | DEE1D6 | 0.10 | Heating Return | 0000FF 0.13 |
+| 209 | AEB297 | 0.10 | Heating Supply | A80000 0.13 |
+| 210 | D0B4B0 | 0.10 | Outdoor Air | 51A800 0.13 |
+| 211 | BEC1AC | 0.10 | Rain Water | 99C2E6 0.13 |
+| 212 | D1A38C | 0.10 | Smoke | 7F7F7F 0.13 |
+| 213 | E1D4C3 | 0.10 | Sprinkler | 417E00 0.13 |
+| 214 | C78F78 | 0.10 | Supply Air | 0069E6 0.13 |
+| 215 | F8E4DD | 0.10 | Waste Water | 7E5900 0.13 |
+| 216 | ECD1BE | 0.10 | Waste Water Ventilation | 7F7F7F 0.13 |
+| 217 | F7DBD7 | 0.10 | Cooling Return | 007E00 0.13 |
+| 218 | F5E8D7 | 0.10 | Cooling Supply | 007E00 0.13 |
+| 219 | F4D0D0 | 0.10 | Cable Tray | F5F500 0.13 |
+| 220 | BAC9CE | 0.10 | undefined (spare) |  |
+| 221 | FBCDBE | 0.13 | Palette colour 1 of 20 |  |
+| 222 | C3967F | 0.13 | Palette colour 2 of 20 |  |
+| 223 | FEF0EF | 0.13 | Palette colour 3 of 20 |  |
+| 224 | 6D7C83 | 0.13 | Palette colour 4 of 20 |  |
+| 225 | A1A692 | 0.13 | Palette colour 5 of 20 |  |
+| 226 | DBD4B7 | 0.13 | Palette colour 6 of 20 |  |
+| 227 | E8DFD0 | 0.13 | Palette colour 7 of 20 |  |
+| 228 | DEE1D6 | 0.13 | Palette colour 8 of 20 |  |
+| 229 | AEB297 | 0.13 | Palette colour 9 of 20 |  |
+| 230 | D0B4B0 | 0.13 | Palette colour 10 of 20 |  |
+| 231 | BEC1AC | 0.13 | Palette colour 11 of 20 |  |
+| 232 | D1A38C | 0.13 | Palette colour 12 of 20 |  |
+| 233 | E1D4C3 | 0.13 | Palette colour 13 of 20 |  |
+| 234 | C78F78 | 0.13 | Palette colour 14 of 20 |  |
+| 235 | F8E4DD | 0.13 | Palette colour 15 of 20 |  |
+| 236 | ECD1BE | 0.13 | Palette colour 16 of 20 |  |
+| 237 | F7DBD7 | 0.13 | Palette colour 17 of 20 |  |
+| 238 | F5E8D7 | 0.13 | Palette colour 18 of 20 |  |
+| 239 | F4D0D0 | 0.13 | Palette colour 19 of 20 |  |
+| 240 | BAC9CE | 0.13 | Palette colour 20 of 20 |  |
 | 241 | E8DFD0 | 0.13 | Palette role: calm public |  |
 | 242 | F5E8D7 | 0.13 | Palette role: quiet |  |
 | 243 | F7DBD7 | 0.13 | Palette role: active |  |

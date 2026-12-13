@@ -700,122 +700,122 @@
 "desc": "undefined (spare)"
 },
 "141": {
-"hex": "BFBFBF",
+"hex": "6D7C83",
 "w": 0.1,
 "desc": "Generic - Cut Cores"
 },
 "142": {
-"hex": "BFBFBF",
+"hex": "BEC1AC",
 "w": 0.1,
 "desc": "Plastic membranes - Cut Lines"
 },
 "143": {
-"hex": "BFBFBF",
+"hex": "C78F78",
 "w": 0.1,
 "desc": "Masonry blocks - Cut Lines"
 },
 "144": {
-"hex": "BFBFBF",
+"hex": "D1A38C",
 "w": 0.1,
 "desc": "Tiling - Floor & Wall - Cut Lines"
 },
 "145": {
-"hex": "BFBFBF",
+"hex": "BAC9CE",
 "w": 0.1,
 "desc": "Glass - Cut Lines"
 },
 "146": {
-"hex": "BFBFBF",
+"hex": "6D7C83",
 "w": 0.1,
 "desc": "Metals - Cut Lines"
 },
 "147": {
-"hex": "BFBFBF",
+"hex": "6D7C83",
 "w": 0.1,
 "desc": "Ironwork - Cut Lines"
 },
 "148": {
-"hex": "BFBFBF",
+"hex": "C3967F",
 "w": 0.1,
 "desc": "Brickwork - Cut Lines"
 },
 "149": {
-"hex": "BFBFBF",
+"hex": "BEC1AC",
 "w": 0.1,
 "desc": "Concrete - Cut Lines"
 },
 "150": {
-"hex": "BFBFBF",
+"hex": "6D7C83",
 "w": 0.1,
 "desc": "Reinforced concrete - Cut Lines"
 },
 "151": {
-"hex": "BFBFBF",
+"hex": "D0B4B0",
 "w": 0.1,
 "desc": "Solid plastics - Cut Lines"
 },
 "152": {
-"hex": "BFBFBF",
+"hex": "C78F78",
 "w": 0.1,
 "desc": "Tiles - Roof - Cut Lines"
 },
 "153": {
-"hex": "BFBFBF",
+"hex": "C3967F",
 "w": 0.1,
 "desc": "Earth - Cut Lines"
 },
 "154": {
-"hex": "BFBFBF",
+"hex": "F4D0D0",
 "w": 0.1,
 "desc": "Thermal Insulation - Cut Lines"
 },
 "155": {
-"hex": "BFBFBF",
+"hex": "D1A38C",
 "w": 0.1,
 "desc": "Timber - Cut Lines"
 },
 "156": {
-"hex": "BFBFBF",
+"hex": "E1D4C3",
 "w": 0.1,
 "desc": "Plasters - Cut Lines"
 },
 "157": {
-"hex": "BFBFBF",
+"hex": "DBD4B7",
 "w": 0.1,
 "desc": "Gypsum - Cut Lines"
 },
 "158": {
-"hex": "BFBFBF",
+"hex": "DBD4B7",
 "w": 0.1,
 "desc": "Stones - Cut Lines"
 },
 "159": {
-"hex": "BFBFBF",
+"hex": "BAC9CE",
 "w": 0.1,
 "desc": "Air Space - Cut Lines"
 },
 "160": {
-"hex": "BFBFBF",
+"hex": "D1A38C",
 "w": 0.1,
 "desc": "Particle - Cut Lines"
 },
 "161": {
-"hex": "B3B3B3",
+"hex": "E1D4C3",
 "w": 0.1,
 "desc": "Generic - Cut Finishes"
 },
 "162": {
-"hex": "B3B3B3",
+"hex": "DEE1D6",
 "w": 0.1,
 "desc": "Plastic membranes - Cut Fills"
 },
 "163": {
-"hex": "B3B3B3",
+"hex": "F7DBD7",
 "w": 0.1,
 "desc": "Masonry blocks - Cut Fills"
 },
 "164": {
-"hex": "B3B3B3",
+"hex": "F5E8D7",
 "w": 0.1,
 "desc": "Tiling - Floor & Wall - Cut Fills"
 },
@@ -825,379 +825,379 @@
 "desc": "Glass - Cut Fills"
 },
 "166": {
-"hex": "B3B3B3",
+"hex": "DEE1D6",
 "w": 0.1,
 "desc": "Metals - Cut Fills"
 },
 "167": {
-"hex": "B3B3B3",
+"hex": "E1D4C3",
 "w": 0.1,
 "desc": "Ironwork - Cut Fills"
 },
 "168": {
-"hex": "B3B3B3",
+"hex": "FBCDBE",
 "w": 0.1,
 "desc": "Brickwork - Cut Fills"
 },
 "169": {
-"hex": "B3B3B3",
+"hex": "E8DFD0",
 "w": 0.1,
 "desc": "Concrete - Cut Fills"
 },
 "170": {
-"hex": "B3B3B3",
+"hex": "DBD4B7",
 "w": 0.1,
 "desc": "Reinforced concrete - Cut Fills"
 },
 "171": {
-"hex": "B3B3B3",
+"hex": "F8E4DD",
 "w": 0.1,
 "desc": "Solid plastics - Cut Fills"
 },
 "172": {
-"hex": "B3B3B3",
+"hex": "F4D0D0",
 "w": 0.1,
 "desc": "Tiles - Roof - Cut Fills"
 },
 "173": {
-"hex": "B3B3B3",
+"hex": "ECD1BE",
 "w": 0.1,
 "desc": "Earth - Cut Fills"
 },
 "174": {
-"hex": "B3B3B3",
+"hex": "FEF0EF",
 "w": 0.1,
 "desc": "Thermal Insulation - Cut Fills"
 },
 "175": {
-"hex": "B3B3B3",
+"hex": "ECD1BE",
 "w": 0.1,
 "desc": "Timber - Cut Fills"
 },
 "176": {
-"hex": "B3B3B3",
+"hex": "F5E8D7",
 "w": 0.1,
 "desc": "Plasters - Cut Fills"
 },
 "177": {
-"hex": "B3B3B3",
+"hex": "FEF0EF",
 "w": 0.1,
 "desc": "Gypsum - Cut Fills"
 },
 "178": {
-"hex": "B3B3B3",
+"hex": "E8DFD0",
 "w": 0.1,
 "desc": "Stones - Cut Fills"
 },
 "179": {
-"hex": "B3B3B3",
+"hex": "FEF0EF",
 "w": 0.1,
 "desc": "Air Space - Cut Fills"
 },
 "180": {
-"hex": "B3B3B3",
+"hex": "F5E8D7",
 "w": 0.1,
 "desc": "Particle - Cut Fills"
 },
 "181": {
-"hex": "E5E5E5",
+"hex": "F5E8D7",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "spare - palette light"
 },
 "182": {
-"hex": "E5E5E5",
+"hex": "DEE1D6",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "spare - palette light"
 },
 "183": {
-"hex": "E5E5E5",
+"hex": "F7DBD7",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "spare - palette light"
 },
 "184": {
-"hex": "E5E5E5",
+"hex": "E8DFD0",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "spare - palette light"
 },
 "185": {
-"hex": "E5E5E5",
+"hex": "FBCDBE",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "spare - palette light"
 },
 "186": {
-"hex": "E5E5E5",
+"hex": "E1D4C3",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "spare - palette light"
 },
 "187": {
-"hex": "E5E5E5",
+"hex": "F8E4DD",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "spare - palette light"
 },
 "188": {
-"hex": "E5E5E5",
+"hex": "ECD1BE",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "spare - palette light"
 },
 "189": {
-"hex": "E5E5E5",
+"hex": "F4D0D0",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "spare - palette light"
 },
 "190": {
-"hex": "E5E5E5",
+"hex": "DBD4B7",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "spare - palette light"
 },
 "191": {
-"hex": "E5E5E5",
+"hex": "FEF0EF",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "spare - palette light"
 },
 "192": {
-"hex": "E5E5E5",
+"hex": "BAC9CE",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "spare - palette light"
 },
 "193": {
-"hex": "E5E5E5",
+"hex": "BEC1AC",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "spare - palette light"
 },
 "194": {
-"hex": "E5E5E5",
+"hex": "D0B4B0",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "spare - palette light"
 },
 "195": {
-"hex": "E5E5E5",
+"hex": "E8DFD0",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "spare - palette light"
 },
 "196": {
-"hex": "E5E5E5",
+"hex": "DEE1D6",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "spare - palette light"
 },
 "197": {
-"hex": "E5E5E5",
+"hex": "F5E8D7",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "spare - palette light"
 },
 "198": {
-"hex": "E5E5E5",
+"hex": "ECD1BE",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "spare - palette light"
 },
 "199": {
-"hex": "E5E5E5",
+"hex": "E1D4C3",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "spare - palette light"
 },
 "200": {
-"hex": "E5E5E5",
+"hex": "F7DBD7",
 "w": 0.1,
-"desc": "undefined (spare)"
+"desc": "spare - palette light"
 },
 "201": {
-"hex": "8C8C8C",
+"hex": "FBCDBE",
 "w": 0.1,
 "desc": "MEP System - Contour"
 },
 "202": {
-"hex": "8C8C8C",
+"hex": "C3967F",
 "w": 0.1,
 "desc": "Circulation"
 },
 "203": {
-"hex": "8C8C8C",
+"hex": "FEF0EF",
 "w": 0.1,
 "desc": "Cold Water"
 },
 "204": {
-"hex": "8C8C8C",
+"hex": "6D7C83",
 "w": 0.1,
 "desc": "Exhaust Air"
 },
 "205": {
-"hex": "8C8C8C",
+"hex": "A1A692",
 "w": 0.1,
 "desc": "Extract Air"
 },
 "206": {
-"hex": "8C8C8C",
+"hex": "DBD4B7",
 "w": 0.1,
 "desc": "Natural Gas"
 },
 "207": {
-"hex": "8C8C8C",
+"hex": "E8DFD0",
 "w": 0.1,
 "desc": "Hot Water"
 },
 "208": {
-"hex": "8C8C8C",
+"hex": "DEE1D6",
 "w": 0.1,
 "desc": "Heating Return"
 },
 "209": {
-"hex": "8C8C8C",
+"hex": "AEB297",
 "w": 0.1,
 "desc": "Heating Supply"
 },
 "210": {
-"hex": "8C8C8C",
+"hex": "D0B4B0",
 "w": 0.1,
 "desc": "Outdoor Air"
 },
 "211": {
-"hex": "8C8C8C",
+"hex": "BEC1AC",
 "w": 0.1,
 "desc": "Rain Water"
 },
 "212": {
-"hex": "8C8C8C",
+"hex": "D1A38C",
 "w": 0.1,
 "desc": "Smoke"
 },
 "213": {
-"hex": "8C8C8C",
+"hex": "E1D4C3",
 "w": 0.1,
 "desc": "Sprinkler"
 },
 "214": {
-"hex": "8C8C8C",
+"hex": "C78F78",
 "w": 0.1,
 "desc": "Supply Air"
 },
 "215": {
-"hex": "8C8C8C",
+"hex": "F8E4DD",
 "w": 0.1,
 "desc": "Waste Water"
 },
 "216": {
-"hex": "8C8C8C",
+"hex": "ECD1BE",
 "w": 0.1,
 "desc": "Waste Water Ventilation"
 },
 "217": {
-"hex": "8C8C8C",
+"hex": "F7DBD7",
 "w": 0.1,
 "desc": "Cooling Return"
 },
 "218": {
-"hex": "8C8C8C",
+"hex": "F5E8D7",
 "w": 0.1,
 "desc": "Cooling Supply"
 },
 "219": {
-"hex": "8C8C8C",
+"hex": "F4D0D0",
 "w": 0.1,
 "desc": "Cable Tray"
 },
 "220": {
-"hex": "E5E5E5",
+"hex": "BAC9CE",
 "w": 0.1,
 "desc": "undefined (spare)"
 },
 "221": {
-"hex": "E5E5E5",
-"w": 0.1,
-"desc": "undefined (spare)"
+"hex": "FBCDBE",
+"w": 0.13,
+"desc": "Palette colour 1 of 20"
 },
 "222": {
-"hex": "E5E5E5",
-"w": 0.1,
-"desc": "undefined (spare)"
+"hex": "C3967F",
+"w": 0.13,
+"desc": "Palette colour 2 of 20"
 },
 "223": {
-"hex": "E5E5E5",
-"w": 0.1,
-"desc": "undefined (spare)"
+"hex": "FEF0EF",
+"w": 0.13,
+"desc": "Palette colour 3 of 20"
 },
 "224": {
-"hex": "E5E5E5",
-"w": 0.1,
-"desc": "undefined (spare)"
+"hex": "6D7C83",
+"w": 0.13,
+"desc": "Palette colour 4 of 20"
 },
 "225": {
-"hex": "E5E5E5",
-"w": 0.1,
-"desc": "undefined (spare)"
+"hex": "A1A692",
+"w": 0.13,
+"desc": "Palette colour 5 of 20"
 },
 "226": {
-"hex": "E5E5E5",
-"w": 0.1,
-"desc": "undefined (spare)"
+"hex": "DBD4B7",
+"w": 0.13,
+"desc": "Palette colour 6 of 20"
 },
 "227": {
-"hex": "E5E5E5",
-"w": 0.1,
-"desc": "undefined (spare)"
+"hex": "E8DFD0",
+"w": 0.13,
+"desc": "Palette colour 7 of 20"
 },
 "228": {
-"hex": "E5E5E5",
-"w": 0.1,
-"desc": "undefined (spare)"
+"hex": "DEE1D6",
+"w": 0.13,
+"desc": "Palette colour 8 of 20"
 },
 "229": {
-"hex": "E5E5E5",
-"w": 0.1,
-"desc": "undefined (spare)"
+"hex": "AEB297",
+"w": 0.13,
+"desc": "Palette colour 9 of 20"
 },
 "230": {
-"hex": "E5E5E5",
-"w": 0.1,
-"desc": "undefined (spare)"
+"hex": "D0B4B0",
+"w": 0.13,
+"desc": "Palette colour 10 of 20"
 },
 "231": {
-"hex": "E5E5E5",
-"w": 0.1,
-"desc": "undefined (spare)"
+"hex": "BEC1AC",
+"w": 0.13,
+"desc": "Palette colour 11 of 20"
 },
 "232": {
-"hex": "E5E5E5",
-"w": 0.1,
-"desc": "undefined (spare)"
+"hex": "D1A38C",
+"w": 0.13,
+"desc": "Palette colour 12 of 20"
 },
 "233": {
-"hex": "E5E5E5",
-"w": 0.1,
-"desc": "undefined (spare)"
+"hex": "E1D4C3",
+"w": 0.13,
+"desc": "Palette colour 13 of 20"
 },
 "234": {
-"hex": "E5E5E5",
-"w": 0.1,
-"desc": "undefined (spare)"
+"hex": "C78F78",
+"w": 0.13,
+"desc": "Palette colour 14 of 20"
 },
 "235": {
-"hex": "E5E5E5",
-"w": 0.1,
-"desc": "undefined (spare)"
+"hex": "F8E4DD",
+"w": 0.13,
+"desc": "Palette colour 15 of 20"
 },
 "236": {
-"hex": "E5E5E5",
-"w": 0.1,
-"desc": "undefined (spare)"
+"hex": "ECD1BE",
+"w": 0.13,
+"desc": "Palette colour 16 of 20"
 },
 "237": {
-"hex": "E5E5E5",
-"w": 0.1,
-"desc": "undefined (spare)"
+"hex": "F7DBD7",
+"w": 0.13,
+"desc": "Palette colour 17 of 20"
 },
 "238": {
-"hex": "E5E5E5",
-"w": 0.1,
-"desc": "undefined (spare)"
+"hex": "F5E8D7",
+"w": 0.13,
+"desc": "Palette colour 18 of 20"
 },
 "239": {
-"hex": "E5E5E5",
-"w": 0.1,
-"desc": "undefined (spare)"
+"hex": "F4D0D0",
+"w": 0.13,
+"desc": "Palette colour 19 of 20"
 },
 "240": {
-"hex": "E5E5E5",
-"w": 0.1,
-"desc": "undefined (spare)"
+"hex": "BAC9CE",
+"w": 0.13,
+"desc": "Palette colour 20 of 20"
 },
 "241": {
 "hex": "E8DFD0",
