@@ -6,15 +6,15 @@ Palette (Aras 13 Dec 17:02 UTC image, 9 hex; Cream Beige printed FF5F1EB read as
 |---|---|---|---|---|
 | 1 | 4D4D4D | 0.13 | General - General | 000000 0.13 |
 | 2 | 4D4D4D | 0.13 | 2D Elements - General | 7F7F7F 0.15 |
-| 3 | 4D4D4D | 0.13 | Openings - General | FF6600 0.18 |
-| 4 | 4D4D4D | 0.13 | Objects - General | 029E21 0.2 |
+| 3 | 595959 | 0.10 | Openings - General | FF6600 0.18 |
+| 4 | 7F7F7F | 0.10 | Objects - General | 029E21 0.2 |
 | 5 | 4D4D4D | 0.13 | Annotation - General | 40A5FF 0.25 |
 | 6 | 333333 | 0.13 | Annotation Text - General | 0000FF 0.35 |
 | 7 | 4D4D4D | 0.13 | Walls/Curtain Walls - General | 000000 0.35 |
 | 8 | 4D4D4D | 0.13 | Columns - General | A80F02 0.35 |
 | 9 | 4D4D4D | 0.13 | Slabs - General | 3DAD99 0.13 |
 | 10 | 4D4D4D | 0.13 | Beams - General | 008080 0.18 |
-| 11 | 4D4D4D | 0.13 | Stairs/Railings - General | 8080FF 0.18 |
+| 11 | 595959 | 0.10 | Stairs/Railings - General | 8080FF 0.18 |
 | 12 | 4D4D4D | 0.13 | Roofs/Shells - General | 804040 0.18 |
 | 13 | 4D4D4D | 0.13 | Morph/Mesh - General | 808000 0.18 |
 | 14 | CCCCCC | 0.10 | Zone - General | BD8B17 0.18 |
@@ -26,15 +26,15 @@ Palette (Aras 13 Dec 17:02 UTC image, 9 hex; Cream Beige printed FF5F1EB read as
 | 20 | D6A49A | 0.13 | Symbols General | FF0000 0.0 |
 | 21 | 333333 | 0.25 | General - Cut Structural | 000000 0.5 |
 | 22 | 333333 | 0.25 | 2D Elements - Cut Structural | 7F7F7F 0.5 |
-| 23 | 333333 | 0.25 | Openings - Cut Structural | FF6600 0.3 |
-| 24 | 333333 | 0.25 | Objects - Cut Structural | 029E21 0.5 |
+| 23 | 4D4D4D | 0.18 | Openings - Cut Structural | FF6600 0.3 |
+| 24 | 666666 | 0.13 | Objects - Cut Structural | 029E21 0.5 |
 | 25 | 333333 | 0.25 | Annotation - Markers | 40A5FF 0.5 |
 | 26 | 333333 | 0.18 | Annotation Text - Header | 0000FF 0.5 |
 | 27 | 333333 | 0.25 | Walls/Curtain Walls - Cut Structural | 000000 0.5 |
 | 28 | 333333 | 0.25 | Columns - Cut Structural | A80F02 0.5 |
 | 29 | 333333 | 0.25 | Slabs - Cut Structural | 3DAD99 0.5 |
 | 30 | 333333 | 0.25 | Beams - Cut Structural | 008080 0.5 |
-| 31 | 333333 | 0.25 | Stairs/Railings - Cut Structural | 8080FF 0.5 |
+| 31 | 4D4D4D | 0.18 | Stairs/Railings - Cut Structural | 8080FF 0.5 |
 | 32 | 333333 | 0.25 | Roofs/Shells - Cut Structural | 804040 0.5 |
 | 33 | 333333 | 0.25 | Morph/Mesh - Cut Structural | 808000 0.5 |
 | 34 | CCCCCC | 0.10 | Zone - Cut Structural | BD8B17 0.5 |
@@ -46,15 +46,15 @@ Palette (Aras 13 Dec 17:02 UTC image, 9 hex; Cream Beige printed FF5F1EB read as
 | 40 | A3B1C6 | 0.13 | Symbols General - Color 2 | 00FFFF 0.35 |
 | 41 | 4D4D4D | 0.18 | General - Cut Non-Structural | 000000 0.35 |
 | 42 | 4D4D4D | 0.18 | 2D Elements - Cut Non-Structural | 7F7F7F 0.35 |
-| 43 | 4D4D4D | 0.18 | Openings - Cut Non-Structural | FF6600 0.3 |
-| 44 | 4D4D4D | 0.18 | Objects - Cut Non-Structural | 029E21 0.35 |
+| 43 | 595959 | 0.13 | Openings - Cut Non-Structural | FF6600 0.3 |
+| 44 | 7F7F7F | 0.13 | Objects - Cut Non-Structural | 029E21 0.35 |
 | 45 | 4D4D4D | 0.18 | Annotation - Arrowheads | 40A5FF 0.35 |
 | 46 | 333333 | 0.18 | Annotation Text - Bold | 0000FF 0.35 |
 | 47 | 4D4D4D | 0.18 | Walls/Curtain Walls - Cut Non-Structural | 000000 0.35 |
 | 48 | 4D4D4D | 0.18 | Columns - Veneer | A80F02 0.35 |
 | 49 | 4D4D4D | 0.18 | Slabs - Cut Non-Structural | 3DAD99 0.35 |
 | 50 | 4D4D4D | 0.18 | Beams - Cut Non-Structural | 008080 0.35 |
-| 51 | 4D4D4D | 0.18 | Stairs/Railings - Cut Non-Structural | 8080FF 0.35 |
+| 51 | 595959 | 0.13 | Stairs/Railings - Cut Non-Structural | 8080FF 0.35 |
 | 52 | 4D4D4D | 0.18 | Roofs/Shells - Cut Non-Structural | 804040 0.35 |
 | 53 | 4D4D4D | 0.18 | Morph/Mesh - Cut Non-Structural | 808000 0.35 |
 | 54 | CCCCCC | 0.10 | Zone - Cut Non-Structural | BD8B17 0.35 |
@@ -66,15 +66,15 @@ Palette (Aras 13 Dec 17:02 UTC image, 9 hex; Cream Beige printed FF5F1EB read as
 | 60 | C8A7A1 | 0.13 | Symbols General - Color 3 | FF0080 0.25 |
 | 61 | 7F7F7F | 0.10 | General - Symbols and Separators | 6A6A6A 0.2 |
 | 62 | 7F7F7F | 0.10 | 2D Elements - Symbols and Separators | AAAAAA 0.2 |
-| 63 | 7F7F7F | 0.10 | Openings - Symbols and Separators | FF9955 0.2 |
-| 64 | 7F7F7F | 0.10 | Objects - Symbols and Separators | 41C341 0.2 |
+| 63 | 8C8C8C | 0.10 | Openings - Symbols and Separators | FF9955 0.2 |
+| 64 | 999999 | 0.10 | Objects - Symbols and Separators | 41C341 0.2 |
 | 65 | 7F7F7F | 0.10 | Annotation - Frames | 80C2FF 0.2 |
 | 66 | 333333 | 0.13 | Annotation Text - Normal | 5555FF 0.2 |
 | 67 | 7F7F7F | 0.10 | Walls/Curtain Walls - Symbols and Separators | 6A6A6A 0.2 |
 | 68 | 7F7F7F | 0.10 | Columns - Symbols and Separators | FD4435 0.2 |
 | 69 | 7F7F7F | 0.10 | Slabs - Symbols and Separators | 71CEBE 0.2 |
 | 70 | 7F7F7F | 0.10 | Beams - Symbols and Separators | 00BFBF 0.2 |
-| 71 | 7F7F7F | 0.10 | Stairs/Railings - Symbols and Separators | AAAAFF 0.2 |
+| 71 | 8C8C8C | 0.10 | Stairs/Railings - Symbols and Separators | AAAAFF 0.2 |
 | 72 | 7F7F7F | 0.10 | Roofs/Shells - Symbols and Separators | BF8080 0.2 |
 | 73 | 7F7F7F | 0.10 | Morph/Mesh - Ridges | A2A233 0.2 |
 | 74 | CCCCCC | 0.10 | Zone - Symbols | E4AD2C 0.2 |
@@ -87,7 +87,7 @@ Palette (Aras 13 Dec 17:02 UTC image, 9 hex; Cream Beige printed FF5F1EB read as
 | 81 | 8C8C8C | 0.10 | General - Outlines and Cover Fills | 6A6A6A 0.18 |
 | 82 | 8C8C8C | 0.10 | 2D Elements - Outlines | AAAAAA 0.18 |
 | 83 | 8C8C8C | 0.10 | Openings - Uncut/Overhead | FF9955 0.18 |
-| 84 | 8C8C8C | 0.10 | Objects - Uncut and Overhead | 41C341 0.18 |
+| 84 | A6A6A6 | 0.10 | Objects - Uncut and Overhead | 41C341 0.18 |
 | 85 | 8C8C8C | 0.10 | Annotation - Dimlines | 80C2FF 0.18 |
 | 86 | 333333 | 0.13 | Annotation Text - Notes | 5555FF 0.18 |
 | 87 | 8C8C8C | 0.10 | Walls/Curtain Walls - Outlines | 6A6A6A 0.18 |
