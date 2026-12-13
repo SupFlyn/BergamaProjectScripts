@@ -16,6 +16,8 @@ import json, os, sys, time, urllib.request
 ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 PEN_SET = u"13 Bergama personal 200"
 TITLE_HEX, TEXT_HEX = "856259", "383A3E"
+PALETTE = ["D7CEBF", "BDB9A6", "C39C9A", "7F887B", "C5C2BE", "EFECEB", "BAAFA1", "737C70", "7D818A",
+           "B38075", "9A7268", "5D636C", "383A3E", "856259"]   # calm quiet active controlled service circ deck green water ped bike car lines titles
 URL = None
 LOG = []
 
@@ -68,6 +70,10 @@ def pens():
     P += [{"index": i, "width": 0.10} for i in (14, 34, 54, 74, 94, 114, 83)]
     P += [{"index": i, "width": 0.25, "color": hex_rgb(TITLE_HEX)} for i in (6, 25, 45)]
     P += [{"index": i, "width": w, "color": hex_rgb(TEXT_HEX)} for i, w in ((5, 0.18), (65, 0.13), (85, 0.13), (105, 0.10))]
+    # v1b (Aras 13 Dec 15:49 "enter the pens with custom colour with custom hex codes"): final palette roles
+    # (PALETTE_FINAL.md) as custom-colour pens 241-254 (drawing choice of indices), for fills / overrides / 3D Documents
+    for k, h in enumerate(PALETTE):
+        P.append({"index": 241 + k, "width": 0.13, "color": hex_rgb(h)})
     return P
 
 
