@@ -306,8 +306,14 @@ def reflow(bx, vp, flags, G=9.0, LBL=7.0, X0=20.0, X1=821.0):
         for q in texts:
             if q["y_top"] > y + 0.5:
                 q["y_top"] += dy
-    for T0 in sorted(set(round(d_["T"], 1) for d_ in bx["drawings"])):
-        row = sorted([d_ for d_ in bx["drawings"] if round(d_["T"], 1) == T0], key=lambda d_: d_["L"])
+    done_ = set()                                            # v1.8b: rows re-read each pass (push() moves them)
+    while True:
+        rest = [d_ for d_ in bx["drawings"] if id(d_) not in done_]
+        if not rest:
+            break
+        T0 = min(round(d_["T"], 1) for d_ in rest)
+        row = sorted([d_ for d_ in rest if round(d_["T"], 1) == T0], key=lambda d_: d_["L"])
+        done_.update(id(d_) for d_ in row)
         x = max(X0, row[0]["L"] - 0.0)
         over = []
         for d_ in row:
