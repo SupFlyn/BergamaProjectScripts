@@ -33,7 +33,7 @@ def main():
     doc = fitz.open()
     pg = doc.new_page(width=bx["sheet_mm"][0] * MM, height=bx["sheet_mm"][1] * MM)
     sx = sy = 1.0
-    PEN = {5: (0x53, 0x46, 0x4F), 6: (0x7F, 0x48, 0x4D)}     # palette: text 53464F, titles 7F484D
+    PEN = {5: (0x53, 0x46, 0x4F), 6: (0x7F, 0x48, 0x4D)}     # palette: text 383A3E, titles 856259
     ocg_t = doc.add_ocg("Texts", on=True)
     for q in bx.get("texts", []):
         c = tuple(v / 255.0 for v in PEN.get(q.get("pen"), PEN[5]))

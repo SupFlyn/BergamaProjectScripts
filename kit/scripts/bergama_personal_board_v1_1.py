@@ -4,7 +4,7 @@
 Archicad + Tapir. Run on a COPY of the building pln (File > Save As ..._board.pln first): it recolours the zone
 categories, adds views, 2D figures in sections / elevations and one layout, and saves.
 Layout = wireframe v3 (12-column grid, margins 20 mm, gutters 9 mm), personal_boards_2026-12-13/personal_boards_wireframe_v3.png.
-Colours = Aras's palette 13 Dec (palette_aras_roles_v1.png); titles + scale text #7F484D, body text + linework #53464F.
+Colours = Aras's palette 13 Dec (palette_aras_roles_v1.png); titles + scale text #856259, body text + linework #383A3E.
 
 Stages (py -3 bergama_personal_board_v1.py [colours] [views] [figures] [layout] [pdf] [--port N]; no stage = all):
   colours - zone categories recoloured by role (calm public / quiet / active / controlled / service / circulation)
@@ -28,10 +28,10 @@ SCALE = 200
 SHEET = (841.0, 1189.0)                     # A0 portrait, mm
 M, G, NCOL = 20.0, 9.0, 12                  # margins, gutter, columns (wireframe v3)
 CW = (SHEET[0] - 2 * M - (NCOL - 1) * G) / NCOL
-TITLE_HEX, TEXT_HEX = "7F484D", "53464F"
+TITLE_HEX, TEXT_HEX = "856259", "383A3E"
 # zone role colours (Aras's palette 13 Dec, hex sampled from his photo)
-ROLE_HEX = {"calm": "C3AC76", "quiet": "AFC0CA", "active": "B8988D", "controlled": "B2B69B", "service": "D1CAB0", "circ": "E3E1D5",
-            "deck": "C2B581", "green": "979B7A"}     # v1.3e: outdoor roles from the palette (deck Anjou Pear, green Aventurine)
+ROLE_HEX = {"calm": "D7CEBF", "quiet": "BDB9A6", "active": "C39C9A", "controlled": "7F887B", "service": "C5C2BE", "circ": "EFECEB",
+            "deck": "BAAFA1", "green": "737C70"}     # v1.3e: outdoor roles from the palette (deck Anjou Pear, green Aventurine)
 WHO = {
     "n6": {"match": "n6", "title": u"N6 RESEARCH + EDUCATION CENTRE",
            "person": u"Aras Ozkaymakci   23080004033", "node": u"N6  Industrial Area",

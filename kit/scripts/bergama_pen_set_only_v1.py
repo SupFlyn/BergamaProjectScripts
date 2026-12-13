@@ -2,7 +2,7 @@
 
 Changes ONLY pens in one open Archicad project:
   1. adds / overwrites pen set "13 Bergama personal 200" (copy of 11 Grayscale; cut 0.50 / 0.25, outlines 0.13,
-     furniture grey 0.10; titles + scale text pen 6/25/45 = title colour 7F484D; text pens 5/65/85/105 = 53464F)
+     furniture grey 0.10; titles + scale text pen 6/25/45 = title colour 856259; text pens 5/65/85/105 = 383A3E)
   2. sets that pen set on every EXISTING View Map view (view settings: pen set only)
   3. sets it on every EXISTING drawing on every layout (own pen table)
 Nothing is made or deleted: no zones, views, drawings, markers, people. Then saves the project.
@@ -15,7 +15,7 @@ import json, os, sys, time, urllib.request
 
 ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 PEN_SET = u"13 Bergama personal 200"
-TITLE_HEX, TEXT_HEX = "7F484D", "53464F"
+TITLE_HEX, TEXT_HEX = "856259", "383A3E"
 URL = None
 LOG = []
 

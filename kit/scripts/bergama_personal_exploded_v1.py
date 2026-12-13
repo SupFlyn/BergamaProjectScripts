@@ -28,11 +28,11 @@ if "--port" not in sys.argv:     # v1.4a: never a default port (19723 = Begum SO
 PORT = int(sys.argv[sys.argv.index("--port") + 1])
 URL = "http://127.0.0.1:%d" % PORT
 GAP = 7.0              # m added between lifted layers (drawing choice)
-LAYERS = [("ground slab", "D1CAB0"), ("columns + beams", "53464F"), ("walls + glazing", "E3E1D5"),
-          ("upper slabs", "C3AC76"), ("roof", "979B7A")]                   # palette roles (Aras 13 Dec)
-GLASS = "AFC0CA"
-TITLE = "7F484D"
-LINE = "53464F"
+LAYERS = [("ground slab", "C5C2BE"), ("columns + beams", "383A3E"), ("walls + glazing", "EFECEB"),
+          ("upper slabs", "D7CEBF"), ("roof", "737C70")]                   # palette roles (Aras 13 Dec)
+GLASS = "BDB9A6"
+TITLE = "856259"
+LINE = "383A3E"
 LOG = []
 
 
