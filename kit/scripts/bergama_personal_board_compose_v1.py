@@ -250,7 +250,8 @@ def compact(bx, vp, flags):
         if i is not None:
             rs = [r_ for r_ in content_rects(vd[i]) if not r_.is_empty]
             if rs:
-                nh = biggest_cluster(rs).height / MM + 6.0               # v1.8: frame = drawing + 6 mm air (grows too: never cut)
+                ch_ = biggest_cluster(rs).height / MM + 6.0
+                nh = ch_ if ch_ <= nh * 1.3 else nh                    # v1.8c: grows up to +30 % only (stray geometry)
         k = round(d_["T"], 1)
         ob, h = rows.get(k, (0.0, 0.0))
         rows[k] = (max(ob, d_["B"]), max(h, nh))
@@ -290,8 +291,13 @@ def reflow(bx, vp, flags, G=9.0, LBL=7.0, X0=20.0, X1=821.0):
         i = find_page(vd, bx, d_)
         rs = [r_ for r_ in content_rects(vd[i]) if not r_.is_empty] if i is not None else []
         c = biggest_cluster(rs) if rs else None
-        need[id(d_)] = (max(d_["R"] - d_["L"], c.width / MM + 4.0) if c else d_["R"] - d_["L"],
-                        max(d_["B"] - d_["T"], c.height / MM + 6.0) if c else d_["B"] - d_["T"])
+        fw_, fh_ = d_["R"] - d_["L"], d_["B"] - d_["T"]
+        # v1.8c (laptop 13 Dec: v1.8 scrambled boards; stray far geometry made clusters huge): growth capped at +30 %
+        # of the frame and the page width; beyond that the frame keeps its size and the drawing is centre-cut (v1.7)
+        cw_ = c.width / MM + 4.0 if c else fw_
+        ch_ = c.height / MM + 6.0 if c else fh_
+        need[id(d_)] = (min(max(fw_, cw_), fw_ * 1.3, X1 - X0) if cw_ <= fw_ * 1.3 else fw_,
+                        min(max(fh_, ch_), fh_ * 1.3) if ch_ <= fh_ * 1.3 else fh_)
     vd.close()
     texts = bx.get("texts", [])
 
