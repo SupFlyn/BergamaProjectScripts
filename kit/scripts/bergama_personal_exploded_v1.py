@@ -19,7 +19,7 @@ try:
 except ImportError:
     import fitz
 
-VERSION = "v1"
+VERSION = "v1.1"
 ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 MM = 72.0 / 25.4
 WHO = sys.argv[sys.argv.index("--who") + 1].lower() if "--who" in sys.argv else "n6"
@@ -248,7 +248,8 @@ def draw(bodies_, out_pdf):
             dz = lift - (zmin - zg) if li else 0.0
             for it in its:
                 for kind, P in shapes(it):
-                    geo.append((li, kind, [iso(x, y, z + dz) for x, y, z in P], it["type"] == "CurtainWall"))
+                    dep = sum(x + y for x, y, z in P) / len(P) if P else 0.0          # far (big x + y) drawn first
+                    geo.append((li, kind, [iso(x, y, z + dz) for x, y, z in P], it["type"] == "CurtainWall", dep))
             top = max(it["b"]["zMax"] for it in its) + dz
             base[li] = (dz, zmin)
             lift = top - zg + GAP
@@ -264,15 +265,17 @@ def draw(bodies_, out_pdf):
         # dotted drop lines from the body's 4 plan corners through all layers
         for cx, cy in ((g["x0"], g["y0"]), (g["x1"], g["y0"]), (g["x0"], g["y1"]), (g["x1"], g["y1"])):
             a, b2 = iso(cx, cy, zg), iso(cx, cy, zg + lift - GAP)
-            pg.draw_line(P(a), P(b2), color=rgb(LINE), width=0.25, dashes="[1 1.5] 0", stroke_opacity=0.6)
-        for li, kind, pp, glass in sorted(geo, key=lambda q: q[0]):
+            pg.draw_line(P(a), P(b2), color=(0, 0, 0), width=0.25, dashes="[2 1.5] 0")
+        # v1.1 (Aras 14:46 refs): black line drawing on white, opaque white faces drawn far -> near (hidden lines gone),
+        # glass a light grey, layer outlines a little heavier
+        for li, kind, pp, glass, dep in sorted(geo, key=lambda q: (q[0], -q[4])):
             if len(pp) < 2:
                 continue
-            col = rgb(GLASS if glass else LAYERS[li][1])
             if kind == "line":
-                pg.draw_line(P(pp[0]), P(pp[1]), color=rgb(LINE), width=0.8)
+                pg.draw_line(P(pp[0]), P(pp[1]), color=(0, 0, 0), width=0.6)
             else:
-                pg.draw_polyline([P(p) for p in pp] + [P(pp[0])], color=rgb(LINE), fill=col, width=0.25, fill_opacity=0.55, closePath=True)
+                pg.draw_polyline([P(p) for p in pp] + [P(pp[0])], color=(0, 0, 0), fill=(0.93, 0.94, 0.95) if glass else (1, 1, 1),
+                                 width=0.35 if li in (0, 3, 4) else 0.25, closePath=True)
         # labels: layer name + the model's own material names (most used first)
         for li, its in enumerate(lay):
             if not its or li not in base:
@@ -283,10 +286,13 @@ def draw(bodies_, out_pdf):
             mats = sorted(cnt, key=lambda k: -cnt[k])[:3]
             yy = oy + iso(g["x1"], g["y0"], zg + base[li][0] + (base[li][1] - zg))[1] * sc
             yy = max(8, min(H - 10, yy))
-            if bi == n - 1:
-                pg.draw_line(fitz.Point((W - 72) * MM, yy * MM), fitz.Point((W - 68) * MM, yy * MM), color=rgb(LINE), width=0.25, dashes="[1 1] 0")
-                pg.insert_text(fitz.Point((W - 66) * MM, yy * MM), LAYERS[li][0].upper(), fontsize=6.5, fontname="hebo", color=rgb(TITLE))
-                pg.insert_text(fitz.Point((W - 66) * MM, (yy + 3.2) * MM), ", ".join(mats)[:60], fontsize=5.5, fontname="helv", color=rgb(LINE))
+            if bi == n - 1:                                # leader: dashed line + dot from the layer's right corner to the label
+                ax_, ay_ = iso(g["x1"], g["y0"], base[li][1] + base[li][0])
+                p0 = fitz.Point((ox + ax_ * sc) * MM, yy * MM)
+                pg.draw_circle(p0, 0.6 * MM, color=(0, 0, 0), fill=(0, 0, 0))
+                pg.draw_line(p0, fitz.Point((W - 68) * MM, yy * MM), color=(0, 0, 0), width=0.25, dashes="[1.5 1] 0")
+                pg.insert_text(fitz.Point((W - 66) * MM, yy * MM), LAYERS[li][0].upper(), fontsize=6.5, fontname="hebo", color=(0, 0, 0))
+                pg.insert_text(fitz.Point((W - 66) * MM, (yy + 3.2) * MM), ", ".join(mats)[:60], fontsize=5.5, fontname="helv", color=(0.3, 0.3, 0.3))
             log("body %d %s: %s" % (bi + 1, LAYERS[li][0], "; ".join("%s x%d" % (m, cnt[m]) for m in mats)))
     doc.save(out_pdf)
     pg.get_pixmap(dpi=200).save(os.path.splitext(out_pdf)[0] + ".png")
