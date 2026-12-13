@@ -15,7 +15,7 @@ Run:  py -3 bergama_personal_diagrams_v1.py --who n6      Log: Downloads\\Bergam
 """
 import json, math, os, random, re, sys, time
 
-VERSION = "v1.2"
+VERSION = "v1.3"
 ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 PT = 72.0 / 25.4
 DPI = 300
@@ -48,7 +48,14 @@ WHO = {
     # v1.2 (Aras 13 Dec 13:21): Nil's hub (N1) and Begum's community building (N5); placement = AcBuild MB_TABLE
     "hub": {
         "origin": (29695.203, 32668.687), "rot": 310.094, "node": "N1", "cats": {},
-        "users": [], "users_note": u"",                    # no source for user numbers yet (ask Aras)
+        # Aras 13 Dec 13:45 UTC: user groups + their rooms; head counts not sourced yet (None = no number shown)
+        "users": [(u"students + readers", None, u"reading room + library, 2 quiet study rooms, co-working"),
+                  (u"wellbeing users", None, u"yoga studio, dance + movement studio, changing rooms"),
+                  (u"youth", None, u"youth + gaming lounge"),
+                  (u"children + parents", None, u"kids play room"),
+                  (u"residents + makers", None, u"swap + repair room, multipurpose event hall"),
+                  (u"visitors + passers-by", None, u"exhibition hall, foyer, cafe + lounge")],
+        "users_note": u"links the upper and lower neighbourhoods; a social gathering place",
         # community_hub/rev4/HANDOVER_hub_rev4_2026-12-09.md section 1
         "rules": [("split", u"quiet and noisy split by building end, stacked like over like"),
                   ("text", u"8 m core band (stair, lift, WCs) = sound buffer"),
@@ -746,13 +753,19 @@ def d_users(cfg, out):
     pdf, figs = people_clips()
     rh = (Hh - 22) / len(rows)
     fi = 0
-    for i, (nm, n) in enumerate(rows):
+    for i, row in enumerate(rows):
+        nm, n = row[0], row[1]
         y = 10 + i * rh
-        sh.text(4, y + rh * 0.62, nm, 2.8, C["line"])
-        s = u"%d" % n
-        sh.text(78 - sh.tw(s, 3.4), y + rh * 0.62, s, 3.4, C["title"])
-        nf = int(math.ceil(n / 10.0))
-        x = 84
+        if n is None:                                   # v1.3: group + its rooms, no head count (not sourced)
+            sh.text(4, y + rh * 0.45, nm, 2.8, C["title"])
+            sh.text(4, y + rh * 0.85, row[2] if len(row) > 2 else u"", 2.2, C["line"])
+            nf, x = 2, 200
+        else:
+            sh.text(4, y + rh * 0.62, nm, 2.8, C["line"])
+            s = u"%d" % n
+            sh.text(78 - sh.tw(s, 3.4), y + rh * 0.62, s, 3.4, C["title"])
+            nf = int(math.ceil(n / 10.0))
+            x = 84
         for j in range(nf):
             if figs:
                 r = figs[fi % len(figs)]
@@ -765,7 +778,7 @@ def d_users(cfg, out):
                 sh.line([(x, y + rh * 0.3), (x, y + rh)], C["line"], 0.6)
                 x += 4
     sh.text(4, Hh - 4, cfg["users_note"], 2.2)
-    log("users: %d groups, %d people" % (len(rows), sum(n for nm, n in rows)))
+    log("users: %d groups, %d people" % (len(rows), sum(r[1] or 0 for r in rows)))
     sh.save(out, "users")
 
 
