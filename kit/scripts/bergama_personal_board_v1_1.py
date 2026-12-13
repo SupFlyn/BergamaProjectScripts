@@ -377,9 +377,22 @@ def stage_views():
             jobs += [(ni, u"%s || %s" % (ni.get("name"), b["name"]), b) for b in bodies()]
         else:
             jobs.append((ni, ni.get("name"), None))
+    # v1.6 (laptop 13 Dec: a cloned section/elevation view keeps its window zoom too -> long cuts came out short):
+    # zoom each script-made section/elevation window onto its body before cloning (horizontal = model x or y, vertical = z)
+    span = {}
+    for q in sections_plan() + elev_plan():
+        b_ = bodies()[q["body"]]
+        ax = q.get("axis") or "x"
+        span[q["name"]] = ((q["a"][0], q["b"][0]) if ax == "x" else (q["a"][1], q["b"][1])) + (b_["z0"], b_["z1"])
+    sdb = dict((d.get("name"), d["databaseId"]) for ty in ("Section", "Elevation")
+               for d in (t("GetDatabases", {"types": [ty]}).get("databases") or []) if d.get("name"))
     for ni, nm, b in jobs:
         if nm in views:
             continue
+        if b is None and nm in span and nm in sdb:
+            h0, h1, z0, z1 = span[nm]
+            tf("ChangeWindow", {"databaseId": sdb[nm]}, "section window")
+            tf("SetZoom", {"zoomBox": {"xMin": min(h0, h1) - 3, "yMin": z0 - 2, "xMax": max(h0, h1) + 3, "yMax": z1 + 2}}, "zoom " + nm)
         if b is not None:                                  # v1.3c (laptop 13 Dec: a cloned plan view keeps the window's zoom):
             si = next((s_[0] for s_ in stories() if s_[2] == ni.get("name")), None)   # zoom onto this body first
             if si is not None:
@@ -390,6 +403,7 @@ def stage_views():
         except Exception:
             r = api("API.CloneProjectMapItemToViewMap", {"projectMapNavigatorItemId": ni["navigatorItemId"], "parentNavigatorItemId": root["navigatorItemId"]})
         views[nm] = r.get("createdNavigatorItemId") or r.get("navigatorItemId") or r
+    t("ChangeWindow", {"windowType": "FloorPlan", "storyIndex": 0})
     vs = {"penSetName": PEN_SET, "drawingScale": SCALE, "modelViewOptions": "03 Building Plans",
           "layerCombination": "02 Drafting", "graphicOverrideCombination": "No Overrides"}
     items = [{"navigatorItemId": v, "viewSettings": vs} for v in views.values() if isinstance(v, dict) and v.get("guid")]
