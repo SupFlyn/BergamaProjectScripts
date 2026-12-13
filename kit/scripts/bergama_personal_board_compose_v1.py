@@ -27,19 +27,30 @@ def main():
     who = sys.argv[sys.argv.index("--who") + 1].lower() if "--who" in sys.argv else "n6"
     odir = os.path.join(ROOT, "output", "personal_boards", who)
     bx = json.load(open(os.path.join(odir, "%s_board_boxes.json" % who), encoding="utf-8"))
-    src = os.path.join(odir, "%s_personal_board_A0.pdf" % who)
-    doc = fitz.open(src)
-    pg = doc[0]
-    sx = pg.rect.width / (bx["sheet_mm"][0] * MM)            # published page may differ slightly from 841 x 1189
-    sy = pg.rect.height / (bx["sheet_mm"][1] * MM)
+    # v1.4 (13 Dec 14:0x): the A0 page is BUILT HERE, blank 841 x 1189 mm, not taken from Archicad's published PDF
+    # (that PDF also held the file's other layouts and, in nilSon, the board turned landscape -> wrong page picked twice).
+    # Archicad is used only for the drawings (scratch pages, found by their ZZSCR tag) and the texts come from the json.
+    doc = fitz.open()
+    pg = doc.new_page(width=bx["sheet_mm"][0] * MM, height=bx["sheet_mm"][1] * MM)
+    sx = sy = 1.0
+    PEN = {5: (0x53, 0x46, 0x4F), 6: (0x7F, 0x48, 0x4D)}     # palette: text 53464F, titles 7F484D
+    ocg_t = doc.add_ocg("Texts", on=True)
+    for q in bx.get("texts", []):
+        c = tuple(v / 255.0 for v in PEN.get(q.get("pen"), PEN[5]))
+        fs = q["h"] * MM / 0.72                               # Archicad text height = cap height (mm) -> font size (pt)
+        pg.insert_text(fitz.Point(q["x"] * MM, q["y_top"] * MM), q["text"], fontsize=fs,
+                       fontname="hebo" if q.get("bold") else "helv", color=c, oc=ocg_t)
+    if not bx.get("texts"):
+        print("FLAG no texts in the boxes json (board v1.4 layout stage not run): board without titles")
     done, empty, flags = [], [], []
     # v1.2: Archicad drawings cut from the scratch view pages (whole views at 1/scale, content box bottom-left at
     # scratch_pos_mm from the paper's bottom-left) and set into their frames, vector, true scale
     vp = os.path.join(odir, "%s_views_1to%d.pdf" % (who, bx.get("scale", 200)))
     nd = 0
+    cuts, vd2 = {}, None
     if bx.get("drawings") and os.path.isfile(vp):
         ocg_a = doc.add_ocg("Archicad drawings", on=True)
-        vd = fitz.open(vp)
+        vd = vd2 = fitz.open(vp)
         bywidth = dict((round(q.rect.width / MM), i) for i, q in enumerate(vd))
         bytag = {}
         for i, q in enumerate(vd):                          # v1.3b: pages found by their tag text ZZSCRnn
@@ -77,8 +88,8 @@ def main():
             clip = fitz.Rect(cx - fw / 2, cy - fh / 2, cx + fw / 2, cy + fh / 2)
             dst = fitz.Rect(d_["L"] * MM * sx, d_["T"] * MM * sy, d_["R"] * MM * sx, d_["B"] * MM * sy)
             pg.show_pdf_page(dst, vd, i, clip=clip, oc=ocg_a)
+            cuts[d_["label"]] = (i, cr + (-3 * MM, -3 * MM, 3 * MM, 3 * MM))
             nd += 1
-        vd.close()
     elif bx.get("drawings"):
         flags.append("FLAG %s not found: Archicad drawings not placed" % os.path.basename(vp))
     print("drawings placed: %d of %d" % (nd, len(bx.get("drawings", []))))
@@ -88,14 +99,16 @@ def main():
     os.makedirs(pp, exist_ok=True)
     # Archicad drawings cut out one by one (vector, at the board's 1/scale: 1 mm on paper = 1 mm in the file)
     for d_ in bx.get("drawings", []):
-        r_ = fitz.Rect(d_["L"] * MM * sx, d_["T"] * MM * sy, d_["R"] * MM * sx, d_["B"] * MM * sy)
+        r_ = cuts.get(d_["label"])                            # v1.4: cut from the scratch page, to what is drawn
+        if r_ is None:
+            continue
         one = fitz.open()
-        one.new_page(width=r_.width, height=r_.height).show_pdf_page(one[0].rect, doc, 0, clip=r_)
+        one.new_page(width=r_[1].width, height=r_[1].height).show_pdf_page(one[0].rect, vd2, r_[0], clip=r_[1])
         nm = safe(d_["label"])
         one.save(os.path.join(pp, nm + ".pdf"))
         open(os.path.join(pp, nm + ".svg"), "w", encoding="utf-8").write(one[0].get_svg_image(text_as_path=False))
         one.close()
-    print("postpro: %d drawings cut out" % len(bx.get("drawings", [])))
+    print("postpro: %d drawings cut out" % len(cuts))
     for b in bx["boxes"]:
         box = fitz.Rect(b["L"] * MM * sx, b["T"] * MM * sy, b["R"] * MM * sx, b["B"] * MM * sy)
         p = b.get("path")

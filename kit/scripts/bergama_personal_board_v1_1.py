@@ -684,6 +684,13 @@ def stage_layout():
     r = tf("CreateTexts", {"textsData": tx, "databaseId": db}, "texts")
     st["els"] += [e["elementId"] for e in (r or {}).get("elements", []) if isinstance(e, dict) and e.get("elementId")]
     log("layout texts: %d" % len(tx))
+    # v1.4: the texts also go to the boxes json, so compose builds the A0 page itself (Archicad's published
+    # board page could not be found reliably: other layouts published too, orientation changed per file)
+    bf = os.path.join(odir, "%s_board_boxes.json" % who)
+    bj = json.load(open(bf, encoding="utf-8"))
+    bj["texts"] = [{"x": q["coordinate"]["x"] * 1000.0, "y_top": SHEET[1] - q["coordinate"]["y"] * 1000.0, "text": q["text"],
+                    "h": q["height"], "pen": q["pen"], "bold": bool((q.get("style") or {}).get("bold"))} for q in tx]
+    json.dump(bj, open(bf, "w", encoding="utf-8"), indent=1)
     json.dump(st, open(fp, "w"))
     tf("SaveCurrentWindowAsImage", {"imageFilePath": os.path.join(odir, "%s_personal_board_preview.png" % who), "entireDrawing": True}, "preview")
 
