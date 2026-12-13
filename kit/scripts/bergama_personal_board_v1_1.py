@@ -735,7 +735,10 @@ def scratch_sheets(st, vnames, views):
         if vn not in views:
             log("FLAG view %s missing: not on a scratch sheet" % vn)
             continue
-        nm = u"ZZ scratch %02d" % n
+        nm = u"ZZ scratch2 %02d" % n        # v1.6c: fresh layouts (older "ZZ scratch nn" ones came out at the master's A0 size)
+        old = u"ZZ scratch %02d" % n
+        if old in have and st["scratch_nav"].get(old):
+            tf("DeleteNavigatorItems", {"navigatorItemIds": [st["scratch_nav"][old]]}, "old scratch layout " + old)
         if nm in have:
             db = have[nm]
         else:
