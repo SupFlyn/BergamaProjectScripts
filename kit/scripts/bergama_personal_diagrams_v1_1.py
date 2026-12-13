@@ -20,9 +20,9 @@ ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 PT = 72.0 / 25.4
 DPI = 300
 H = lambda h: tuple(int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
-C = {"calm": H("C3AC76"), "quiet": H("AFC0CA"), "active": H("B8988D"), "controlled": H("B2B69B"), "service": H("D1CAB0"),
-     "circ": H("E3E1D5"), "deck": H("C2B581"), "green": H("979B7A"), "water": H("597485"), "ped": H("B37367"),
-     "bike": H("977069"), "car": H("474956"), "line": H("53464F"), "title": H("7F484D"), "white": (1, 1, 1)}
+C = {"calm": H("D7CEBF"), "quiet": H("BDB9A6"), "active": H("C39C9A"), "controlled": H("7F887B"), "service": H("C5C2BE"),
+     "circ": H("EFECEB"), "deck": H("BAAFA1"), "green": H("737C70"), "water": H("7D818A"), "ped": H("B38075"),
+     "bike": H("9A7268"), "car": H("5D636C"), "line": H("383A3E"), "title": H("856259"), "white": (1, 1, 1)}
 ROLE_NAME = {"calm": u"calm public", "quiet": u"quiet", "active": u"active", "controlled": u"controlled",
              "service": u"service + core", "circ": u"circulation"}
 MATRIX0 = [0.294267, -0.34952, -0.34952, -0.294267, 29777.8778, 32932.2147]   # MasterplanBase v1.25 fit (fallback, FLAG)
