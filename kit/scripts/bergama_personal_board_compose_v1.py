@@ -33,7 +33,7 @@ def main():
     doc = fitz.open()
     pg = doc.new_page(width=bx["sheet_mm"][0] * MM, height=bx["sheet_mm"][1] * MM)
     sx = sy = 1.0
-    PEN = {5: (0x38, 0x3A, 0x3E), 6: (0x85, 0x62, 0x59), 253: (0x38, 0x3A, 0x3E), 254: (0x85, 0x62, 0x59)}   # pen master: text 383A3E, titles 856259
+    PEN = {5: (0x38, 0x3A, 0x3E), 6: (0x85, 0x62, 0x59), 253: (0x38, 0x3A, 0x3E), 254: (0x85, 0x62, 0x59)}   # pen master: text 4D4D4D, titles c8a7a1
     ocg_t = doc.add_ocg("Texts", on=True)
     for q in bx.get("texts", []):
         c = tuple(v / 255.0 for v in PEN.get(q.get("pen"), PEN[5]))
