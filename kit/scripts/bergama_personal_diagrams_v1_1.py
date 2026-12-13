@@ -15,7 +15,7 @@ Run:  py -3 bergama_personal_diagrams_v1.py --who n6      Log: Downloads\\Bergam
 """
 import json, math, os, random, re, sys, time
 
-VERSION = "v1.1"
+VERSION = "v1.2"
 ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 PT = 72.0 / 25.4
 DPI = 300
@@ -43,9 +43,29 @@ WHO = {
                   ("split", u"public body open to all, lab body controlled"),
                   ("greenhouse", u"labs beside the greenhouses, one corridor"),
                   ("axis", u"two bodies on one axis")],
+        "bodies": [u"LAB BODY", u"PUBLIC BODY"],
+    },
+    # v1.2 (Aras 13 Dec 13:21): Nil's hub (N1) and Begum's community building (N5); placement = AcBuild MB_TABLE
+    "hub": {
+        "origin": (29695.203, 32668.687), "rot": 310.094, "node": "N1", "cats": {},
+        "users": [], "users_note": u"",                    # no source for user numbers yet (ask Aras)
+        # community_hub/rev4/HANDOVER_hub_rev4_2026-12-09.md section 1
+        "rules": [("split", u"quiet and noisy split by building end, stacked like over like"),
+                  ("text", u"8 m core band (stair, lift, WCs) = sound buffer"),
+                  ("text", u"sloped terrace links west GF to east upper floor"),
+                  ("text", u"west building = the quiet pavilion")],
+        "bodies": [u"HUB"],
+    },
+    "begum": {
+        "origin": (30523.937, 31516.079), "rot": 321.588, "node": "N5",
+        "cats": {u"BEG calm public": "calm", u"BEG quiet": "quiet", u"BEG active": "active", u"BEG service": "service",
+                 u"BEG circulation": "circ"},
+        "users": [], "users_note": u"", "rules": [],        # no source yet (ask Aras)
+        "bodies": [u"COMMUNITY BUILDING"],
     },
 }
 LOG = []
+CFGD = {}
 
 
 def log(s):
@@ -631,7 +651,8 @@ def d_zones(cfg, ex, out):
 
 def bodyname(i):
     """body label for the diagrams (largest first, as the board script's fallback order)"""
-    return (u"LAB BODY", u"PUBLIC BODY")[i] if i < 2 else u"BODY %d" % (i + 1)
+    nm = CFGD.get("bodies") or []
+    return nm[i] if i < len(nm) else u"BODY %d" % (i + 1)
 
 
 def d_axo(cfg, ex, out):
@@ -718,8 +739,11 @@ def people_clips():
 def d_users(cfg, out):
     W, Hh = 261.0, 143.0
     sh = Sheet(W, Hh, 15)
-    pdf, figs = people_clips()
     rows = cfg["users"]
+    if not rows:
+        log("FLAG users: no user groups for this building yet (ask Aras): no users diagram")
+        return
+    pdf, figs = people_clips()
     rh = (Hh - 22) / len(rows)
     fi = 0
     for i, (nm, n) in enumerate(rows):
@@ -750,6 +774,9 @@ def d_idea(cfg, out):
     W, Hh = 261.0, 143.0
     sh = Sheet(W, Hh, 16)
     cw, ch = W / 2, Hh / 2
+    if not cfg["rules"]:
+        log("FLAG idea: no rules for this building yet (ask Aras): no idea diagram")
+        return
     for i, (kind, cap) in enumerate(cfg["rules"]):
         ox, oy = (i % 2) * cw, (i // 2) * ch
         L, T, R, B = ox + 10, oy + 8, ox + cw - 10, oy + ch - 16
@@ -798,6 +825,7 @@ def main():
     if who not in WHO:
         raise SystemExit("STOP: --who must be one of %s" % ", ".join(WHO))
     cfg = WHO[who]
+    CFGD.update(cfg)
     log("Bergama personal diagrams %s  %s  who %s  font %s" % (VERSION, time.strftime("%Y-%m-%d %H:%M:%S"), who, FONT or "FLAG none (Helvetica)"))
     out = os.path.join(ROOT, "output", "personal_boards", who, "diagrams")
     ex = load_export(who)

@@ -20,7 +20,7 @@ Every extent is read live from the model. Log: Downloads\\Bergama\\logs\\persona
 """
 import json, math, os, sys, time, urllib.request
 
-VERSION = "v1.2"
+VERSION = "v1.3"
 ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 LOG_DIR = os.path.join(ROOT, "logs")
 PEN_SET = u"13 Bergama personal 200"
@@ -43,6 +43,16 @@ WHO = {
            # v1.1: a body is named by the zones inside it (keyword hits, zone name lower case)
            "body_keys": {u"lab body": [u"lab", u"research", u"greenhouse", u"growth", u"trial"],
                          u"public body": [u"exhibition", u"cafe", u"foyer", u"entrance hall", u"conference", u"auditorium", u"lounge"]}},
+    # v1.3 (Aras 13 Dec 13:21 "same ... nil and begum"): their LATEST files nilSon / Begum_community_plan_SON, board on _board copies
+    "hub": {"match": "nilson", "title": u"BERGAMA CONNECTION HUB",
+            "person": u"Nil Cetin   22080004015", "node": u"N1",
+            "idea": u"quiet and noisy split by building end; 8 m core band as sound buffer",   # rev4 handover sec 1 (9 Dec)
+            "cats": {}, "body_names": [u"hub"], "body_keys": {}},
+    "begum": {"match": "begum", "title": u"BERGAMA COMMUNITY BUILDING",
+              "person": u"Begum Arslan", "node": u"N5", "idea": u"",
+              "cats": {u"BEG calm public": "calm", u"BEG quiet": "quiet", u"BEG active": "active", u"BEG service": "service",
+                       u"BEG circulation": "circ"},
+              "body_names": [u"community building"], "body_keys": {}},
 }
 LOG = []
 URL = None
@@ -284,8 +294,10 @@ def stage_colours():
     log("zone categories in the file: %s" % ", ".join(have))
     rows, miss = [], []
     for i, n in enumerate(have):
-        role = CFG["cats"].get(n)
+        role = CFG["cats"].get(n) or next((r_ for r_, kw in (("calm", "calm"), ("quiet", "quiet"), ("active", "active"),
+                                                             ("service", "service"), ("circ", "circulation")) if kw in (n or "").lower()), None)
         if role:
+            CFG["cats"][n] = role
             rows.append({"name": n, "categoryCode": "SC-%d" % (i + 1), "color": hex_rgb(ROLE_HEX[role])})
         else:
             miss.append(n)
@@ -496,6 +508,13 @@ def stage_layout():
     MRG = 1.5                                              # m round each body in a plan
     # row heights (mm, from the top): plans = bodies stacked per floor column; sections; elevation
     plan_h = sum((b["y1"] - b["y0"] + 2 * MRG) * k + LBL for b in bs) + G * (len(bs) - 1)
+    # v1.3 (hub / Begum): ONE body -> its drawings may use cols 1-9; floors stacked when a floor is wider than half
+    SINGLE = len(bs) == 1
+    HALFW = colx(1, 6)[1] - colx(1, 6)[0]
+    NINE = colx(1, 9)[1] - colx(1, 9)[0]
+    STACK = SINGLE and (bs[0]["x1"] - bs[0]["x0"] + 2 * MRG) * k > HALFW
+    if STACK:
+        plan_h = len(plan_stories) * ((bs[0]["y1"] - bs[0]["y0"] + 2 * MRG) * k + LBL) + G * (len(plan_stories) - 1)
     z0 = min(b["z0"] for b in bs) - 1.5
     z1 = max(b["z1"] for b in bs) + 1.5
     sec_h = (z1 - z0) * k + LBL
@@ -517,17 +536,18 @@ def stage_layout():
     auto = set()                                            # drawings framed on their own content box
     HALF = (colx(1, 6)[1] - colx(1, 6)[0]) / k              # m that fit in half the board
 
-    def fit_u(lo, hi, b):
+    def fit_u(lo, hi, b, cap=None):
         """v1.1: a clip wider than half the board is cut to half, centred on the body's ZONES (decks / canopies outside
-        the rooms are what is cut)"""
-        if hi - lo <= HALF:
+        the rooms are what is cut); v1.3: cap = other width in m (one-body boards: 9 columns)"""
+        HALF_ = cap or HALF
+        if hi - lo <= HALF_:
             return lo, hi
         zx = [p_[0] for z in zones() for p_ in z["poly"]
               if b["x0"] <= sum(q[0] for q in z["poly"]) / len(z["poly"]) <= b["x1"]
               and b["y0"] <= sum(q[1] for q in z["poly"]) / len(z["poly"]) <= b["y1"]]
         c = (min(zx) + max(zx)) / 2 if zx else (lo + hi) / 2
-        log("FLAG %s: %.1f m wide, cut to %.1f m round its rooms (half the board at 1/%d)" % (b["name"], hi - lo, HALF, SCALE))
-        return c - HALF / 2, c + HALF / 2
+        log("FLAG %s: %.1f m wide, cut to %.1f m round its rooms (1/%d)" % (b["name"], hi - lo, HALF_, SCALE))
+        return c - HALF_ / 2, c + HALF_ / 2
 
     def drawing(vn, clip, L, T, title):
         """clip = (u0, u1, v0, v1) in the view's own coordinates (m); L, T = top-left on the sheet, mm from top-left.
@@ -551,10 +571,12 @@ def stage_layout():
 
     # D: plans, own view per body; ground floor cols 1-6, first floor cols 7-12; bodies stacked
     for j, (si, lev, sn) in enumerate(plan_stories):
-        L = colx(1, 6)[0] if j == 0 else colx(7, 12)[0]
+        L = colx(1, 6)[0] if (j == 0 or STACK) else colx(7, 12)[0]
         T = rows["D"][0]
+        if STACK:                                          # one wide body: floors one under the other, cols 1-9
+            T += j * ((bs[0]["y1"] - bs[0]["y0"] + 2 * MRG) * k + LBL + G)
         for i, b in enumerate(bs):
-            u0, u1 = fit_u(b["x0"] - MRG, b["x1"] + MRG, b)
+            u0, u1 = fit_u(b["x0"] - MRG, b["x1"] + MRG, b, NINE / k if STACK else None)
             drawing(u"%s | %s" % (sn, b["name"]), (u0, u1, b["y0"] - MRG, b["y1"] + MRG), L, T,
                     u"%s  %s  +%.2f" % (sn.upper(), b["name"].upper(), lev))
             T += (b["y1"] - b["y0"] + 2 * MRG) * k + LBL + G
@@ -562,7 +584,7 @@ def stage_layout():
     longs = [s for s in sections_plan() if not s.get("cross")]
     for i, s in enumerate(longs[:2]):
         L = colx(1, 6)[0] if i == 0 else colx(7, 12)[0]
-        u0, u1 = fit_u(s["lo"], s["hi"], bs[s["body"]]) if s["axis"] == "x" else (s["lo"], s["hi"])
+        u0, u1 = fit_u(s["lo"], s["hi"], bs[s["body"]], NINE / k if SINGLE else None) if s["axis"] == "x" else (s["lo"], s["hi"])
         drawing(s["name"], (u0, u1, z0, z1), L, rows["E"][0], s["name"].split(" (")[0].upper() + u"  " + body_name(s["body"]).upper())
     # X: cross sections, body 1 cols 1-6, body 2 cols 7-12; their frame = their own content box (set after the first make)
     for i, s in enumerate([s for s in sections_plan() if s.get("cross")][:2]):
@@ -574,7 +596,7 @@ def stage_layout():
     for i, e in enumerate(ex[:2]):
         L = colx(1, 6)[0] if i == 0 else colx(7, 12)[0]
         b = bs[e["body"]]
-        u0, u1 = fit_u(b["x0"] - 3, b["x1"] + 3, b)
+        u0, u1 = fit_u(b["x0"] - 3, b["x1"] + 3, b, NINE / k if SINGLE else None)
         drawing(e["name"], (u0, u1, z0, z1), L, rows["F"][0], u"SOUTH ELEVATION (model)  " + b["name"].upper())
     if dd:
         scratch_sheets(st, sorted(set(d_["view"] for d_ in dbox)), views)
@@ -596,6 +618,8 @@ def stage_layout():
     slot(D("zones.png"), 5, 8, rows["B"][0], rows["B"][1], u"ABSTRACT ZONES")
     slot(D("users.png"), 9, 12, rows["B"][0], rows["B"][1], u"USERS")
     slot(D("site.png"), 1, 12, rows["C"][0], rows["C"][1], u"SITE PLAN + CIRCULATION   1/500")
+    if SINGLE:                                             # wireframe v3: right column beside the plans
+        slot(I("programme"), 10, 12, rows["D"][0], rows["F"][1], u"PROGRAMME + VERTICAL CIRCULATION")
     g0, g1 = rows["G"]
     slot(D("zone_axo.png"), 1, 3, g0, g1, u"ZONE AXONOMETRY")
     v1 = I("V1")
