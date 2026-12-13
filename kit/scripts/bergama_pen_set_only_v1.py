@@ -73,7 +73,8 @@ def pens():
 
 def find(project):
     global URL
-    for p in range(19723, 19745):
+    ports = [int(sys.argv[sys.argv.index("--port") + 1])] if "--port" in sys.argv else range(19723, 19745)   # v1a: --port = no probing
+    for p in ports:
         URL = "http://127.0.0.1:%d" % p
         try:
             if not _post({"command": "API.IsAlive"}, 2.0).get("result", {}).get("isAlive"):
