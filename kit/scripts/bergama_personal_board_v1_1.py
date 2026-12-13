@@ -784,14 +784,19 @@ def scratch_sheets(st, vnames, views):
     for g in st.get("scratch_els", []):
         tf("DeleteElements", {"elements": [{"elementId": g}]}, "old scratch drawing")
     st["scratch_els"], st["scratch"], st["scratch_nav"] = [], {}, st.get("scratch_nav", {})
+    # v1.8 (laptop 13 Dec: reused "ZZ scratch2 nn" layouts published at A0 without their ZZSCR tag): FRESH layouts each
+    # run, named by the run time; last run's scratch layouts are deleted first
+    import time as _time
+    rid = _time.strftime("%H%M%S")
+    for nm_, nav_ in list(st["scratch_nav"].items()):
+        tf("DeleteNavigatorItems", {"navigatorItemIds": [nav_]}, "old scratch layout " + nm_)
+    st["scratch_nav"] = {}
+    have = dict((d["name"], d["databaseId"]) for d in t("GetDatabases", {"types": ["Layout"]})["databases"] if d.get("name"))
     for n, vn in enumerate(vnames):
         if vn not in views:
             log("FLAG view %s missing: not on a scratch sheet" % vn)
             continue
-        nm = u"ZZ scratch2 %02d" % n        # v1.6c: fresh layouts (older "ZZ scratch nn" ones came out at the master's A0 size)
-        old = u"ZZ scratch %02d" % n
-        if old in have and st["scratch_nav"].get(old):
-            tf("DeleteNavigatorItems", {"navigatorItemIds": [st["scratch_nav"][old]]}, "old scratch layout " + old)
+        nm = u"ZZ scr%s %02d" % (rid, n)    # v1.8: new name every run (never a reused layout)
         if nm in have:
             db = have[nm]
         else:
