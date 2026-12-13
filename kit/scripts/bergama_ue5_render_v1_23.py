@@ -38,6 +38,10 @@ r.Lumen.Reflections.HardwareRayTracing (gone in 5.9) is no longer set. Launcher 
 Project setting needed for the path tracer on UE 5.9 (Config/DefaultEngine.ini, [/Script/WindowsTargetPlatform.WindowsTargetSettings]):
 +D3D12TargetedShaderFormats=PCD3D_SM6
 
+NEW IN v1.23 (13 Dec 21:14 UTC, Aras on Begum V2: "hide these kind of imperfections somehow maybe get them out of
+focus"): V2 camera focuses on its far clear point (at most V2_FOCUS_MAX_M = 8 m) at f/V2_FSTOP = 2.8, so near wall /
+ceiling joints go soft; exposure is unchanged (auto, the aperture does not change it).
+
 NEW IN v1.22 (13 Dec 21:11 UTC, Aras on hub V2 v1.21: "too much glare", "too bright", "glare should be focused not
 like huge blinding in the whole window"; V1: bare dark ground, sparse planting, building small):
 - V2 camera: auto exposure INT_EV_DROP = 1.5 EV darker than v1.21, bloom 0.1 with threshold 1.0 and size 1 (small,
@@ -159,7 +163,7 @@ Works when: the log lists one "render" line per view, ends with "done" and 0 FLA
 import os, json, math, glob, time, shutil, datetime, urllib.request, random
 import unreal
 
-VERSION = "v1.22"   # v1.22 (13 Dec 2026): V2 darker + focused glare, glazing glow only from outside, V1 closer + denser grass; v1.21 (13 Dec 2026): plant leaf materials (colour + alpha mask, two-sided), clear zone by plant width, EV 11, brighter glazing; v1.20 (13 Dec 2026): manual exterior exposure, lighter fog, plant size from the placed actor, clear zone before V1; v1.19 (13 Dec 2026): triplanar scan material, plant filter + scale, V2 test, light / post;  v1.18 (13 Dec 2026): textures fixed, all surfaces scanned, ground + plants, V1 framing, 720p;  v1.17 (13 Dec 2026): import reuse checked, assets + level saved after import;  v1.16 (13 Dec 2026): sequences made while the level is open, Turkish surface names;  v1.15 (13 Dec 2026): hit point without break_hit_result, traceable meshes;  v1.14 (13 Dec 2026): soft look-only property sets (ssp);  v1.13 (13 Dec 2026): UE 5.9 bounds call + set_editor_property pass;  v1.12 (13 Dec 2026): set_editor_property for material expressions (UE 5.9);  v1.11 (13 Dec 2026): building FBX also beside the pln copies;  v1.10 (13 Dec 2026): v4 interior + outdoor palette;  v1.9 (13 Dec 2026): + begum, v3 palette;  v1.8 (13 Dec 2026): FINAL palette;  v1.7 (13 Dec 2026): personal-board V1 / V2 per building;  v1.6 (13 Dec 2026): node cameras, palette tint, lit glazing;  v1.5 (Aras 11:04 UTC: the whole-site 3D window takes too long to export): several FBX files (one per Marquee area around the views, all in Archicad project coordinates) picked together and imported into one level; v1.4 (Aras 10:36 UTC "really really high quality really really detailed really really good textures"): every Archicad surface class gets a scanned 4K PBR set (colour, normal, roughness, AO) from Poly Haven (picked live through its API by keywords, most downloaded first; cached), mapped world-aligned at the scan's real size; v1.3 (Aras 10:19 UTC "a bat file to pick the fbx file and auto start"): run_ue5_render.bat writes the picked FBX path to cached/bergama_ue5/fbx_path.txt (the FBX stays where Archicad saved it, beside its textures) and opens UE with this script; v1.2 (Aras 10:16 UTC: the Datasmith exporter page sends him to Twinmotion; its builds cover Archicad 23-29 only, none for AC30 yet): Bergama_site.fbx (Archicad 30 FBX export) imported through Interchange when no .udatasmith is there; v1.1 (Aras 18 Nov 10:15 UTC "unreal engine 5.8.4"): texts say UE 5.8; the Datasmith exporter must be the 5.8 one; v1 (Aras 18 Nov 10:05-10:09 UTC): first UE5 renders from the Archicad model, blue hour, path tracer
+VERSION = "v1.23"   # v1.23 (13 Dec 2026): V2 shallow depth of field hides near seams; v1.22 (13 Dec 2026): V2 darker + focused glare, glazing glow only from outside, V1 closer + denser grass; v1.21 (13 Dec 2026): plant leaf materials (colour + alpha mask, two-sided), clear zone by plant width, EV 11, brighter glazing; v1.20 (13 Dec 2026): manual exterior exposure, lighter fog, plant size from the placed actor, clear zone before V1; v1.19 (13 Dec 2026): triplanar scan material, plant filter + scale, V2 test, light / post;  v1.18 (13 Dec 2026): textures fixed, all surfaces scanned, ground + plants, V1 framing, 720p;  v1.17 (13 Dec 2026): import reuse checked, assets + level saved after import;  v1.16 (13 Dec 2026): sequences made while the level is open, Turkish surface names;  v1.15 (13 Dec 2026): hit point without break_hit_result, traceable meshes;  v1.14 (13 Dec 2026): soft look-only property sets (ssp);  v1.13 (13 Dec 2026): UE 5.9 bounds call + set_editor_property pass;  v1.12 (13 Dec 2026): set_editor_property for material expressions (UE 5.9);  v1.11 (13 Dec 2026): building FBX also beside the pln copies;  v1.10 (13 Dec 2026): v4 interior + outdoor palette;  v1.9 (13 Dec 2026): + begum, v3 palette;  v1.8 (13 Dec 2026): FINAL palette;  v1.7 (13 Dec 2026): personal-board V1 / V2 per building;  v1.6 (13 Dec 2026): node cameras, palette tint, lit glazing;  v1.5 (Aras 11:04 UTC: the whole-site 3D window takes too long to export): several FBX files (one per Marquee area around the views, all in Archicad project coordinates) picked together and imported into one level; v1.4 (Aras 10:36 UTC "really really high quality really really detailed really really good textures"): every Archicad surface class gets a scanned 4K PBR set (colour, normal, roughness, AO) from Poly Haven (picked live through its API by keywords, most downloaded first; cached), mapped world-aligned at the scan's real size; v1.3 (Aras 10:19 UTC "a bat file to pick the fbx file and auto start"): run_ue5_render.bat writes the picked FBX path to cached/bergama_ue5/fbx_path.txt (the FBX stays where Archicad saved it, beside its textures) and opens UE with this script; v1.2 (Aras 10:16 UTC: the Datasmith exporter page sends him to Twinmotion; its builds cover Archicad 23-29 only, none for AC30 yet): Bergama_site.fbx (Archicad 30 FBX export) imported through Interchange when no .udatasmith is there; v1.1 (Aras 18 Nov 10:15 UTC "unreal engine 5.8.4"): texts say UE 5.8; the Datasmith exporter must be the 5.8 one; v1 (Aras 18 Nov 10:05-10:09 UTC): first UE5 renders from the Archicad model, blue hour, path tracer
 BERGAMA_ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 UDS = os.path.join(BERGAMA_ROOT, "cached", "bergama_ue5", "Bergama_site.udatasmith")
 FBX = os.path.join(BERGAMA_ROOT, "cached", "bergama_ue5", "Bergama_site.fbx")   # v1.2: Archicad 30 route
@@ -222,6 +226,7 @@ FOG_DENSITY = 0.003          # Aras 10:10 UTC "atmospheric looks": visible depth
 EXT_EV100 = 11.0             # v1.20: V1 manual exposure (EV100; higher = darker). Drawing choice, tune here
 EXT_FSTOP, EXT_ISO = 8.0, 100.0
 CLEAR_M = 8.0                # v1.20: no plants this close to the V1 camera
+V2_FSTOP, V2_FOCUS_MAX_M = 2.8, 8.0   # v1.23: V2 depth of field (drawing choice)
 INT_EV_DROP = 1.5            # v1.22: V2 exposure this many EV darker than auto (Aras "too bright")
 V1_LENS = 35.0               # v1.22: mm (was 24): building is the subject
 V1_FILL, V1_ANG = 0.65, 30.0   # v1.22: building share of frame width; view angle off the facade normal, deg
@@ -1599,6 +1604,16 @@ def building_jobs():
                 ssp(cc, post_process_settings=pps)
                 ssp(cc, post_process_blend_weight=1.0)
                 log(u"camera %s: exposure bias %+.1f, bloom 0.1 (threshold 1, size 1)" % (nm, EXPOSURE_BIAS - INT_EV_DROP))
+                try:                                      # v1.23: shallow depth of field, near seams soft
+                    fd = min(math.dist(a, b), V2_FOCUS_MAX_M * 100)
+                    fs3 = cc.get_editor_property("focus_settings")
+                    sp(fs3, focus_method=unreal.CameraFocusMethod.MANUAL)
+                    sp(fs3, manual_focus_distance=fd)
+                    ssp(cc, focus_settings=fs3)
+                    ssp(cc, current_aperture=V2_FSTOP)
+                    log(u"camera %s: focus %.1f m, f/%.1f" % (nm, fd / 100, V2_FSTOP))
+                except Exception as ex:
+                    log(u"FLAG camera %s depth of field not set (%s)" % (nm, ex))
             if manual:                                    # v1.22: focus on the facade
                 try:
                     fs2 = cc.get_editor_property("focus_settings")
