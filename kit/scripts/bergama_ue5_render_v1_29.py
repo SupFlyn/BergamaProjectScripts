@@ -38,6 +38,65 @@ r.Lumen.Reflections.HardwareRayTracing (gone in 5.9) is no longer set. Launcher 
 Project setting needed for the path tracer on UE 5.9 (Config/DefaultEngine.ini, [/Script/WindowsTargetPlatform.WindowsTargetSettings]):
 +D3D12TargetedShaderFormats=PCD3D_SM6
 
+NEW IN v1.29 (13 Dec 21:42 UTC, v1.28: trees placed but leaves masked out (bare white branch skeletons); ground grey):
+- leaf material M_BGA_Leaf_129: the mask reads the alpha map's ALPHA channel when that PNG has one (PNG colour type 4 / 6,
+  read from the file header), else its grey value (R); a colour PNG without an alpha channel is opaque (no guessing).
+  Each map's PNG type and each slot -> texture set are logged.
+- ground tint colour LAWN_HEX 6B8E4E (a drawing choice, outside the v4 palette: Aras 21:14 UTC "the ground should be
+  green"; the palette green 7C847A reads grey-beige at dusk).
+
+NEW IN v1.28 (13 Dec 21:36 UTC, v1.27 crashed UE on the Nil laptop: Interchange import of pine_tree_01_2k.fbx (814 MB
+cache) ran out of memory): pine_tree_01 dropped from TREE_IDS; tree models download at 1k first; texture sets named
+trunk / bark get an opaque material (no colour-PNG alpha).
+
+NEW IN v1.27 (13 Dec 21:24 UTC, Nil laptop read the Poly Haven catalogue: full-size trees island_tree_01/02/03,
+jacaranda_tree, pine_tree_01 exist in category "trees" but their tags (trunk / branch ...) hit the v1.19 exclusions):
+the tree group is taken BY ID from TREE_IDS (those present in the catalogue), before the keyword search.
+
+NEW IN v1.26 (13 Dec 21:23 UTC, v1.25: Begum V1 hidden by shrubs in the sight line; no real trees (tallest 3.2 m);
+ground still beige):
+- shrubs never inside the cone from the V1 camera to the building (30 deg either side of the axis, up to 10 m past the
+  aim point); only beside the frame or behind.
+- trees scaled to 8-14 m (was 6-11 m); when Poly Haven gives no tree model the largest shrub models stand in (FLAG);
+  the tallest placed plant per group is logged.
+- ground tint 1.0 to the palette green (was 0.6); N_GRASS 1600.
+
+NEW IN v1.25 (13 Dec 21:18 UTC, v1.24 V1: camera 138-167 m out, building a strip on the horizon; ground brown; trees
+tiny on the horizon):
+- V1 back to the v1.21 aim, whose frame centre matched Aras's pins (hub: glazed ground floor under the left gable;
+  Begum: main block / pavilion junction): camera D = max(20 m, 0.9 x half length) out, 0.45 x half length to the side,
+  aimed 0.15 x half length the other way along the facade, now 35 mm and 5 m up (a part of the building, as Aras
+  said "you dont need to cover the whole area"). The 65 %-of-width rule is gone: for a 111 m long building it put the
+  camera ~170 m out.
+- ground scan: Poly Haven texture with "grass" in its id or name, none with sand / rock / dirt / mud / snow / path; tint
+  0.6 to palette green.
+- 4 framing trees at the V1 frame edges (22-27 deg off the axis, 15-35 m out); other in-frame trees within 60 m.
+
+NEW IN v1.24 (13 Dec 21:15 UTC, Aras on hub V1: "the ground should be green there are no trees, there should be
+trees, camera is too low (this applies for most things)"; "focus should be here" = the main block middle):
+- ground scan tinted 85 % to the palette green (was 35 %: the "grass" pick came out as a sandy rock scan).
+- trees: 60 % placed INSIDE the V1 frame (10-26 deg off the axis beside the building, or behind it), 40 % around;
+  N_TREE 40; if Poly Haven gives no tree model, the shrub models are scaled to tree height (FLAG).
+- V1 camera V1_CAM_M = 5 m above the ground (was 1.6 m), aimed at the building's mid height (slight downward tilt),
+  still at the facade middle.
+
+NEW IN v1.23 (13 Dec 21:14 UTC, Aras on Begum V2: "hide these kind of imperfections somehow maybe get them out of
+focus"): V2 camera focuses on its far clear point (at most V2_FOCUS_MAX_M = 8 m) at f/V2_FSTOP = 2.8, so near wall /
+ceiling joints go soft; exposure is unchanged (auto, the aperture does not change it).
+
+NEW IN v1.22 (13 Dec 21:11 UTC, Aras on hub V2 v1.21: "too much glare", "too bright", "glare should be focused not
+like huge blinding in the whole window"; V1: bare dark ground, sparse planting, building small):
+- V2 camera: auto exposure INT_EV_DROP = 1.5 EV darker than v1.21, bloom 0.1 with threshold 1.0 and size 1 (small,
+  concentrated highlights); lens flare 0 everywhere.
+- glazing glow fades with distance from the camera (off within 8 m, full from 18 m): lit windows from outside, no glowing
+  window wall inside (M_BGA_GlassLit_122; that the path tracer feeds CameraPositionWS = unverified, FLAG if not).
+- V2 (Aras Begum V2: artefacts at a wall foot and a ceiling joint in a tight corridor): the camera now goes to the MOST
+  OPEN spot (mean clear distance over 16 rays), at least 2 m from every wall, room height >= 2.6 m; looks along its
+  longest clear ray. The artefacts themselves are Archicad geometry joints (not traced: unverified).
+- V1 (Aras "focus the building not the plants"): 35 mm, camera 30 deg off the facade normal, aimed at the facade middle,
+  distance set so the building fills V1_FILL = 65 % of the frame width, focus on the facade (f/8); foreground grass 30 %
+  (was 50 %), a thin edge from 3 m; shrubs keep the 8 m / 15 m clear zone.
+
 NEW IN v1.21 (13 Dec 21:06 UTC, v1.20: plants white untextured leaves, a plant at Begum's V1 lens, dark facades):
 - plants: every Poly Haven / local plant slot gets M_BGA_Leaf_121 (masked, two-sided): its own diff map as colour and
   its alpha map as opacity mask (or the diff PNG's own alpha); maps matched to slots by name tokens; a mesh whose slots
@@ -146,7 +205,7 @@ Works when: the log lists one "render" line per view, ends with "done" and 0 FLA
 import os, json, math, glob, time, shutil, datetime, urllib.request, random
 import unreal
 
-VERSION = "v1.21"   # v1.21 (13 Dec 2026): plant leaf materials (colour + alpha mask, two-sided), clear zone by plant width, EV 11, brighter glazing; v1.20 (13 Dec 2026): manual exterior exposure, lighter fog, plant size from the placed actor, clear zone before V1; v1.19 (13 Dec 2026): triplanar scan material, plant filter + scale, V2 test, light / post;  v1.18 (13 Dec 2026): textures fixed, all surfaces scanned, ground + plants, V1 framing, 720p;  v1.17 (13 Dec 2026): import reuse checked, assets + level saved after import;  v1.16 (13 Dec 2026): sequences made while the level is open, Turkish surface names;  v1.15 (13 Dec 2026): hit point without break_hit_result, traceable meshes;  v1.14 (13 Dec 2026): soft look-only property sets (ssp);  v1.13 (13 Dec 2026): UE 5.9 bounds call + set_editor_property pass;  v1.12 (13 Dec 2026): set_editor_property for material expressions (UE 5.9);  v1.11 (13 Dec 2026): building FBX also beside the pln copies;  v1.10 (13 Dec 2026): v4 interior + outdoor palette;  v1.9 (13 Dec 2026): + begum, v3 palette;  v1.8 (13 Dec 2026): FINAL palette;  v1.7 (13 Dec 2026): personal-board V1 / V2 per building;  v1.6 (13 Dec 2026): node cameras, palette tint, lit glazing;  v1.5 (Aras 11:04 UTC: the whole-site 3D window takes too long to export): several FBX files (one per Marquee area around the views, all in Archicad project coordinates) picked together and imported into one level; v1.4 (Aras 10:36 UTC "really really high quality really really detailed really really good textures"): every Archicad surface class gets a scanned 4K PBR set (colour, normal, roughness, AO) from Poly Haven (picked live through its API by keywords, most downloaded first; cached), mapped world-aligned at the scan's real size; v1.3 (Aras 10:19 UTC "a bat file to pick the fbx file and auto start"): run_ue5_render.bat writes the picked FBX path to cached/bergama_ue5/fbx_path.txt (the FBX stays where Archicad saved it, beside its textures) and opens UE with this script; v1.2 (Aras 10:16 UTC: the Datasmith exporter page sends him to Twinmotion; its builds cover Archicad 23-29 only, none for AC30 yet): Bergama_site.fbx (Archicad 30 FBX export) imported through Interchange when no .udatasmith is there; v1.1 (Aras 18 Nov 10:15 UTC "unreal engine 5.8.4"): texts say UE 5.8; the Datasmith exporter must be the 5.8 one; v1 (Aras 18 Nov 10:05-10:09 UTC): first UE5 renders from the Archicad model, blue hour, path tracer
+VERSION = "v1.29"   # v1.29 (13 Dec 2026): leaf mask from the PNG's real alpha channel, green lawn ground; v1.28 (13 Dec 2026): pine_tree_01 dropped (out of memory), trees at 1k, trunks opaque; v1.27 (13 Dec 2026): real Poly Haven trees picked by id; v1.26 (13 Dec 2026): shrubs out of the V1 view cone, trees 8-14 m, full green ground tint, denser grass; v1.25 (13 Dec 2026): V1 framed on Aras's focus points again (part of the building, 35 mm, 5 m up), grass ground scan by name, framing trees; v1.24 (13 Dec 2026): green ground, trees in the V1 frame, V1 camera 5 m up tilted down; v1.23 (13 Dec 2026): V2 shallow depth of field hides near seams; v1.22 (13 Dec 2026): V2 darker + focused glare, glazing glow only from outside, V1 closer + denser grass; v1.21 (13 Dec 2026): plant leaf materials (colour + alpha mask, two-sided), clear zone by plant width, EV 11, brighter glazing; v1.20 (13 Dec 2026): manual exterior exposure, lighter fog, plant size from the placed actor, clear zone before V1; v1.19 (13 Dec 2026): triplanar scan material, plant filter + scale, V2 test, light / post;  v1.18 (13 Dec 2026): textures fixed, all surfaces scanned, ground + plants, V1 framing, 720p;  v1.17 (13 Dec 2026): import reuse checked, assets + level saved after import;  v1.16 (13 Dec 2026): sequences made while the level is open, Turkish surface names;  v1.15 (13 Dec 2026): hit point without break_hit_result, traceable meshes;  v1.14 (13 Dec 2026): soft look-only property sets (ssp);  v1.13 (13 Dec 2026): UE 5.9 bounds call + set_editor_property pass;  v1.12 (13 Dec 2026): set_editor_property for material expressions (UE 5.9);  v1.11 (13 Dec 2026): building FBX also beside the pln copies;  v1.10 (13 Dec 2026): v4 interior + outdoor palette;  v1.9 (13 Dec 2026): + begum, v3 palette;  v1.8 (13 Dec 2026): FINAL palette;  v1.7 (13 Dec 2026): personal-board V1 / V2 per building;  v1.6 (13 Dec 2026): node cameras, palette tint, lit glazing;  v1.5 (Aras 11:04 UTC: the whole-site 3D window takes too long to export): several FBX files (one per Marquee area around the views, all in Archicad project coordinates) picked together and imported into one level; v1.4 (Aras 10:36 UTC "really really high quality really really detailed really really good textures"): every Archicad surface class gets a scanned 4K PBR set (colour, normal, roughness, AO) from Poly Haven (picked live through its API by keywords, most downloaded first; cached), mapped world-aligned at the scan's real size; v1.3 (Aras 10:19 UTC "a bat file to pick the fbx file and auto start"): run_ue5_render.bat writes the picked FBX path to cached/bergama_ue5/fbx_path.txt (the FBX stays where Archicad saved it, beside its textures) and opens UE with this script; v1.2 (Aras 10:16 UTC: the Datasmith exporter page sends him to Twinmotion; its builds cover Archicad 23-29 only, none for AC30 yet): Bergama_site.fbx (Archicad 30 FBX export) imported through Interchange when no .udatasmith is there; v1.1 (Aras 18 Nov 10:15 UTC "unreal engine 5.8.4"): texts say UE 5.8; the Datasmith exporter must be the 5.8 one; v1 (Aras 18 Nov 10:05-10:09 UTC): first UE5 renders from the Archicad model, blue hour, path tracer
 BERGAMA_ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 UDS = os.path.join(BERGAMA_ROOT, "cached", "bergama_ue5", "Bergama_site.udatasmith")
 FBX = os.path.join(BERGAMA_ROOT, "cached", "bergama_ue5", "Bergama_site.fbx")   # v1.2: Archicad 30 route
@@ -209,6 +268,11 @@ FOG_DENSITY = 0.003          # Aras 10:10 UTC "atmospheric looks": visible depth
 EXT_EV100 = 11.0             # v1.20: V1 manual exposure (EV100; higher = darker). Drawing choice, tune here
 EXT_FSTOP, EXT_ISO = 8.0, 100.0
 CLEAR_M = 8.0                # v1.20: no plants this close to the V1 camera
+V2_FSTOP, V2_FOCUS_MAX_M = 2.8, 8.0   # v1.23: V2 depth of field (drawing choice)
+INT_EV_DROP = 1.5            # v1.22: V2 exposure this many EV darker than auto (Aras "too bright")
+V1_CAM_M = 5.0               # v1.24: V1 camera height above the ground, m (Aras "camera is too low")
+V1_LENS = 35.0               # v1.22: mm (was 24): building is the subject
+V1_FILL, V1_ANG = 0.65, 30.0   # v1.22: building share of frame width; view angle off the facade normal, deg
 SPP = 512                   # path tracer samples per pixel
 WARMUP = 64                  # frames before the shot (Lumen / exposure settle)
 
@@ -231,9 +295,10 @@ TEX_MAP = [
     (("concrete", "screed", "aac", "bims", " rc", "frame grey", "insulation"), ("concrete",)),
 ]
 # ---- v1.6 palette (Aras 13 Dec 13:03 UTC image; hex read by averaging a 5x5 sample in each swatch = approximate)
+LAWN_HEX = "6B8E4E"          # v1.29: ground grass tint, drawing choice outside the palette (Aras "ground should be green")
 PALETTE = {"calm": "DED9D2", "quiet": "BAC5BF", "active": "D0BFBF", "lab": "B9C2C9", "service": "CCCAC4",
            "circulation": "E2E1DC", "deck": "C99C7F", "green": "7C847A", "river": "9AACB5",
-           "lines": "64665B"}   # v1.10: v4 zone/interior roles + v4 outdoor roles
+           "lines": "64665B", "lawn": LAWN_HEX}   # v1.10: v4 zone/interior roles + v4 outdoor roles
 # Archicad material name (lower case, contains) -> (Poly Haven words or None = plain paint, palette role, tint 0..1,
 # roughness for plain paint). First matching row wins; rows not here fall through to TEX_MAP. Drawing choices.
 PAL_MAP = [
@@ -266,8 +331,9 @@ DEFAULT_ROW = ((), ("plaster",), "calm", 0.4, 0)   # v1.18: any surface no row n
 # ---- v1.18 surroundings (drawing choices)
 GROUND_M = 1000.0            # m: ground plane side
 APRON_M = 6.0                # m: paved strip round the footprint
+TREE_IDS = ("island_tree_01", "island_tree_02", "island_tree_03", "jacaranda_tree")   # v1.27; v1.28: pine_tree_01 out (OOM)
 VEG_PER_GROUP = 3            # Poly Haven plant models per group (grass, shrub, tree)
-N_GRASS, N_SHRUB, N_TREE = 520, 140, 26
+N_GRASS, N_SHRUB, N_TREE = 1600, 160, 40   # v1.22: grass round the building
 VEG_DIR = os.path.join(BERGAMA_ROOT, "cached", "bergama_ue5", "plants_polyhaven")
 PLANTS_LOCAL = os.path.join(BERGAMA_ROOT, "cached", "bergama_ue5", "plants")   # any plant FBX Aras unzips here
 PH_API = "https://api.polyhaven.com"
@@ -558,7 +624,7 @@ def _get(url, dst=None):
     return json.loads(data.decode("utf-8"))
 
 
-def ph_pick(words, cat):
+def ph_pick(words, cat, need_name=False, exclude=()):
     """the most downloaded Poly Haven texture whose name, tags and categories hold every word AND that has a colour
     map (v1.19: the next match is tried when one has none)"""
     if not cat or not words:
@@ -567,6 +633,9 @@ def ph_pick(words, cat):
     for aid, a in cat.items():
         hay = (aid + " " + a.get("name", "") + " " + " ".join(a.get("tags", [])) + " " +
                " ".join(a.get("categories", []))).lower()
+        nm_ = (aid + " " + a.get("name", "")).lower()
+        if any(x in nm_ for x in exclude) or (need_name and not all(w in nm_ for w in words)):   # v1.25
+            continue
         if all(w in hay for w in words):
             ranked.append((a.get("download_count", 0), aid))
     for _, aid in sorted(ranked, reverse=True)[:6]:
@@ -741,10 +810,10 @@ def paint_material():
 
 def glass_material():
     """v1.6 M_BGA_GlassLit: thin clear glass with a warm 2700 K glow = lit rooms behind the glazing at blue hour"""
-    p = "/Game/Bergama/M_BGA_GlassLit_121"
+    p = "/Game/Bergama/M_BGA_GlassLit_122"
     if EAL.does_asset_exist(p):
         return EAL.load_asset(p)
-    m = unreal.AssetToolsHelpers.get_asset_tools().create_asset("M_BGA_GlassLit_121", "/Game/Bergama", unreal.Material,
+    m = unreal.AssetToolsHelpers.get_asset_tools().create_asset("M_BGA_GlassLit_122", "/Game/Bergama", unreal.Material,
                                                                unreal.MaterialFactoryNew())
     m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
     try:
@@ -762,6 +831,24 @@ def glass_material():
         else:
             n = ML.create_material_expression(m, unreal.MaterialExpressionConstant)
             sp(n, r=val)
+        if prop == unreal.MaterialProperty.MP_EMISSIVE_COLOR:     # v1.22: glow only seen from outside (>= 8-18 m)
+            cp = ML.create_material_expression(m, unreal.MaterialExpressionCameraPositionWS)
+            wp = ML.create_material_expression(m, unreal.MaterialExpressionWorldPosition)
+            ds = ML.create_material_expression(m, unreal.MaterialExpressionDistance)
+            sb = ML.create_material_expression(m, unreal.MaterialExpressionSubtract)
+            sp(sb, const_b=800.0)
+            mu = ML.create_material_expression(m, unreal.MaterialExpressionMultiply)
+            sp(mu, const_b=0.001)
+            sa = ML.create_material_expression(m, unreal.MaterialExpressionSaturate)
+            fm = ML.create_material_expression(m, unreal.MaterialExpressionMultiply)
+            ok = all((ML.connect_material_expressions(cp, "", ds, "A"), ML.connect_material_expressions(wp, "", ds, "B"),
+                      ML.connect_material_expressions(ds, "", sb, "A"), ML.connect_material_expressions(sb, "", mu, "A"),
+                      ML.connect_material_expressions(mu, "", sa, ""), ML.connect_material_expressions(n, "", fm, "A"),
+                      ML.connect_material_expressions(sa, "", fm, "B")))
+            if ok:
+                n = fm
+            else:
+                log(u"FLAG glass glow distance fade not wired: glow everywhere")
         ML.connect_material_property(n, "", prop)
     ML.recompile_material(m)
     EAL.save_loaded_asset(m)
@@ -938,7 +1025,8 @@ def light_rig(ox, oy, sy, gz):
                    ("path_tracing_enable_denoiser", True), ("path_tracing_max_bounces", 32),
                    ("path_tracing_samples_per_pixel", SPP),
                    ("bloom_intensity", 0.35), ("vignette_intensity", 0.3), ("film_slope", 0.82), ("film_toe", 0.6),
-                   ("film_shoulder", 0.26), ("film_white_clip", 0.04)):    # v1.19: filmic contrast, gentle bloom
+                   ("film_shoulder", 0.26), ("film_white_clip", 0.04),
+                   ("lens_flare_intensity", 0.0)):    # v1.19: filmic contrast, gentle bloom
         try:
             s.set_editor_property("override_" + k, True)
             s.set_editor_property(k, val)
@@ -1120,9 +1208,9 @@ def site_jobs(ox, oy):
     return jobs
 
 
-def make_scan(nmi, words, colname, amt, cat):
+def make_scan(nmi, words, colname, amt, cat, **kw):
     """v1.18: a palette-tinted scan material instance (reused); None when no scan could be made"""
-    pick = ph_pick(words, cat) if cat else None
+    pick = ph_pick(words, cat, **kw) if cat else None
     if not pick:
         return None
     aid, info = pick
@@ -1185,11 +1273,11 @@ _KIND = (("alpha", ("alpha", "opacity", "mask")), ("col", ("diff", "diffuse", "a
 
 
 def leaf_material():
-    """v1.21 M_BGA_Leaf_121: masked two-sided foliage: Col (RGB) -> base colour, opacity mask = Alpha.R or Col.A"""
-    p = "/Game/Bergama/M_BGA_Leaf_121"
+    """v1.21 M_BGA_Leaf_129: masked two-sided foliage: Col (RGB) -> base colour, opacity mask = Alpha.R or Col.A"""
+    p = "/Game/Bergama/M_BGA_Leaf_129"
     if EAL.does_asset_exist(p):
         return EAL.load_asset(p)
-    m = unreal.AssetToolsHelpers.get_asset_tools().create_asset("M_BGA_Leaf_121", "/Game/Bergama", unreal.Material,
+    m = unreal.AssetToolsHelpers.get_asset_tools().create_asset("M_BGA_Leaf_129", "/Game/Bergama", unreal.Material,
                                                                unreal.MaterialFactoryNew())
     sp(m, blend_mode=unreal.BlendMode.BLEND_MASKED)
     sp(m, two_sided=True)
@@ -1207,7 +1295,12 @@ def leaf_material():
     alp = E(unreal.MaterialExpressionTextureSampleParameter2D, -800, 200, parameter_name="Alpha", texture=white)
     use = E(unreal.MaterialExpressionScalarParameter, -800, 450, parameter_name="UseColA", default_value=0.0)
     lp = E(unreal.MaterialExpressionLinearInterpolate, -400, 250)
-    for a, ao, b, bi in ((alp, "R", lp, "A"), (col, "A", lp, "B"), (use, "", lp, "Alpha")):
+    afa = E(unreal.MaterialExpressionScalarParameter, -800, 650, parameter_name="AlphaFromA", default_value=0.0)
+    la = E(unreal.MaterialExpressionLinearInterpolate, -600, 300)          # v1.29: alpha map R or A
+    for a, ao, b, bi in ((alp, "R", la, "A"), (alp, "A", la, "B"), (afa, "", la, "Alpha")):
+        if not ML.connect_material_expressions(a, ao, b, bi):
+            bad.append(u"%s -> %s" % (ao, bi))
+    for a, ao, b, bi in ((la, "", lp, "A"), (col, "A", lp, "B"), (use, "", lp, "Alpha")):
         if not ML.connect_material_expressions(a, ao, b, bi):
             bad.append(u"%s -> %s" % (ao, bi))
     rg = E(unreal.MaterialExpressionConstant, -400, 0, r=0.7)
@@ -1225,6 +1318,18 @@ def leaf_material():
 def _toks(t):
     return set(w for w in "".join(ch if ch.isalnum() else " " for ch in t.lower()).split()
                if len(w) > 1 and not w[:-1].isdigit() and w not in ("mat", "material", "fbx"))
+
+
+def png_alpha(path):
+    """v1.29: True when the PNG file has an alpha channel (IHDR colour type 4 or 6), None when not a PNG"""
+    try:
+        with open(path, "rb") as fh:
+            h = fh.read(26)
+        if h[:8] != b"\x89PNG\r\n\x1a\n":
+            return None
+        return h[25] in (4, 6)
+    except Exception:
+        return None
 
 
 def dress_plant(meshes, root, dest):
@@ -1284,19 +1389,27 @@ def dress_plant(meshes, root, dest):
                     made[best] = None
                 else:
                     ML.set_material_instance_texture_parameter_value(mi, "Col", tc)
+                    ML.set_material_instance_scalar_parameter_value(mi, "UseColA", 0.0)   # v1.28: reused MI reset
+                    ML.set_material_instance_scalar_parameter_value(mi, "AlphaFromA", 0.0)
+                    ML.set_material_instance_texture_parameter_value(mi, "Alpha",
+                                                                     EAL.load_asset("/Engine/EngineResources/WhiteSquareTexture"))
                     how = u"opaque"
                     if f.get("alpha"):
                         ta = import_tex(f["alpha"], dest + "/tex", "alpha")
                         if ta:
                             ML.set_material_instance_texture_parameter_value(mi, "Alpha", ta)
                             ML.set_material_instance_scalar_parameter_value(mi, "UseColA", 0.0)
-                            how = u"alpha map"
-                    elif f["col"].lower().endswith(".png"):
+                            hasa = png_alpha(f["alpha"])                     # v1.29
+                            ML.set_material_instance_scalar_parameter_value(mi, "AlphaFromA", 1.0 if hasa else 0.0)
+                            how = u"alpha map %s (%s)" % (os.path.basename(f["alpha"]),
+                                                          u"its alpha channel" if hasa else u"its grey value")
+                    elif png_alpha(f["col"]) and not any(w in best for w in ("trunk", "bark")):   # v1.29: real alpha only
                         ML.set_material_instance_scalar_parameter_value(mi, "UseColA", 1.0)
-                        how = u"colour PNG alpha (unverified that it has one)"
+                        how = u"colour PNG alpha channel"
                     EAL.save_loaded_asset(mi)
                     made[best] = mi
                     log(u"plant material %s: %s, mask from %s" % (best, os.path.basename(f["col"]), how))
+            log(u"plant slot %s [%d] '%s' -> %s" % (ms.get_name(), i, nm.strip(), best))   # v1.29
             if made.get(best):
                 ms.set_material(i, made[best])
             else:
@@ -1338,12 +1451,17 @@ def plants():
             g = group(h)
             if g:
                 cand[g].append((a.get("download_count", 0), aid))
+        ids = [t for t in TREE_IDS if t in cat]                   # v1.27: real trees by id
+        if ids:
+            cand["tree"] = [(len(ids) - i_, t) for i_, t in enumerate(ids)]
+        else:
+            log(u"FLAG none of TREE_IDS in the Poly Haven catalogue: tree keyword search")
         for g, lst in cand.items():
-            for _, aid in sorted(lst, reverse=True)[:VEG_PER_GROUP]:
+            for _, aid in sorted(lst, reverse=True)[:(len(ids) if g == "tree" and ids else VEG_PER_GROUP)]:
                 try:
                     fl = _get(PH_API + "/files/" + aid)
                     e = None
-                    for res in ("2k", "1k", "4k"):
+                    for res in (("1k", "2k") if g == "tree" else ("2k", "1k", "4k")):   # v1.28: trees light
                         e = ((fl.get("fbx") or {}).get(res) or {}).get("fbx")
                         if e:
                             break
@@ -1387,7 +1505,8 @@ def surroundings(key, c, ext, lo, cam, look):
     except Exception:
         cat = None
     plane = EAL.load_asset("/Engine/BasicShapes/Plane")
-    gmi = make_scan("MI_ENV_ground", ("grass",), "green", 0.35, cat)
+    gmi = make_scan("MI_ENV_ground_125", ("grass",), "lawn", 1.0, cat, need_name=True,
+                    exclude=("sand", "rock", "dirt", "mud", "snow", "path"))   # v1.25: a grass scan by name
     ami = make_scan("MI_ENV_apron", ("paving",), "service", 0.4, cat)
     g = mesh_actor(plane, (c.x, c.y, lo.z - 3.0), 0.0, (GROUND_M, GROUND_M, 1.0), collide=True)
     if g and gmi:
@@ -1415,7 +1534,8 @@ def surroundings(key, c, ext, lo, cam, look):
         return math.degrees(math.acos(cs)), d
     n = {"grass": 0, "shrub": 0, "tree": 0}
 
-    HGT = {"grass": (40.0, 90.0), "shrub": (80.0, 180.0), "tree": (600.0, 1100.0)}   # v1.19: real heights, cm
+    HGT = {"grass": (40.0, 90.0), "shrub": (80.0, 180.0), "tree": (800.0, 1400.0)}   # v1.26: trees 8-14 m
+    top = {"grass": 0.0, "shrub": 0.0, "tree": 0.0}   # v1.19: real heights, cm
 
     seen = {}
 
@@ -1423,7 +1543,10 @@ def surroundings(key, c, ext, lo, cam, look):
         if not P.get(grp):
             return
         ang, dist = view(x, y)                            # v1.20: clear zone in front of the V1 camera
-        if dist < CLEAR_M * 100 or (ang < 25 and dist < 1500):
+        low = grp == "grass"                              # v1.22: grass stays under eye level: 3 m clear only
+        if grp == "shrub" and ang < 30 and dist < vd + 1000:   # v1.26: no shrub in the view cone to the building
+            return
+        if (low and dist < 300) or (not low and (dist < CLEAR_M * 100 or (ang < 25 and dist < 1500))):
             return
         m = rnd.choice(P[grp])
         a = mesh_actor(m, (x, y, lo.z - 3.0), rnd.uniform(0, 360), (1.0, 1.0, 1.0))
@@ -1445,14 +1568,15 @@ def surroundings(key, c, ext, lo, cam, look):
             ang2, d2 = view(bo.x, bo.y)
         except Exception:
             rad, ang2, d2 = 0.0, ang, dist
-        if d2 - rad < CLEAR_M * 100 or (ang2 < 25 and d2 - rad < 1500):
+        if (low and d2 - rad < 300) or (not low and (d2 - rad < CLEAR_M * 100 or (ang2 < 25 and d2 - rad < 1500))):
             EAS.destroy_actor(a)
             return
         n[grp] += 1
+        top[grp] = max(top[grp], s_ * hz)
     k = 0
     while n["grass"] < N_GRASS and k < N_GRASS * 6:      # half in the V1 foreground, half round the building
         k += 1
-        if k % 2:
+        if k % 10 < 3:                                    # v1.22: 30 % in the V1 foreground (Aras: building, not plants)
             a_ = math.radians(rnd.uniform(-38, 38))
             r_ = rnd.uniform(250, 1400)
             ca, sa = math.cos(a_), math.sin(a_)
@@ -1478,18 +1602,40 @@ def surroundings(key, c, ext, lo, cam, look):
             continue
         put("shrub", x, y, 0.8, 1.5)
     k = 0
+    if not P.get("tree") and P.get("shrub"):              # v1.24; v1.26: the largest shrub models
+        def _h(m):
+            try:
+                return m.get_bounding_box().max.z - m.get_bounding_box().min.z
+            except Exception:
+                return 0.0
+        P["tree"] = sorted(P["shrub"], key=_h, reverse=True)[:max(1, len(P["shrub"]) // 2)]
+        log(u"FLAG no Poly Haven tree model: shrub models scaled to tree height")
     while n["tree"] < N_TREE and k < N_TREE * 20:        # beside / behind, never between camera and building
         k += 1
-        x = rnd.uniform(c.x - ext.x - 7000, c.x + ext.x + 7000)
-        y = rnd.uniform(c.y - ext.y - 7000, c.y + ext.y + 7000)
+        if n["tree"] < 4:                                 # v1.25: framing trees at the frame edges
+            a_ = math.radians((1 if n["tree"] % 2 else -1) * rnd.uniform(22, 27))
+            r_ = rnd.uniform(1500, 3500)
+            ca, sa = math.cos(a_), math.sin(a_)
+            x = cam[0] + (vx * ca - vy * sa) / vd * r_
+            y = cam[1] + (vx * sa + vy * ca) / vd * r_
+        elif k % 5 < 3:                                   # v1.24: in the V1 frame, beside or behind the building
+            a_ = math.radians(rnd.choice((-1, 1)) * rnd.uniform(10, 26))
+            r_ = rnd.uniform(vd - 1500, min(vd + 4000, 6000))
+            ca, sa = math.cos(a_), math.sin(a_)
+            x = cam[0] + (vx * ca - vy * sa) / vd * r_
+            y = cam[1] + (vx * sa + vy * ca) / vd * r_
+        else:
+            x = rnd.uniform(c.x - ext.x - 7000, c.x + ext.x + 7000)
+            y = rnd.uniform(c.y - ext.y - 7000, c.y + ext.y + 7000)
         if in_box(x, y, ax0 - 300, ax1 + 300, ay0 - 300, ay1 + 300):
             continue
         ang, dist = view(x, y)
-        if dist < 2500 or (ang < 40 and dist < vd + 2000):     # v1.19: 25 m clear + wider corridor
+        if dist < 2500 or (ang < 10 and dist < vd + 2000) or (ang < 20 and dist < vd + 500):   # v1.24: facade kept clear
             continue
         put("tree", x, y, 0.9, 1.3)
-    log(u"surroundings %s: ground %s, apron %s, %d grass, %d shrubs, %d trees" % (
-        key, "scan" if gmi else "plain", "scan" if ami else "plain", n["grass"], n["shrub"], n["tree"]))
+    log(u"surroundings %s: ground %s, apron %s, %d grass, %d shrubs, %d trees; tallest placed: grass %.1f m, "
+        u"shrub %.1f m, tree %.1f m" % (key, "scan" if gmi else "plain", "scan" if ami else "plain", n["grass"],
+                                       n["shrub"], n["tree"], top["grass"] / 100, top["shrub"] / 100, top["tree"] / 100))
     if not any(n.values()):
         log(u"FLAG surroundings %s: no plants placed (no plant models)" % key)
 
@@ -1526,17 +1672,17 @@ def building_jobs():
             lax, nrm, Lh, Sh = (1.0, 0.0), (0.0, -BLD_Y_SIGN), ext.x, ext.y    # facade facing Archicad south
         else:
             lax, nrm, Lh, Sh = (0.0, 1.0), (-1.0, 0.0), ext.y, ext.x           # facade facing Archicad west
-        D = max(2000.0, 0.9 * Lh)                                  # about half the length (Lh = half length)
+        D = max(2000.0, 0.9 * Lh)                                  # v1.25: the v1.21 aim (centre = Aras's pins)
         ex_ = c.x + nrm[0] * (Sh + D) - lax[0] * 0.45 * Lh
         ey_ = c.y + nrm[1] * (Sh + D) - lax[1] * 0.45 * Lh
         g = None
-        ez = lo.z + EYE_M * 100
-        tx_, ty_ = c.x + nrm[0] * Sh + lax[0] * 0.15 * Lh, c.y + nrm[1] * Sh + lax[1] * 0.15 * Lh
-        tz = ez
+        ez = lo.z + V1_CAM_M * 100                                  # v1.24: 5 m up
+        tx_, ty_ = c.x + nrm[0] * Sh + lax[0] * 0.15 * Lh, c.y + nrm[1] * Sh + lax[1] * 0.15 * Lh   # v1.25
+        tz = min(lo.z + ext.z, ez - 50)                             # v1.24: building mid height, slight tilt down
         W, H = PX_W, int(round(PX_W * ASPECT))
         surroundings(key, c, ext, lo, (ex_, ey_), (tx_, ty_))      # v1.18
 
-        def cam_at(nm, a, b, lens, manual=False):
+        def cam_at(nm, a, b, lens, manual=False, interior=False):
             rot = unreal.MathLibrary.make_rot_from_x(unreal.Vector(b[0] - a[0], b[1] - a[1], b[2] - a[2]))
             cam = spawn(unreal.CineCameraActor, a, rot, "BGA_cam")
             cam.set_actor_label(u"BGA_" + nm)
@@ -1548,6 +1694,36 @@ def building_jobs():
             fs = cc.get_editor_property("focus_settings")
             sp(fs, focus_method=unreal.CameraFocusMethod.DISABLE)
             ssp(cc, focus_settings=fs)
+            if interior:                                  # v1.22: darker, focused highlights (Aras 21:11 UTC)
+                pps = cc.get_editor_property("post_process_settings")
+                for k, val in (("auto_exposure_bias", EXPOSURE_BIAS - INT_EV_DROP), ("bloom_intensity", 0.1),
+                               ("bloom_threshold", 1.0), ("bloom_size_scale", 1.0), ("lens_flare_intensity", 0.0)):
+                    try:
+                        pps.set_editor_property("override_" + k, True)
+                        pps.set_editor_property(k, val)
+                    except Exception as ex:
+                        log(u"FLAG camera %s post %s not set (%s)" % (nm, k, ex))
+                ssp(cc, post_process_settings=pps)
+                ssp(cc, post_process_blend_weight=1.0)
+                log(u"camera %s: exposure bias %+.1f, bloom 0.1 (threshold 1, size 1)" % (nm, EXPOSURE_BIAS - INT_EV_DROP))
+                try:                                      # v1.23: shallow depth of field, near seams soft
+                    fd = min(math.dist(a, b), V2_FOCUS_MAX_M * 100)
+                    fs3 = cc.get_editor_property("focus_settings")
+                    sp(fs3, focus_method=unreal.CameraFocusMethod.MANUAL)
+                    sp(fs3, manual_focus_distance=fd)
+                    ssp(cc, focus_settings=fs3)
+                    ssp(cc, current_aperture=V2_FSTOP)
+                    log(u"camera %s: focus %.1f m, f/%.1f" % (nm, fd / 100, V2_FSTOP))
+                except Exception as ex:
+                    log(u"FLAG camera %s depth of field not set (%s)" % (nm, ex))
+            if manual:                                    # v1.22: focus on the facade
+                try:
+                    fs2 = cc.get_editor_property("focus_settings")
+                    sp(fs2, focus_method=unreal.CameraFocusMethod.MANUAL)
+                    sp(fs2, manual_focus_distance=math.dist(a, b))
+                    ssp(cc, focus_settings=fs2)
+                except Exception as ex:
+                    log(u"FLAG camera %s focus not set (%s)" % (nm, ex))
             if manual:                                    # v1.20: fixed exposure for the exterior
                 shut = (2.0 ** EXT_EV100) / (EXT_FSTOP ** 2) * (EXT_ISO / 100.0)    # 1/s: EV100 = log2(N^2 / t)
                 ssp(cc, current_aperture=EXT_FSTOP)
@@ -1567,10 +1743,10 @@ def building_jobs():
                     nm, EXT_EV100, EXT_ISO, EXT_FSTOP, shut))
             return cam
         dst = (os.path.join(BLD_OUT, key), os.path.join(BLD_BOARD, key))
-        out.append((u"V1", make_seq(u"B_%s_V1" % key, cam_at(u"B_%s_V1" % key, (ex_, ey_, ez), (tx_, ty_, tz), 24.0, True)),
+        out.append((u"V1", make_seq(u"B_%s_V1" % key, cam_at(u"B_%s_V1" % key, (ex_, ey_, ez), (tx_, ty_, tz), V1_LENS, True)),
                     W, H, lv, dst, key))
-        log(u"view %s V1: 3/4 on the long facade, %.0f m out, eye %.1f m, level camera, 24 mm, %d x %d px" % (
-            key, D / 100, EYE_M, W, H))
+        log(u"view %s V1: 3/4 on the long facade, %.0f m out, eye %.1f m, tilted to mid height, %.0f mm, %d x %d px" % (
+            key, D / 100, V1_CAM_M, V1_LENS, W, H))
         # V2 interior: inside spots on the ground floor
         spots = []
         for ix in range(BLD_GRID):
@@ -1582,9 +1758,9 @@ def building_jobs():
                     continue
                 z = f + EYE_M * 100
                 ceil = trace((x, y, z), (x, y, z + 500))           # v1.19: a real ceiling within 5 m
-                if ceil is None:
+                if ceil is None or ceil.z - f < 260:              # v1.22: room height >= 2.6 m (not under a low slope)
                     continue
-                walls, best = 0, (0.0, None)
+                walls, best, ds_ = 0, (0.0, None), []
                 for ang in range(0, 360, 22):                      # v1.19: 16+ rays, walls within 15 m
                     r = math.radians(ang)
                     far = (x + math.cos(r) * 1500, y + math.sin(r) * 1500, z)
@@ -1593,19 +1769,20 @@ def building_jobs():
                         continue
                     dd = math.hypot(h.x - x, h.y - y)
                     walls += 1
+                    ds_.append(dd)
                     if dd > best[0]:
                         best = (dd, r)
-                if walls >= 15 and best[0] >= 400:
-                    spots.append((best[0], x, y, z, best[1], ceil.z))
+                if walls >= 15 and best[0] >= 400 and min(ds_) >= 200:   # v1.22: >= 2 m clear all round
+                    spots.append((sum(ds_) / len(ds_), x, y, z, best[1], ceil.z, best[0]))   # v1.22: most open room
         if not spots:
             log(u"FLAG %s V2: no inside spot found (ceiling + walls round on the ground floor): interior left out" % key)
             continue
         spots.sort(reverse=True)
-        dd, x, y, z, r, cz = spots[0]
+        _, x, y, z, r, cz, dd = spots[0]
         look = (x + math.cos(r) * dd, y + math.sin(r) * dd, z - 20)
-        out.append((u"V2", make_seq(u"B_%s_V2" % key, cam_at(u"B_%s_V2" % key, (x, y, z), look, BLD_INT_LENS)),
+        out.append((u"V2", make_seq(u"B_%s_V2" % key, cam_at(u"B_%s_V2" % key, (x, y, z), look, BLD_INT_LENS, interior=True)),
                     W, H, lv, dst, key))
-        for _, sx, sy_, sz, _, scz in spots[:12]:
+        for _, sx, sy_, sz, _, scz, _ in spots[:12]:
             pl = spawn(unreal.PointLight, (sx, sy_, scz - 40), None, "BGA_room")
             pc = pl.get_component_by_class(unreal.PointLightComponent)
             pc.set_mobility(unreal.ComponentMobility.MOVABLE)
