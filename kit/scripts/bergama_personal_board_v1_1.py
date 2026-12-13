@@ -46,7 +46,7 @@ WHO = {
     # v1.3 (Aras 13 Dec 13:21 "same ... nil and begum"): their LATEST files nilSon / Begum_community_plan_SON, board on _board copies
     "hub": {"match": "nilson", "title": u"BERGAMA CONNECTION HUB",
             "person": u"Nil Cetin   22080004015", "node": u"N1",
-            "idea": u"quiet and noisy split by building end; 8 m core band as sound buffer",   # rev4 handover sec 1 (9 Dec)
+            "idea": u"links the upper and lower neighbourhoods around a social gathering place; quiet and noisy ends",   # Aras 13 Dec 13:45 + rev4 handover sec 1
             "cats": {}, "body_names": [u"hub"], "body_keys": {}},
     "begum": {"match": "begum", "title": u"BERGAMA COMMUNITY BUILDING",
               "person": u"Begum Arslan", "node": u"N5", "idea": u"",
