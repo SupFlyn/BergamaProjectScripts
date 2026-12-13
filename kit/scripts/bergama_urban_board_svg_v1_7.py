@@ -1,5 +1,45 @@
 # -*- coding: utf-8 -*-
-"""Bergama part B URBAN DESIGN boards B1 + B2 from Aras's masterplan SVG, v1 (13 Dec 2026). Runs OUTSIDE Archicad/Rhino.
+"""Bergama part B URBAN DESIGN boards B1 + B2 from Aras's masterplan SVG, v1.7 (13 Dec 2026). Runs OUTSIDE Archicad/Rhino.
+
+NEW IN v1.7 (Aras 13 Dec 08:47 UTC: "N1 b is not parallel to building its angled and n6 b also needs to go through the
+building"): section_lines v17. N1-B parallel to the N1 buildings (130.3 deg) through the strip where both footprints
+overlap; N6-B moved 10.5 m onto the middle of the N6 building's long leg. Else = v1.6.
+
+NEW IN v1.6 (Aras 13 Dec 08:42 UTC: "N1 in section should cut though for both and bigger one, n6 secitons should be
+perpendicular to aras building now they are with an angled"): section_lines v16. N1-B through the middles of both N1
+buildings (masterplan footprints 819 m2 and 232 m2, read from the v1.5 board), N1-A (his direction) through the
+bigger one. N6-A / N6-B square to the N6 building (rot 310.09 deg, master_links) through the middle of its masterplan
+footprint (66.9 x 38.1 m along / across that axis). All 230 m; LOOK kept on the same side, square to the line.
+Else = v1.5.
+
+NEW IN v1.5 (Aras 13 Dec 04:42 UTC: "We dont need scale bar since they are all scaled as main scale drawing like 1/1000
+and 1/500 ... add these description below the drawings too and section cut names"): no scale bars; a caption under
+every drawing: B1 "MASTER PLAN  1:1000", B2 "N? <name>  PLAN  1:500", "SECTION N?-A  1:500" / "SECTION N?-B
+1:500" under each section box, "N? EYE LEVEL VIEW" / "N? AERIAL VIEW" under the 3D boxes. Else = v1.4.
+
+NEW IN v1.4 (Aras 13 Dec 04:34 UTC card: "Only N2 and N3 shorter"): N2 and N3 sections 150 m, the other eight stay
+230 m (section_lines v15). Else = v1.3.
+
+NEW IN v1.3 (Aras 13 Dec 04:33 UTC: "Seciton cuts in nod 2-3 is too long also masterplan is not fitted inside of board
+frame in left side some part of the master plan cutted of"): all 12 sections 150 m (N2 and N3 centres are 191 m apart;
+his shortest across line, N3, is 152 m), same middles and directions (section_lines v14); B1 starts at his
+artboard's left edge, legend column 190 mm (title on two lines, scale bar 0-100 m). Else = v1.2.
+
+NEW IN v1.2 (Aras 13 Dec 04:21-04:22 UTC, red section lines with facing hooks drawn on msterp.pdf: "how section needs
+to be taken with its facing direction", "The lenght of the sections that are parallel to river should be ... match
+the lenghts of the sections that are perpendecular to river", "make the lenghts at the lenght of the longest section
+that is perpendecular to river", "all sections should be in the same lenght"): section_lines v13 = his 12 red lines
+(screenshot registered on 5 building blobs, residuals under 2 m), each kept on its own middle and direction, all set
+to 230 m (his longest across-river line N6 measures 234.6 m; 230 m = one 460 mm B2 column at 1:500, rounded down
+so the six columns fit 285 cm); A = across the river, B = along it. LOOK = his facing direction (hooks read by eye):
+drawn as arrows at both ends. B1 window kept inside his artboard. Else = v1.1.
+
+NEW IN v1.1 (Aras 13 Dec 04:17 UTC, his marks on msterp.pdf: "You can do the fixing in the boxes for the same
+relative size, but these are the locations that it needs to be taken from"): node box centres = the middles of his
+six hand-drawn boxes (phone screenshot registered to the v1 preview on 5 building/heritage blobs, residuals under
+3 preview px = 13 m); every box the same size, 230 x 100 m (B2 columns 460 mm fill the board); no slides.
+Section lines that no longer crossed their box (N3-A, N3-B, N6-A) moved parallel so their middle is the box centre
+(section_lines v12; v11 kept in kit/Data/section_lines.json "lines_v11"). Else = v1.
 
 Aras 13 Dec 04:04 UTC (card): "Build the board's masterplan from your masterplan SVG instead of Archicad plan views?"
 -> "Yes, from the SVG". 04:02 UTC: "first in board put plans and masterplan ... then you can get sections ... do
@@ -21,7 +61,7 @@ Log: logs/urban_board_svg_<time>.txt
 """
 import os, re, sys, json, time, glob, base64, shutil, subprocess, math
 
-VERSION = "v1"
+VERSION = "v1.7"
 ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 CDIR = os.path.join(ROOT, "cached", "bergama_urban_board")
 OUT = os.path.join(ROOT, "output", "urban_board")
@@ -41,23 +81,42 @@ SHEET = (2850.0, 590.0)                 # mm
 RED = (0.545, 0.176, 0.176)             # 8B2D2D node boxes
 OLV = (0.439, 0.459, 0.298)             # 70754C section locations
 DK = (0.110, 0.204, 0.227)              # titles
-# survey m; = bergama_urban_board_v1_1.py (kit/Data/section_lines.json v11)
-LINES = {"N1-A": [[29923.83, 32728.31], [29503.61, 32405.93]], "N1-B": [[29919.23, 32411.33], [29672.32, 32733.16]],
-         "N2-A": [[29889.54, 32402.75], [29807.47, 32159.63]], "N2-B": [[30118.07, 32235.92], [29814.26, 32338.47]],
-         "N3-A": [[30195.07, 32105.59], [29978.4, 31962.48]], "N3-B": [[30159.63, 31964.67], [30060.2, 32115.21]],
-         "N4-A": [[30306.31, 32046.22], [30049.45, 31867.09]], "N4-B": [[30250.01, 31830.91], [30157.8, 31963.13]],
-         "N5-A": [[30686.38, 31573.48], [30430.8, 31282.53]], "N5-B": [[30428.64, 31586.21], [30679.74, 31281.26]],
-         "N6-A": [[31153.49, 31221.62], [30797.75, 30922.16]], "N6-B": [[30996.76, 31184.95], [31261.3, 30890.86]]}
-# k, name, box centre (survey m), box width along the river (m), slide along the river (m) (= v1.1, wireframe v5)
-NODES = [("N1", u"Neighbourhoods (Upper + Lower)", (29758.86, 32552.97), 207.0, 0.0),
-         ("N2", u"Cultural Heritage", (29862.36, 32322.23), 207.0, 0.0),
-         ("N3", u"Bazaar", (30105.59, 32046.49), 207.0, -46.0),
-         ("N4", u"Archaeological Site", (30167.41, 31949.35), 207.0, 46.0),
-         ("N5", u"Settled Housing", (30597.88, 31346.36), 207.0, 0.0),
-         ("N6", u"Industrial Area", (31121.79, 31030.24), 345.0, 0.0)]
+# survey m; kit/Data/section_lines.json v17 (N1-B, N6-B 08:47 UTC); v16 (N1, N6 re-cut 08:42 UTC); v15 (v13 middles + directions; N2, N3 150 m, others 230 m; A across, B along)
+LINES = {"N1-A": [[29852.74, 32684.36], [29669.4, 32545.5]],
+         "N1-B": [[29829.75, 32544.65], [29680.98, 32720.06]],
+         "N2-A": [[29747.95, 32298.57], [29857.8, 32400.71]],
+         "N2-B": [[29873.07, 32268.24], [29759.64, 32366.4]],
+         "N3-A": [[30036.83, 32286.9], [29920.35, 32192.39]],
+         "N3-B": [[30062.52, 32185.96], [29955.44, 32291.0]],
+         "N4-A": [[30194.73, 31762.98], [30356.57, 31926.41]],
+         "N4-B": [[30116.56, 31968.01], [30282.93, 31809.21]],
+         "N5-A": [[30474.58, 31283.48], [30614.33, 31466.15]],
+         "N5-B": [[30441.91, 31465.12], [30593.99, 31292.59]],
+         "N6-A": [[31177.45, 30803.22], [31353.41, 30951.33]],
+         "N6-B": [[31199.43, 30972.03], [31347.54, 30796.08]]}
+# unit vector (survey) each section looks toward, from his hooks
+LOOK = {"N1-A": [0.6038, -0.7972],
+        "N1-B": [-0.7627, -0.6468],
+        "N2-A": [0.6437, -0.7653],
+        "N2-B": [-0.7609, -0.6488],
+        "N3-A": [0.6437, -0.7653],
+        "N3-B": [-0.7609, -0.6488],
+        "N4-A": [-0.6437, 0.7653],
+        "N4-B": [0.7609, 0.6488],
+        "N5-A": [0.6437, -0.7653],
+        "N5-B": [0.7609, 0.6488],
+        "N6-A": [-0.644, 0.765],
+        "N6-B": [-0.765, -0.644]}
+# k, name, box centre (survey m) = middle of Aras's hand-drawn box (13 Dec 04:17 UTC), box width along the river (m), slide (m)
+NODES = [("N1", u"Neighbourhoods (Upper + Lower)", (29765.68, 32609.39), 230.0, 0.0),
+         ("N2", u"Cultural Heritage", (29837.03, 32320.73), 230.0, 0.0),
+         ("N3", u"Bazaar", (29996.78, 32215.35), 230.0, 0.0),
+         ("N4", u"Archaeological Site", (30215.83, 31892.75), 230.0, 0.0),
+         ("N5", u"Settled Housing", (30541.72, 31403.05), 230.0, 0.0),
+         ("N6", u"Industrial Area", (31244.93, 30881.12), 230.0, 0.0)]
 NODE_D = 100.0          # m, box depth across the river
 SEC_HW = 4.0            # m, half width of a section location box
-M1, LEG = 12.0, 300.0   # B1 margin; legend column on the right, mm
+M1, LEG = 12.0, 190.0   # B1 margin; legend column on the right, mm
 M2, G2 = 20.0, 10.0     # B2 margin / gutter, mm
 B2_ROWS = {"name": 535.0, "plan": (328.0, 528.0), "secA": (238.0, 318.0), "secB": (148.0, 228.0), "shot": (20.0, 138.0)}  # mm from the bottom
 PT = 72.0 / 25.4
@@ -228,10 +287,29 @@ def main():
         poly(pg, [tip, (tail[0] + sd[0], tail[1] + sd[1]), (cx, cy), (tail[0] - sd[0], tail[1] - sd[1])], DK, 0.25, fill=DK)
         txt(pg, tip[0] + nd[0] * 5 - 1.5, tip[1] + nd[1] * 5 + 1.5, "N", 4.0, bold=True)
 
+    def look_arrows(pg, f, k, lm):
+        """section marker: at both ends of line k a tick of lm mm toward LOOK[k] with an arrow head"""
+        lk = LOOK.get(k)
+        if not lk:
+            return
+        o, q = f(s2v(LINES[k][0])), f(s2v((LINES[k][0][0] + lk[0], LINES[k][0][1] + lk[1])))
+        dx, dy = q[0] - o[0], q[1] - o[1]
+        ln = math.hypot(dx, dy)
+        dx, dy = dx / ln, dy / ln
+        for end in LINES[k]:
+            p = f(s2v(end))
+            t = (p[0] + dx * lm, p[1] + dy * lm)
+            poly(pg, [p, t], OLV, 0.35, close=False)
+            hw_ = lm * 0.3
+            poly(pg, [(t[0] + dx * hw_ * 1.4, t[1] + dy * hw_ * 1.4), (t[0] - dy * hw_, t[1] + dx * hw_),
+                      (t[0] + dy * hw_, t[1] - dx * hw_)], OLV, 0.1, fill=OLV)
+
     def place(pg, scale, cv, L, T, R, B):
         """his masterplan at 1:scale, SVG point cv in the middle of box L, T, R, B (mm from top-left); returns svg->mm"""
         mmu = u * 1000.0 / scale                               # mm per SVG unit
         hw, hh = (R - L) / 2.0 / mmu, (B - T) / 2.0 / mmu
+        cv = (min(max(cv[0], hw), vb[2] - hw) if 2 * hw <= vb[2] else cv[0],
+              min(max(cv[1], hh), vb[3] - hh) if 2 * hh <= vb[3] else cv[1])     # v1.2: stay on his artboard
         x0, y0 = cv[0] - hw, cv[1] - hh
         clip = fitz.Rect(x0 * kx, y0 * ky, (cv[0] + hw) * kx, (cv[1] + hh) * ky)
         if x0 < 0 or y0 < 0 or cv[0] + hw > vb[2] or cv[1] + hh > vb[3]:
@@ -266,7 +344,7 @@ def main():
     doc = fitz.open()
     # ---------------- B1 master plan 1:1000 ----------------
     p1 = doc.new_page(width=SHEET[0] * PT, height=SHEET[1] * PT)
-    L, T, R, B = M1, M1, SHEET[0] - M1 - LEG, SHEET[1] - M1
+    L, T, R, B = M1, M1, SHEET[0] - M1 - LEG, SHEET[1] - M1 - 12.0     # v1.5: caption row under the plan
     pts = [q for l in lines.values() for q in l] + [(n["c"][0] + sx * n["hw"], n["c"][1] + sy * n["hd"]) for n in nodes
                                                      for sx in (-1, 1) for sy in (-1, 1)]
     bx0, bx1 = min(q[0] for q in pts), max(q[0] for q in pts)
@@ -275,7 +353,9 @@ def main():
         % ((bx1 - bx0) * u, (by1 - by0) * u, (bx1 - bx0) * u, (by1 - by0) * u, R - L, B - T))
     if (bx1 - bx0) * u > R - L or (by1 - by0) * u > B - T:
         log("FLAG the nodes and sections do not fit the B1 window at 1:1000")
-    m1 = place(p1, 1000, ((bx0 + bx1) / 2.0, (by0 + by1) / 2.0), L, T, R, B)
+    hw1 = (R - L) / 2.0 / u                                    # half window, SVG units at 1:1000
+    cx1 = hw1 if bx1 <= 2 * hw1 else (bx0 + bx1) / 2.0         # v1.3: start at his artboard's left edge
+    m1 = place(p1, 1000, (cx1, (by0 + by1) / 2.0), L, T, R, B)
     for n in nodes:
         cx, cy = n["c"]
         rg = [m1((cx + sx * n["hw"], cy + sy * n["hd"])) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
@@ -285,9 +365,11 @@ def main():
         poly(p1, [m1(q) for q in ring_sec(pa, pb)], OLV, 0.35)
         q = m1(pb)
         txt(p1, q[0] + 2, q[1] + 1.5, k, 3.5, OLV)
-    lx = SHEET[0] - M1 - LEG + 25
-    txt(p1, lx, 40, u"B1  \u2022  MASTER PLAN  /  1:1000", 9.0, bold=True)
-    txt(p1, lx, 52, u"Bergama, Selinos riverfront", 3.5)
+        look_arrows(p1, m1, k, 8.0)
+    lx = SHEET[0] - M1 - LEG + 15
+    txt(p1, lx, 40, u"B1  \u2022  MASTER PLAN", 9.0, bold=True)
+    txt(p1, lx, 55, u"1:1000", 9.0, bold=True)
+    txt(p1, lx, 66, u"Bergama, Selinos riverfront", 3.5)
     txt(p1, lx, 90, u"LEGEND", 4.5, bold=True)
     poly(p1, [(lx, 100), (lx + 20, 100), (lx + 20, 110), (lx, 110)], RED, 0.7)
     txt(p1, lx + 26, 108, u"node N1-N6 = B2 close-up 1:500", 3.5)
@@ -295,8 +377,8 @@ def main():
     txt(p1, lx + 26, 126, u"section location N?-A / N?-B (drawn on B2)", 3.5)
     for i, n in enumerate(nodes):
         txt(p1, lx, 150 + 8 * i, u"%s  %s" % (n["k"], n["name"]), 3.0)
-    scalebar(p1, lx, 250, 1000, 50, 4)
-    north(p1, lx + 240, 240, 18.0)
+    txt(p1, M1, SHEET[1] - M1 - 2.0, u"MASTER PLAN  1:1000", 5.0, DK, True)     # v1.5 caption, no scale bar
+    north(p1, lx + 150, 240, 14.0)
     log("B1: %d node boxes, %d section location boxes" % (len(nodes), len(lines)))
 
     # ---------------- B2 six nodes 1:500 ----------------
@@ -316,24 +398,25 @@ def main():
             if cl:
                 poly(p2, list(cl), OLV, 0.5, close=False)
                 txt(p2, cl[1][0] + 1.5, cl[1][1] - 1, k, 3.0, OLV)
+                look_arrows(p2, lambda p: (min(max(m2(p)[0], L), R), min(max(m2(p)[1], T), B)), k, 6.0)
             else:
                 log("FLAG %s does not cross the %s close-up" % (k, n["k"]))
         txt(p2, L, H - B2_ROWS["name"], u"%s  %s" % (n["k"], n["name"]), 5.0, RED, True)
+        txt(p2, L, B + 6.0, u"%s  %s  PLAN  1:500" % (n["k"], n["name"].upper()), 3.5, DK, True)
         for row, k in (("secA", n["k"] + "-A"), ("secB", n["k"] + "-B")):
             b0, b1 = B2_ROWS[row]
             poly(p2, [(L, H - b1), (R, H - b1), (R, H - b0), (L, H - b0)], OLV, 0.35)
-            txt(p2, L + 3, H - b1 + 7, u"SECTION %s  1:500" % k, 3.5, OLV, True)
+            txt(p2, L, H - b0 + 6.0, u"SECTION %s  1:500" % k, 3.5, DK, True)
         s0, s1 = B2_ROWS["shot"]
         hw = (cw - G2) / 2.0
-        for i, cap in enumerate((u"eye level", u"close-up from above")):
+        for i, cap in enumerate((u"EYE LEVEL VIEW", u"AERIAL VIEW")):
             bl = L + i * (hw + G2)
-            txt(p2, bl, H - s1 - 1.5, u"%s %s" % (n["k"], cap), 3.0)
+            txt(p2, bl, H - s0 + 6.0, u"%s  %s" % (n["k"], cap), 3.5, DK, True)
             poly(p2, [(bl, H - s1), (bl + hw, H - s1), (bl + hw, H - s0), (bl, H - s0)], DK, 0.18)
         x = R + G2
     if x - G2 > SHEET[0] - M2 + 0.5:
         log("FLAG B2 columns run %.0f mm past the right margin" % (x - G2 - SHEET[0] + M2))
-    scalebar(p2, SHEET[0] - M2 - 140, M2 + 12, 500, 10, 5)
-    north(p2, SHEET[0] - M2 - 170, M2 + 4, 8.0)
+    north(p2, SHEET[0] - M2 - 10, M2 + 4, 8.0)
     log("B2: 6 plan close-ups, 12 empty section boxes, 12 empty 3D boxes")
 
     f12 = os.path.join(OUT, "URB_B1_B2.pdf")
