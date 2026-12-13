@@ -15,7 +15,7 @@ Run:  py -3 bergama_personal_diagrams_v1.py --who n6      Log: Downloads\\Bergam
 """
 import json, math, os, random, re, sys, time
 
-VERSION = "v1.7"
+VERSION = "v1.7b"
 ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 PT = 72.0 / 25.4
 DPI = 300
@@ -33,7 +33,7 @@ WHO = {
         # file frame -> survey: turned rot deg CCW about 0,0, moved to origin (AcBuild v2.20co MB_TABLE "N6")
         "origin": (31029.782, 31148.855), "rot": 310.090, "node": "N6",
         "mp_layer": "aras",
-        "site_break": 0.62,            # v1.7 (Aras 23:24 "one zoomed in site plan, same size, maybe a break line"): one frame, lab | public, break line            # v1.6 (Aras 13 Dec 23:22 card "Centre on masterplan"): windows aim at N6 as drawn on the masterplan
+        "site_break": None,            # v1.7b (Aras 23:27 "keep it two separated"): two windows, each centred on its building; was 0.62 with break (Aras 23:24 "one zoomed in site plan, same size, maybe a break line"): one frame, lab | public, break line            # v1.6 (Aras 13 Dec 23:22 card "Centre on masterplan"): windows aim at N6 as drawn on the masterplan
         "cats": {u"N6 Public + exhibition": "calm", u"N6 Conference": "active", u"N6 Teaching": "quiet", u"N6 Research": "controlled",
                  u"N6 Offices + admin": "controlled", u"N6 Staff": "controlled", u"N6 Services": "service", u"N6 Circulation": "circ"},
         # users at the 2050 peak hour: research/research_center_program_2026-12-04/N6_room_program_DRAFT_v1_2026-12-04.md section 1
