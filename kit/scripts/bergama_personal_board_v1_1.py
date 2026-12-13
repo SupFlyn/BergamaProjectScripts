@@ -30,7 +30,8 @@ M, G, NCOL = 20.0, 9.0, 12                  # margins, gutter, columns (wirefram
 CW = (SHEET[0] - 2 * M - (NCOL - 1) * G) / NCOL
 TITLE_HEX, TEXT_HEX = "7F484D", "53464F"
 # zone role colours (Aras's palette 13 Dec, hex sampled from his photo)
-ROLE_HEX = {"calm": "C3AC76", "quiet": "AFC0CA", "active": "B8988D", "controlled": "B2B69B", "service": "D1CAB0", "circ": "E3E1D5"}
+ROLE_HEX = {"calm": "C3AC76", "quiet": "AFC0CA", "active": "B8988D", "controlled": "B2B69B", "service": "D1CAB0", "circ": "E3E1D5",
+            "deck": "C2B581", "green": "979B7A"}     # v1.3e: outdoor roles from the palette (deck Anjou Pear, green Aventurine)
 WHO = {
     "n6": {"match": "n6", "title": u"N6 RESEARCH + EDUCATION CENTRE",
            "person": u"Aras Ozkaymakci   23080004033", "node": u"N6  Industrial Area",
@@ -47,7 +48,10 @@ WHO = {
     "hub": {"match": "nilson", "title": u"BERGAMA CONNECTION HUB",
             "person": u"Nil Cetin   22080004015", "node": u"N1",
             "idea": u"links the upper and lower neighbourhoods around a social gathering place; quiet and noisy ends",   # Aras 13 Dec 13:45 + rev4 handover sec 1
-            "cats": {}, "body_names": [u"hub"], "body_keys": {}},
+            "cats": {u"Hub Play & Study": "quiet", u"Hub Daycare": "active", u"Hub Cinema": "active", u"Hub Social": "calm",
+                     u"Hub Swap": "active", u"Hub Support": "service", u"Hub Outdoor deck": "deck",
+                     u"Hub Outdoor green": "green", u"Hub Outdoor paving": "circ"},   # v1.3e: Nil's extra categories (by name, 13 Dec)
+            "body_names": [u"hub"], "body_keys": {}},
     "begum": {"match": "begum", "title": u"BERGAMA COMMUNITY BUILDING",
               "person": u"Begum Arslan", "node": u"N5", "idea": u"",
               "cats": {u"BEG calm public": "calm", u"BEG quiet": "quiet", u"BEG active": "active", u"BEG service": "service",
