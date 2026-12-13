@@ -1,0 +1,756 @@
+# -*- coding: utf-8 -*-
+"""Personal board (Set C, Panel Review III), A0 PORTRAIT 841 x 1189 mm, v1 (13 Dec 2026). N6 first (who = n6).
+
+Archicad + Tapir. Run on a COPY of the building pln (File > Save As ..._board.pln first): it recolours the zone
+categories, adds views, 2D figures in sections / elevations and one layout, and saves.
+Layout = wireframe v3 (12-column grid, margins 20 mm, gutters 9 mm), personal_boards_2026-12-13/personal_boards_wireframe_v3.png.
+Colours = Aras's palette 13 Dec (palette_aras_roles_v1.png); titles + scale text #7F484D, body text + linework #53464F.
+
+Stages (py -3 bergama_personal_board_v1.py [colours] [views] [figures] [layout] [pdf] [--port N]; no stage = all):
+  colours - zone categories recoloured by role (calm public / quiet / active / controlled / service / circulation)
+  views   - pen set, per body (bodies = wall groups more than 30 m apart): section along its long axis through its
+            middle, south elevation (model -y side) of the whole building; View Map views 1:200
+  figures - 2D silhouette people standing in every zone a section line crosses, on that zone's floor
+  layout  - layout "C-<WHO> personal board" A0 portrait: plans 1:200 per body and floor, sections, elevations at 1:200,
+            diagram pictures from Downloads\\Bergama\\output\\personal_boards\\<who>\\diagrams\\*.png (diagrams script),
+            V1 / V2 / mood board / structure pictures from Downloads\\Bergama\\input\\personal_boards\\<who>\\ when present
+            (V1 falls back to the Archicad axonometry); a missing picture leaves a labelled empty box (FLAG)
+  pdf     - Downloads\\Bergama\\output\\personal_boards\\<who>\\<who>_personal_board_A0.pdf
+Every extent is read live from the model. Log: Downloads\\Bergama\\logs\\personal_board_<who>_<time>.txt
+"""
+import json, math, os, sys, time, urllib.request
+
+VERSION = "v1.1"
+ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+LOG_DIR = os.path.join(ROOT, "logs")
+PEN_SET = u"13 Bergama personal 200"
+SCALE = 200
+SHEET = (841.0, 1189.0)                     # A0 portrait, mm
+M, G, NCOL = 20.0, 9.0, 12                  # margins, gutter, columns (wireframe v3)
+CW = (SHEET[0] - 2 * M - (NCOL - 1) * G) / NCOL
+TITLE_HEX, TEXT_HEX = "7F484D", "53464F"
+# zone role colours (Aras's palette 13 Dec, hex sampled from his photo)
+ROLE_HEX = {"calm": "C3AC76", "quiet": "AFC0CA", "active": "B8988D", "controlled": "B2B69B", "service": "D1CAB0", "circ": "E3E1D5"}
+WHO = {
+    "n6": {"match": "n6", "title": u"N6 RESEARCH + EDUCATION CENTRE",
+           "person": u"Aras Ozkaymakci   23080004033", "node": u"N6  Industrial Area",
+           "idea": u"agricultural water research + education, open to everyone",     # draft 13 Dec, edit here
+           # N6 building script categories (bergama_n6_building_v102.py ZCAT) -> role
+           "cats": {u"N6 Public + exhibition": "calm", u"N6 Conference": "active", u"N6 Teaching": "quiet",
+                    u"N6 Research": "controlled", u"N6 Offices + admin": "controlled", u"N6 Staff": "controlled",
+                    u"N6 Services": "service", u"N6 Circulation": "circ"},
+           "body_names": [u"lab body", u"public body"],           # fallback order (largest first)
+           # v1.1: a body is named by the zones inside it (keyword hits, zone name lower case)
+           "body_keys": {u"lab body": [u"lab", u"research", u"greenhouse", u"growth", u"trial"],
+                         u"public body": [u"exhibition", u"cafe", u"foyer", u"entrance hall", u"conference", u"auditorium", u"lounge"]}},
+}
+LOG = []
+URL = None
+PROJ = ["?"]
+K = {}
+
+
+def log(s):
+    LOG.append(s)
+    try:
+        print(s)
+    except Exception:
+        print(s.encode("ascii", "replace").decode())
+
+
+def _post(body, timeout=900.0):
+    req = urllib.request.Request(URL, json.dumps(body).encode("utf-8"), {"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as f:
+        return json.loads(f.read().decode("utf-8"))
+
+
+def t(name, params=None, timeout=900.0):
+    p = {"addOnCommandId": {"commandNamespace": "TapirCommand", "commandName": name}}
+    if params is not None:
+        p["addOnCommandParameters"] = params
+    r = _post({"command": "API.ExecuteAddOnCommand", "parameters": p}, timeout)
+    if not r.get("succeeded"):
+        raise RuntimeError("%s failed: %s" % (name, json.dumps(r.get("error"))[:300]))
+    rr = (r.get("result") or {}).get("addOnCommandResponse") or {}
+    if isinstance(rr, dict) and rr.get("error"):
+        raise RuntimeError("Tapir %s: %s" % (name, json.dumps(rr["error"])[:300]))
+    return rr
+
+
+def tf(name, params=None, what=""):
+    try:
+        return t(name, params)
+    except Exception as ex:
+        log("FLAG %s%s: %s" % (name, (" (" + what + ")") if what else "", str(ex)[:300]))
+        return None
+
+
+def api(name, params=None):
+    b = {"command": name}
+    if params is not None:
+        b["parameters"] = params
+    r = _post(b)
+    if not r.get("succeeded"):
+        raise RuntimeError("%s failed: %s" % (name, json.dumps(r.get("error"))[:300]))
+    return r.get("result") or {}
+
+
+def find_port(match):
+    ports = [int(sys.argv[sys.argv.index("--port") + 1])] if "--port" in sys.argv else range(19723, 19745)
+    global URL
+    for p in ports:
+        try:
+            URL = "http://127.0.0.1:%d" % p
+            if _post({"command": "API.IsAlive"}, 2.0).get("result", {}).get("isAlive"):
+                if match in (t("GetProjectInfo").get("projectName") or "").lower():
+                    return p
+        except Exception:
+            continue
+    raise SystemExit("STOP: no open Archicad project with '%s' in its name on ports 19723-19744" % match)
+
+
+def sf(kind):
+    return os.path.join(LOG_DIR, "personal_board_%s_%s.json" % (PROJ[0], kind))
+
+
+def tree(kind):
+    out = []
+
+    def walk(n, path):
+        ni = n.get("navigatorItem", n)
+        out.append((path + [ni.get("name")], ni))
+        for c in ni.get("children", []) or []:
+            walk(c, path + [ni.get("name")])
+    walk(api("API.GetNavigatorItemTree", {"navigatorTreeId": {"type": kind}})["navigatorTree"]["rootItem"], [])
+    return out
+
+
+def hex_rgb(h):
+    return dict((k, round(int(h[i:i + 2], 16) / 255.0, 4)) for k, i in (("red", 0), ("green", 2), ("blue", 4)))
+
+
+def els(ty):
+    try:
+        return t("GetElementsByType", {"elementType": ty}).get("elements") or []
+    except Exception as ex:
+        log("FLAG GetElementsByType %s: %s" % (ty, str(ex)[:200]))
+        return []
+
+
+def chunked(cmd, e_, key):
+    out = []
+    for i in range(0, len(e_), 300):
+        part = e_[i:i + 300]
+        try:
+            out += t(cmd, {"elements": part}).get(key) or []
+        except Exception as ex:
+            log("FLAG %s: %s" % (cmd, str(ex)[:200]))
+            out += [{}] * len(part)
+    return out
+
+
+def box3(q):
+    q = (q or {}).get("boundingBox3D") or q or {}
+    return q if "xMin" in q else None
+
+
+# ---------------- live model geometry ----------------
+def stories():
+    if "stories" not in K:
+        r = t("GetStories")
+        K["stories"] = sorted([(s.get("index", i), float(s.get("level", 0.0)), s.get("uName") or s.get("name") or "")
+                               for i, s in enumerate(r.get("stories") or [])], key=lambda x: x[1])
+    return K["stories"]
+
+
+def bodies():
+    """wall + slab + roof 3D boxes grouped into bodies (gap > 30 m in plan); largest first:
+    [{"x0","x1","y0","y1","z0","z1"}] model m"""
+    if "bodies" in K:
+        return K["bodies"]
+    t("ChangeWindow", {"windowType": "FloorPlan", "storyIndex": 0})
+    bx = []
+    for ty in ("Wall", "Slab", "Roof", "Column"):
+        e_ = els(ty)
+        bx += [b for b in (box3(q) for q in chunked("Get3DBoundingBoxes", e_, "boundingBoxes3D")) if b]
+    groups = []
+    for b in sorted(bx, key=lambda q: q["xMin"]):
+        for g in groups:
+            if b["xMin"] <= g["x1"] + 30 and b["xMax"] >= g["x0"] - 30 and b["yMin"] <= g["y1"] + 30 and b["yMax"] >= g["y0"] - 30:
+                g.update(x0=min(g["x0"], b["xMin"]), x1=max(g["x1"], b["xMax"]), y0=min(g["y0"], b["yMin"]),
+                         y1=max(g["y1"], b["yMax"]), z0=min(g["z0"], b["zMin"]), z1=max(g["z1"], b["zMax"]), n=g["n"] + 1)
+                break
+        else:
+            groups.append({"x0": b["xMin"], "x1": b["xMax"], "y0": b["yMin"], "y1": b["yMax"], "z0": b["zMin"], "z1": b["zMax"], "n": 1})
+    groups = [g for g in groups if g["n"] >= 4]                 # stray single elements are not a body
+    groups.sort(key=lambda g: -(g["x1"] - g["x0"]) * (g["y1"] - g["y0"]))
+    keys = CFG.get("body_keys") or {}
+    for g in groups:
+        sc = {}
+        for z in zones():
+            cx = sum(p[0] for p in z["poly"]) / len(z["poly"])
+            cy = sum(p[1] for p in z["poly"]) / len(z["poly"])
+            if g["x0"] <= cx <= g["x1"] and g["y0"] <= cy <= g["y1"]:
+                for nm, kw in keys.items():
+                    sc[nm] = sc.get(nm, 0) + sum(1 for k_ in kw if k_ in z["name"].lower())
+        g["name"] = max(sc, key=sc.get) if sc and max(sc.values()) > 0 else None
+    used = [g["name"] for g in groups if g.get("name")]
+    if len(set(used)) != len(used):
+        log("FLAG two bodies got the same name from their zones (%s): names by size order" % used)
+        for g in groups:
+            g["name"] = None
+    for i, g in enumerate(groups):
+        if not g.get("name"):
+            g["name"] = CFG["body_names"][i] if i < len(CFG["body_names"]) else u"body %d" % (i + 1)
+    for i, g in enumerate(groups):
+        log("body %d %s: x %.1f..%.1f  y %.1f..%.1f  z %.1f..%.1f  (%d elements)" % (i + 1, g["name"], g["x0"], g["x1"], g["y0"], g["y1"], g["z0"], g["z1"], g["n"]))
+    K["bodies"] = groups
+    return groups
+
+
+def zones():
+    if "zones" not in K:
+        e_ = els("Zone")
+        out = []
+        for e, d in zip(e_, chunked("GetDetailsOfElements", e_, "detailsOfElements")):
+            dd = d.get("details") or {}
+            poly = [(float(p["x"]), float(p["y"])) for p in (dd.get("polygonOutline") or dd.get("polygonCoordinates") or []) if "x" in p]
+            if len(poly) >= 3:
+                out.append({"name": dd.get("name") or "", "story": d.get("floorIndex", 0), "poly": poly})
+        K["zones"] = out
+    return K["zones"]
+
+
+def body_name(i):
+    return bodies()[i]["name"]
+
+
+def sections_plan():
+    """one section per body: along its long axis, through its middle, +x or +y direction (view coordinate = model x / y)"""
+    out = []
+    for i, b in enumerate(bodies()):
+        lx, ly = b["x1"] - b["x0"], b["y1"] - b["y0"]
+        ch = chr(ord("A") + i)
+        if lx >= ly:
+            ym = (b["y0"] + b["y1"]) / 2
+            out.append({"id": ch, "name": u"Section %s-%s (%s, long)" % (ch, ch, body_name(i)), "a": (b["x0"] - 4, ym), "b": (b["x1"] + 4, ym),
+                        "axis": "x", "lo": b["x0"] - 4, "hi": b["x1"] + 4, "depth": ly / 2 + 4, "body": i})
+        else:
+            xm = (b["x0"] + b["x1"]) / 2
+            out.append({"id": ch, "name": u"Section %s-%s (%s, long)" % (ch, ch, body_name(i)), "a": (xm, b["y0"] - 4), "b": (xm, b["y1"] + 4),
+                        "axis": "y", "lo": b["y0"] - 4, "hi": b["y1"] + 4, "depth": lx / 2 + 4, "body": i})
+    return out
+
+
+def elev_plan():
+    """v1.1 (Aras 13 Dec 12:29 "both building needs to have separated plan and sections"): one south elevation PER BODY,
+    its line only as long as that body, depth only through that body"""
+    out = []
+    for i, b in enumerate(bodies()):
+        y0 = b["y0"] - 5
+        out.append({"id": "S%d" % (i + 1), "name": u"South elevation (model) %s" % b["name"], "a": (b["x0"] - 5, y0), "b": (b["x1"] + 5, y0),
+                    "depth": b["y1"] - y0 + 5, "body": i})
+    return out
+
+
+# ---------------- stage: colours ----------------
+def stage_colours():
+    have = []
+    for ty in ("ZoneCategory", "ZoneCategories"):
+        try:
+            have = [a.get("name") for a in (t("GetAttributesByType", {"attributeType": ty}).get("attributes") or [])]
+            break
+        except Exception:
+            continue
+    log("zone categories in the file: %s" % ", ".join(have))
+    rows, miss = [], []
+    for i, n in enumerate(have):
+        role = CFG["cats"].get(n)
+        if role:
+            rows.append({"name": n, "categoryCode": "SC-%d" % (i + 1), "color": hex_rgb(ROLE_HEX[role])})
+        else:
+            miss.append(n)
+    if rows:
+        tf("CreateZoneCategories", {"overwriteExisting": True, "zoneCategoryDataArray": rows}, "recolour")
+    log("zone categories recoloured: %d (%s)" % (len(rows), ", ".join("%s=%s" % (r["name"], CFG["cats"][r["name"]]) for r in rows)))
+    if miss:
+        log("FLAG categories with no role (colour unchanged): %s" % ", ".join(miss))
+
+
+# ---------------- stage: views ----------------
+def pen_widths():
+    """as N6 board v9 (cut 0.50 / 0.25 / outlines 0.13 / furniture 0.10 grey); markers + titles = title colour,
+    annotation = text colour"""
+    P = []
+    for i in (21, 22, 27, 28, 29, 31, 32, 33, 36):
+        P.append({"index": i, "width": 0.50})
+    for i in (7, 8):
+        P.append({"index": i, "width": 0.35})
+    for i in range(41, 58):
+        P.append({"index": i, "width": 0.25})
+    for i in (1, 2, 3, 9, 10, 11, 12, 13, 81, 82, 86, 87, 88, 89, 90, 91, 92, 93, 96):
+        P.append({"index": i, "width": 0.13})
+    for i in (4, 24, 44, 64, 84, 104):
+        P.append({"index": i, "width": 0.10, "color": {"red": 0.55, "green": 0.55, "blue": 0.55}})
+    for i in (14, 34, 54, 74, 94, 114, 83):
+        P.append({"index": i, "width": 0.10})
+    for i in (25, 45):
+        P.append({"index": i, "width": 0.25, "color": hex_rgb(TITLE_HEX)})
+    P.append({"index": 6, "width": 0.25, "color": hex_rgb(TITLE_HEX)})       # board titles + scale text
+    for i, w in ((5, 0.18), (65, 0.13), (85, 0.13), (105, 0.10)):
+        P.append({"index": i, "width": w, "color": hex_rgb(TEXT_HEX)})       # board body text
+    return P
+
+
+def stage_views():
+    pts = dict((a["name"], a) for a in t("GetAttributesByType", {"attributeType": "PenTable"})["attributes"])
+    src = pts.get(u"11 Grayscale ◩")
+    pd = {"name": PEN_SET, "pens": pen_widths()}
+    if src:
+        pd["sourceAttributeId"] = {"attributeId": src["attributeId"]}
+    t("CreatePenTables", {"overwriteExisting": True, "penTableDataArray": [pd]})
+    log("pen set: %s" % PEN_SET)
+    t("ChangeWindow", {"windowType": "FloorPlan", "storyIndex": 0})
+    have = [p[-1] for p, ni in tree("ProjectMap") if ni.get("type") in ("SectionItem", "ElevationItem")]
+    det = {"linePenIndex": 25, "textPenIndex": 25, "storyHandleAppearance": "All", "useElementPens": True,
+           "effectVectorShadow": False, "transparent": False, "horizontalRange": "Limited"}
+    sd = [{"startCoordinate": {"x": s["a"][0], "y": s["a"][1]}, "endCoordinate": {"x": s["b"][0], "y": s["b"][1]},
+           "depth": s["depth"], "name": s["name"], "id": s["id"], "floorIndex": 0, "details": det}
+          for s in sections_plan() if s["name"] not in have]
+    if sd:
+        tf("CreateSections", {"sectionsData": sd}, "sections")
+    ed = [{"startCoordinate": {"x": e["a"][0], "y": e["a"][1]}, "endCoordinate": {"x": e["b"][0], "y": e["b"][1]}, "depth": e["depth"],
+           "name": e["name"], "id": e["id"], "floorIndex": 0, "details": det} for e in elev_plan() if e["name"] not in have]
+    if ed:
+        r_ = tf("CreateElevations", {"elevationsData": ed}, "elevations")
+        if r_ and any(isinstance(x, dict) and x.get("error") for x in r_.get("elements", [])):
+            log("FLAG elevation refused: %s" % json.dumps(r_)[:300])
+    log("sections made %d, elevations made %d (one each per body)" % (len(sd), len(ed)))
+    vm = tree("ViewMap")
+    root = next(ni for p, ni in vm if ni.get("type") == "FolderItem" and len(p) == 2)
+    want = [ni for p, ni in tree("ProjectMap") if ni.get("type") in ("StoryItem", "SectionItem", "ElevationItem", "Axonometry3DItem")]
+    vf = sf("views")
+    views = json.load(open(vf)) if os.path.exists(vf) else {}
+    jobs = []
+    for ni in want:
+        if ni.get("type") == "StoryItem":                    # v1.1: own plan view per body (same story, own drawing)
+            jobs += [(ni, u"%s | %s" % (ni.get("name"), b["name"])) for b in bodies()]
+        else:
+            jobs.append((ni, ni.get("name")))
+    for ni, nm in jobs:
+        if nm in views:
+            continue
+        try:
+            r = t("CloneProjectMapItemToViewMap", {"projectMapNavigatorItemId": ni["navigatorItemId"], "parentNavigatorItemId": root["navigatorItemId"]})
+        except Exception:
+            r = api("API.CloneProjectMapItemToViewMap", {"projectMapNavigatorItemId": ni["navigatorItemId"], "parentNavigatorItemId": root["navigatorItemId"]})
+        views[nm] = r.get("createdNavigatorItemId") or r.get("navigatorItemId") or r
+    vs = {"penSetName": PEN_SET, "drawingScale": SCALE, "modelViewOptions": "03 Building Plans",
+          "layerCombination": "02 Drafting", "graphicOverrideCombination": "No Overrides"}
+    items = [{"navigatorItemId": v, "viewSettings": vs} for v in views.values() if isinstance(v, dict) and v.get("guid")]
+    tf("SetViewSettings", {"navigatorItemIdsWithViewSettings": items}, "view settings")
+    log("board views 1:%d: %s" % (SCALE, ", ".join(sorted(views))))
+    json.dump(views, open(vf, "w"))
+
+
+# ---------------- stage: figures ----------------
+SIL = {22: "Silhouette People Sitting and Reclining", 29: "Silhouette People Standing", 28: "Silhouette People Moving",
+       23: "Silhouette People Interacting"}
+CODES = [2903, 2807, 2305, 2915, 2811, 2908, 2912, 2801, 2910, 2819, 2917, 2312, 2905, 2816]     # as N6 board v9
+
+
+def stage_figures():
+    views = json.load(open(sf("views")))
+    fp = sf("figures")
+    old = json.load(open(fp)) if os.path.exists(fp) else {}
+    lv = dict((i, z) for i, z, n in stories())
+    made, k = {}, 0
+    for s in sections_plan():
+        vn = s["name"]
+        if vn not in views:
+            log("FLAG figures: view %s missing" % vn)
+            continue
+        figs = []
+        for z in zones():
+            xs = [p[0] for p in z["poly"]]
+            ys = [p[1] for p in z["poly"]]
+            if s["axis"] == "x":
+                yv = s["a"][1]
+                if not (min(ys) < yv < max(ys)) or max(xs) < s["lo"] or min(xs) > s["hi"]:
+                    continue
+                u = (min(xs) + max(xs)) / 2
+            else:
+                xv = s["a"][0]
+                if not (min(xs) < xv < max(xs)) or max(ys) < s["lo"] or min(ys) > s["hi"]:
+                    continue
+                u = (min(ys) + max(ys)) / 2
+            if (max(xs) - min(xs)) * (max(ys) - min(ys)) < 12.0:      # no figure in a small room (WC, store)
+                continue
+            figs.append((round(u, 2), lv.get(z["story"], 0.0), CODES[k % len(CODES)]))
+            k += 1
+        t("ChangeWindow", {"navigatorItemId": views[vn]})
+        if old.get(vn):
+            tf("DeleteElements", {"elements": [{"elementId": g} for g in old[vn]]}, "old figures")
+        objs = [{"libraryPartName": SIL[c // 100], "coordinates": {"x": u, "y": round(z, 3), "z": 0.0}, "angle": 0.0,
+                 "parameters": [{"name": "iSymbolType", "value": c}]} for u, z, c in figs]
+        r = tf("CreateObjects", {"objectsData": objs}, vn) if objs else {}
+        made[vn] = [e["elementId"] for e in (r or {}).get("elements", []) if isinstance(e, dict) and e.get("elementId")]
+        log("figures in %s: %d of %d (one per crossed room over 12 m2)" % (vn, len(made[vn]), len(objs)))
+    json.dump(made, open(fp, "w"))
+
+
+# ---------------- stage: layout ----------------
+def _box(o):
+    """content box (x0, y0, x1, y1) from a GetDrawingContentBoxes item, whatever its key names (as N6 board v8)"""
+    if isinstance(o, dict):
+        ks = dict((k_.lower(), v) for k_, v in o.items())
+        for a, b, c, d in (("xmin", "ymin", "xmax", "ymax"), ("left", "bottom", "right", "top")):
+            if all(isinstance(ks.get(q), (int, float)) for q in (a, b, c, d)):
+                return ks[a], ks[b], ks[c], ks[d]
+        lo = ks.get("min") or ks.get("mincoordinate") or ks.get("bottomleft")
+        hi = ks.get("max") or ks.get("maxcoordinate") or ks.get("topright")
+        if isinstance(lo, dict) and isinstance(hi, dict) and "x" in lo and "x" in hi:
+            return lo["x"], lo["y"], hi["x"], hi["y"]
+        for v in o.values():
+            r = _box(v)
+            if r:
+                return r
+    elif isinstance(o, list):
+        for v in o:
+            r = _box(v)
+            if r:
+                return r
+    return None
+
+
+def _has_cmd(name):
+    """True when this Tapir answers the command (an unknown command returns an error naming it)"""
+    try:
+        r = _post({"command": "API.ExecuteAddOnCommand", "parameters": {"addOnCommandId": {"commandNamespace": "TapirCommand", "commandName": name},
+                                                                         "addOnCommandParameters": {}}}, 30.0)
+    except Exception:
+        return False
+    txt = json.dumps(r).lower()
+    return not ("not found" in txt or "unknown" in txt or "doesn't exist" in txt or "does not exist" in txt)
+
+
+def colx(a, b):
+    return M + (a - 1) * (CW + G), M + b * CW + (b - 1) * G
+
+
+def stage_layout():
+    who = PROJ[1]
+    views = json.load(open(sf("views")))
+    ddir = os.path.join(ROOT, "output", "personal_boards", who, "diagrams")
+    idir = os.path.join(ROOT, "input", "personal_boards", who)
+    odir = os.path.join(ROOT, "output", "personal_boards", who)
+    os.makedirs(odir, exist_ok=True)
+    LAYOUT = u"C-%s personal board" % who.upper()
+    fp = sf("layout")
+    st = json.load(open(fp)) if os.path.exists(fp) else {}
+    t("CreatePenTables", {"overwriteExisting": True, "penTableDataArray": [{"name": PEN_SET, "isActiveForLayout": True}]})
+    found = [d for d in t("GetDatabases", {"types": ["Layout"]})["databases"] if d.get("name") == LAYOUT]
+    if found and not st.get("db"):
+        st = {"db": found[0]["databaseId"], "els": []}
+    if not st.get("db"):
+        r = t("CreateLayout", {"layoutsData": [{"layoutName": LAYOUT, "masterLayoutName": u"Bergama A0 portrait",
+                                                "paperWidth": SHEET[0], "paperHeight": SHEET[1], "position": "last",
+                                                "layoutParameters": {"leftMargin": 10, "rightMargin": 10, "topMargin": 10,
+                                                                     "bottomMargin": 10, "doNotIncludeInNumbering": True}}]})
+        lay = (r.get("databases") or r.get("layouts") or [r])[0]
+        st = {"db": lay.get("databaseId"), "nav": lay.get("navigatorItemId"), "els": []}
+        if not st["db"]:
+            raise SystemExit("STOP: layout made but no databaseId returned: %s" % json.dumps(r)[:300])
+        log("layout %s A0 portrait %d x %d mm" % (LAYOUT, SHEET[0], SHEET[1]))
+    elif st.get("els"):
+        t("ChangeWindow", {"databaseId": st["db"]})
+        tf("DeleteElements", {"elements": [{"elementId": g} for g in st["els"]]}, "last run's layout items")
+        st["els"] = []
+    db = st["db"]
+    k = 1000.0 / SCALE                                     # model m -> layout mm
+    bs = bodies()
+    st_ = [s for s in stories() if any(z["story"] == s[0] for z in zones())] or stories()[:2]
+    plan_stories = st_[:2]                                 # ground + first (roof shows in the 3D views)
+    if len(st_) > 2:
+        log("FLAG %d stories hold zones; the board shows the lowest 2 (%s)" % (len(st_), ", ".join(n for i, z, n in plan_stories)))
+    LBL = 7.0                                              # mm above each drawing for its title
+    MRG = 1.5                                              # m round each body in a plan
+    # row heights (mm, from the top): plans = bodies stacked per floor column; sections; elevation
+    plan_h = sum((b["y1"] - b["y0"] + 2 * MRG) * k + LBL for b in bs) + G * (len(bs) - 1)
+    z0 = min(b["z0"] for b in bs) - 1.5
+    z1 = max(b["z1"] for b in bs) + 1.5
+    sec_h = (z1 - z0) * k + LBL
+    rows = {"A": (20.0, 70.0), "B": (79.0, 229.0), "C": (238.0, 408.0)}
+    y = 417.0
+    rows["D"] = (y, y + plan_h); y += plan_h + G
+    rows["E"] = (y, y + sec_h); y += sec_h + G
+    ex = elev_plan()
+    rows["F"] = (y, y + sec_h); y += sec_h + G
+    rows["G"] = (y, SHEET[1] - M)
+    log("rows (mm from top): " + ", ".join("%s %.0f-%.0f" % (r_, a, b) for r_, (a, b) in sorted(rows.items())))
+    if rows["G"][1] - rows["G"][0] < 150:
+        log("FLAG bottom row only %.0f mm high (plans / sections taller than the wireframe)" % (rows["G"][1] - rows["G"][0]))
+    dd, titles, pics, holes = [], [], [], []
+
+    meta = []                                               # (u0, v0, Lm, Bm) per drawing, for the anchor fix
+    HALF = (colx(1, 6)[1] - colx(1, 6)[0]) / k              # m that fit in half the board
+
+    def fit_u(lo, hi, b):
+        """v1.1: a clip wider than half the board is cut to half, centred on the body's ZONES (decks / canopies outside
+        the rooms are what is cut)"""
+        if hi - lo <= HALF:
+            return lo, hi
+        zx = [p_[0] for z in zones() for p_ in z["poly"]
+              if b["x0"] <= sum(q[0] for q in z["poly"]) / len(z["poly"]) <= b["x1"]
+              and b["y0"] <= sum(q[1] for q in z["poly"]) / len(z["poly"]) <= b["y1"]]
+        c = (min(zx) + max(zx)) / 2 if zx else (lo + hi) / 2
+        log("FLAG %s: %.1f m wide, cut to %.1f m round its rooms (half the board at 1/%d)" % (b["name"], hi - lo, HALF, SCALE))
+        return c - HALF / 2, c + HALF / 2
+
+    def drawing(vn, clip, L, T, title):
+        """clip = (u0, u1, v0, v1) in the view's own coordinates (m); L, T = top-left on the sheet, mm from top-left.
+        v1.1: Archicad anchors a drawing at the BOTTOM-LEFT OF ITS CONTENT BOX (laptop check 13 Dec: all 8 v1 drawings
+        sat off their clip frames); the position is set again once the content boxes are known (see below)"""
+        if vn not in views:
+            log("FLAG view %s missing: %s not placed" % (vn, title))
+            return
+        u0, u1, v0, v1 = clip
+        w, h = (u1 - u0) * k, (v1 - v0) * k
+        Lm, Bm = L / 1000.0, (SHEET[1] - T - LBL - h) / 1000.0
+        dd.append({"navigatorItemId": views[vn], "layoutDatabaseId": db, "name": title, "scale": 1.0, "angle": 0.0,
+                   "position": {"x": Lm, "y": Bm},
+                   "clipPolygon": [{"x": Lm, "y": Bm}, {"x": Lm + w / 1000.0, "y": Bm}, {"x": Lm + w / 1000.0, "y": Bm + h / 1000.0},
+                                   {"x": Lm, "y": Bm + h / 1000.0}]})
+        meta.append((u0, v0, Lm, Bm))
+        titles.append((L, T, title + u"   1/%d" % SCALE))
+        return w
+
+    # D: plans, own view per body; ground floor cols 1-6, first floor cols 7-12; bodies stacked
+    for j, (si, lev, sn) in enumerate(plan_stories):
+        L = colx(1, 6)[0] if j == 0 else colx(7, 12)[0]
+        T = rows["D"][0]
+        for i, b in enumerate(bs):
+            u0, u1 = fit_u(b["x0"] - MRG, b["x1"] + MRG, b)
+            drawing(u"%s | %s" % (sn, b["name"]), (u0, u1, b["y0"] - MRG, b["y1"] + MRG), L, T,
+                    u"%s  %s  +%.2f" % (sn.upper(), b["name"].upper(), lev))
+            T += (b["y1"] - b["y0"] + 2 * MRG) * k + LBL + G
+    # E: sections (own view per body), body 1 cols 1-6, body 2 cols 7-12
+    for i, s in enumerate(sections_plan()[:2]):
+        L = colx(1, 6)[0] if i == 0 else colx(7, 12)[0]
+        u0, u1 = fit_u(s["lo"], s["hi"], bs[s["body"]]) if s["axis"] == "x" else (s["lo"], s["hi"])
+        drawing(s["name"], (u0, u1, z0, z1), L, rows["E"][0], s["name"].split(" (")[0].upper() + u"  " + body_name(s["body"]).upper())
+    # F: south elevations, own view per body
+    for i, e in enumerate(ex[:2]):
+        L = colx(1, 6)[0] if i == 0 else colx(7, 12)[0]
+        b = bs[e["body"]]
+        u0, u1 = fit_u(b["x0"] - 3, b["x1"] + 3, b)
+        drawing(e["name"], (u0, u1, z0, z1), L, rows["F"][0], u"SOUTH ELEVATION (model)  " + b["name"].upper())
+    if dd:
+        pti = next(a["index"] for a in t("GetAttributesByType", {"attributeType": "PenTable"})["attributes"] if a["name"] == PEN_SET)
+
+        def make(dd_):
+            r = t("CreateDrawings", {"drawingsData": dd_})
+            ids_ = [e.get("elementId") for e in r.get("elements", []) if isinstance(e, dict)]
+            dr_ = [i for i in ids_ if i]
+            tf("SetDetailsOfElements", {"elementsWithDetails": [{"elementId": i, "details": {"typeSpecificDetails": {
+                "penTableUsageMode": "OwnPenTable", "penTableIndex": pti, "titleLibraryPartIndex": 0}}} for i in dr_]}, "drawing pens")
+            t("ChangeWindow", {"databaseId": db})
+            tf("UpdateDrawings", {"elements": [{"elementId": i} for i in dr_]}, "update drawings")
+            return ids_, r
+        ids, r = make(dd)
+        # anchor fix: position = clip bottom-left - (clip start - content box start) / scale, then make them again
+        try:
+            rb = t("GetDrawingContentBoxes", {"elements": [{"elementId": i} for i in ids if i]})
+            cbs = iter([_box(x) for x in (rb.get("contentBoxes") or rb.get("boxes") or rb.get("drawings") or rb.get("elements") or [])])
+            moved = 0
+            for n_, i in enumerate(ids):
+                cb = next(cbs, None) if i else None
+                if not cb:
+                    log("FLAG %s: no content box, position left as sent" % dd[n_]["name"])
+                    continue
+                u0, v0, Lm, Bm = meta[n_]
+                dd[n_]["position"] = {"x": Lm - (u0 - cb[0]) / SCALE, "y": Bm - (v0 - cb[1]) / SCALE}
+                moved += 1
+            tf("DeleteElements", {"elements": [{"elementId": i} for i in ids if i]}, "first drawings")
+            ids, r = make(dd)
+            log("drawings set on their content boxes: %d of %d" % (moved, len(dd)))
+        except Exception as ex_:
+            log("FLAG GetDrawingContentBoxes not usable (%s): drawings may sit off their frames" % str(ex_)[:200])
+        st["els"] += [i for i in ids if i]
+        log("drawings: %d of %d placed" % (len([i for i in ids if i]), len(dd)) + ("" if all(ids) else "  FLAG " + json.dumps(r)[:300]))
+
+    # pictures: diagrams (diagrams script) + Aras's pictures; V1 falls back to the Archicad axonometry
+    def slot(path, a, b, T, B, label):
+        L, R = colx(a, b)
+        titles.append((L, T, label))
+        if path and os.path.isfile(path):
+            pics.append((path, L, T + LBL, R, B, label))
+        else:
+            holes.append(label)
+            pics.append((None, L, T + LBL, R, B, label))
+    D = lambda n: os.path.join(ddir, n)
+    I = lambda n: next((os.path.join(idir, n + e) for e in (".png", ".jpg", ".jpeg") if os.path.isfile(os.path.join(idir, n + e))), None)
+    slot(D("corridor.png"), 9, 12, rows["A"][0], rows["A"][1], u"CORRIDOR CONTEXT")
+    slot(D("idea.png"), 1, 4, rows["B"][0], rows["B"][1], u"IDEA + RULES")
+    slot(D("zones.png"), 5, 8, rows["B"][0], rows["B"][1], u"ABSTRACT ZONES")
+    slot(D("users.png"), 9, 12, rows["B"][0], rows["B"][1], u"USERS")
+    slot(D("site.png"), 1, 12, rows["C"][0], rows["C"][1], u"SITE PLAN + CIRCULATION   1/500")
+    g0, g1 = rows["G"]
+    slot(D("zone_axo.png"), 1, 3, g0, g1, u"ZONE AXONOMETRY")
+    v1 = I("V1")
+    if not v1:
+        v1 = axo_picture(views, odir)
+    slot(v1, 4, 6, g0, g1, u"V1  EXTERIOR")
+    slot(I("V2"), 7, 9, g0, g1, u"V2  INTERIOR / SECTION PERSPECTIVE")
+    mid = g0 + (g1 - g0) * 0.62
+    slot(I("mood"), 10, 12, g0, mid, u"MOOD BOARD")
+    slot(I("structure"), 10, 12, mid + G, g1, u"STRUCTURE + MATERIAL")
+    t("ChangeWindow", {"databaseId": db})
+    # boxes for the PDF compose step (bergama_personal_board_compose_v1.py): mm from the sheet's top-left
+    json.dump({"sheet_mm": SHEET, "boxes": [{"path": p_, "label": lb, "L": L_, "T": T_, "R": R_, "B": B_} for p_, L_, T_, R_, B_, lb in pics]},
+              open(os.path.join(odir, "%s_board_boxes.json" % who), "w"), indent=1)
+    has_pic = _has_cmd("CreatePictures")
+    if not has_pic:
+        log("pictures: this Tapir has no CreatePictures -> boxes written to %s_board_boxes.json for the compose step" % who)
+        pics_place = []
+    else:
+        pics_place = pics
+    for path, L, T, R, B, label in pics_place:
+        if not path:
+            continue
+        with open(path, "rb") as f:
+            hd = f.read(26)
+        if hd[:8] == b"\x89PNG\r\n\x1a\n":
+            iw, ih = int.from_bytes(hd[16:20], "big"), int.from_bytes(hd[20:24], "big")
+        else:
+            iw, ih = 4, 3
+            log("FLAG %s is not a PNG: size read as 4:3" % os.path.basename(path))
+        w = min(R - L, (B - T) * iw / float(ih))
+        h = w * ih / float(iw)
+        cxm, cym = (L + w / 2) / 1000.0, (SHEET[1] - T - h / 2) / 1000.0          # top-left aligned in its box
+        r = tf("CreatePictures", {"databaseId": db, "picturesData": [{"path": path, "name": label, "position": {"x": cxm, "y": cym},
+                                                                         "anchorPoint": "Center", "width": w / 1000.0}]}, label)
+        st["els"] += [e["elementId"] for e in (r or {}).get("elements", []) if isinstance(e, dict) and e.get("elementId")]
+    log("pictures placed in Archicad: %d; empty boxes: %s" % (len([q for q in pics_place if q[0]]), ", ".join(holes) or "none"))
+    if holes:
+        log("FLAG empty boxes (picture not found): %s" % ", ".join(holes))
+    # texts: title band + one title per drawing / box (title colour pen 6), small body line (pen 5)
+    L1 = colx(1, 8)[0]
+    tx = [{"coordinate": {"x": L1 / 1000.0, "y": (SHEET[1] - 38.0) / 1000.0, "z": 0}, "text": CFG["title"], "height": 14.0, "pen": 6,
+           "style": {"bold": True, "anchor": "LeftBottom"}},
+          {"coordinate": {"x": L1 / 1000.0, "y": (SHEET[1] - 52.0) / 1000.0, "z": 0},
+           "text": u"%s   |   %s   |   ARCH 4410 Panel Review III" % (CFG["person"], CFG["node"]), "height": 6.0, "pen": 6,
+           "style": {"anchor": "LeftBottom"}},
+          {"coordinate": {"x": L1 / 1000.0, "y": (SHEET[1] - 64.0) / 1000.0, "z": 0}, "text": CFG["idea"], "height": 5.0, "pen": 5,
+           "style": {"anchor": "LeftBottom"}}]
+    for L, T, s in titles:
+        tx.append({"coordinate": {"x": L / 1000.0, "y": (SHEET[1] - T - 5.0) / 1000.0, "z": 0}, "text": s, "height": 3.5, "pen": 6,
+                   "style": {"bold": True, "anchor": "LeftBottom"}})
+    r = tf("CreateTexts", {"textsData": tx, "databaseId": db}, "texts")
+    st["els"] += [e["elementId"] for e in (r or {}).get("elements", []) if isinstance(e, dict) and e.get("elementId")]
+    log("layout texts: %d" % len(tx))
+    json.dump(st, open(fp, "w"))
+    tf("SaveCurrentWindowAsImage", {"imageFilePath": os.path.join(odir, "%s_personal_board_preview.png" % who), "entireDrawing": True}, "preview")
+
+
+def axo_picture(views, odir):
+    vn = next((n for n in views if "axonometry" in n.lower()), None)
+    if not vn:
+        return None
+    try:
+        t("ChangeWindow", {"navigatorItemId": views[vn]})
+        tf("ShowAllIn3D", None, "3D all")
+        t("RebuildView")
+        png = os.path.join(odir, "%s_axo.png" % PROJ[1])
+        t("SaveCurrentWindowAsImage", {"imageFilePath": png})
+        log("V1 = Archicad axonometry (no input V1.png)")
+        return png
+    except Exception as ex:
+        log("FLAG axonometry picture: %s" % str(ex)[:200])
+        return None
+
+
+# ---------------- stage: pdf ----------------
+def stage_pdf():
+    who = PROJ[1]
+    odir = os.path.join(ROOT, "output", "personal_boards", who)
+    LAYOUT = u"C-%s personal board" % who.upper()
+    st = json.load(open(sf("layout")))
+    sets = [s.get("name") for s in t("GetPublisherSets").get("publisherSets", [])]
+    ps = next((s for s in sets if "layout" in (s or "").lower()), sets[0])
+    pub = []
+
+    def walk(n):
+        ni = n.get("navigatorItem", n)
+        pub.append(ni)
+        for c in ni.get("children", []) or []:
+            walk(c)
+    walk(api("API.GetNavigatorItemTree", {"navigatorTreeId": {"type": "PublisherSets", "name": ps}})["navigatorTree"]["rootItem"])
+    sel = [ni["navigatorItemId"] for ni in pub if ni.get("name") == LAYOUT or
+           (ni.get("sourceNavigatorItemId") or {}).get("guid") == (st.get("nav") or {}).get("guid")]
+    if not sel:
+        raise SystemExit("STOP: layout %s not in publisher set %r" % (LAYOUT, ps))
+    r = t("PublishPublisherSet", {"publisherSetName": ps, "outputPath": odir, "selectedNavigatorItemIds": [{"navigatorItemId": sel[0]}]}, timeout=1800.0)
+    log("published %r -> %s" % (ps, odir))
+    try:
+        try:
+            import pymupdf as fitz
+        except ImportError:
+            import fitz
+        written = [p for p in (r or {}).get("writtenFiles", []) or [] if p.lower().endswith(".pdf")]
+        if not written:                                                      # v1 run: Archicad returned no file list
+            cand = [os.path.join(odir, f) for f in os.listdir(odir) if f.lower().endswith(".pdf") and not f.startswith(who + "_personal_board")]
+            written = sorted(cand, key=os.path.getmtime)[-1:]
+            log("published file read from the folder: %s" % (written or "FLAG none"))
+        for fpdf in written:
+            d = fitz.open(fpdf)
+            pg = [i for i, p in enumerate(d) if p.rect.height > 3000]          # A0 portrait page = 3370 pt high
+            if pg:
+                o = fitz.open()
+                o.insert_pdf(d, from_page=pg[0], to_page=pg[0])
+                o.save(os.path.join(odir, "%s_personal_board_A0.pdf" % who))
+                o.close()
+            d.close()
+            if pg:
+                os.remove(fpdf)
+        log("board PDF: " + os.path.join(odir, "%s_personal_board_A0.pdf" % who))
+        comp = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bergama_personal_board_compose_v1.py")
+        if os.path.isfile(comp):
+            import subprocess
+            out = subprocess.run([sys.executable, comp, "--who", who], capture_output=True, text=True)
+            log("compose: " + (out.stdout.strip().splitlines() or ["no output"])[-1] + ("  FLAG " + out.stderr[-300:] if out.returncode else ""))
+        else:
+            log("FLAG compose script not beside this one: diagrams not put on the PDF")
+    except ImportError:
+        log("PyMuPDF missing: the board is the A0 page of the published PDF")
+
+
+CFG = {}
+
+
+def main():
+    os.makedirs(LOG_DIR, exist_ok=True)
+    who = sys.argv[sys.argv.index("--who") + 1].lower() if "--who" in sys.argv else "n6"
+    if who not in WHO:
+        raise SystemExit("STOP: --who must be one of %s" % ", ".join(WHO))
+    CFG.update(WHO[who])
+    find_port(CFG["match"])
+    stg = [a for a in sys.argv[1:] if a in ("colours", "views", "figures", "layout", "pdf")] or ["colours", "views", "figures", "layout", "pdf"]
+    pi = t("GetProjectInfo")
+    name = os.path.splitext(pi.get("projectName") or "untitled")[0]
+    PROJ[:] = [name, who]
+    log("Bergama personal board %s  %s  who %s  project %s  stages %s" % (VERSION, time.strftime("%Y-%m-%d %H:%M:%S"), who, name, stg))
+    if "board" not in name.lower() and "copy" not in name.lower():
+        log("FLAG the project name has no 'board' / 'copy': this script changes and saves the open file (work on a Save As copy)")
+    tf("SetDialogAutoClose", {"enabled": True}, "dialog auto close")
+    for s in stg:
+        globals()["stage_" + s]()
+        tf("SaveProject", None, "save")
+        log("saved after %s" % s)
+    with open(os.path.join(LOG_DIR, "personal_board_%s_%s.txt" % (who, time.strftime("%Y-%m-%d_%H%M"))), "w", encoding="utf-8") as f:
+        f.write("\n".join(LOG))
+    print("FLAG lines: %d" % sum(1 for x in LOG if "FLAG" in x))
+
+
+if __name__ == "__main__":
+    main()
