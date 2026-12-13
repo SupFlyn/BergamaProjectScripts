@@ -28,7 +28,7 @@ DEPTH 100 m behind the cut = ASSUMED (enough for the grey background houses of h
 """
 import json, math, os, re, sys, time, urllib.request
 
-VERSION = "v1.1"
+VERSION = "v1.1b"
 ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 OUT = os.path.join(ROOT, "output", "urban_board", "sections")
 LOGD = os.path.join(ROOT, "logs")
@@ -205,7 +205,7 @@ def layout_db(nm):
           "layoutParameters": {"leftMargin": 0, "rightMargin": 0, "topMargin": 0, "bottomMargin": 0,
                                "doNotIncludeInNumbering": True}}
     r = None
-    for mst in (None, u"A3 Landscape"):            # v1.1: laptop 13 Dec needed a master layout name ("A3 Landscape")
+    for mst in (u"A3 Landscape", None):            # v1.1b (laptop 13 Dec): without a master CreateLayout "succeeds" with an inner error
         try:
             r = t("CreateLayout", {"layoutsData": [dict(ld, masterLayoutName=mst) if mst else ld]})
             break
