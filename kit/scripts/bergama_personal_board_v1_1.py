@@ -406,8 +406,11 @@ def stage_views():
             r = api("API.CloneProjectMapItemToViewMap", {"projectMapNavigatorItemId": ni["navigatorItemId"], "parentNavigatorItemId": root["navigatorItemId"]})
         views[nm] = r.get("createdNavigatorItemId") or r.get("navigatorItemId") or r
     t("ChangeWindow", {"windowType": "FloorPlan", "storyIndex": 0})
-    vs = {"penSetName": PEN_SET, "drawingScale": SCALE, "modelViewOptions": "03 Building Plans",
-          "layerCombination": "02 Drafting", "graphicOverrideCombination": "No Overrides"}
+    mvo = sys.argv[sys.argv.index("--mvo") + 1] if "--mvo" in sys.argv else "03 Building Plans"     # v1.6a: per file (Begum: the option showing zone stamps)
+    lc = sys.argv[sys.argv.index("--layers") + 1] if "--layers" in sys.argv else "02 Drafting"
+    vs = {"penSetName": PEN_SET, "drawingScale": SCALE, "modelViewOptions": mvo,
+          "layerCombination": lc, "graphicOverrideCombination": "No Overrides"}
+    log("view settings: model view option '%s', layer combination '%s'" % (mvo, lc))
     items = [{"navigatorItemId": v, "viewSettings": vs} for v in views.values() if isinstance(v, dict) and v.get("guid")]
     tf("SetViewSettings", {"navigatorItemIdsWithViewSettings": items}, "view settings")
     log("board views 1:%d: %s" % (SCALE, ", ".join(sorted(views))))
