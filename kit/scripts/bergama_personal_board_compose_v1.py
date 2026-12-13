@@ -33,6 +33,39 @@ def main():
     sx = pg.rect.width / (bx["sheet_mm"][0] * MM)            # published page may differ slightly from 841 x 1189
     sy = pg.rect.height / (bx["sheet_mm"][1] * MM)
     done, empty, flags = [], [], []
+    # v1.2: Archicad drawings cut from the scratch view pages (whole views at 1/scale, content box bottom-left at
+    # scratch_pos_mm from the paper's bottom-left) and set into their frames, vector, true scale
+    vp = os.path.join(odir, "%s_views_1to%d.pdf" % (who, bx.get("scale", 200)))
+    nd = 0
+    if bx.get("drawings") and os.path.isfile(vp):
+        ocg_a = doc.add_ocg("Archicad drawings", on=True)
+        vd = fitz.open(vp)
+        bywidth = dict((round(q.rect.width / MM), i) for i, q in enumerate(vd))
+        k = 1000.0 / bx.get("scale", 200)                     # mm on paper per model m
+        px, py = bx.get("scratch_pos_mm", [20.0, 20.0])
+        for d_ in bx["drawings"]:
+            sc = (bx.get("scratch") or {}).get(d_["view"])
+            if not sc or not sc.get("cb"):
+                flags.append("FLAG %s: no scratch sheet / content box" % d_["label"])
+                continue
+            i = bywidth.get(int(sc["w_mm"])) if int(sc["w_mm"]) in bywidth else next((j for w_, j in bywidth.items() if abs(w_ - sc["w_mm"]) <= 1), None)
+            if i is None:
+                flags.append("FLAG %s: scratch page %d mm wide not in %s" % (d_["label"], sc["w_mm"], os.path.basename(vp)))
+                continue
+            cbx, cby, cbx1, cby1 = sc["cb"]
+            u0, u1, v0, v1 = d_["u0"], d_["u1"], d_["v0"], d_["v1"]
+            if d_.get("auto"):                                 # cross sections: their own content box, capped to the frame
+                u0, u1 = cbx, min(cbx1, cbx + (d_["R"] - d_["L"]) / k)
+            H = vd[i].rect.height
+            clip = fitz.Rect((px + (u0 - cbx) * k) * MM, H - (py + (v1 - cby) * k) * MM,
+                             (px + (u1 - cbx) * k) * MM, H - (py + (v0 - cby) * k) * MM)
+            dst = fitz.Rect(d_["L"] * MM * sx, d_["T"] * MM * sy, (d_["L"] + (u1 - u0) * k) * MM * sx, (d_["T"] + (v1 - v0) * k) * MM * sy)
+            pg.show_pdf_page(dst, vd, i, clip=clip, oc=ocg_a)
+            nd += 1
+        vd.close()
+    elif bx.get("drawings"):
+        flags.append("FLAG %s not found: Archicad drawings not placed" % os.path.basename(vp))
+    print("drawings placed: %d of %d" % (nd, len(bx.get("drawings", []))))
     ocg_d = doc.add_ocg("Diagrams", on=True)
     ocg_p = doc.add_ocg("Pictures", on=True)
     pp = os.path.join(odir, "postpro")

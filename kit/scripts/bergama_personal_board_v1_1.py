@@ -20,7 +20,7 @@ Every extent is read live from the model. Log: Downloads\\Bergama\\logs\\persona
 """
 import json, math, os, sys, time, urllib.request
 
-VERSION = "v1.1e"
+VERSION = "v1.2"
 ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 LOG_DIR = os.path.join(ROOT, "logs")
 PEN_SET = u"13 Bergama personal 200"
@@ -545,7 +545,8 @@ def stage_layout():
                                    {"x": Lm, "y": Bm + h / 1000.0}]})
         meta.append((u0, v0, Lm, Bm))
         titles.append((L, T, title + u"   1/%d" % SCALE))
-        dbox.append({"label": title, "L": L, "T": T + LBL, "R": L + w, "B": T + LBL + h})     # for post-production crops
+        dbox.append({"label": title, "L": L, "T": T + LBL, "R": L + w, "B": T + LBL + h, "view": vn,
+                     "u0": u0, "u1": u1, "v0": v0, "v1": v1, "auto": False})          # v1.2: the PDF compose step cuts these
         return w
 
     # D: plans, own view per body; ground floor cols 1-6, first floor cols 7-12; bodies stacked
@@ -568,6 +569,7 @@ def stage_layout():
         L = colx(1, 6)[0] if i == 0 else colx(7, 12)[0]
         drawing(s["name"], (s["lo"], s["hi"], z0, z1), L, rows["X"][0], s["name"].split(" (")[0].upper() + u"  " + body_name(s["body"]).upper() + u"  CROSS")
         auto.add(len(dd) - 1)
+        dbox[-1]["auto"] = True
     # F: south elevations, own view per body
     for i, e in enumerate(ex[:2]):
         L = colx(1, 6)[0] if i == 0 else colx(7, 12)[0]
@@ -575,46 +577,8 @@ def stage_layout():
         u0, u1 = fit_u(b["x0"] - 3, b["x1"] + 3, b)
         drawing(e["name"], (u0, u1, z0, z1), L, rows["F"][0], u"SOUTH ELEVATION (model)  " + b["name"].upper())
     if dd:
-        pti = next(a["index"] for a in t("GetAttributesByType", {"attributeType": "PenTable"})["attributes"] if a["name"] == PEN_SET)
-
-        def make(dd_):
-            r = t("CreateDrawings", {"drawingsData": dd_})
-            ids_ = [e.get("elementId") for e in r.get("elements", []) if isinstance(e, dict)]
-            dr_ = [i for i in ids_ if i]
-            tf("SetDetailsOfElements", {"elementsWithDetails": [{"elementId": i, "details": {"typeSpecificDetails": {
-                "penTableUsageMode": "OwnPenTable", "penTableIndex": pti, "titleLibraryPartIndex": 0}}} for i in dr_]}, "drawing pens")
-            t("ChangeWindow", {"databaseId": db})
-            tf("UpdateDrawings", {"elements": [{"elementId": i} for i in dr_]}, "update drawings")
-            return ids_, r
-        ids, r = make(dd)
-        # anchor fix: position = clip bottom-left - (clip start - content box start) / scale, then make them again
-        try:
-            rb = t("GetDrawingContentBoxes", {"elements": [{"elementId": i} for i in ids if i]})
-            cbs = iter([_box(x) for x in (rb.get("contentBoxes") or rb.get("boxes") or rb.get("drawings") or rb.get("elements") or [])])
-            moved = 0
-            for n_, i in enumerate(ids):
-                cb = next(cbs, None) if i else None
-                if not cb:
-                    log("FLAG %s: no content box, position left as sent" % dd[n_]["name"])
-                    continue
-                u0, v0, Lm, Bm = meta[n_]
-                if n_ in auto:                              # cross sections: view frame not known in advance
-                    w_ = min((cb[2] - cb[0]) / SCALE, (colx(1, 6)[1] - colx(1, 6)[0]) / 1000.0)
-                    h_ = dd[n_]["clipPolygon"][2]["y"] - Bm
-                    u0, v0 = cb[0], meta[n_][1]
-                    dd[n_]["clipPolygon"] = [{"x": Lm, "y": Bm}, {"x": Lm + w_, "y": Bm}, {"x": Lm + w_, "y": Bm + h_}, {"x": Lm, "y": Bm + h_}]
-                    for db_ in dbox:
-                        if db_["label"] == dd[n_]["name"]:
-                            db_["R"] = db_["L"] + w_ * 1000.0
-                dd[n_]["position"] = {"x": Lm - (u0 - cb[0]) / SCALE, "y": Bm - (v0 - cb[1]) / SCALE}
-                moved += 1
-            tf("DeleteElements", {"elements": [{"elementId": i} for i in ids if i]}, "first drawings")
-            ids, r = make(dd)
-            log("drawings set on their content boxes: %d of %d" % (moved, len(dd)))
-        except Exception as ex_:
-            log("FLAG GetDrawingContentBoxes not usable (%s): drawings may sit off their frames" % str(ex_)[:200])
-        st["els"] += [i for i in ids if i]
-        log("drawings: %d of %d placed" % (len([i for i in ids if i]), len(dd)) + ("" if all(ids) else "  FLAG " + json.dumps(r)[:300]))
+        scratch_sheets(st, sorted(set(d_["view"] for d_ in dbox)), views)
+        log("drawings: %d frames, cut from the scratch sheets by the compose step (v1.2: no Archicad clip frames)" % len(dbox))
 
     # pictures: diagrams (diagrams script) + Aras's pictures; V1 falls back to the Archicad axonometry
     def slot(path, a, b, T, B, label):
@@ -644,7 +608,7 @@ def stage_layout():
     slot(I("structure"), 10, 12, mid + G, g1, u"STRUCTURE + MATERIAL")
     t("ChangeWindow", {"databaseId": db})
     # boxes for the PDF compose step (bergama_personal_board_compose_v1.py): mm from the sheet's top-left
-    json.dump({"sheet_mm": SHEET, "scale": SCALE, "drawings": dbox,
+    json.dump({"sheet_mm": SHEET, "scale": SCALE, "drawings": dbox, "scratch": st.get("scratch", {}), "scratch_pos_mm": [20.0, 20.0],
                "boxes": [{"path": p_, "label": lb, "L": L_, "T": T_, "R": R_, "B": B_} for p_, L_, T_, R_, B_, lb in pics]},
               open(os.path.join(odir, "%s_board_boxes.json" % who), "w"), indent=1)
     has_pic = _has_cmd("CreatePictures")
@@ -691,6 +655,54 @@ def stage_layout():
     tf("SaveCurrentWindowAsImage", {"imageFilePath": os.path.join(odir, "%s_personal_board_preview.png" % who), "entireDrawing": True}, "preview")
 
 
+SCR_W0 = 3000                                               # scratch sheet widths 3000, 3001, ... mm (page = view)
+
+
+def scratch_sheets(st, vnames, views):
+    """v1.2 (13 Dec laptop tests: Archicad moves clipped drawings; unclipped ones sit with their bounds' bottom-left
+    exactly at the given position): one scratch layout per view, the WHOLE view unclipped at (20, 20) mm, 1/SCALE;
+    the compose step cuts each body out of the published PDF. Writes st["scratch"] = {view: {w_mm, cb}}"""
+    pti = next(a["index"] for a in t("GetAttributesByType", {"attributeType": "PenTable"})["attributes"] if a["name"] == PEN_SET)
+    have = dict((d["name"], d["databaseId"]) for d in t("GetDatabases", {"types": ["Layout"]})["databases"] if d.get("name"))
+    for g in st.get("scratch_els", []):
+        tf("DeleteElements", {"elements": [{"elementId": g}]}, "old scratch drawing")
+    st["scratch_els"], st["scratch"], st["scratch_nav"] = [], {}, st.get("scratch_nav", {})
+    for n, vn in enumerate(vnames):
+        if vn not in views:
+            log("FLAG view %s missing: not on a scratch sheet" % vn)
+            continue
+        nm = u"ZZ scratch %02d" % n
+        if nm in have:
+            db = have[nm]
+        else:
+            r = t("CreateLayout", {"layoutsData": [{"layoutName": nm, "masterLayoutName": u"Bergama A0 portrait",
+                                                    "paperWidth": SCR_W0 + n, "paperHeight": 1400.0, "position": "last",
+                                                    "layoutParameters": {"leftMargin": 0, "rightMargin": 0, "topMargin": 0,
+                                                                         "bottomMargin": 0, "doNotIncludeInNumbering": True}}]})
+            lay = (r.get("databases") or r.get("layouts") or [r])[0]
+            db = lay.get("databaseId")
+            st["scratch_nav"][nm] = lay.get("navigatorItemId")
+        t("ChangeWindow", {"databaseId": db})
+        r = t("CreateDrawings", {"drawingsData": [{"navigatorItemId": views[vn], "layoutDatabaseId": db, "name": vn, "scale": 1.0,
+                                                   "angle": 0.0, "position": {"x": 0.020, "y": 0.020}}]})
+        ids = [e.get("elementId") for e in r.get("elements", []) if isinstance(e, dict) and e.get("elementId")]
+        if not ids:
+            log("FLAG scratch drawing %s refused: %s" % (vn, json.dumps(r)[:200]))
+            continue
+        tf("SetDetailsOfElements", {"elementsWithDetails": [{"elementId": ids[0], "details": {"typeSpecificDetails": {
+            "penTableUsageMode": "OwnPenTable", "penTableIndex": pti, "titleLibraryPartIndex": 0}}}]}, "scratch pens")
+        tf("UpdateDrawings", {"elements": [{"elementId": ids[0]}]}, "scratch update")
+        cb = None
+        try:
+            rb = t("GetDrawingContentBoxes", {"elements": [{"elementId": ids[0]}]})
+            cb = _box(rb.get("contentBoxes") or rb.get("boxes") or rb.get("drawings") or rb.get("elements") or rb)
+        except Exception as ex:
+            log("FLAG content box %s: %s" % (vn, str(ex)[:160]))
+        st["scratch_els"] += ids
+        st["scratch"][vn] = {"w_mm": SCR_W0 + n, "cb": cb, "layout": nm}
+        log("scratch %s: %s  content box %s" % (nm, vn, cb))
+
+
 def axo_picture(views, odir):
     vn = next((n for n in views if "axonometry" in n.lower()), None)
     if not vn:
@@ -728,7 +740,10 @@ def stage_pdf():
            (ni.get("sourceNavigatorItemId") or {}).get("guid") == (st.get("nav") or {}).get("guid")]
     if not sel:
         raise SystemExit("STOP: layout %s not in publisher set %r" % (LAYOUT, ps))
-    r = t("PublishPublisherSet", {"publisherSetName": ps, "outputPath": odir, "selectedNavigatorItemIds": [{"navigatorItemId": sel[0]}]}, timeout=1800.0)
+    scr_names = set(v["layout"] for v in (st.get("scratch") or {}).values())
+    sel += [ni["navigatorItemId"] for ni in pub if ni.get("name") in scr_names]
+    r = t("PublishPublisherSet", {"publisherSetName": ps, "outputPath": odir,
+                                  "selectedNavigatorItemIds": [{"navigatorItemId": x} for x in sel]}, timeout=1800.0)
     log("published %r -> %s" % (ps, odir))
     try:
         try:
@@ -743,11 +758,22 @@ def stage_pdf():
         for fpdf in written:
             d = fitz.open(fpdf)
             pg = [i for i, p in enumerate(d) if p.rect.height > 3000]          # A0 portrait page = 3370 pt high
+            pg = [i for i in pg if abs(d[i].rect.width / 72 * 25.4 - SHEET[0]) < 5] or pg     # the A0 portrait page
             if pg:
                 o = fitz.open()
                 o.insert_pdf(d, from_page=pg[0], to_page=pg[0])
                 o.save(os.path.join(odir, "%s_personal_board_A0.pdf" % who))
                 o.close()
+            sp = [i for i, p_ in enumerate(d) if p_.rect.width / 72 * 25.4 > SCR_W0 - 5]                # scratch view pages
+            if sp:
+                o = fitz.open()
+                for i in sp:
+                    o.insert_pdf(d, from_page=i, to_page=i)
+                o.save(os.path.join(odir, "%s_views_1to%d.pdf" % (who, SCALE)))
+                o.close()
+                log("scratch view pages: %d -> %s_views_1to%d.pdf" % (len(sp), who, SCALE))
+            else:
+                log("FLAG no scratch view pages in the published PDF")
             d.close()
             if pg:
                 os.remove(fpdf)
