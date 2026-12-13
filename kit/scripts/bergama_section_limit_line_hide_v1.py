@@ -75,10 +75,10 @@ def white_pen(port):
 def run(port):
     print("File: %s (port %d)" % (project(port), port))
     cuts = []
-    for typ in ("Section", "Elevation"):
+    for typ in ("CutPlane", "Section", "Elevation", "InteriorElevation"):   # Tapir 2.0.0 lists sections as CutPlane (laptop 13 Dec)
         try:
             r = call(port, "GetElementsByType", {"elementType": typ})
-            cuts += [e["elementId"] for e in (r.get("elements") or []) if e.get("elementId")]
+            cuts += [e["elementId"] for e in (r.get("elements") or []) if e.get("elementId") and e["elementId"] not in cuts]
         except Exception as ex:
             print("  %s not listed: %s" % (typ, ex))
     if not cuts:
