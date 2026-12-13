@@ -1364,6 +1364,9 @@ def dress_plant(meshes, root, dest):
                     made[best] = None
                 else:
                     ML.set_material_instance_texture_parameter_value(mi, "Col", tc)
+                    ML.set_material_instance_scalar_parameter_value(mi, "UseColA", 0.0)   # v1.28: reused MI reset
+                    ML.set_material_instance_texture_parameter_value(mi, "Alpha",
+                                                                     EAL.load_asset("/Engine/EngineResources/WhiteSquareTexture"))
                     how = u"opaque"
                     if f.get("alpha"):
                         ta = import_tex(f["alpha"], dest + "/tex", "alpha")
