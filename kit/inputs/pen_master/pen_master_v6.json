@@ -1,86 +1,86 @@
 {
 "1": {
-"hex": "504F4D",
+"hex": "67615B",
 "w": 0.13,
 "desc": "General - General"
 },
 "2": {
-"hex": "5D5954",
+"hex": "6B6357",
 "w": 0.13,
 "desc": "2D Elements - General"
 },
 "3": {
-"hex": "4F535A",
+"hex": "425C80",
 "w": 0.1,
 "desc": "Openings - General"
 },
 "4": {
-"hex": "50504D",
+"hex": "7C7E44",
 "w": 0.1,
 "desc": "Objects - General"
 },
 "5": {
-"hex": "5A504E",
+"hex": "7E444E",
 "w": 0.13,
 "desc": "Annotation - General"
 },
 "6": {
-"hex": "41403F",
+"hex": "66615C",
 "w": 0.13,
 "desc": "Annotation Text - General"
 },
 "7": {
-"hex": "4C4A47",
+"hex": "56514D",
 "w": 0.13,
 "desc": "Walls/Curtain Walls - General"
 },
 "8": {
-"hex": "5E4F4C",
+"hex": "864D3C",
 "w": 0.13,
 "desc": "Columns - General"
 },
 "9": {
-"hex": "6E6765",
+"hex": "806942",
 "w": 0.13,
 "desc": "Slabs - General"
 },
 "10": {
-"hex": "616771",
+"hex": "44767E",
 "w": 0.13,
 "desc": "Beams - General"
 },
 "11": {
-"hex": "726360",
+"hex": "6F4C76",
 "w": 0.1,
 "desc": "Stairs/Railings - General"
 },
 "12": {
-"hex": "78615D",
+"hex": "824440",
 "w": 0.13,
 "desc": "Roofs/Shells - General"
 },
 "13": {
-"hex": "62625E",
+"hex": "59784A",
 "w": 0.13,
 "desc": "Morph/Mesh - General"
 },
 "14": {
-"hex": "686665",
+"hex": "7E6F44",
 "w": 0.1,
 "desc": "Zone - General"
 },
 "15": {
-"hex": "817875",
+"hex": "7A4869",
 "w": 0.13,
 "desc": "Mechanical - General"
 },
 "16": {
-"hex": "464644",
+"hex": "484C7A",
 "w": 0.13,
 "desc": "Structural - General"
 },
 "17": {
-"hex": "7E7D7D",
+"hex": "88783A",
 "w": 0.13,
 "desc": "Electrical - General"
 },
@@ -100,87 +100,87 @@
 "desc": "Symbols General"
 },
 "21": {
-"hex": "41403F",
+"hex": "4C4743",
 "w": 0.25,
 "desc": "General - Cut Structural"
 },
 "22": {
-"hex": "4C4A47",
+"hex": "4F4940",
 "w": 0.25,
 "desc": "2D Elements - Cut Structural"
 },
 "23": {
-"hex": "43464A",
+"hex": "31445E",
 "w": 0.18,
 "desc": "Openings - Cut Structural"
 },
 "24": {
-"hex": "444442",
+"hex": "5B5D32",
 "w": 0.13,
 "desc": "Objects - Cut Structural"
 },
 "25": {
-"hex": "4A4443",
+"hex": "5D3239",
 "w": 0.25,
 "desc": "Annotation - Markers"
 },
 "26": {
-"hex": "41403F",
+"hex": "4B4744",
 "w": 0.18,
 "desc": "Annotation Text - Header"
 },
 "27": {
-"hex": "3C3A39",
+"hex": "3B3835",
 "w": 0.25,
 "desc": "Walls/Curtain Walls - Cut Structural"
 },
 "28": {
-"hex": "4D4341",
+"hex": "63392C",
 "w": 0.25,
 "desc": "Columns - Cut Structural"
 },
 "29": {
-"hex": "5B5654",
+"hex": "5E4D31",
 "w": 0.25,
 "desc": "Slabs - Cut Structural"
 },
 "30": {
-"hex": "555A61",
+"hex": "32575D",
 "w": 0.25,
 "desc": "Beams - Cut Structural"
 },
 "31": {
-"hex": "625654",
+"hex": "523857",
 "w": 0.18,
 "desc": "Stairs/Railings - Cut Structural"
 },
 "32": {
-"hex": "675552",
+"hex": "60322F",
 "w": 0.25,
 "desc": "Roofs/Shells - Cut Structural"
 },
 "33": {
-"hex": "565653",
+"hex": "425936",
 "w": 0.25,
 "desc": "Morph/Mesh - Cut Structural"
 },
 "34": {
-"hex": "535351",
+"hex": "5D5232",
 "w": 0.1,
 "desc": "Zone - Cut Structural"
 },
 "35": {
-"hex": "6E6665",
+"hex": "5A354E",
 "w": 0.18,
 "desc": "Mechanical - Hot Water"
 },
 "36": {
-"hex": "3A3A39",
+"hex": "35385A",
 "w": 0.18,
 "desc": "Structural - Cut Construction"
 },
 "37": {
-"hex": "696968",
+"hex": "64592B",
 "w": 0.18,
 "desc": "Electrical - Power Grid"
 },
@@ -200,87 +200,87 @@
 "desc": "Symbols General - Color 2"
 },
 "41": {
-"hex": "504F4D",
+"hex": "67615B",
 "w": 0.18,
 "desc": "General - Cut Non-Structural"
 },
 "42": {
-"hex": "5D5954",
+"hex": "6B6357",
 "w": 0.18,
 "desc": "2D Elements - Cut Non-Structural"
 },
 "43": {
-"hex": "4F535A",
+"hex": "425C80",
 "w": 0.13,
 "desc": "Openings - Cut Non-Structural"
 },
 "44": {
-"hex": "50504D",
+"hex": "7C7E44",
 "w": 0.13,
 "desc": "Objects - Cut Non-Structural"
 },
 "45": {
-"hex": "5A504E",
+"hex": "7E444E",
 "w": 0.18,
 "desc": "Annotation - Arrowheads"
 },
 "46": {
-"hex": "41403F",
+"hex": "66615C",
 "w": 0.18,
 "desc": "Annotation Text - Bold"
 },
 "47": {
-"hex": "4C4A47",
+"hex": "56514D",
 "w": 0.18,
 "desc": "Walls/Curtain Walls - Cut Non-Structural"
 },
 "48": {
-"hex": "5E4F4C",
+"hex": "864D3C",
 "w": 0.18,
 "desc": "Columns - Veneer"
 },
 "49": {
-"hex": "6E6765",
+"hex": "806942",
 "w": 0.18,
 "desc": "Slabs - Cut Non-Structural"
 },
 "50": {
-"hex": "616771",
+"hex": "44767E",
 "w": 0.18,
 "desc": "Beams - Cut Non-Structural"
 },
 "51": {
-"hex": "726360",
+"hex": "6F4C76",
 "w": 0.13,
 "desc": "Stairs/Railings - Cut Non-Structural"
 },
 "52": {
-"hex": "78615D",
+"hex": "824440",
 "w": 0.18,
 "desc": "Roofs/Shells - Cut Non-Structural"
 },
 "53": {
-"hex": "62625E",
+"hex": "59784A",
 "w": 0.18,
 "desc": "Morph/Mesh - Cut Non-Structural"
 },
 "54": {
-"hex": "686665",
+"hex": "7E6F44",
 "w": 0.1,
 "desc": "Zone - Cut Non-Structural"
 },
 "55": {
-"hex": "817875",
+"hex": "7A4869",
 "w": 0.18,
 "desc": "Mechanical - Cold Water"
 },
 "56": {
-"hex": "464644",
+"hex": "484C7A",
 "w": 0.18,
 "desc": "Structural - Cut Non-Construction"
 },
 "57": {
-"hex": "7E7D7D",
+"hex": "88783A",
 "w": 0.18,
 "desc": "Electrical - Switchboard"
 },
@@ -300,87 +300,87 @@
 "desc": "Symbols General - Color 3"
 },
 "61": {
-"hex": "6E6B68",
+"hex": "8C857D",
 "w": 0.1,
 "desc": "General - Symbols and Separators"
 },
 "62": {
-"hex": "7E7870",
+"hex": "918778",
 "w": 0.1,
 "desc": "2D Elements - Symbols and Separators"
 },
 "63": {
-"hex": "676E78",
+"hex": "5D7EAC",
 "w": 0.1,
 "desc": "Openings - Symbols and Separators"
 },
 "64": {
-"hex": "686864",
+"hex": "A7A960",
 "w": 0.1,
 "desc": "Objects - Symbols and Separators"
 },
 "65": {
-"hex": "7A6966",
+"hex": "A9606C",
 "w": 0.1,
 "desc": "Annotation - Frames"
 },
 "66": {
-"hex": "575654",
+"hex": "8B857E",
 "w": 0.13,
 "desc": "Annotation Text - Normal"
 },
 "67": {
-"hex": "6E6862",
+"hex": "7C746E",
 "w": 0.1,
 "desc": "Walls/Curtain Walls - Symbols and Separators"
 },
 "68": {
-"hex": "806862",
+"hex": "B36C56",
 "w": 0.1,
 "desc": "Columns - Symbols and Separators"
 },
 "69": {
-"hex": "958886",
+"hex": "AC8F5D",
 "w": 0.1,
 "desc": "Slabs - Symbols and Separators"
 },
 "70": {
-"hex": "798290",
+"hex": "60A0A9",
 "w": 0.1,
 "desc": "Beams - Symbols and Separators"
 },
 "71": {
-"hex": "917C78",
+"hex": "976AA0",
 "w": 0.1,
 "desc": "Stairs/Railings - Symbols and Separators"
 },
 "72": {
-"hex": "9A7A73",
+"hex": "AE615B",
 "w": 0.1,
 "desc": "Roofs/Shells - Symbols and Separators"
 },
 "73": {
-"hex": "7B7B75",
+"hex": "7BA267",
 "w": 0.1,
 "desc": "Morph/Mesh - Ridges"
 },
 "74": {
-"hex": "908E8B",
+"hex": "A99760",
 "w": 0.1,
 "desc": "Zone - Symbols"
 },
 "75": {
-"hex": "A89A96",
+"hex": "A4658F",
 "w": 0.1,
 "desc": "Mechanical - Plumbing"
 },
 "76": {
-"hex": "5F5F5B",
+"hex": "656AA4",
 "w": 0.1,
 "desc": "Structural - Text and Symbols"
 },
 "77": {
-"hex": "A7A7A5",
+"hex": "B6A254",
 "w": 0.1,
 "desc": "Electrical - General Lighting"
 },
@@ -400,87 +400,87 @@
 "desc": "Symbols General - Color 4"
 },
 "81": {
-"hex": "75726E",
+"hex": "9A948D",
 "w": 0.1,
 "desc": "General - Outlines and Cover Fills"
 },
 "82": {
-"hex": "877F77",
+"hex": "9F9689",
 "w": 0.1,
 "desc": "2D Elements - Outlines"
 },
 "83": {
-"hex": "6D7580",
+"hex": "728EB6",
 "w": 0.1,
 "desc": "Openings - Uncut/Overhead"
 },
 "84": {
-"hex": "6F6F6A",
+"hex": "B2B474",
 "w": 0.1,
 "desc": "Objects - Uncut and Overhead"
 },
 "85": {
-"hex": "816F6C",
+"hex": "B4747E",
 "w": 0.1,
 "desc": "Annotation - Dimlines"
 },
 "86": {
-"hex": "575654",
+"hex": "99948F",
 "w": 0.13,
 "desc": "Annotation Text - Notes"
 },
 "87": {
-"hex": "767069",
+"hex": "8C837D",
 "w": 0.1,
 "desc": "Walls/Curtain Walls - Outlines"
 },
 "88": {
-"hex": "896E68",
+"hex": "BD7E6B",
 "w": 0.1,
 "desc": "Columns - Outlines"
 },
 "89": {
-"hex": "9E918E",
+"hex": "B69D72",
 "w": 0.1,
 "desc": "Slabs - Outlines and Cover Fills"
 },
 "90": {
-"hex": "7F8998",
+"hex": "74ABB4",
 "w": 0.1,
 "desc": "Beams - Outlines"
 },
 "91": {
-"hex": "99827E",
+"hex": "A47CAB",
 "w": 0.1,
 "desc": "Stairs/Railings - Outlines"
 },
 "92": {
-"hex": "A38079",
+"hex": "B8746F",
 "w": 0.1,
 "desc": "Roofs/Shells - Outlines and Cover Fills"
 },
 "93": {
-"hex": "81817B",
+"hex": "8BAE7A",
 "w": 0.1,
 "desc": "Morph/Mesh - Outlines and Cover Fills"
 },
 "94": {
-"hex": "9A9895",
+"hex": "B4A474",
 "w": 0.1,
 "desc": "Zone - Outline and Cover Fill"
 },
 "95": {
-"hex": "B1A29E",
+"hex": "B0789D",
 "w": 0.1,
 "desc": "Mechanical - Gas"
 },
 "96": {
-"hex": "656561",
+"hex": "787DB0",
 "w": 0.1,
 "desc": "Structural - Outlines"
 },
 "97": {
-"hex": "B2B1B0",
+"hex": "BFAE69",
 "w": 0.1,
 "desc": "Electrical - IT Networks"
 },
@@ -500,87 +500,87 @@
 "desc": "Symbols General - Color 5"
 },
 "101": {
-"hex": "B0ACA5",
+"hex": "DDDBD9",
 "w": 0.1,
 "desc": "General - Cut Fills"
 },
 "102": {
-"hex": "C1B5A7",
+"hex": "DFDCD8",
 "w": 0.1,
 "desc": "2D Elements - Drafting"
 },
 "103": {
-"hex": "97A4B7",
+"hex": "D0D9E7",
 "w": 0.1,
 "desc": "Openings - Cut Fills"
 },
 "104": {
-"hex": "9A9A92",
+"hex": "E5E6D1",
 "w": 0.1,
 "desc": "Objects - Cut Fills"
 },
 "105": {
-"hex": "B89B95",
+"hex": "E6D1D4",
 "w": 0.1,
 "desc": "Annotation - Thin"
 },
 "106": {
-"hex": "575654",
+"hex": "DDDBDA",
 "w": 0.1,
 "desc": "Annotation Text - Markup"
 },
 "107": {
-"hex": "C1B5A7",
+"hex": "CFCBC9",
 "w": 0.1,
 "desc": "Walls/Curtain Walls - Cut Fills"
 },
 "108": {
-"hex": "C5988F",
+"hex": "E9D4CE",
 "w": 0.1,
 "desc": "Columns - Cut Fills"
 },
 "109": {
-"hex": "D8C4C0",
+"hex": "E7DED0",
 "w": 0.1,
 "desc": "Slabs - Cut Fills"
 },
 "110": {
-"hex": "97A4B7",
+"hex": "D1E3E6",
 "w": 0.1,
 "desc": "Beams - Cut Structural"
 },
 "111": {
-"hex": "B89B95",
+"hex": "E1D3E3",
 "w": 0.1,
 "desc": "Stairs/Railings - Cut Fills"
 },
 "112": {
-"hex": "C5988F",
+"hex": "E7D1CF",
 "w": 0.1,
 "desc": "Roofs/Shells - Cut Fills"
 },
 "113": {
-"hex": "9A9A92",
+"hex": "D8E4D3",
 "w": 0.1,
 "desc": "Morph/Mesh - Cut Fills"
 },
 "114": {
-"hex": "E1DDD8",
+"hex": "E6E1D1",
 "w": 0.1,
 "desc": "Zone - Cut Structural"
 },
 "115": {
-"hex": "D8C4C0",
+"hex": "E5D2DE",
 "w": 0.1,
 "desc": "Mechanical - Equipment"
 },
 "116": {
-"hex": "9A9A92",
+"hex": "D2D4E5",
 "w": 0.1,
 "desc": "Structural - Hatching"
 },
 "117": {
-"hex": "E5E4E3",
+"hex": "EAE4CD",
 "w": 0.1,
 "desc": "Electrical - Equipment"
 },
