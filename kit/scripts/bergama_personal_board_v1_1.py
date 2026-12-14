@@ -20,7 +20,7 @@ Every extent is read live from the model. Log: Downloads\\Bergama\\logs\\persona
 """
 import json, math, os, sys, time, urllib.request
 
-VERSION = "v1.3d"
+VERSION = "v1.4"   # v1.4 (Aras 14 Dec 00:09 UTC card "v4c"): two-body boards: B/C rows 60 mm lower, bottom row = zone axo | exploded axo per body | mood + V1/V2
 ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 LOG_DIR = os.path.join(ROOT, "logs")
 PEN_SET = u"13 Bergama personal 200"
@@ -608,6 +608,9 @@ def stage_layout():
     sec_h = (z1 - z0) * k + LBL
     rows = {"A": (20.0, 70.0), "B": (79.0, 199.0), "C": (208.0, 348.0)}     # v1.1d: B, C 30 mm lower each (room for cross sections)
     y = 357.0
+    if not SINGLE:                                          # v1.4 layout v4c: B 90 mm, C 120 mm high -> 60 mm more for the bottom row
+        rows["B"], rows["C"] = (79.0, 169.0), (178.0, 298.0)
+        y = 307.0
     rows["D"] = (y, y + plan_h); y += plan_h + G
     rows["E"] = (y, y + sec_h); y += sec_h + G
     rows["X"] = (y, y + sec_h); y += sec_h + G             # cross sections
@@ -691,8 +694,8 @@ def stage_layout():
         log("drawings: %d frames, cut from the scratch sheets by the compose step (v1.2: no Archicad clip frames)" % len(dbox))
 
     # pictures: diagrams (diagrams script) + Aras's pictures; V1 falls back to the Archicad axonometry
-    def slot(path, a, b, T, B, label):
-        L, R = colx(a, b)
+    def slot(path, a, b, T, B, label, LR=None):
+        L, R = LR or colx(a, b)
         titles.append((L, T, label))
         if path and os.path.isfile(path):
             pics.append((path, L, T + LBL, R, B, label))
@@ -711,11 +714,29 @@ def stage_layout():
     g0, g1 = rows["G"]
     slot(D("zone_axo.png"), 1, 3, g0, g1, u"ZONE AXONOMETRY")
     v1 = I("V1")                                           # v1.7: no Archicad 3D fallback (Aras 20:19 "all wrong"); UE5 render only
-    slot(v1, 4, 6, g0, g1, u"V1  EXTERIOR")
-    slot(I("V2"), 7, 9, g0, g1, u"V2  INTERIOR / SECTION PERSPECTIVE")
-    mid = g0 + (g1 - g0) * 0.62
-    slot(I("mood"), 10, 12, g0, mid, u"MOOD BOARD")
-    slot(I("structure"), 10, 12, mid + G, g1, u"STRUCTURE + MATERIAL")
+    if not SINGLE:
+        # v1.4 layout v4c: exploded axo per body (Archicad 3D Documents exported as input\<who>\axo_<key>.png,
+        # key = first word of the body name, e.g. axo_lab.png / axo_public.png); materials are labelled on the axos.
+        # Neither present -> the script-drawn structure picture spans both slots.
+        ax = [(I("axo_" + body_name(b_).split()[0].lower()), body_name(b_)) for b_ in range(2)]
+        if any(p_ for p_, _ in ax):
+            for i_, (p_, nm) in enumerate(ax):
+                slot(p_, 4 + 3 * i_, 6 + 3 * i_, g0, g1, u"EXPLODED AXONOMETRY  " + nm.upper())
+        else:
+            log("FLAG no axo_<body>.png in %s: structure picture used for both bodies" % idir)
+            slot(I("structure"), 4, 9, g0, g1, u"EXPLODED AXONOMETRY + MATERIAL")
+        mid = g0 + (g1 - g0) * 0.58
+        slot(I("mood"), 10, 12, g0, mid, u"MOOD BOARD")
+        L_, R_ = colx(10, 12)
+        h_ = (R_ - L_ - G) / 2.0
+        slot(v1, 10, 12, mid + G, g1, u"V1", (L_, L_ + h_))
+        slot(I("V2"), 10, 12, mid + G, g1, u"V2", (L_ + h_ + G, R_))
+    else:
+        slot(v1, 4, 6, g0, g1, u"V1  EXTERIOR")
+        slot(I("V2"), 7, 9, g0, g1, u"V2  INTERIOR / SECTION PERSPECTIVE")
+        mid = g0 + (g1 - g0) * 0.62
+        slot(I("mood"), 10, 12, g0, mid, u"MOOD BOARD")
+        slot(I("structure"), 10, 12, mid + G, g1, u"STRUCTURE + MATERIAL")
     t("ChangeWindow", {"databaseId": db})
     # boxes for the PDF compose step (bergama_personal_board_compose_v1.py): mm from the sheet's top-left
     json.dump({"sheet_mm": SHEET, "scale": SCALE, "drawings": dbox, "scratch": st.get("scratch", {}), "scratch_pos_mm": [20.0, 20.0],
