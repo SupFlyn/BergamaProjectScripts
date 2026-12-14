@@ -57,7 +57,7 @@ except ImportError:
     import fitz
 from PIL import Image
 
-VERSION = "v1.5"
+VERSION = "v1.5b"
 ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 SEC = os.path.join(ROOT, "output", "urban_board", "sections")
 OUT = os.path.join(ROOT, "output", "urban_board", "sections_post")
@@ -468,7 +468,7 @@ def cut(key, meta, sp, rnd):
     solid = [d["rect"] for d in above if d.get("fill") and id(d) not in drop and not is_green(d["fill"])
              and max(d["fill"]) < 0.97 and d["rect"].height > 2.5 * S]
     x = rnd.uniform(4, PEOPLE_M)
-    while x < L - 3 and (sp["people"] or FIGS["clips"]):
+    while x < L - 3 and (sp["people"] or FIGS["clips"]) and "--no-people" not in sys.argv:   # v1.5b: Aras 04:45 "dont put human"
         i = int(x / BIN)
         i0, i1 = max(0, i - 2), min(nb - 1, i + 2)
         slope = abs(prof[i1] - prof[i0]) / S / ((i1 - i0) * BIN or 1)
@@ -548,7 +548,10 @@ def main():
     meta = json.load(open(os.path.join(SEC, "sections_v1_1.json"), encoding="utf-8"))["cuts"]
     only = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else None
     sp = sprites()
-    load_figures()
+    if "--no-people" not in sys.argv:
+        load_figures()
+    else:
+        log("--no-people: no people in the sections (Aras 14 Dec 04:45 UTC \"dont put human\")")
     res = {}
     try:
         for k in sorted(meta):
