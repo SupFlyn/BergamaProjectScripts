@@ -1,7 +1,26 @@
 # -*- coding: utf-8 -*-
-"""Bergama part B URBAN DESIGN boards B1 + B2 from Aras's masterplan SVG, v1.11 (13 Dec 2026). Runs OUTSIDE Archicad/Rhino.
+"""Bergama part B URBAN DESIGN boards B1 + B2 from Aras's masterplan SVG, v1.16 (13 Dec 2026). Runs OUTSIDE Archicad/Rhino.
 
-NEW IN v1.11 (Aras 13 Dec 09:23 UTC "4-5 sized are revied of cuts", his lines on the v20 checks): N4, N5 cuts
+NEW IN v1.16 (Aras 13 Dec 17:13 UTC "change all the board color like the newest critics I gave" = 9-colour palette,
+pen table v6, palette_final_2026-12-13/PEN_TABLE_v6.md): node boxes + names C8A7A1 (titles), section lines 4D4D4D,
+text 4D4D4D; thin, light, nothing bold. Else = v1.15.
+
+NEW IN v1.15 (Aras 13 Dec 15:48 UTC "perfect change our colour palette to this", moodboard palette
+palette_final_2026-12-13/PALETTE_FINAL.md): node boxes + names and titles 856259, section lines + labels 383A3E. Else = v1.14.
+
+NEW IN v1.14 (Aras 13 Dec 15:20 UTC "make sure we are sticking to our colour palette ... the final version has sent to
+you today"): the board's own colours from his final palette (refs/palette_aras_2026-12-13.jpg): node boxes + names and
+titles 7F484D (his title colour), section lines + labels Chambourd 53464F. Lines = v1.13. Else = v1.13.
+
+NEW IN v1.13 (Aras 13 Dec 09:27 UTC "5 again not parapendecular to design", his lines on the v22 check): N5-B along
+the N5 buildings' long axis (143.6 deg, measured on the masterplan footprints), N5-A square to it, middles from his
+strokes, both 98 m (section_lines v23). Else = v1.12.
+
+v1.12 (Aras 13 Dec 09:25 UTC "each node insisde should be habe same lenght section in both side"): N4-B and N5-B
+set to their across cut length (N4 125 m, N5 98 m; across defines the length, his 04:22 rule), same middles
+(section_lines v22). Else = v1.11.
+
+v1.11 (Aras 13 Dec 09:23 UTC "4-5 sized are revied of cuts", his lines on the v20 checks): N4, N5 cuts
 shortened to his drawn lengths (N4-A 125, N4-B 128, N5-A 98, N5-B 137 m), middles from his strokes, pairs squared
 (section_lines v21). Else = v1.10.
 
@@ -78,11 +97,13 @@ Log: logs/urban_board_svg_<time>.txt
 """
 import os, re, sys, json, time, glob, base64, shutil, subprocess, math
 
-VERSION = "v1.11"
+VERSION = "v1.19"  # v1.19 (14 Dec, v1.18 run 08:55: N1-A / N3-A / N4-A were shrunk to 1:2850-1:3650; their ground falls ~44 / ~32 / ~34 m along the cut, more than an 80 mm box holds at 1:500): EVERY section at true 1:500, never scaled: a section taller than its box is shown through a box-high window whose bottom is 2 m under its lowest ground (all the sky the box allows above), FLAG when less than 10 m is left over the highest ground; B2 rows moved: plan row 17 mm up into the empty top band, the view row 18 mm lower, section A row 115 mm (57.5 m), B row 80 mm; v1.18 = v1.18 (Aras 14 Dec 04:24-04:25 UTC, submission day: "for node 1-5-6 we will use the sections we have already", "create pdf board in that sense"): the B2 boxes are FILLED: the 12 post-produced node sections from output\\urban_board\\sections_post\\<cut>.pdf (post v1.4: N2-N4 black silhouettes, N1 / N5 / N6 the full-colour personal buildings; --sec-dir changes the folder) at true 1:500 where they fit the 80 mm box (else the band around the ground at 1:500, else scaled to fit with the real scale in the caption, FLAG), and the ONE node view per node (output\\urban_board\\views\\N?_v2.png, --views-dir) fitted whole in the view row, caption "VIEW FROM THE RIVER"; v1.17 = v1.17 (Aras 14 Dec 03:53 UTC "node photos zoomed in from masterplan, 1:500"): each B2 node close-up also written alone, clean (his masterplan only, no frame, cut lines or names): output\\urban_board\\node_plans_1to500\\N?_plan_1to500.pdf + .png (300 dpi); v1.16
 ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 CDIR = os.path.join(ROOT, "cached", "bergama_urban_board")
 OUT = os.path.join(ROOT, "output", "urban_board")
 LOGD = os.path.join(ROOT, "logs")
+SEC_DIR = sys.argv[sys.argv.index("--sec-dir") + 1] if "--sec-dir" in sys.argv else os.path.join(ROOT, "output", "urban_board", "sections_post")
+VIEW_DIR = sys.argv[sys.argv.index("--views-dir") + 1] if "--views-dir" in sys.argv else os.path.join(ROOT, "output", "urban_board", "views")
 BROWSERS = (r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
             r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
             r"C:\Program Files\Google\Chrome\Application\chrome.exe",
@@ -95,10 +116,10 @@ MATRIX0 = [0.294267, -0.34952, -0.34952, -0.294267, 29777.8778, 32932.2147]   # 
 VB0 = (7228.3823513, 1444.835346)                                               # the viewBox that matrix belongs to
 
 SHEET = (2850.0, 590.0)                 # mm
-RED = (0.545, 0.176, 0.176)             # 8B2D2D node boxes
-OLV = (0.439, 0.459, 0.298)             # 70754C section locations
-DK = (0.110, 0.204, 0.227)              # titles
-# survey m; kit/Data/section_lines.json v21 (N4, N5 his lengths 09:23 UTC); v20 (N2, N4, N5 his drawn lines 09:19 UTC); v19 (N2-N5 square to the canal 09:13 UTC); v18 (N1-B slid 08:51 UTC); v17 (N1-B, N6-B 08:47 UTC); v16 (N1, N6 re-cut 08:42 UTC); v15 (v13 middles + directions; N2, N3 150 m, others 230 m; A across, B along)
+RED = (0xC8 / 255.0, 0xA7 / 255.0, 0xA1 / 255.0)   # C8A7A1 node boxes + names (titles, palette v6 17:13)
+OLV = (0x4D / 255.0, 0x4D / 255.0, 0x4D / 255.0)   # 4D4D4D thin grey: section locations
+DK = (0x4D / 255.0, 0x4D / 255.0, 0x4D / 255.0)    # 4D4D4D text
+# survey m; kit/Data/section_lines.json v23 (N5 square to its buildings 09:27 UTC); v22 (N4, N5 both cuts one length 09:25 UTC); v21 (N4, N5 his lengths 09:23 UTC); v20 (N2, N4, N5 his drawn lines 09:19 UTC); v19 (N2-N5 square to the canal 09:13 UTC); v18 (N1-B slid 08:51 UTC); v17 (N1-B, N6-B 08:47 UTC); v16 (N1, N6 re-cut 08:42 UTC); v15 (v13 middles + directions; N2, N3 150 m, others 230 m; A across, B along)
 LINES = {"N1-A": [[29852.74, 32684.36], [29669.4, 32545.5]],
          "N1-B": [[29838.21, 32551.82], [29689.44, 32727.23]],
          "N2-A": [[29765.41, 32264.21], [29879.12, 32362.04]],
@@ -106,9 +127,9 @@ LINES = {"N1-A": [[29852.74, 32684.36], [29669.4, 32545.5]],
          "N3-A": [[30038.16, 32285.21], [29919.02, 32194.08]],
          "N3-B": [[30054.54, 32178.91], [29963.42, 32298.05]],
          "N4-A": [[30227.68, 31796.93], [30315.03, 31886.34]],
-         "N4-B": [[30172.23, 31914.79], [30263.78, 31825.33]],
-         "N5-A": [[30529.67, 31347.8], [30583.98, 31429.38]],
-         "N5-B": [[30498.53, 31452.77], [30612.57, 31376.86]],
+         "N4-B": [[30173.3, 31913.74], [30262.71, 31826.38]],
+         "N5-A": [[30522.36, 31354.58], [30580.52, 31433.46]],
+         "N5-B": [[30524.92, 31441.65], [30603.79, 31383.5]],
          "N6-A": [[31177.45, 30803.22], [31353.41, 30951.33]],
          "N6-B": [[31199.43, 30972.03], [31347.54, 30796.08]]}
 # unit vector (survey) each section looks toward, from his hooks
@@ -120,8 +141,8 @@ LOOK = {"N1-A": [0.6038, -0.7972],
         "N3-B": [-0.7943, -0.6075],
         "N4-A": [-0.7152, 0.6989],
         "N4-B": [0.6989, 0.7152],
-        "N5-A": [0.8324, -0.5541],
-        "N5-B": [0.5541, 0.8324],
+        "N5-A": [0.8049, -0.5934],
+        "N5-B": [0.5934, 0.8049],
         "N6-A": [-0.644, 0.765],
         "N6-B": [-0.765, -0.644]}
 # k, name, box centre (survey m) = middle of Aras's hand-drawn box (13 Dec 04:17 UTC), box width along the river (m), slide (m)
@@ -135,7 +156,7 @@ NODE_D = 100.0          # m, box depth across the river
 SEC_HW = 4.0            # m, half width of a section location box
 M1, LEG = 12.0, 190.0   # B1 margin; legend column on the right, mm
 M2, G2 = 20.0, 10.0     # B2 margin / gutter, mm
-B2_ROWS = {"name": 535.0, "plan": (328.0, 528.0), "secA": (238.0, 318.0), "secB": (148.0, 228.0), "shot": (20.0, 138.0)}  # mm from the bottom
+B2_ROWS = {"name": 552.0, "plan": (345.0, 545.0), "secA": (220.0, 335.0), "secB": (130.0, 210.0), "shot": (20.0, 120.0)}  # v1.19  # mm from the bottom
 PT = 72.0 / 25.4
 LOG = []
 
@@ -398,6 +419,47 @@ def main():
     north(p1, lx + 150, 240, 14.0)
     log("B1: %d node boxes, %d section location boxes" % (len(nodes), len(lines)))
 
+    def put_section(pg, k, L, R, T, B):
+        """v1.18: <SEC_DIR>/<k>.pdf into the box L..R x T..B (mm from top-left). Always true 1:500 (v1.19): whole when it fits,
+        else a box-high window down to 2 m under the lowest ground (post json). Returns the scale used (500 = true) or None when there is no PDF."""
+        fp = os.path.join(SEC_DIR, k + ".pdf")
+        if not os.path.exists(fp):
+            log("FLAG section %s missing: %s" % (k, fp))
+            return None
+        src_ = fitz.open(fp)
+        r = src_[0].rect
+        wmm, hmm = r.width / PT, r.height / PT
+        bw, bh = R - L, B - T
+        clip = fitz.Rect(r)
+        scale = 500
+        if hmm > bh:                                              # v1.19: a box-high window at 1:500, never scaled
+            gt = None
+            for jf in sorted(glob.glob(os.path.join(SEC_DIR, "post_v*.json"))):
+                try:
+                    gt = json.load(open(jf, encoding="utf-8"))["cuts"][k]["ground_top_m_from_frame_top"]
+                except Exception:
+                    pass
+            if gt:
+                bot_m = min(hmm / 2.0, max(gt) + 2.0)
+                top_m = max(0.0, bot_m - bh / 2.0)
+                bot_m = top_m + bh / 2.0
+                head = min(gt) - top_m
+                if head < 10.0:
+                    log("FLAG section %s: ground falls %.1f m along the cut; only %.1f m left over the highest ground (roofs / tree tops there may be cut)" % (k, max(gt) - min(gt), head))
+            else:
+                top_m = max(0.0, (hmm / 2.0 - bh / 2.0) / 2.0)
+                bot_m = top_m + bh / 2.0
+                log("FLAG section %s: no ground data in post json: middle %.0f m of the drawing shown" % (k, bh / 2.0))
+            clip = fitz.Rect(0, top_m * 2.0 * PT, r.width, bot_m * 2.0 * PT)
+            hmm = (bot_m - top_m) * 2.0
+        f_ = 500.0 / scale
+        w_, h_ = min(wmm * f_, bw), min(hmm * f_, bh)
+        x_ = L + (bw - w_) / 2.0
+        y_ = B - h_
+        pg.show_pdf_page(fitz.Rect(x_ * PT, y_ * PT, (x_ + w_) * PT, (y_ + h_) * PT), src_, 0, clip=clip, keep_proportion=True)
+        log("section %s: %.0f x %.0f mm at 1:%d in its box" % (k, w_, h_, scale))
+        return scale
+
     # ---------------- B2 six nodes 1:500 ----------------
     p2 = doc.new_page(width=SHEET[0] * PT, height=SHEET[1] * PT)
     H = SHEET[1]
@@ -408,6 +470,15 @@ def main():
         L, R = x, x + cw
         T, B = H - B2_ROWS["plan"][1], H - B2_ROWS["plan"][0]
         m2 = place(p2, 500, n["c"], L, T, R, B)
+        nd = os.path.join(OUT, "node_plans_1to500")              # v1.17: the clean close-up alone, true 1:500
+        os.makedirs(nd, exist_ok=True)
+        one_n = fitz.open()
+        pn = one_n.new_page(width=(R - L) * PT, height=(B - T) * PT)
+        place(pn, 500, n["c"], 0, 0, R - L, B - T)
+        one_n.save(os.path.join(nd, "%s_plan_1to500.pdf" % n["k"]), garbage=3, deflate=True)
+        pn.get_pixmap(dpi=300).save(os.path.join(nd, "%s_plan_1to500.png" % n["k"]))
+        one_n.close()
+        log("%s: clean plan close-up 1:500, %.0f x %.0f mm -> node_plans_1to500" % (n["k"], R - L, B - T))
         poly(p2, [(L, T), (R, T), (R, B), (L, B)], RED, 0.7)
         for k in (n["k"] + "-A", n["k"] + "-B"):
             pa, pb = lines[k]
@@ -422,19 +493,30 @@ def main():
         txt(p2, L, B + 6.0, u"%s  %s  PLAN  1:500" % (n["k"], n["name"].upper()), 3.5, DK, True)
         for row, k in (("secA", n["k"] + "-A"), ("secB", n["k"] + "-B")):
             b0, b1 = B2_ROWS[row]
-            poly(p2, [(L, H - b1), (R, H - b1), (R, H - b0), (L, H - b0)], OLV, 0.35)
-            txt(p2, L, H - b0 + 6.0, u"SECTION %s  1:500" % k, 3.5, DK, True)
+            sc = put_section(p2, k, L, R, H - b1, H - b0)          # v1.18: the post-produced section in the box
+            if not sc:
+                poly(p2, [(L, H - b1), (R, H - b1), (R, H - b0), (L, H - b0)], OLV, 0.35)
+            txt(p2, L, H - b0 + 6.0, u"SECTION %s  1:%d" % (k, sc or 500), 3.5, DK, True)
         s0, s1 = B2_ROWS["shot"]
-        hw = (cw - G2) / 2.0
-        for i, cap in enumerate((u"EYE LEVEL VIEW", u"AERIAL VIEW")):
-            bl = L + i * (hw + G2)
-            txt(p2, bl, H - s0 + 6.0, u"%s  %s" % (n["k"], cap), 3.5, DK, True)
-            poly(p2, [(bl, H - s1), (bl + hw, H - s1), (bl + hw, H - s0), (bl, H - s0)], DK, 0.18)
+        vw = os.path.join(VIEW_DIR, "%s_v2.png" % n["k"])          # v1.18: one view per node (Aras 13 Dec 10:07 UTC)
+        if os.path.exists(vw):
+            from PIL import Image as _Im
+            iw, ih = _Im.open(vw).size
+            bw, bh = cw, s1 - s0
+            k_ = min(bw / float(iw), bh / float(ih))
+            w_, h_ = iw * k_, ih * k_
+            x_ = L + (bw - w_) / 2.0
+            p2.insert_image(fitz.Rect(x_ * PT, (H - s1) * PT, (x_ + w_) * PT, (H - s1 + h_) * PT), filename=vw)
+            txt(p2, x_, H - s1 + h_ + 6.0, u"%s  VIEW FROM THE RIVER" % n["k"], 3.5, DK, True)
+            log("%s view: %s, %.0f x %.0f mm" % (n["k"], os.path.basename(vw), w_, h_))
+        else:
+            log("FLAG %s view missing: %s" % (n["k"], vw))
+            poly(p2, [(L, H - s1), (R, H - s1), (R, H - s0), (L, H - s0)], DK, 0.18)
         x = R + G2
     if x - G2 > SHEET[0] - M2 + 0.5:
         log("FLAG B2 columns run %.0f mm past the right margin" % (x - G2 - SHEET[0] + M2))
     north(p2, SHEET[0] - M2 - 10, M2 + 4, 8.0)
-    log("B2: 6 plan close-ups, 12 empty section boxes, 12 empty 3D boxes")
+    log("B2: 6 plan close-ups, 12 sections, 6 views")
 
     f12 = os.path.join(OUT, "URB_B1_B2.pdf")
     doc.save(f12, garbage=3, deflate=True)
@@ -447,6 +529,7 @@ def main():
     f2 = os.path.join(OUT, "URB_B1_over_B2.pdf")
     one.save(f2, garbage=3, deflate=True)
     pg.get_pixmap(dpi=15).save(os.path.join(OUT, "URB_preview.png"))
+    pg.get_pixmap(dpi=40).pil_save(os.path.join(OUT, "URB_B1_over_B2_preview40.jpg"), quality=80)   # v1.18: to send in chat
     log("wrote %s (%.1f MB), %s (%.1f MB), URB_preview.png" % (f12, os.path.getsize(f12) / 1e6, f2, os.path.getsize(f2) / 1e6))
     return "done"
 
