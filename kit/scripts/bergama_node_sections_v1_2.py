@@ -1,10 +1,26 @@
 # -*- coding: utf-8 -*-
-"""Bergama node sections v1 (13 Dec 2026): the 12 Part B node cuts (N1-A ... N6-B) from the FINAL master at 1:500,
+"""Bergama node sections v1.2 (14 Dec 2026): the 12 Part B node cuts (N1-A ... N6-B) from the FINAL master at 1:500,
 exported as vector PDF + SVG for the post-production step (urban board B2).
 
 Aras 13 Dec 13:54 UTC: "in part B for nodes you will start getting sections and views for final model of masterplan and
 do their post production too". Lines = kit/Data/section_lines.json "lines" (v23, his drawn / squared cuts, both cuts of a
 node the same length) and "look" (the side each cut faces, read from his hooks).
+
+NEW IN v1.2 (Aras 14 Dec 04:39-04:41 UTC: people = the Archicad humans "we already have in other plns", card
+"Archicad silhouettes like other plns", "why are you re cutting" = no re-cut): --figures makes ONLY a figure sheet: one
+empty section far off the site (survey origin + 4000 m), the personal boards' Archicad 2D figures in it (library parts
+"Silhouette People Standing" / "Moving", the iSymbolType codes of bergama_personal_board_v1_1.py CODES, standing and
+walking ones only) 4 m apart on z 0, exported like a cut -> output\\urban_board\\sections\\FIG.pdf + .svg +
+figures_v1_2.json. The 12 cuts are not touched; post-production v1.5 pastes these figures onto them.
+  py -3 bergama_node_sections_v1_2.py --port N --figures
+
+v1.1 (laptop run of v1, 13 Dec 18:17 local, on a copy of the 17:40 master): 8 of 12 cuts came out empty and the
+other 4 showed only earth hatch: each drawing was cut to a ~165 x 44 mm window (the section window's default zoom,
+which a cloned view keeps) low in the ground. Now each section window is zoomed onto its content box (+10 m) before
+the view used on the layout is cloned; the PDF is cut to the drawing's placed box (not the A3 master frame); a master
+layout "A3 Landscape" is used when a layout without one is refused, and the layout's databaseId is found wherever the
+reply puts it (laptop patch). Content boxes x like -1443 are section-plane coordinates, not a stray building: every
+width matched its cut length (N1 / N6 230 m, N2 / N3 150 m, N4 125 m, N5 98 m).
 
 READ-ONLY RULE: the master is never edited. Run it on a SECOND Archicad instance that has Bergama_AC_v2.20ch.pln opened
 READ-ONLY (File > Open, "Open read-only" when Archicad says the file is in use). --port of that instance is REQUIRED.
@@ -20,15 +36,19 @@ DEPTH 100 m behind the cut = ASSUMED (enough for the grey background houses of h
 """
 import json, math, os, re, sys, time, urllib.request
 
-VERSION = "v1"
+VERSION = "v1.2"
 ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 OUT = os.path.join(ROOT, "output", "urban_board", "sections")
 LOGD = os.path.join(ROOT, "logs")
 SCALE = 500
 DEPTH = float(sys.argv[sys.argv.index("--depth") + 1]) if "--depth" in sys.argv else 100.0
-PAGE = (1000.0, 700.0)          # scratch layout mm (a 230 m cut at 1:500 = 460 mm)
+PAGE = (1000.0, 1000.0)         # scratch layout mm (a 230 m cut at 1:500 = 460 mm)
+POS = (20.0, 330.0)             # v1.1: drawing at this mm point, above the 297 mm high A3 master frame
+FRAME_TOP = 300.0               # mm: the A3 Landscape master frame stays under this
 MASTER = re.compile(r"^bergama_ac_v[0-9.]+[a-z]*$")
 PREFIX = u"ZZ node cut "        # every name this script makes starts with it (found again for the clean-up)
+SIL = {29: "Silhouette People Standing", 28: "Silhouette People Moving"}
+FIG_CODES = [2903, 2807, 2915, 2811, 2908, 2912, 2801, 2910, 2819, 2917, 2905, 2816]   # personal board CODES, 28xx / 29xx only
 LOG = []
 URL = [None]
 
@@ -176,64 +196,113 @@ def make_sections(cuts, O):
     return geo
 
 
-def make_views(geo):
+def clone(ni, root):
+    try:
+        r = t("CloneProjectMapItemToViewMap", {"projectMapNavigatorItemId": ni["navigatorItemId"],
+                                               "parentNavigatorItemId": root["navigatorItemId"]})
+    except Exception:
+        r = api("API.CloneProjectMapItemToViewMap", {"projectMapNavigatorItemId": ni["navigatorItemId"],
+                                                     "parentNavigatorItemId": root["navigatorItemId"]})
+    v = r.get("createdNavigatorItemId") or r.get("navigatorItemId") or r
+    MADE["views"].append(v)
+    tf("SetViewSettings", {"navigatorItemIdsWithViewSettings": [{"navigatorItemId": v, "viewSettings": {"drawingScale": SCALE}}]},
+       "scale 1:%d" % SCALE)
+    return v
+
+
+def layout_db(nm):
+    ld = {"layoutName": nm, "paperWidth": PAGE[0], "paperHeight": PAGE[1], "position": "last",
+          "layoutParameters": {"leftMargin": 0, "rightMargin": 0, "topMargin": 0, "bottomMargin": 0,
+                               "doNotIncludeInNumbering": True}}
+    r = None
+    for mst in (u"A3 Landscape", None):            # v1.1b (laptop 13 Dec): without a master CreateLayout "succeeds" with an inner error
+        try:
+            r = t("CreateLayout", {"layoutsData": [dict(ld, masterLayoutName=mst) if mst else ld]})
+            break
+        except Exception as ex:
+            log("layout %s%s: %s" % (nm, (" with master " + mst) if mst else "", str(ex)[:160]))
+    if r is None:
+        return None
+    MADE["layouts"].append(nm)
+
+    def _find(o):                                  # v1.1: the databaseId wherever CreateLayout puts it (laptop patch)
+        if isinstance(o, dict):
+            if o.get("databaseId"):
+                return o["databaseId"]
+            o = list(o.values())
+        if isinstance(o, list):
+            for x in o:
+                f = _find(x)
+                if f:
+                    return f
+        return None
+    return _find(r)
+
+
+def place(k, v, db):
+    t("ChangeWindow", {"databaseId": db})
+    r = t("CreateDrawings", {"drawingsData": [{"navigatorItemId": v, "layoutDatabaseId": db, "name": k, "scale": 1.0,
+                                               "angle": 0.0, "position": {"x": POS[0] / 1000.0, "y": POS[1] / 1000.0}}]})
+    ids = [e.get("elementId") for e in r.get("elements", []) if isinstance(e, dict) and e.get("elementId")]
+    if not ids:
+        log("FLAG drawing %s refused: %s" % (k, json.dumps(r)[:200]))
+        return None, None
+    tf("UpdateDrawings", {"elements": [{"elementId": ids[0]}]}, "update " + k)
+    cb = None
+    try:
+        cb = _box(t("GetDrawingContentBoxes", {"elements": [{"elementId": ids[0]}]}))
+    except Exception as ex:
+        log("FLAG content box %s: %s" % (k, str(ex)[:160]))
+    return ids[0], cb
+
+
+def make_drawings(geo):
+    """v1.1 (laptop run 13 Dec: every drawing was cut to a ~165 x 44 mm window low in the ground, so 8 of 12 showed
+    only earth hatch / nothing): a cloned view keeps the section window's zoom. So: first clone + drawing only to read the
+    content box, then open the section window, zoom onto that box (+10 m), clone again and place that one; the first
+    drawing is deleted. The placed box is read back (Get2DBoundingBoxes) and the PDF is cut to it."""
     pm = dict((ni.get("name"), ni) for p, ni in tree("ProjectMap") if ni.get("type") == "SectionItem")
     root = next(ni for p, ni in tree("ViewMap") if ni.get("type") == "FolderItem" and len(p) == 2)
-    views = {}
-    for k, g in geo.items():
+    for n, k in enumerate(sorted(geo)):
+        g = geo[k]
         ni = pm.get(g["name"])
         if not ni:
             log("FLAG %s: section not in the Project Map" % k)
             continue
-        try:
-            r = t("CloneProjectMapItemToViewMap", {"projectMapNavigatorItemId": ni["navigatorItemId"],
-                                                   "parentNavigatorItemId": root["navigatorItemId"]})
-        except Exception:
-            r = api("API.CloneProjectMapItemToViewMap", {"projectMapNavigatorItemId": ni["navigatorItemId"],
-                                                         "parentNavigatorItemId": root["navigatorItemId"]})
-        v = r.get("createdNavigatorItemId") or r.get("navigatorItemId") or r
-        views[k] = v
-        MADE["views"].append(v)
-    # only the scale changes: pen set, model view options and layers stay as the master has them
-    tf("SetViewSettings", {"navigatorItemIdsWithViewSettings": [{"navigatorItemId": v, "viewSettings": {"drawingScale": SCALE}}
-                                                                 for v in views.values() if isinstance(v, dict)]}, "scale 1:%d" % SCALE)
-    log("View Map views 1:%d: %d" % (SCALE, len(views)))
-    return views
-
-
-def make_layouts(geo, views):
-    for n, k in enumerate(sorted(views)):
-        nm = PREFIX + k
-        ld = {"layoutName": nm, "paperWidth": PAGE[0], "paperHeight": PAGE[1], "position": "last",
-              "layoutParameters": {"leftMargin": 0, "rightMargin": 0, "topMargin": 0, "bottomMargin": 0,
-                                   "doNotIncludeInNumbering": True}}
-        try:
-            r = t("CreateLayout", {"layoutsData": [ld]})
-        except Exception as ex:
-            log("FLAG layout %s: %s" % (nm, str(ex)[:200]))
+        db = layout_db(PREFIX + k)
+        if not db:
+            log("FLAG %s: no layout" % k)
             continue
-        lay = (r.get("databases") or r.get("layouts") or [r])[0]
-        db = lay.get("databaseId")
-        MADE["layouts"].append(nm)
+        v0 = clone(ni, root)
+        e0, cb = place(k, v0, db)
+        e1 = e0
+        if cb:
+            try:
+                t("ChangeWindow", {"navigatorItemId": ni["navigatorItemId"]})
+                t("SetZoom", {"zoomBox": {"xMin": cb[0] - 10, "yMin": cb[1] - 10, "xMax": cb[2] + 10, "yMax": cb[3] + 10}})
+                v1 = clone(ni, root)
+                e1, cb1 = place(k, v1, db)
+                if e1 and e0:
+                    tf("DeleteElements", {"elements": [{"elementId": e0}]}, "first drawing " + k)
+                cb = cb1 or cb
+            except Exception as ex:
+                log("FLAG %s: zoom + second clone failed (%s): the first drawing stays (may be cut)" % (k, str(ex)[:160]))
+                e1 = e0
+        bb = None
+        if e1:
+            try:
+                bb = _box(t("Get2DBoundingBoxes", {"elements": [{"elementId": e1}]}))
+            except Exception as ex:
+                log("FLAG placed box %s: %s" % (k, str(ex)[:160]))
         t("ChangeWindow", {"databaseId": db})
-        r = t("CreateDrawings", {"drawingsData": [{"navigatorItemId": views[k], "layoutDatabaseId": db, "name": k, "scale": 1.0,
-                                                   "angle": 0.0, "position": {"x": 0.020, "y": 0.040}}]})
-        ids = [e.get("elementId") for e in r.get("elements", []) if isinstance(e, dict) and e.get("elementId")]
-        if not ids:
-            log("FLAG drawing %s refused: %s" % (k, json.dumps(r)[:200]))
-            continue
-        tf("UpdateDrawings", {"elements": [{"elementId": ids[0]}]}, "update " + k)
-        cb = None
-        try:
-            cb = _box(t("GetDrawingContentBoxes", {"elements": [{"elementId": ids[0]}]}))
-        except Exception as ex:
-            log("FLAG content box %s: %s" % (k, str(ex)[:160]))
         tf("CreateTexts", {"textsData": [{"coordinate": {"x": 0.005, "y": 0.005, "z": 0}, "text": u"ZZNS%02d %s" % (n, k),
                                           "height": 3.0, "pen": 1, "style": {"anchor": "LeftBottom"}}], "databaseId": db}, "tag")
-        geo[k]["layout"] = nm
-        geo[k]["tag"] = u"ZZNS%02d" % n
-        geo[k]["content_box_m"] = cb
-        log("layout %s: content box %s" % (nm, cb))
+        g["layout"] = PREFIX + k
+        g["tag"] = u"ZZNS%02d" % n
+        g["content_box_m"] = cb
+        g["placed_box_paper_m"] = bb
+        w = (cb[2] - cb[0]) * 1000.0 / SCALE if cb else None
+        log("%s: content box %s, placed %s%s" % (k, cb, bb, ("  (%.0f mm wide)" % w) if w else ""))
 
 
 def publish(geo):
@@ -252,7 +321,8 @@ def publish(geo):
     got = [p for p in (r or {}).get("writtenFiles", []) or [] if p.lower().endswith(".pdf")]
     if not got:
         for r_, _d, fs in os.walk(OUT):
-            got += [os.path.join(r_, x) for x in fs if x.lower().endswith(".pdf") and os.path.getmtime(os.path.join(r_, x)) >= t0 - 5]
+            got += [os.path.join(r_, x) for x in fs if x.lower().endswith(".pdf") and not re.match(r"^N\d-[AB]\.pdf$", x)
+                    and os.path.getmtime(os.path.join(r_, x)) >= t0 - 5]
     log("published %r: %d layouts -> %s" % (ps, len(sel), ", ".join(os.path.basename(x) for x in got) or "FLAG no PDF found"))
     try:
         try:
@@ -264,6 +334,7 @@ def publish(geo):
         return
     bytag = dict((g["tag"], k) for k, g in geo.items() if g.get("tag"))
     done = set()
+    MM = 72.0 / 25.4
     for f in got:
         d = fitz.open(f)
         for i, pg in enumerate(d):
@@ -272,14 +343,22 @@ def publish(geo):
             k = bytag.get(tag)
             if not k:
                 continue
-            # page area of the drawing: everything drawn except the tag text
-            rects = [dr["rect"] for dr in pg.get_drawings() if dr.get("rect")]
-            tagr = [fitz.Rect(w[:4]) for w in words if w[4].startswith("ZZNS") or w[4] == k]
-            rects = [q for q in rects if not any(q.intersects(tr) for tr in tagr) and q.width < pg.rect.width * 0.98]
-            clip = fitz.Rect(rects[0])
-            for q in rects[1:]:
-                clip |= q
-            clip = (clip + (-2, -2, 2, 2)) & pg.rect
+            bb = geo[k].get("placed_box_paper_m")
+            if bb:          # v1.1: cut to the placed drawing (paper m, y up from the sheet's bottom-left) + 3 mm
+                H = pg.rect.height
+                clip = fitz.Rect((bb[0] * 1000 - 3) * MM, H - (bb[3] * 1000 + 3) * MM,
+                                 (bb[2] * 1000 + 3) * MM, H - (bb[1] * 1000 - 3) * MM)
+            else:           # fallback: everything drawn above the master layout's frame
+                rects = [dr["rect"] for dr in pg.get_drawings() if dr.get("rect") and dr["rect"].y1 < pg.rect.height - FRAME_TOP * MM]
+                if not rects:
+                    log("FLAG %s: nothing drawn on its page" % k)
+                    continue
+                clip = fitz.Rect(rects[0])
+                for q in rects[1:]:
+                    clip |= q
+                log("FLAG %s: no placed box, cut to what is drawn above the frame" % k)
+            clip = clip & pg.rect
+            n_draw = len([dr for dr in pg.get_drawings() if dr.get("rect") and dr["rect"].intersects(clip)])
             o = fitz.open()
             o.insert_pdf(d, from_page=i, to_page=i)
             o[0].set_cropbox(clip)
@@ -288,6 +367,9 @@ def publish(geo):
             o.close()
             geo[k]["pdf_clip_pt"] = [round(v, 2) for v in clip]
             geo[k]["pdf_mm_per_m"] = 1000.0 / SCALE
+            geo[k]["paths_in_cut"] = n_draw
+            if n_draw < 150:
+                log("FLAG %s: only %d paths in the cut: check it" % (k, n_draw))
             done.add(k)
         d.close()
         os.remove(f)
@@ -312,7 +394,26 @@ def clean_up():
     if uniq:
         tf("DeleteNavigatorItems", {"navigatorItemIds": [{"navigatorItemId": x} for x in uniq]}, "delete views + layouts")
     left = [p[-1] for kind in ("ProjectMap", "ViewMap", "LayoutBook") for p, ni in tree(kind) if (p[-1] or "").startswith(PREFIX)]
-    log("clean-up: %s" % ("nothing of this script left in the master" if not left else "FLAG still there: " + ", ".join(left)))
+    log("clean-up: %s" % ("nothing of this script left in the master" if not left else "still there (Tapir cannot delete them; harmless while the file is not saved): " + ", ".join(sorted(set(left)))))
+
+
+def put_figures(g):
+    """v1.2: the Archicad 2D people in the figure section's own window, 4 m apart, feet on z 0"""
+    pm = dict((ni.get("name"), ni) for p, ni in tree("ProjectMap") if ni.get("type") == "SectionItem")
+    ni = pm.get(g["name"])
+    if not ni:
+        raise RuntimeError("figure section not in the Project Map")
+    t("ChangeWindow", {"navigatorItemId": ni["navigatorItemId"]})
+    x0 = min(g["model"][0][0], g["model"][1][0])
+    objs = [{"libraryPartName": SIL[c // 100], "coordinates": {"x": round(x0 + 4.0 * (i + 1), 2), "y": 0.0, "z": 0.0},
+             "angle": 0.0, "parameters": [{"name": "iSymbolType", "value": c}]} for i, c in enumerate(FIG_CODES)]
+    r = t("CreateObjects", {"objectsData": objs})
+    ids = [e.get("elementId") for e in (r or {}).get("elements", []) if isinstance(e, dict) and e.get("elementId")]
+    MADE["sections"] += ids
+    g["figure_codes"] = FIG_CODES
+    log("figures placed: %d of %d (%s)" % (len(ids), len(objs), ", ".join(str(c) for c in FIG_CODES)))
+    if len(ids) < len(objs):
+        log("FLAG some figures refused: %s" % json.dumps(r)[:300])
 
 
 def main():
@@ -323,6 +424,10 @@ def main():
     L, LK = lines()
     only = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else None
     cuts = dict((k, (L[k][0], L[k][1], LK[k])) for k in sorted(L) if (not only or k.split("-")[0] in only))
+    figs = "--figures" in sys.argv
+    if figs:                                       # v1.2: the figure sheet only, far off the site
+        a = (O[0] + 4000.0, O[1] + 4000.0)
+        cuts = {"FIG": (a, (a[0] + 4.0 * len(FIG_CODES) + 4.0, a[1]), (0.0, 1.0))}
     try:
         t("SetDialogAutoClose", {"enabled": True})
     except Exception:
@@ -330,8 +435,9 @@ def main():
     geo = {}
     try:
         geo = make_sections(cuts, O)
-        views = make_views(geo)
-        make_layouts(geo, views)
+        if figs:
+            put_figures(geo["FIG"])
+        make_drawings(geo)
         publish(geo)
     finally:
         try:
@@ -340,9 +446,9 @@ def main():
             log("FLAG clean-up: %s" % str(ex)[:200])
         os.makedirs(OUT, exist_ok=True)
         json.dump({"version": VERSION, "project": proj, "origin": O, "scale": SCALE, "depth_m": DEPTH, "cuts": geo},
-                  open(os.path.join(OUT, "sections_v1.json"), "w"), indent=1)
+                  open(os.path.join(OUT, "figures_v1_2.json" if figs else "sections_v1_1.json"), "w"), indent=1)
         log("NOT saved (read-only rule). Close this Archicad with Don't Save.")
-        with open(os.path.join(LOGD, "node_sections_v1_%s.txt" % time.strftime("%Y-%m-%d_%H%M")), "w", encoding="utf-8") as f:
+        with open(os.path.join(LOGD, "node_sections_v1_2_%s.txt" % time.strftime("%Y-%m-%d_%H%M")), "w", encoding="utf-8") as f:
             f.write("\n".join(LOG))
 
 
