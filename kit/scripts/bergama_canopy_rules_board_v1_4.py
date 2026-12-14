@@ -1,5 +1,8 @@
 # -*- coding: utf-8 -*-
-"""Bergama site canopies: "how they are made" RULE board, A2 landscape, Archicad 30 + Tapir, v1.3 (14 Dec 2026).
+"""Bergama site canopies: "how they are made" RULE board, A2 landscape, Archicad 30 + Tapir, v1.4 (14 Dec 2026).
+
+NEW IN v1.4 (Aras 14 Dec 01:30 UTC: "in the top left model the height differences cant be read clearly"): hero camera
+10 deg up (was 20), 15 deg off square to the canopy's long side (was 35), view cone 45.
 
 NEW IN v1.3 (Aras 14 Dec 01:27 UTC (01:27-01:28 UTC) on v1.2: example outline of rectangles, not a pentagon; one camera rule
 and the flattest panel of each type for the Solid / Glazed / Sliced pictures; hero "too vertical to understand what the canopy is, we need terrain info
@@ -33,11 +36,11 @@ Rule values are read live from the newest bergama_acbuild_v*.py (CAN_SQ_M, CAN_S
 Analysis numbers are counted live from the canopy elements of a COPY of the canopies file (no hotlink, never the master).
 
 Run on the laptop (Downloads\\Bergama):
-  1. py -3 bergama_canopy_rules_board_v1_3.py copy
+  1. py -3 bergama_canopy_rules_board_v1_4.py copy
         no Archicad needed: copies the newest *_canopies.pln to
         output\\canopy_rules_board\\Bergama_canopies_rules_board.pln
   2. open that copy in Archicad (one Archicad, Recovery dialog -> Cancel), then
-     py -3 bergama_canopy_rules_board_v1_3.py --port <port>        (stages count, pictures, layout, pdf)
+     py -3 bergama_canopy_rules_board_v1_4.py --port <port>        (stages count, pictures, layout, pdf)
 Outputs: output\\canopy_rules_board\\  Bergama_canopies_rules_board_A2.pdf, _preview.png, 3D PNGs, METHODS.txt (every number with
 its method and source; the board itself carries no source words), counts json. Log: logs\\canopy_rules_board_<time>.txt
 """
@@ -234,9 +237,9 @@ def stage_hero():
     sxy = sum((c[0] - mx) * (c[1] - my) for c in cs)
     al = 0.5 * math.atan2(2 * sxy, sxx - syy)
     rad = 0.5 * math.hypot(x1 - x0, y1 - y0)
-    cone, elev = 50.0, 20.0
+    cone, elev = 45.0, 10.0                   # v1.4 (Aras 01:30 UTC "height differences cant be read clearly"): 10 deg up, was 20
     dist = rad / math.tan(math.radians(cone / 2.0)) * 1.05
-    az = al + math.pi / 2.0 + math.radians(35.0)
+    az = al + math.pi / 2.0 + math.radians(15.0)   # v1.4: nearly square to the long side, so the level changes along it show
     cam = (mx + math.cos(az) * dist * math.cos(math.radians(elev)), my + math.sin(az) * dist * math.cos(math.radians(elev)))
     t("ShowElementsIn3D", {})                  # everything: canopy + ground tiles
     try:
@@ -910,7 +913,7 @@ def stage_layout():
             S.text((L + R) / 2.0, 379.0, caps[k], 3.4, True, "CenterBottom")
         if k not in pj.get("pics", {}) and not os.path.exists(os.path.join(OUT_DIR, "%s_%s.png" % (COPY_NAME, k))):   # v1.2: no placeholder under a made picture
             S.pline([(L, B), (R, B), (R, T), (L, T)], G3, 0.2, True)
-            S.text((L + R) / 2.0, (B + T) / 2.0, u"[3D picture %s: run the pictures stage of bergama_canopy_rules_board_v1_3.py]" % k, 1.8, False, "CenterBottom")
+            S.text((L + R) / 2.0, (B + T) / 2.0, u"[3D picture %s: run the pictures stage of bergama_canopy_rules_board_v1_4.py]" % k, 1.8, False, "CenterBottom")
             log("FLAG picture %s missing: labelled placeholder on the board" % k)
     st["boxes"] = boxes
     draw_tree(S, V, gx(7), 296.0, 232.0)
@@ -946,7 +949,7 @@ def stage_layout():
     json.dump(st, open(fp, "w"))
     # METHODS.txt: every number on the board, its method and source (none of this is printed on the board)
     sp = V["CAN_TREE_SLAT_SP"]
-    lines = [u"Canopy rule board v1.3  %s  rule values: %s" % (time.strftime("%Y-%m-%d %H:%M"), src), u"",
+    lines = [u"Canopy rule board v1.4  %s  rule values: %s" % (time.strftime("%Y-%m-%d %H:%M"), src), u"",
              u"RULES (values read from the AcBuild script named above):",
              u" module %.1f m, kept >= %.0f %% inside (CAN_SQ_M, CAN_SQ_KEEP); pattern %s (CAN_SQ_REPEAT)" % (V["CAN_SQ_M"], V["CAN_SQ_KEEP"] * 100, "/".join(V["REPEAT"])),
              u" trunk %.2f m, split %.2f m (ASSUMED in AcBuild), branches %.2f m (ASSUMED), rim %.2f m (ASSUMED, Aras OK 11 Dec), frame %.2f m (ASSUMED)" % (
@@ -1097,19 +1100,19 @@ def main():
     os.makedirs(LOG_DIR, exist_ok=True)
     try:
         if "copy" in sys.argv[1:]:
-            log("Bergama canopy rule board v1.3  %s  stage copy" % time.strftime("%Y-%m-%d %H:%M:%S"))
+            log("Bergama canopy rule board v1.4  %s  stage copy" % time.strftime("%Y-%m-%d %H:%M:%S"))
             stage_copy()
             return
         find_port()
         if "hero" in sys.argv[1:]:
-            log("Bergama canopy rule board v1.3  %s  stage hero" % time.strftime("%Y-%m-%d %H:%M:%S"))
+            log("Bergama canopy rule board v1.4  %s  stage hero" % time.strftime("%Y-%m-%d %H:%M:%S"))
             nm = t("GetProjectInfo").get("projectName") or ""
             if SAMPLE_NAME.lower() not in nm.lower():
                 raise RuntimeError("STOP: the open project is %r, not %s (run 'copy' first, then open the sample copy)" % (nm, SAMPLE_NAME))
             stage_hero()
             return
         st = [a for a in sys.argv[1:] if a in STAGES] or list(STAGES)
-        log("Bergama canopy rule board v1.3  %s  stages %s" % (time.strftime("%Y-%m-%d %H:%M:%S"), st))
+        log("Bergama canopy rule board v1.4  %s  stages %s" % (time.strftime("%Y-%m-%d %H:%M:%S"), st))
         nm = t("GetProjectInfo").get("projectName") or ""
         if COPY_NAME.lower() not in nm.lower():
             raise RuntimeError("STOP: the open project is %r, not %s (run 'copy' first, then open the copy)" % (nm, COPY_NAME))
