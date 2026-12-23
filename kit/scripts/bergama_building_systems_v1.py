@@ -1,0 +1,193 @@
+# -*- coding: utf-8 -*-
+"""bergama_building_systems_v1.py (23 Dec 2026): two diagrams of a building for the student sheets, from its render model
+(<key>.glb, written by bergama_ifc_to_glb from the Archicad file). Runs in the cloud or on a laptop, without Archicad.
+  python bergama_building_systems_v1.py --model n6v115.glb --building n6 --what roof --out DIR     -> structure_roof_water.pdf
+  python bergama_building_systems_v1.py --model begum.glb --building begum --what sun --out DIR    -> sun_and_shade.pdf
+roof: timber columns under the see-through roof; the closed building; the roof plan 1:1000 with fall, valleys and the rain each valley gathers
+      (every quarter metre of the roof is followed down its fall to a valley or an eave; area in plan x average yearly rain,
+      water_balance_key_figures.json; no losses taken off).
+sun:  the building at solar noon on the longest and the shortest day. Height of the sun = 90 - latitude +- 23.44 degrees, shadows cast by the
+      model itself. Trees, court canopy and neighbours are not in the model, so they cast none.
+Works when the PDF is written and the log has no FLAG. Needs what bergama_building_axo_v1.py needs."""
+import math
+import os
+import sys
+import time
+
+import numpy as np
+import pymupdf as fitz
+from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bergama_building_axo_v1 as A
+
+ROT = {"begum": 321.588}                                            # degrees counter-clockwise on the site: MB_TABLE of the site model script
+LAT = 39.11952                                                      # bergama_environment.json
+TILT = 23.44                                                        # degrees, tilt of the earth's axis
+MM, CAP = 72 / 25.4, 0.716
+T, INK, GREY = A.T, tuple(A.INK / 255), tuple(A.GREY / 255)
+FONT = {b: next(os.path.join(d, n) for d, n in ((r"C:\Windows\Fonts", ("arial.ttf", "arialbd.ttf")[b]), ("/usr/share/fonts/truetype/liberation", ("LiberationSans-Regular.ttf", "LiberationSans-Bold.ttf")[b]))
+                if os.path.isfile(os.path.join(d, n))) for b in (0, 1)}
+
+
+def view(az=-45.0):
+    """parallel view from 35.264 degrees; az = where the viewer stands, seen from the building"""
+    v = np.array((math.cos(math.radians(az)), math.sin(math.radians(az)), 0))
+    e = math.radians(35.264)
+    return np.array([np.cross((0, 0, 1), v), -math.sin(e) * v + (0, 0, math.cos(e)), math.cos(e) * v + (0, 0, math.sin(e))]), v
+
+
+def width(s, key, bold=0):
+    return fitz.Font(fontfile=FONT[bold]).text_length(s, T[key] / CAP * MM) / MM
+
+
+def text(p, x, y, s, key, bold=0, al="l", col=INK):
+    x -= {"l": 0, "c": width(s, key, bold) / 2, "r": width(s, key, bold)}[al]
+    p.insert_text((x * MM, y * MM), s, fontsize=T[key] / CAP * MM, fontname="F%d" % bold, fontfile=FONT[bold], color=col)
+
+
+def put(p, I, x, y, w, h, out, name):
+    fp = os.path.join(out, name + ".png")
+    Image.fromarray(I.astype(np.uint8)).resize((I.shape[1] // 2, I.shape[0] // 2), Image.BOX).save(fp)
+    p.insert_image(fitz.Rect(x * MM, y * MM, (x + w) * MM, (y + h) * MM), filename=fp)
+
+
+def roof_planes(todo):
+    """upper faces of the roof: (outline box x0 y0 x1 y1, fall per metre in x and y, lowest, highest, m2 in plan)"""
+    out = {}
+    for P, c, _k, _l, _lo, _hi, _f in todo:
+        if c != "ROOF" or min(np.ptp(P.reshape(-1, 3)[:, :2], axis=0)) < 2.4:
+            continue
+        n = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
+        a = np.linalg.norm(n, axis=1) / 2
+        n = n / np.maximum(2 * a, 1e-9)[:, None]
+        for t, ar, u in zip(P, a, n):
+            if u[2] > 0.3:
+                o = out.setdefault(tuple(np.round(u, 2)) + (round(float(t[0] @ u), 1),), [[], 0.0, u])
+                o[0].append(t)
+                o[1] += ar * u[2]
+    rows = []
+    for t, ar, u in out.values():
+        q = np.concatenate(t)
+        rows.append({"box": (*q[:, :2].min(0), *q[:, :2].max(0)), "fall": (u[0] / u[2], u[1] / u[2]), "low": q[:, 2].min(), "high": q[:, 2].max(), "m2": ar, "tri": t})
+    return sorted(rows, key=lambda r: r["box"][0])
+
+
+def follow(rows, step=0.25):
+    """m2 of roof that drains to each valley (x, high end, low end) and over the eaves"""
+    valley, eaves = {}, 0.0
+    at = lambda x, y: next((r for r in rows if r["box"][0] - 1e-6 <= x <= r["box"][2] + 1e-6 and r["box"][1] - 1e-6 <= y <= r["box"][3] + 1e-6 and abs(r["fall"][0]) > 0.02), None)
+    for r0 in rows:
+        b = r0["box"]
+        nx, ny = int(round((b[2] - b[0]) / step)), int(round((b[3] - b[1]) / step))
+        dm = r0["m2"] / nx / ny
+        for i in range(nx):
+            for j in range(ny):
+                r, x, y = r0, b[0] + (i + .5) * (b[2] - b[0]) / nx, b[1] + (j + .5) * (b[3] - b[1]) / ny
+                while True:
+                    q, (fx, fy) = r["box"], r["fall"]
+                    tx = ((q[2] if fx > 0 else q[0]) - x) / fx if abs(fx) > 1e-3 else 1e9
+                    ty = ((q[3] if fy > 0 else q[1]) - y) / fy if abs(fy) > 1e-3 else 1e9
+                    x, y = x + fx * min(tx, ty), y + fy * min(tx, ty)
+                    n = at(x + math.copysign(0.05, fx), y) if tx < ty else None
+                    if n is None:
+                        eaves += dm
+                        break
+                    if n["fall"][0] * fx < 0:
+                        lo, hi = max(q[1], n["box"][1]), min(q[3], n["box"][3])
+                        k = (round(q[2] if fx > 0 else q[0], 2),) + ((lo, hi) if fy > 0 else (hi, lo))
+                        valley[k] = valley.get(k, 0.0) + dm
+                        break
+                    r = n
+    return valley, eaves
+
+
+def arrow(p, X, Y, a, f, n, mm, col):
+    e, q, h = a + f * n, np.array((-f[1], f[0])), 1.2 + 2 * mm
+    p.draw_line((X(a[0]) * MM, Y(a[1]) * MM), (X(e[0]) * MM, Y(e[1]) * MM), color=col, width=mm * MM)
+    p.draw_polyline([(X(z[0]) * MM, Y(z[1]) * MM) for z in (e + f * h, e + q * h * .55, e - q * h * .55)], color=None, fill=col, closePath=True)
+
+
+def roof(key, todo, out, px):
+    W, H = 136.0, 255.0
+    rain = A.load("water_balance_key_figures.json")["climate"]["rain_normal_mm"]
+    R, v = view()
+    sun = -v * 0.35 + R[0] * -0.80
+    sun = np.array([sun[0], sun[1], math.tan(math.radians(48)) * math.hypot(sun[0], sun[1])])
+    sun /= np.linalg.norm(sun)
+    k, white = 1.04, A.fill("proposed")
+    d = fitz.open()
+    p = d.new_page(width=W * MM, height=H * MM)
+    one = [(P, white if c == "ROOF" else A.fill(q), False, "glass" if c == "ROOF" else q) for P, c, q, loose, lo, _h, _f in todo
+           if c in ("ROOF", "COLUMN", "BEAM") or c == "SLAB" and min(abs(_h - z) for z in A.SHEET[key]["levels"]) < 0.02]
+    I, *_ = A.render("structure", [one], R, sun, k, W, 82, px)
+    put(p, I, 0, 9, W, 82, out, "_structure")
+    two = [(P, A.fill(q), False, q) for P, c, q, loose, lo, _h, _f in todo if not loose]
+    I, *_ = A.render("roof", [two], R, sun, k, W, 82, px)
+    put(p, I, 0, 97, W, 82, out, "_roof")
+    rows = roof_planes(todo)
+    top = max(r["high"] for r in rows)
+    text(p, 0, 5, "Timber columns carry the roof", "drawing_label", 1)
+    text(p, 0, 93, "One folded roof, up to %.1f m high" % top, "drawing_label", 1)
+    y0 = 184.0
+    text(p, 0, y0, "The folds gather the rain", "drawing_label", 1)
+    x_, y_ = min(r["box"][0] for r in rows), max(r["box"][3] for r in rows)
+    X, Y = (lambda x: 2 + x - x_), (lambda y: y0 + 13 + y_ - y)      # 1:1000, 1 m = 1 mm
+    tone = {True: tuple(A.fill("room_public") / 255), False: tuple(white / 255)}
+    for r in rows:
+        b = r["box"]
+        p.draw_rect(fitz.Rect(X(b[0]) * MM, Y(b[3]) * MM, X(b[2]) * MM, Y(b[1]) * MM), color=GREY, width=0.1 * MM, fill=tone[r["fall"][0] > 0.02])
+    valley, eaves = follow(rows)
+    blue = tuple(A.RGB(A.PEN["water"]["line"]) / 255)
+    for r in rows:                                                  # fall of each plane
+        b = r["box"]
+        if b[2] - b[0] > 8:
+            f = np.array(r["fall"]) / np.linalg.norm(r["fall"])
+            arrow(p, X, Y, np.array(((b[0] + b[2]) / 2, (b[1] + b[3]) / 2)) - f * 4, f, 8, 0.25, blue)
+    m3 = lambda m2: "{:,.0f} m³".format(m2 * rain / 1000)
+    for (x, a, b), m2 in sorted(valley.items()):                    # a, b = high and low end of the valley
+        arrow(p, X, Y, np.array((x, a)), np.array((0, 1 if b > a else -1)), abs(b - a) + 1, 0.9, blue)
+        text(p, X(x), Y(b) - 6 if b > a else Y(b) + 9, m3(m2), "small_room", 1, "c")
+        A.log("valley at x = %.1f m: %.0f m2 in plan, %s a year" % (x, m2, m3(m2)))
+    v, e = sum(valley.values()), eaves
+    A.log("eaves: %.0f m2, %s; roof %.0f m2, %s at %.1f mm" % (e, m3(e), v + e, m3(v + e), rain))
+    if abs(v + e - sum(r["m2"] for r in rows)) > 0.01 * (v + e):
+        A.log("FLAG areas do not add up: %.0f followed, %.0f in the planes" % (v + e, sum(r["m2"] for r in rows)))
+    yb = Y(min(r["box"][1] for r in rows))
+    for i, l in enumerate(("Average rain in a year, %.1f mm" % rain, "Whole roof {:,.0f} m²: {}".format(v + e, m3(v + e)), "Four valleys %s, eaves %s" % (m3(v), m3(e)))):
+        text(p, W, yb - 11.5 + 5 * i, l, "small_room", 0, "r")
+    if yb > H:
+        A.log("FLAG the plan ends at %.0f mm, the box at %.0f" % (yb, H))
+    d.save(os.path.join(out, "structure_roof_water.pdf"), garbage=4, deflate=True)
+
+
+def sun(key, todo, out, px):
+    W, H = 152.2, 76.0
+    R, _v = view()
+    a = math.radians(90 - ROT[key])                                 # north in the axes of the building file
+    north = np.array((math.cos(a), math.sin(a), 0))
+    d = fitz.open()
+    p = d.new_page(width=W * MM, height=H * MM)
+    parts = [(P, A.fill(q), False, q) for P, c, q, loose, lo, _h, _f in todo if not loose]
+    w, k = W / 2 - 1, 0.80
+    S = [(day, h, -north * math.cos(math.radians(h)) + (0, 0, math.sin(math.radians(h)))) for day, h in (("21 June", 90 - LAT + TILT), ("21 December", 90 - LAT - TILT))]
+    q = np.concatenate([P.reshape(-1, 3) for P, *_ in parts])
+    q = np.concatenate([q] + [q - s * (q[:, 2:] / s[2]) for _d, _h, s in S]) @ R.T                     # building and both shadows
+    frame = (q.min(0), q.max(0))
+    for i, (day, h, s) in enumerate(S):
+        I, *_ = A.render(day, [parts], R, s, k, w, H - 22, px, ground=0.0, frame=frame)
+        put(p, I, i * (w + 2), 15, w, H - 22, out, "_" + day.replace(" ", "_"))
+        text(p, i * (w + 2), 5, day, "drawing_label", 1)
+        text(p, i * (w + 2), 11, "noon, sun %.0f° high" % h, "drawing_label")
+        A.log("%s: sun %.1f degrees high, a wall 6 m high casts %.1f m" % (day, h, 6 / math.tan(math.radians(h))))
+    text(p, 0, H - 1, "Shadows of the building alone, without trees and court canopy", "small_room")
+    d.save(os.path.join(out, "sun_and_shade.pdf"), garbage=4, deflate=True)
+
+
+if __name__ == "__main__":
+    t0 = time.time()
+    key, out = A.arg("--building"), os.path.abspath(A.arg("--out", "building_systems"))
+    os.makedirs(out, exist_ok=True)
+    todo, _low = A.sort_parts(A.arg("--model"), A.SHEET[key]["levels"])
+    {"roof": roof, "sun": sun}[A.arg("--what")](key, todo, out, 2 * float(A.arg("--dpi", 300)) / 25.4)
+    A.log("RESULT ok, %.0f s" % (time.time() - t0) if not A.FLAGS else "RESULT %d flags" % len(A.FLAGS))
