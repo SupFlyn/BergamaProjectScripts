@@ -19,7 +19,7 @@ How it works
  3 drawn level = bed + depth x factor (one factor for all seasons, written on the drawing); the true cut has no factor
  4 water = one flat level, filling everything lower that is joined to the deepest point of the river
  5 plants near the cut are copied once per season on their own layer, with that season's colour; the originals are hidden
- 6 colours and line thickness come from kit/Data/element_pens_v7.json (the table all sections share)
+ 6 colours and line thickness come from kit/Data/element_pens_v7.json, pen set and view options from kit/Data/section_view.json
 Out: Downloads/Bergama/output/four_seasons/ (one PDF per cut, the A0 sheet, a PNG, METHODS.txt, levels.json)"""
 import bisect, json, math, os, re, sys, time, urllib.request
 
@@ -667,6 +667,7 @@ def layout(nm):
 def views(C, LN, K, D, Z, i0, bed, W, LAY):
     pm = dict((ni.get("name"), ni) for _d, ni in tree("ProjectMap") if ni.get("type") == "SectionItem")
     root = next(ni for d, ni in tree("ViewMap") if ni.get("type") == "FolderItem" and d == 1)
+    VW = dict((k, v) for k, v in data("section_view.json").items() if k != "note")     # the same look as the node sections
     dr = []
     for n, c in cuts(C, LN):
         ni = pm.get(PRE + n)
@@ -685,8 +686,8 @@ def views(C, LN, K, D, Z, i0, bed, W, LAY):
         t("SetZoom", {"zoomBox": {"xMin": LN.px(c["span"][0]) - 12, "yMin": 15, "xMax": LN.px(c["span"][1]) + 12, "yMax": c["z"][1] + 12}})
         r = t("CloneProjectMapItemToViewMap", {"projectMapNavigatorItemId": ni["navigatorItemId"], "parentNavigatorItemId": root["navigatorItemId"]})
         v = r.get("createdNavigatorItemId") or r.get("navigatorItemId") or r
-        t("SetViewSettings", {"navigatorItemIdsWithViewSettings": [{"navigatorItemId": v, "viewSettings": {
-            "drawingScale": c["scale"], "layerCombination": PRE + c["plants"]}}]})
+        t("SetViewSettings", {"navigatorItemIdsWithViewSettings": [{"navigatorItemId": v, "viewSettings": dict(
+            VW, drawingScale=c["scale"], layerCombination=PRE + c["plants"])}]})
         db = layout(PRE + n)
         t("ChangeWindow", {"databaseId": db})
         e = ids_of(t("CreateDrawings", {"drawingsData": [{"navigatorItemId": v, "layoutDatabaseId": db, "name": PRE + n, "scale": 1.0, "angle": 0.0,
