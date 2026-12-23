@@ -1,0 +1,1532 @@
+{
+"1": {
+"hex": "7B7C79",
+"w": 0.13,
+"w500": 0.13,
+"desc": "General - General"
+},
+"2": {
+"hex": "7B7C79",
+"w": 0.13,
+"w500": 0.13,
+"desc": "2D Elements - General"
+},
+"3": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Openings - General"
+},
+"4": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Objects - General"
+},
+"5": {
+"hex": "171614",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Annotation - General"
+},
+"6": {
+"hex": "171614",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Annotation Text - General"
+},
+"7": {
+"hex": "7B7C79",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Walls/Curtain Walls - General"
+},
+"8": {
+"hex": "7B7C79",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Columns - General"
+},
+"9": {
+"hex": "7B7C79",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Slabs - General"
+},
+"10": {
+"hex": "7B7C79",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Beams - General"
+},
+"11": {
+"hex": "7B7C79",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Stairs/Railings - General"
+},
+"12": {
+"hex": "7B7C79",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Roofs/Shells - General"
+},
+"13": {
+"hex": "7B7C79",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Morph/Mesh - General"
+},
+"14": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Zone - General"
+},
+"15": {
+"hex": "7B7C79",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Mechanical - General"
+},
+"16": {
+"hex": "7B7C79",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Structural - General"
+},
+"17": {
+"hex": "7B7C79",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Electrical - General"
+},
+"18": {
+"hex": "F0F0F0",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Fills - color 1"
+},
+"19": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Backgrounds - color 1"
+},
+"20": {
+"hex": "171614",
+"w": 0.18,
+"w500": 0.18,
+"desc": "Symbols General"
+},
+"21": {
+"hex": "171614",
+"w": 0.35,
+"w500": 0.25,
+"desc": "General - Cut Structural"
+},
+"22": {
+"hex": "171614",
+"w": 0.35,
+"w500": 0.25,
+"desc": "2D Elements - Cut Structural"
+},
+"23": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Openings - Cut Structural"
+},
+"24": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Objects - Cut Structural"
+},
+"25": {
+"hex": "171614",
+"w": 0.25,
+"w500": 0.25,
+"desc": "Annotation - Markers"
+},
+"26": {
+"hex": "171614",
+"w": 0.18,
+"w500": 0.18,
+"desc": "Annotation Text - Header"
+},
+"27": {
+"hex": "171614",
+"w": 0.35,
+"w500": 0.25,
+"desc": "Walls/Curtain Walls - Cut Structural"
+},
+"28": {
+"hex": "171614",
+"w": 0.35,
+"w500": 0.25,
+"desc": "Columns - Cut Structural"
+},
+"29": {
+"hex": "171614",
+"w": 0.35,
+"w500": 0.25,
+"desc": "Slabs - Cut Structural"
+},
+"30": {
+"hex": "171614",
+"w": 0.35,
+"w500": 0.25,
+"desc": "Beams - Cut Structural"
+},
+"31": {
+"hex": "171614",
+"w": 0.35,
+"w500": 0.25,
+"desc": "Stairs/Railings - Cut Structural"
+},
+"32": {
+"hex": "171614",
+"w": 0.35,
+"w500": 0.25,
+"desc": "Roofs/Shells - Cut Structural"
+},
+"33": {
+"hex": "171614",
+"w": 0.35,
+"w500": 0.25,
+"desc": "Morph/Mesh - Cut Structural"
+},
+"34": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Zone - Cut Structural"
+},
+"35": {
+"hex": "7B7C79",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Mechanical - Hot Water"
+},
+"36": {
+"hex": "171614",
+"w": 0.35,
+"w500": 0.25,
+"desc": "Structural - Cut Construction"
+},
+"37": {
+"hex": "7B7C79",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Electrical - Power Grid"
+},
+"38": {
+"hex": "D7D7D7",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Fills - color 2"
+},
+"39": {
+"hex": "F0F0F0",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Backgrounds - color 2"
+},
+"40": {
+"hex": "838E91",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Symbols General - Color 2"
+},
+"41": {
+"hex": "171614",
+"w": 0.18,
+"w500": 0.18,
+"desc": "General - Cut Non-Structural"
+},
+"42": {
+"hex": "171614",
+"w": 0.18,
+"w500": 0.18,
+"desc": "2D Elements - Cut Non-Structural"
+},
+"43": {
+"hex": "7B7C79",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Openings - Cut Non-Structural"
+},
+"44": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Objects - Cut Non-Structural"
+},
+"45": {
+"hex": "171614",
+"w": 0.18,
+"w500": 0.18,
+"desc": "Annotation - Arrowheads"
+},
+"46": {
+"hex": "171614",
+"w": 0.18,
+"w500": 0.18,
+"desc": "Annotation Text - Bold"
+},
+"47": {
+"hex": "171614",
+"w": 0.18,
+"w500": 0.18,
+"desc": "Walls/Curtain Walls - Cut Non-Structural"
+},
+"48": {
+"hex": "171614",
+"w": 0.18,
+"w500": 0.18,
+"desc": "Columns - Veneer"
+},
+"49": {
+"hex": "171614",
+"w": 0.18,
+"w500": 0.18,
+"desc": "Slabs - Cut Non-Structural"
+},
+"50": {
+"hex": "171614",
+"w": 0.18,
+"w500": 0.18,
+"desc": "Beams - Cut Non-Structural"
+},
+"51": {
+"hex": "171614",
+"w": 0.18,
+"w500": 0.18,
+"desc": "Stairs/Railings - Cut Non-Structural"
+},
+"52": {
+"hex": "171614",
+"w": 0.18,
+"w500": 0.18,
+"desc": "Roofs/Shells - Cut Non-Structural"
+},
+"53": {
+"hex": "171614",
+"w": 0.18,
+"w500": 0.18,
+"desc": "Morph/Mesh - Cut Non-Structural"
+},
+"54": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Zone - Cut Non-Structural"
+},
+"55": {
+"hex": "7B7C79",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Mechanical - Cold Water"
+},
+"56": {
+"hex": "171614",
+"w": 0.18,
+"w500": 0.18,
+"desc": "Structural - Cut Non-Construction"
+},
+"57": {
+"hex": "7B7C79",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Electrical - Switchboard"
+},
+"58": {
+"hex": "EBC8A8",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Fills - color 3"
+},
+"59": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Backgrounds - color 3"
+},
+"60": {
+"hex": "C69666",
+"w": 0.18,
+"w500": 0.18,
+"desc": "Symbols General - Color 3"
+},
+"61": {
+"hex": "B4B4B4",
+"w": 0.1,
+"w500": 0.1,
+"desc": "General - Symbols and Separators"
+},
+"62": {
+"hex": "B4B4B4",
+"w": 0.1,
+"w500": 0.1,
+"desc": "2D Elements - Symbols and Separators"
+},
+"63": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Openings - Symbols and Separators"
+},
+"64": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Objects - Symbols and Separators"
+},
+"65": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Annotation - Frames"
+},
+"66": {
+"hex": "171614",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Annotation Text - Normal"
+},
+"67": {
+"hex": "B4B4B4",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Walls/Curtain Walls - Symbols and Separators"
+},
+"68": {
+"hex": "B4B4B4",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Columns - Symbols and Separators"
+},
+"69": {
+"hex": "B4B4B4",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Slabs - Symbols and Separators"
+},
+"70": {
+"hex": "B4B4B4",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Beams - Symbols and Separators"
+},
+"71": {
+"hex": "B4B4B4",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Stairs/Railings - Symbols and Separators"
+},
+"72": {
+"hex": "B4B4B4",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Roofs/Shells - Symbols and Separators"
+},
+"73": {
+"hex": "B4B4B4",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Morph/Mesh - Ridges"
+},
+"74": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Zone - Symbols"
+},
+"75": {
+"hex": "7B7C79",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Mechanical - Plumbing"
+},
+"76": {
+"hex": "B4B4B4",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Structural - Text and Symbols"
+},
+"77": {
+"hex": "7B7C79",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Electrical - General Lighting"
+},
+"78": {
+"hex": "B4B4B4",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Fills - color 4"
+},
+"79": {
+"hex": "F0F0F0",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Backgrounds - color 4"
+},
+"80": {
+"hex": "B4B4B4",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Symbols General - Color 4"
+},
+"81": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "General - Outlines and Cover Fills"
+},
+"82": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "2D Elements - Outlines"
+},
+"83": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Openings - Uncut/Overhead"
+},
+"84": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Objects - Uncut and Overhead"
+},
+"85": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Annotation - Dimlines"
+},
+"86": {
+"hex": "171614",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Annotation Text - Notes"
+},
+"87": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Walls/Curtain Walls - Outlines"
+},
+"88": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Columns - Outlines"
+},
+"89": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Slabs - Outlines and Cover Fills"
+},
+"90": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Beams - Outlines"
+},
+"91": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Stairs/Railings - Outlines"
+},
+"92": {
+"hex": "171614",
+"w": 0.18,
+"w500": 0.18,
+"desc": "Roofs/Shells - Outlines and Cover Fills"
+},
+"93": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Morph/Mesh - Outlines and Cover Fills"
+},
+"94": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Zone - Outline and Cover Fill"
+},
+"95": {
+"hex": "7B7C79",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Mechanical - Gas"
+},
+"96": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Structural - Outlines"
+},
+"97": {
+"hex": "7B7C79",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Electrical - IT Networks"
+},
+"98": {
+"hex": "BAC9CE",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Fills - color 5"
+},
+"99": {
+"hex": "D7D7D7",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Backgrounds - color 5"
+},
+"100": {
+"hex": "D3BFA9",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Symbols General - Color 5"
+},
+"101": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "General - Cut Fills"
+},
+"102": {
+"hex": "B4B4B4",
+"w": 0.1,
+"w500": 0.1,
+"desc": "2D Elements - Drafting"
+},
+"103": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Openings - Cut Fills"
+},
+"104": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Objects - Cut Fills"
+},
+"105": {
+"hex": "B4B4B4",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Annotation - Thin"
+},
+"106": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Annotation Text - Markup"
+},
+"107": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Walls/Curtain Walls - Cut Fills"
+},
+"108": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Columns - Cut Fills"
+},
+"109": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Slabs - Cut Fills"
+},
+"110": {
+"hex": "171614",
+"w": 0.35,
+"w500": 0.25,
+"desc": "Beams - Cut Structural"
+},
+"111": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Stairs/Railings - Cut Fills"
+},
+"112": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Roofs/Shells - Cut Fills"
+},
+"113": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Morph/Mesh - Cut Fills"
+},
+"114": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Zone - Cut Structural"
+},
+"115": {
+"hex": "7B7C79",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Mechanical - Equipment"
+},
+"116": {
+"hex": "B4B4B4",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Structural - Hatching"
+},
+"117": {
+"hex": "7B7C79",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Electrical - Equipment"
+},
+"118": {
+"hex": "D3BFA9",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Fills - color 6"
+},
+"119": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Backgrounds - color 6"
+},
+"120": {
+"hex": "C1C7BB",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Symbols General - Color 6"
+},
+"121": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Backgrounds (white)"
+},
+"122": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Backgrounds (white)"
+},
+"123": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Backgrounds (white)"
+},
+"124": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Backgrounds (white)"
+},
+"125": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Backgrounds (white)"
+},
+"126": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Backgrounds (white)"
+},
+"127": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Backgrounds (white)"
+},
+"128": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Backgrounds (white)"
+},
+"129": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Backgrounds (white)"
+},
+"130": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Backgrounds (white)"
+},
+"131": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Backgrounds (white)"
+},
+"132": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Backgrounds (white)"
+},
+"133": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Backgrounds (white)"
+},
+"134": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Backgrounds (white)"
+},
+"135": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Backgrounds (white)"
+},
+"136": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Backgrounds (white)"
+},
+"137": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Backgrounds (white)"
+},
+"138": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Backgrounds (white)"
+},
+"139": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Backgrounds (white)"
+},
+"140": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Backgrounds (white)"
+},
+"141": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Generic - Cut Cores"
+},
+"142": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Plastic membranes - Cut Lines"
+},
+"143": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Masonry blocks - Cut Lines"
+},
+"144": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Tiling - Floor & Wall - Cut Lines"
+},
+"145": {
+"hex": "D5D9DE",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Glass - Cut Lines"
+},
+"146": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Metals - Cut Lines"
+},
+"147": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Ironwork - Cut Lines"
+},
+"148": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Brickwork - Cut Lines"
+},
+"149": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Concrete - Cut Lines"
+},
+"150": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Reinforced concrete - Cut Lines"
+},
+"151": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Solid plastics - Cut Lines"
+},
+"152": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Tiles - Roof - Cut Lines"
+},
+"153": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Earth - Cut Lines"
+},
+"154": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Thermal Insulation - Cut Lines"
+},
+"155": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Timber - Cut Lines"
+},
+"156": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Plasters - Cut Lines"
+},
+"157": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Gypsum - Cut Lines"
+},
+"158": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Stones - Cut Lines"
+},
+"159": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Air Space - Cut Lines"
+},
+"160": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Particle - Cut Lines"
+},
+"161": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Generic - Cut Finishes"
+},
+"162": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Plastic membranes - Cut Fills"
+},
+"163": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Masonry blocks - Cut Fills"
+},
+"164": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Tiling - Floor & Wall - Cut Fills"
+},
+"165": {
+"hex": "D5D9DE",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Glass - Cut Fills"
+},
+"166": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Metals - Cut Fills"
+},
+"167": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Ironwork - Cut Fills"
+},
+"168": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Brickwork - Cut Fills"
+},
+"169": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Concrete - Cut Fills"
+},
+"170": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Reinforced concrete - Cut Fills"
+},
+"171": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Solid plastics - Cut Fills"
+},
+"172": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Tiles - Roof - Cut Fills"
+},
+"173": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Earth - Cut Fills"
+},
+"174": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Thermal Insulation - Cut Fills"
+},
+"175": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Timber - Cut Fills"
+},
+"176": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Plasters - Cut Fills"
+},
+"177": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Gypsum - Cut Fills"
+},
+"178": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Stones - Cut Fills"
+},
+"179": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Air Space - Cut Fills"
+},
+"180": {
+"hex": "171614",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Particle - Cut Fills"
+},
+"181": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "spare - palette light"
+},
+"182": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "spare - palette light"
+},
+"183": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "spare - palette light"
+},
+"184": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "spare - palette light"
+},
+"185": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "spare - palette light"
+},
+"186": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "spare - palette light"
+},
+"187": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "spare - palette light"
+},
+"188": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "spare - palette light"
+},
+"189": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "spare - palette light"
+},
+"190": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "spare - palette light"
+},
+"191": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "spare - palette light"
+},
+"192": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "spare - palette light"
+},
+"193": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "spare - palette light"
+},
+"194": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "spare - palette light"
+},
+"195": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "spare - palette light"
+},
+"196": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "spare - palette light"
+},
+"197": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "spare - palette light"
+},
+"198": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "spare - palette light"
+},
+"199": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "spare - palette light"
+},
+"200": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "spare - palette light"
+},
+"201": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "MEP System - Contour"
+},
+"202": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Circulation"
+},
+"203": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Cold Water"
+},
+"204": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Exhaust Air"
+},
+"205": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Extract Air"
+},
+"206": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Natural Gas"
+},
+"207": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Hot Water"
+},
+"208": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Heating Return"
+},
+"209": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Heating Supply"
+},
+"210": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Outdoor Air"
+},
+"211": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Rain Water"
+},
+"212": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Smoke"
+},
+"213": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Sprinkler"
+},
+"214": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Supply Air"
+},
+"215": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Waste Water"
+},
+"216": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Waste Water Ventilation"
+},
+"217": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Cooling Return"
+},
+"218": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Cooling Supply"
+},
+"219": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Cable Tray"
+},
+"220": {
+"hex": "7B7C79",
+"w": 0.1,
+"w500": 0.1,
+"desc": "undefined (spare)"
+},
+"221": {
+"hex": "FFFFFF",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Palette colour 1 of 9"
+},
+"222": {
+"hex": "F0F0F0",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Palette colour 2 of 9"
+},
+"223": {
+"hex": "D7D7D7",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Palette colour 3 of 9"
+},
+"224": {
+"hex": "B4B4B4",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Palette colour 4 of 9"
+},
+"225": {
+"hex": "171614",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Palette colour 5 of 9"
+},
+"226": {
+"hex": "BAC9CE",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Palette colour 6 of 9"
+},
+"227": {
+"hex": "D3BFA9",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Palette colour 7 of 9"
+},
+"228": {
+"hex": "EBC8A8",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Palette colour 8 of 9"
+},
+"229": {
+"hex": "C1C7BB",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Palette colour 9 of 9"
+},
+"230": {
+"hex": "FFFFFF",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Palette colour 1 of 9"
+},
+"231": {
+"hex": "F0F0F0",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Palette colour 2 of 9"
+},
+"232": {
+"hex": "D7D7D7",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Palette colour 3 of 9"
+},
+"233": {
+"hex": "B4B4B4",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Palette colour 4 of 9"
+},
+"234": {
+"hex": "171614",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Palette colour 5 of 9"
+},
+"235": {
+"hex": "BAC9CE",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Palette colour 6 of 9"
+},
+"236": {
+"hex": "D3BFA9",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Palette colour 7 of 9"
+},
+"237": {
+"hex": "EBC8A8",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Palette colour 8 of 9"
+},
+"238": {
+"hex": "C1C7BB",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Palette colour 9 of 9"
+},
+"239": {
+"hex": "FFFFFF",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Palette colour 1 of 9"
+},
+"240": {
+"hex": "F0F0F0",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Palette colour 2 of 9"
+},
+"241": {
+"hex": "F0F0F0",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Palette role: calm public"
+},
+"242": {
+"hex": "F0F0F0",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Palette role: quiet"
+},
+"243": {
+"hex": "F0F0F0",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Palette role: active"
+},
+"244": {
+"hex": "D7D7D7",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Palette role: controlled / lab"
+},
+"245": {
+"hex": "B4B4B4",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Palette role: service"
+},
+"246": {
+"hex": "F0F0F0",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Palette role: circulation"
+},
+"247": {
+"hex": "D3BFA9",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Palette role: outdoor deck"
+},
+"248": {
+"hex": "828C7F",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Palette role: green"
+},
+"249": {
+"hex": "BAC9CE",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Palette role: water"
+},
+"250": {
+"hex": "EBC8A8",
+"w": 0.18,
+"w500": 0.18,
+"desc": "Palette role: pedestrian"
+},
+"251": {
+"hex": "EBC8A8",
+"w": 0.18,
+"w500": 0.18,
+"desc": "Palette role: bike"
+},
+"252": {
+"hex": "FFFFFF",
+"w": 0.1,
+"w500": 0.1,
+"desc": "Palette role: car road"
+},
+"253": {
+"hex": "171614",
+"w": 0.13,
+"w500": 0.13,
+"desc": "Palette role: board text"
+},
+"254": {
+"hex": "171614",
+"w": 0.18,
+"w500": 0.18,
+"desc": "Palette role: board titles"
+},
+"255": {
+"hex": "F5F1EB",
+"w": 0.1,
+"w500": 0.1,
+"desc": "spare - palette light"
+}
+}

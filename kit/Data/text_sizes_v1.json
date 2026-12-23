@@ -1,0 +1,85 @@
+{
+ "version": "text_sizes_v1",
+ "date": "2026-12-23",
+ "unit": "mm = printed height of the capital letters; pt = Arial, 1 mm = 3.96 pt",
+ "sources": {
+  "knight": "Knight ADRC poster guide: 16 pt read at 0.7 m, 32 pt at 1.5 m, https://knightadrc.wustl.edu/professionals-clinicians/poster-printing/fonts-posters/",
+  "ucl": "UCL Creative Services: \"Minimum font size: 24pt.\", https://www.ucl.ac.uk/creative-services/printing/designing-your-poster",
+  "cad": "CAD Setter Out, minimum letter heights for an A0 sheet: notes and dimensions 3.5, titles 5, headings 7 mm, https://cadsetterout.com/drawing-standards/lettering-heights/",
+  "iso": "ISO 3098-0:1997, 5.1 (size = height of the capital letters) and 5.3 (steps 1.8, 2.5, 3.5, 5, 7, 10, 14, 20 mm)"
+ },
+ "sizes": [
+  {
+   "key": "board_title",
+   "use": "Sheet and project title",
+   "min_mm": 16.2,
+   "min_pt": 64,
+   "why": "read from 3 m, same rule as 32 pt at 1.5 m",
+   "source": "knight",
+   "own_choice": false
+  },
+  {
+   "key": "heading",
+   "use": "Headings, node names",
+   "min_mm": 8.1,
+   "min_pt": 32,
+   "why": "read from 1.5 m",
+   "source": "knight",
+   "own_choice": false
+  },
+  {
+   "key": "body",
+   "use": "Running text",
+   "min_mm": 6.1,
+   "min_pt": 24,
+   "why": "smallest size for posters",
+   "source": "ucl",
+   "own_choice": false
+  },
+  {
+   "key": "drawing_title",
+   "use": "Drawing titles with scale, section letters, viewpoint numbers",
+   "min_mm": 5.0,
+   "min_pt": 20,
+   "why": "titles on an A0 sheet",
+   "source": "cad",
+   "own_choice": false
+  },
+  {
+   "key": "caption",
+   "use": "Captions, legends, diagram labels, scale bar numbers",
+   "min_mm": 4.0,
+   "min_pt": 16,
+   "why": "read from 0.7 m",
+   "source": "knight",
+   "own_choice": false
+  },
+  {
+   "key": "drawing_label",
+   "use": "Room names, dimensions, levels in plans and sections",
+   "min_mm": 3.5,
+   "min_pt": 14,
+   "why": "notes and dimensions on an A0 sheet",
+   "source": "cad",
+   "own_choice": false
+  },
+  {
+   "key": "small_room",
+   "use": "The same in rooms too small for 3.5 mm",
+   "min_mm": 2.5,
+   "min_pt": 10,
+   "why": "next step down in ISO 3098, my choice",
+   "source": "iso",
+   "own_choice": true
+  },
+  {
+   "key": "off",
+   "use": "Stair step numbers, door letters, watermark-like file text",
+   "min_mm": 0,
+   "min_pt": 0,
+   "why": "not printed at 1:200, my choice",
+   "source": "",
+   "own_choice": true
+  }
+ ]
+}

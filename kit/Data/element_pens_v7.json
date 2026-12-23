@@ -1,0 +1,601 @@
+{
+ "colours": {
+  "white": {
+   "hex": "FFFFFF",
+   "sampled": "board ground"
+  },
+  "g1": {
+   "hex": "F0F0F0",
+   "sampled": "floor plans, most common grey fill"
+  },
+  "g2": {
+   "hex": "D7D7D7",
+   "sampled": "floor plans, median grey"
+  },
+  "g3": {
+   "hex": "B4B4B4",
+   "sampled": "site plan, median shadow"
+  },
+  "line": {
+   "hex": "7B7C79",
+   "sampled": "big axonometry, darkest thin lines (blurred, reading)"
+  },
+  "black": {
+   "hex": "171614",
+   "sampled": "section, cut and ground (median of 10141 dark pixels)"
+  },
+  "water": {
+   "hex": "BAC9CE",
+   "sampled": "site plan, median of 19,673 water pixels"
+  },
+  "waterline": {
+   "hex": "838E91",
+   "sampled": "satellite map, median of 6,828 water pixels"
+  },
+  "deck": {
+   "hex": "D3BFA9",
+   "sampled": "site plan, median of 2,259 deck pixels"
+  },
+  "route": {
+   "hex": "EBC8A8",
+   "sampled": "circulation drawing, flat top ramp"
+  },
+  "mark": {
+   "hex": "C69666",
+   "sampled": "small diagrams, darkest orange (blurred, the original may be stronger)"
+  },
+  "low": {
+   "hex": "C1C7BB",
+   "sampled": "site plan, lighter quarter of the greens"
+  },
+  "tree": {
+   "hex": "828C7F",
+   "sampled": "site plan, darkest fifth of the greens"
+  },
+  "glass": {
+   "hex": "D5D9DE",
+   "sampled": "circulation drawing, pale glass slabs"
+  },
+  "timber": {
+   "hex": "DEC19E",
+   "sampled": "strategy drawing, median timber"
+  },
+  "sky1": {
+   "hex": "C2CACE",
+   "sampled": "hero picture, top"
+  },
+  "sky2": {
+   "hex": "E6E5E3",
+   "sampled": "hero picture, middle"
+  },
+  "sky3": {
+   "hex": "DCB297",
+   "sampled": "section, left horizon"
+  },
+  "hill": {
+   "hex": "AAABAA",
+   "sampled": "section, left mountain"
+  }
+ },
+ "elements": [
+  {
+   "key": "cut",
+   "element": "Cut walls, slabs, roofs",
+   "group": "Building",
+   "fill": [
+    "171614"
+   ],
+   "line": "171614",
+   "mm": {
+    "1:1000": null,
+    "1:500": 0.25,
+    "1:200": 0.35
+   },
+   "archicad_pens": "27 21 28 29 32 107 109 112",
+   "note": "solid black, no hatch",
+   "missing_in_reference": false
+  },
+  {
+   "key": "proposed",
+   "element": "Proposed building, seen from above or in view",
+   "group": "Building",
+   "fill": [
+    "FFFFFF"
+   ],
+   "line": "171614",
+   "mm": {
+    "1:1000": 0.18,
+    "1:500": 0.18,
+    "1:200": 0.18
+   },
+   "archicad_pens": "92",
+   "note": "black outline = proposed",
+   "missing_in_reference": false
+  },
+  {
+   "key": "existing",
+   "element": "Existing and heritage building",
+   "group": "Building",
+   "fill": [
+    "D7D7D7"
+   ],
+   "line": "7B7C79",
+   "mm": {
+    "1:1000": 0.1,
+    "1:500": 0.1,
+    "1:200": 0.1
+   },
+   "archicad_pens": "81",
+   "note": "grey with thin grey line = existing",
+   "missing_in_reference": false
+  },
+  {
+   "key": "edge",
+   "element": "Edges in view, stairs, columns",
+   "group": "Building",
+   "fill": [
+    "FFFFFF"
+   ],
+   "line": "7B7C79",
+   "mm": {
+    "1:1000": 0.1,
+    "1:500": 0.13,
+    "1:200": 0.13
+   },
+   "archicad_pens": "7 8 9 11 12 91",
+   "note": "",
+   "missing_in_reference": false
+  },
+  {
+   "key": "opening",
+   "element": "Doors and windows",
+   "group": "Building",
+   "fill": [
+    "FFFFFF"
+   ],
+   "line": "7B7C79",
+   "mm": {
+    "1:1000": null,
+    "1:500": 0.1,
+    "1:200": 0.13
+   },
+   "archicad_pens": "3 43 83",
+   "note": "",
+   "missing_in_reference": false
+  },
+  {
+   "key": "glass",
+   "element": "Glass, greenhouses",
+   "group": "Building",
+   "fill": [
+    "D5D9DE"
+   ],
+   "line": "7B7C79",
+   "mm": {
+    "1:1000": 0.1,
+    "1:500": 0.1,
+    "1:200": 0.1
+   },
+   "archicad_pens": "145 165",
+   "note": "greenhouses are not in the reference",
+   "missing_in_reference": true
+  },
+  {
+   "key": "furniture",
+   "element": "Furniture, equipment",
+   "group": "Building",
+   "fill": [
+    "FFFFFF"
+   ],
+   "line": "7B7C79",
+   "mm": {
+    "1:1000": null,
+    "1:500": 0.1,
+    "1:200": 0.1
+   },
+   "archicad_pens": "4 24 44 64 84",
+   "note": "",
+   "missing_in_reference": false
+  },
+  {
+   "key": "shadow",
+   "element": "Shadow",
+   "group": "Building",
+   "fill": [
+    "B4B4B4"
+   ],
+   "line": null,
+   "mm": {
+    "1:1000": null,
+    "1:500": null,
+    "1:200": null
+   },
+   "archicad_pens": "80",
+   "note": "",
+   "missing_in_reference": false
+  },
+  {
+   "key": "water",
+   "element": "Water: river, pools, channels",
+   "group": "Water",
+   "fill": [
+    "BAC9CE"
+   ],
+   "line": "838E91",
+   "mm": {
+    "1:1000": 0.13,
+    "1:500": 0.13,
+    "1:200": 0.13
+   },
+   "archicad_pens": "249 98 / 40",
+   "note": "",
+   "missing_in_reference": false
+  },
+  {
+   "key": "level",
+   "element": "Flood and water level line",
+   "group": "Water",
+   "fill": [],
+   "line": "838E91",
+   "mm": {
+    "1:1000": 0.18,
+    "1:500": 0.18,
+    "1:200": 0.18
+   },
+   "archicad_pens": "40",
+   "note": "dashed, always with its level written",
+   "missing_in_reference": true
+  },
+  {
+   "key": "tree",
+   "element": "Trees",
+   "group": "Greenery",
+   "fill": [
+    "828C7F"
+   ],
+   "line": "828C7F",
+   "mm": {
+    "1:1000": 0.1,
+    "1:500": 0.1,
+    "1:200": 0.1
+   },
+   "archicad_pens": "248",
+   "note": "one greenery line pen",
+   "missing_in_reference": false
+  },
+  {
+   "key": "lawn",
+   "element": "Lawn, beds, reeds",
+   "group": "Greenery",
+   "fill": [
+    "C1C7BB"
+   ],
+   "line": "828C7F",
+   "mm": {
+    "1:1000": 0.1,
+    "1:500": 0.1,
+    "1:200": 0.1
+   },
+   "archicad_pens": "120 / 248",
+   "note": "",
+   "missing_in_reference": false
+  },
+  {
+   "key": "deck",
+   "element": "Deck, promenade, seating steps",
+   "group": "Outdoor",
+   "fill": [
+    "D3BFA9"
+   ],
+   "line": "7B7C79",
+   "mm": {
+    "1:1000": 0.1,
+    "1:500": 0.1,
+    "1:200": 0.1
+   },
+   "archicad_pens": "247",
+   "note": "the project's own surface",
+   "missing_in_reference": false
+  },
+  {
+   "key": "paving",
+   "element": "Paving, squares",
+   "group": "Outdoor",
+   "fill": [
+    "F0F0F0"
+   ],
+   "line": "7B7C79",
+   "mm": {
+    "1:1000": 0.1,
+    "1:500": 0.1,
+    "1:200": 0.1
+   },
+   "archicad_pens": "246",
+   "note": "",
+   "missing_in_reference": false
+  },
+  {
+   "key": "road",
+   "element": "Car road",
+   "group": "Outdoor",
+   "fill": [
+    "FFFFFF"
+   ],
+   "line": "7B7C79",
+   "mm": {
+    "1:1000": 0.1,
+    "1:500": 0.1,
+    "1:200": 0.1
+   },
+   "archicad_pens": "252",
+   "note": "white as in the reference",
+   "missing_in_reference": false
+  },
+  {
+   "key": "bike",
+   "element": "Bike lane = river path",
+   "group": "Outdoor",
+   "fill": [
+    "EBC8A8"
+   ],
+   "line": "C69666",
+   "mm": {
+    "1:1000": 0.18,
+    "1:500": 0.18,
+    "1:200": 0.18
+   },
+   "archicad_pens": "251",
+   "note": "the main route, same colour as Route, with a bike sign",
+   "missing_in_reference": false
+  },
+  {
+   "key": "route",
+   "element": "Route, ramp, circulation band",
+   "group": "Outdoor",
+   "fill": [
+    "EBC8A8"
+   ],
+   "line": "C69666",
+   "mm": {
+    "1:1000": 0.18,
+    "1:500": 0.18,
+    "1:200": 0.18
+   },
+   "archicad_pens": "250",
+   "note": "",
+   "missing_in_reference": false
+  },
+  {
+   "key": "marker",
+   "element": "Marker, point, highlighted area",
+   "group": "Outdoor",
+   "fill": [
+    "C69666"
+   ],
+   "line": "C69666",
+   "mm": {
+    "1:1000": 0.18,
+    "1:500": 0.18,
+    "1:200": 0.18
+   },
+   "archicad_pens": "60",
+   "note": "",
+   "missing_in_reference": false
+  },
+  {
+   "key": "ground",
+   "element": "Ground in section",
+   "group": "Ground",
+   "fill": [
+    "171614"
+   ],
+   "line": "171614",
+   "mm": {
+    "1:1000": null,
+    "1:500": 0.25,
+    "1:200": 0.35
+   },
+   "archicad_pens": "33 153 173",
+   "note": "solid black",
+   "missing_in_reference": false
+  },
+  {
+   "key": "contour",
+   "element": "Contours, grids, paving joints",
+   "group": "Ground",
+   "fill": [],
+   "line": "B4B4B4",
+   "mm": {
+    "1:1000": 0.1,
+    "1:500": 0.1,
+    "1:200": 0.1
+   },
+   "archicad_pens": "61 81 105",
+   "note": "",
+   "missing_in_reference": false
+  },
+  {
+   "key": "people",
+   "element": "People",
+   "group": "Text and signs",
+   "fill": [
+    "171614"
+   ],
+   "line": null,
+   "mm": {
+    "1:1000": null,
+    "1:500": null,
+    "1:200": null
+   },
+   "archicad_pens": "silhouettes",
+   "note": "the reference turns them orange in one drawing, here always black",
+   "missing_in_reference": false
+  },
+  {
+   "key": "sign",
+   "element": "Section lines, levels, north, scale bar, frames",
+   "group": "Text and signs",
+   "fill": [],
+   "line": "171614",
+   "mm": {
+    "1:1000": 0.25,
+    "1:500": 0.25,
+    "1:200": 0.18
+   },
+   "archicad_pens": "25 45 20",
+   "note": "",
+   "missing_in_reference": false
+  },
+  {
+   "key": "dim",
+   "element": "Dimension lines",
+   "group": "Text and signs",
+   "fill": [],
+   "line": "7B7C79",
+   "mm": {
+    "1:1000": null,
+    "1:500": 0.1,
+    "1:200": 0.1
+   },
+   "archicad_pens": "85 65",
+   "note": "",
+   "missing_in_reference": false
+  },
+  {
+   "key": "text",
+   "element": "Titles and all text",
+   "group": "Text and signs",
+   "fill": [],
+   "line": "171614",
+   "mm": {
+    "1:1000": null,
+    "1:500": null,
+    "1:200": null
+   },
+   "archicad_pens": "253 254 6 26 46 66",
+   "note": "",
+   "missing_in_reference": false
+  },
+  {
+   "key": "room_public",
+   "element": "Room: public (calm, quiet, active)",
+   "group": "Zones",
+   "fill": [
+    "F0F0F0"
+   ],
+   "line": null,
+   "mm": {
+    "1:1000": null,
+    "1:500": null,
+    "1:200": null
+   },
+   "archicad_pens": "241 242 243",
+   "note": "letters C, Q, A before the room number",
+   "missing_in_reference": false
+  },
+  {
+   "key": "room_circ",
+   "element": "Room: circulation",
+   "group": "Zones",
+   "fill": [
+    "FFFFFF"
+   ],
+   "line": null,
+   "mm": {
+    "1:1000": null,
+    "1:500": null,
+    "1:200": null
+   },
+   "archicad_pens": "(white)",
+   "note": "",
+   "missing_in_reference": false
+  },
+  {
+   "key": "room_lab",
+   "element": "Room: controlled, lab",
+   "group": "Zones",
+   "fill": [
+    "D7D7D7"
+   ],
+   "line": null,
+   "mm": {
+    "1:1000": null,
+    "1:500": null,
+    "1:200": null
+   },
+   "archicad_pens": "244",
+   "note": "",
+   "missing_in_reference": false
+  },
+  {
+   "key": "room_service",
+   "element": "Room: service",
+   "group": "Zones",
+   "fill": [
+    "B4B4B4"
+   ],
+   "line": null,
+   "mm": {
+    "1:1000": null,
+    "1:500": null,
+    "1:200": null
+   },
+   "archicad_pens": "245",
+   "note": "",
+   "missing_in_reference": false
+  },
+  {
+   "key": "timber",
+   "element": "Timber surfaces",
+   "group": "Renders",
+   "fill": [
+    "DEC19E"
+   ],
+   "line": null,
+   "mm": {
+    "1:1000": null,
+    "1:500": null,
+    "1:200": null
+   },
+   "archicad_pens": "Unreal",
+   "note": "",
+   "missing_in_reference": false
+  },
+  {
+   "key": "sky",
+   "element": "Sky, top to horizon",
+   "group": "Renders",
+   "fill": [
+    "C2CACE",
+    "E6E5E3",
+    "DCB297"
+   ],
+   "line": null,
+   "mm": {
+    "1:1000": null,
+    "1:500": null,
+    "1:200": null
+   },
+   "archicad_pens": "Unreal, sections",
+   "note": "",
+   "missing_in_reference": false
+  },
+  {
+   "key": "hill",
+   "element": "Mountains behind",
+   "group": "Renders",
+   "fill": [
+    "AAABAA"
+   ],
+   "line": null,
+   "mm": {
+    "1:1000": null,
+    "1:500": null,
+    "1:200": null
+   },
+   "archicad_pens": "Unreal, sections",
+   "note": "",
+   "missing_in_reference": false
+  }
+ ]
+}
