@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Bergama: stream edge section blocks, scene of one block (called by bergama_edge_blocks_v1.py block NAME; run with cached/edge_blocks/venv).
-v1, 23 Dec 2026
+v1, 23 Dec 2026 (people act as the place is used: parked bicycles, dogs on a leash, sitters on real seat edges, nobody on the cycle path)
 From the Archicad files: every surface, the cut faces, the water. Added here (each on the additions list of the picture): people, bags, bicycle, dog,
 grass blades, shrubs, reeds and trees that the block does not hold in Archicad, loose stones, fallen leaves.
 Writes cached/edge_blocks/<block>/ : *.glb (local block frame, metres), scene.json (camera, light, plants, label points)."""
@@ -26,13 +26,11 @@ SCENE = {
             ("Man Walking", -8.75, -3.1, 90, 1.80, (2, 0, 0, 0)), ("Woman Walking", -8.1, 7.6, -98, 1.68, (7, 1, 2, 3)),
             ("Man Hands in Pockets", -3.55, 1.0, 62, 1.78, (6, 2, 1, 1)), ("Woman Waiting", -2.95, 2.0, -118, 1.66, (0, 3, 0, 0)),
             ("Woman Hurrying", -5.2, -8.6, 74, 1.70, (3, 5, 1, 1)), ("Man Walking", -2.1, 9.6, -28, 1.76, (1, 4, 0, 2)), ("Woman Walking", -2.45, 8.95, -28, 1.12, (4, 0, 2, 3)),
-            ("Woman Waving", -0.95, -6.6, -10, 1.67, (5, 0, 2, 3)),
-            ("Man Walking", -2.9, 5.2, 14, 1.18, (7, 0, 1, 3)), ("Man Waiting", -9.2, -9.6, -76, 1.79, (9, 3, 1, 0)), ("Woman Waiting", -9.3, -8.7, -112, 1.67, (4, 5, 2, 1))],
-        bike=[(-8.2, -3.0, 90, 3, "5C7A86"), (-6.75, 5.0, 84, 9, "8B4A45")],                      # x, y, head, lean in degrees, colour
+            ("Man Walking", -2.9, 5.2, 14, 1.18, (7, 0, 1, 3)), ("Man Waiting", -9.2, -9.6, 96, 1.79, (9, 3, 1, 0)), ("Woman Waiting", -9.3, -8.7, -84, 1.67, (4, 5, 2, 1))],
+        bike=[(-6.75, 5.0, 84, 9, "8B4A45"), (-6.75, -9.3, 96, 9, "5C7A86")],                     # parked behind the benches: x, y, head, lean in degrees, colour
         dog=[(-7.45, 6.9, -95, 1.0, "9A7B58")],
         bag=[(0.05, -8.75, 20, "8B6A4A"), (0.85, -3.65, -15, "46525B"), (1.75, -7.4, 35, "B9A58A"), (0.05, 5.35, 8, "70754C")],
         rug=[(0.9, -4.9, 2, 2.0, 0.72, "8B4A45"), (1.78, 7.05, 0, 1.7, 0.7, "C9B08A")],
-        cushion=[(0.02, 2.9, 12, "A2B6B5"), (0.02, 3.5, -8, "C9B6AE")],
         cup=[(1.02, -4.9), (0.12, 5.05), (1.85, 6.25)],
         book=[(0.14, 5.7, 25), (0.95, -5.95, -20)],
         chair=[  # figure or None, x, y, turn, colours, chair colour: movable chairs, person seated on it
@@ -51,8 +49,179 @@ SCENE = {
         tree=[(-11.35, -8.6, 7.4), (-11.55, -1.2, 6.6)],
         reeds=[(3.1, 10.1, 1.1, 0.95, 16), (4.6, 11.1, 0.9, 0.7, 10), (8.3, 11.2, 1.7, 0.75, 20), (11.1, 10.0, 0.8, 1.5, 14), (11.3, -2.6, 0.55, 1.3, 9)],                            # x, y, half width x, half width y, clumps
         stones=[(2.75, -9.5, 0.45, 2.2, 16), (2.9, 8.5, 0.6, 3.0, 26), (6.5, 3.0, 4.5, 8.0, 34)],
+        labels=[("seating_steps", 0.85, -10.6, "stone seating step, top %.2f"), ("stair", 0.4, 0.88, "stair 9 x 15 cm"), ("terrace", -4.2, -10.6, "stone terrace"),
+                ("promenade", -8.6, 3.0, "promenade, quay paving"), ("planting", -11.6, -4.6, "green strip with kerb"), ("water_level", 7.0, -12.0, "winter water %.2f"),
+                ("river_bed", 12.0, 2.0, "river bed, gravel %.2f"), ("wall_foot", 2.35, -12.0, "foot of the lowest step")],
         sun=(-1.0, -0.42, 44.0)),                                                                   # horizontal direction towards the sun (block frame), height in degrees
 }
+
+EMPTY = dict(sit=[], stand=[], sun=(-1.0, -0.42, 44.0))
+# the other blocks: "auto" = how many of each thing (up = so many walkers above this level: on the bridge); the places are found by the script on the modelled surfaces (same places in every run); "labels" as above
+SUN = (-1.0, -0.42, 44.0)
+SCENE.update({
+    "d2_high_seating": dict(auto=dict(sit=16, walk=5, pair=2, bike=1, bench=1, table=1, dog=1, pigeon=1, duck=5, heron=1, boulder=7, reed=4, planter=2, leaves=70), sun=SUN),
+    "a_low_terrace": dict(auto=dict(sit=5, walk=5, pair=2, bike=2, bench=2, table=2, dog=1, pigeon=1, duck=3, heron=1, boulder=4, reed=5, leaves=40), sun=SUN),
+    "c1_quay_promenade": dict(auto=dict(sit=5, walk=5, pair=2, bike=2, bench=1, table=1, dog=1, pigeon=1, duck=4, heron=1, reed=5, planter=2, leaves=50), sun=SUN),
+    "j_road_wall": dict(auto=dict(walk=5, pair=1, duck=5, heron=1, boulder=7, reed=7, leaves=90), sun=SUN),
+    "d1_gravel_promenade": dict(auto=dict(walk=7, pair=2, bike=3, bench=2, dog=1, pigeon=1, duck=5, heron=1, boulder=10, reed=6, leaves=50), sun=SUN),
+    "e1_reed_bank": dict(auto=dict(walk=6, pair=2, bike=3, bench=2, dog=1, pigeon=1, duck=4, heron=2, leaves=40), sun=SUN),
+    "e2_natural_bank": dict(auto=dict(walk=6, pair=2, bench=1, dog=1, duck=5, heron=2, leaves=60), sun=SUN),
+    "g_inlet": dict(auto=dict(walk=7, pair=3, bike=1, bench=3, table=1, dog=1, pigeon=1, duck=5, heron=1, boulder=5, planter=2, leaves=40), sun=SUN),
+    "h_old_bridge": dict(auto=dict(walk=9, up=(4, 58.3), pair=2, bike=2, dog=1, duck=4, heron=1, boulder=5, reed=5, leaves=40), sun=SUN),
+    "i1_lawn_seats": dict(auto=dict(sit=5, walk=5, pair=2, bike=2, dog=1, pigeon=1, duck=5, heron=1, boulder=6, reed=5, leaves=60), sun=SUN),
+    "i2_seat_reeds": dict(auto=dict(sit=3, walk=6, pair=2, bike=2, bench=1, dog=1, pigeon=1, duck=4, heron=1, leaves=40), sun=SUN),
+})
+
+
+def auto_scene(C, b, rnd):
+    """find places on the modelled ground for the counts in C["auto"] and return the full lists build() reads"""
+    A, ZG, ZW, RG, st, H = C["auto"], b["ZG"], b["ZW"], b["RG"], b["st"], b["H"]
+    n = len(ZG)
+    C = dict(C, sit=[], stand=[], bike=[], dog=[], bench=[], on_bench=[], chair=[], table=[], pigeon=[], duck=[], heron=[], boulder=[], reeds=[], planter=[], bag=[], cup=[], rug=[], stones=[], float_leaves=A.get("leaves", 0))
+    WALK = ("quay", "path", "pavers", "terrace", "wall")      # nobody stands on the cycle path or on seat boards; radius 0.75 keeps people off wall tops and seat steps
+    SEAT = ("terrace", "deck", "wall", "timber")
+    wet = (ZW > ZG + 0.05) & (ZG > -1e8)
+    taken = [(q["at"][0], q["at"][1], 0.7) for q in b["plants"] if "reed" not in q["lib"].lower()]
+    xy = lambda i, j: ((i + 0.5) * st - H, (j + 0.5) * st - H)
+
+    def ok(x, y, r, roles, dz=0.16, water=False):
+        i, j, k = int((x + H) / st), int((y + H) / st), int(math.ceil(r / st))
+        if i - k < 0 or j - k < 0 or i + k >= n or j + k >= n:
+            return False
+        q = (slice(i - k, i + k + 1), slice(j - k, j + k + 1))
+        if wet[q].any() != water or (water and not wet[q].all()):
+            return False
+        if not water and (not np.isin(RG[q], roles).all() or ZG[q].max() - ZG[q].min() > dz * max(1.0, r)):
+            return False
+        return all(math.hypot(x - u, y - v) > r + w for u, v, w in taken)
+
+    def find(r, roles=WALK, water=False, test=lambda x, y: True, dz=0.24):
+        for _ in range(6000):
+            x, y = rnd.uniform(-H, H), rnd.uniform(-H, H)
+            if ok(x, y, r, roles, dz, water) and test(x, y):
+                taken.append((x, y, r))
+                return x, y
+        return None
+    col = lambda: (rnd.randrange(10), rnd.randrange(6), rnd.randrange(3), rnd.randrange(4))
+    W, M = ("Woman Walking", "Woman Hurrying"), ("Man Walking",)
+    seats, S0 = [], ("Man Sitting 01", "Man Sitting 02", "Woman Sitting")
+    zat = lambda x, y: float(ZG[min(n - 1, max(0, int((x + H) / st))), min(n - 1, max(0, int((y + H) / st)))])
+    role = lambda x, y: RG[min(n - 1, max(0, int((x + H) / st))), min(n - 1, max(0, int((y + H) / st)))]
+    iswet = lambda x, y: wet[min(n - 1, max(0, int((x + H) / st))), min(n - 1, max(0, int((y + H) / st)))]
+
+    def seat(x, y, t):                                        # flat dry seat behind the edge, flat dry foot level 0.34-0.60 m below in front of it
+        c, s = math.cos(math.radians(t)), math.sin(math.radians(t))
+        B = [(x - u * c - v * s, y - u * s + v * c) for u in (0.08, 0.2, 0.34) for v in (-0.25, 0, 0.25)]
+        F = [(x + u * c - v * s, y + u * s + v * c) for u in (0.12, 0.25, 0.38) for v in (-0.25, 0, 0.25)]
+        zb, zf = [zat(*q) for q in B], [zat(*q) for q in F]
+        return (all(role(*q) in SEAT for q in B) and not any(iswet(*q) for q in B + F) and np.ptp(zb) < 0.05 and np.ptp(zf) < 0.08 and 0.34 < np.mean(zb) - np.mean(zf) < 0.60)
+    for _ in range(60000 if A.get("sit") else 0):
+        if len(seats) >= A["sit"]:
+            break
+        x, y = rnd.uniform(-H + 0.7, H - 0.7), rnd.uniform(-H + 0.7, H - 0.7)
+        if role(x, y) not in SEAT:
+            continue
+        T = [t for t in range(0, 360, 10) if seat(x, y, t)]
+        if not T:
+            continue
+        t = math.degrees(math.atan2(sum(math.sin(math.radians(q)) for q in T), sum(math.cos(math.radians(q)) for q in T)))
+        near = [math.hypot(x - u, y - v) for u, v, _ in taken]
+        if not seat(x, y, t) or near and min(near) < (0.75 if len(seats) % 3 == 1 else 1.5):
+            continue
+        taken.append((x, y, 0.3))
+        seats.append(1)
+        C["sit"].append((rnd.choice(S0), x, y, t + rnd.uniform(-10, 10), 1.0 if rnd.random() < 0.88 else 0.74, col()))
+        c, s = math.cos(math.radians(t)), math.sin(math.radians(t))
+        q = (x - 0.25 * c - 0.62 * s, y - 0.25 * s + 0.62 * c)
+        if rnd.random() < 0.4 and abs(zat(*q) - zat(x - 0.2 * c, y - 0.2 * s)) < 0.03:
+            C["bag"].append((q[0], q[1], t + 90, rnd.choice(("8B6A4A", "46525B", "B9A58A", "70754C"))))
+            taken.append((q[0], q[1], 0.2))
+    for _ in range(A.get("table", 0)):
+        p = find(1.25, ("quay", "terrace", "path", "pavers"))
+        if p:
+            C["table"].append(p)
+            t = rnd.uniform(0, 360)
+            for k, a in enumerate((0, 180, 95)):
+                u = math.radians(t + a)
+                C["chair"].append(((rnd.choice(S0[1:]) if k < 2 else None), p[0] + 0.78 * math.cos(u), p[1] + 0.78 * math.sin(u), t + a + 180 + rnd.uniform(-10, 10), col(), "B99C7C"))
+    side = lambda x, y: any(role(x - u, y) not in WALK + ("deck",) for u in (1.2, 1.35, 1.5))      # back to the edge of the paving, way in front stays free
+    for _ in range(A.get("bench", 0)):
+        p = find(1.05, ("quay", "terrace", "path", "pavers"), test=side) or find(1.05, ("quay", "terrace", "path", "pavers"))
+        if p:
+            C["bench"].append((p[0], p[1], 0, 1.8))
+            C["on_bench"].append((rnd.choice(S0[1:]), p[0] + 0.22, p[1] + rnd.choice((-0.42, 0.42)), rnd.uniform(-12, 12), col()))
+    for _ in range(A.get("planter", 0)):
+        p = find(0.8, ("quay", "terrace", "pavers"))
+        if p:
+            C["planter"].append((p[0], p[1], 90))
+    rest = [(q[0], q[1]) for q in C["bench"] + C["table"] + [(z[1], z[2]) for z in C["sit"]]]
+    for _ in range(A.get("bike", 0)):                         # parked on its stand, near a place where someone sits, else at the side of the paving
+        p = find(0.7, ("quay", "path", "pavers", "terrace"), test=lambda x, y: any(1.0 < math.hypot(x - u, y - v) < 3.2 for u, v in rest) or not rest and side(x, y))
+        if p:
+            C["bike"].append((p[0], p[1], rnd.choice((90, -90)) + rnd.uniform(-8, 8), 9, rnd.choice(("5C7A86", "8B4A45", "46525B", "B9A58A"))))
+
+    def way(x, y):                                            # direction of the path at a point: long axis of the level ground within 3 m
+        i, j, k = int((x + H) / st), int((y + H) / st), int(3 / st)
+        q = (slice(max(0, i - k), i + k + 1), slice(max(0, j - k), j + k + 1))
+        P = np.argwhere(np.isin(RG[q], WALK) & (np.abs(ZG[q] - ZG[i, j]) < 0.35)).astype(float)
+        P = P[np.hypot(*(P - (i - q[0].start, j - q[1].start)).T) < k]
+        w, v = np.linalg.eigh(np.cov(P.T))
+        return math.degrees(math.atan2(v[1, 1], v[0, 1])) if w[1] > 1.25 * w[0] else 90.0
+    for k in range(A.get("walk", 0)):
+        p = (find(0.75, dz=0.4, test=lambda x, y: zat(x, y) > A["up"][1]) if k < A.get("up", (0, 0))[0] else None) or find(0.75, dz=0.24 if k % 2 else 0.4) or find(0.5, ("quay", "path", "pavers"), dz=0.4)     # sloping and narrow paths too
+        if p:
+            h = way(*p) + rnd.choice((0, 180)) + rnd.uniform(-10, 10)
+            f = rnd.choice(M + W)
+            C["stand"].append((f, p[0], p[1], h, rnd.uniform(1.74, 1.84) if f[0] == "M" else rnd.uniform(1.62, 1.72), col()))
+            if k % 3 == 0:
+                u = math.radians(h + 90)
+                q = (p[0] + 0.62 * math.cos(u), p[1] + 0.62 * math.sin(u))
+                if role(*q) in WALK and abs(zat(*q) - zat(*p)) < 0.12:
+                    C["stand"].append((rnd.choice(M + W), q[0], q[1], h + rnd.uniform(-5, 5), rnd.choice((1.70, 1.78, 1.2)), col()))
+    for _ in range(A.get("pair", 0)):
+        p = find(0.8)
+        if p:
+            t = rnd.uniform(0, 360)
+            u = math.radians(t)
+            C["stand"] += [(rnd.choice(("Man Hands in Pockets", "Man Waiting")), p[0] - 0.42 * math.cos(u), p[1] - 0.42 * math.sin(u), t + rnd.uniform(-15, 15), 1.78, col()),
+                           ("Woman Waiting", p[0] + 0.42 * math.cos(u), p[1] + 0.42 * math.sin(u), t + 180 + rnd.uniform(-15, 15), 1.67, col())]
+    for _ in range(A.get("dog", 0)):                          # on a leash, half a step in front of its walker
+        for q in [q for q in C["stand"] if "Walking" in q[0] and q[4] > 1.5]:
+            c, s = math.cos(math.radians(q[3])), math.sin(math.radians(q[3]))
+            for k in (0.7, -0.7):
+                x, y = q[1] + 0.35 * c - k * s, q[2] + 0.35 * s + k * c
+                if not C["dog"] and max(abs(x), abs(y)) < H - 0.7 and role(x, y) in WALK and abs(zat(x, y) - zat(q[1], q[2])) < 0.1 and all(math.hypot(x - z[1], y - z[2]) > 0.6 for z in C["stand"]):
+                    C["dog"].append((x, y, q[3], 1.0, rnd.choice(("9A7B58", "4A4038", "C9B79A"))))
+    for _ in range(A.get("pigeon", 0)):
+        p = find(1.1, ("quay", "terrace", "path", "pavers"))
+        if p:
+            C["pigeon"].append((p[0], p[1], 10, 0.95))
+    t = rnd.uniform(0, 360)
+    for k in range(A.get("duck", 0)):
+        p = find(0.45, water=True, test=lambda x, y: not C["duck"] or rnd.random() < 0.02 or math.hypot(x - C["duck"][-1][0], y - C["duck"][-1][1]) < 1.8)
+        if p:
+            C["duck"].append((p[0], p[1], t + rnd.uniform(-35, 35), k % 2))
+    dry = ~wet & (ZG > -1e8)
+
+    def bank(x, y, r):                                       # water within r metres of the bank
+        i, j, k = int((x + H) / st), int((y + H) / st), int(r / st)
+        return dry[max(0, i - k):i + k + 1, max(0, j - k):j + k + 1].any()
+    for _ in range(A.get("heron", 0)):
+        p = find(0.3, water=True, test=lambda x, y: bank(x, y, 2.2))
+        if p:
+            C["heron"].append((p[0], p[1], rnd.uniform(-90, 90)))
+    for _ in range(A.get("reed", 0)):
+        p = find(0.35, water=True, test=lambda x, y: bank(x, y, 1.0))
+        if p:
+            C["reeds"].append((p[0], p[1], rnd.uniform(0.6, 1.0), rnd.uniform(0.8, 1.6), rnd.randint(9, 16)))
+            taken.append((p[0], p[1], 0.9))
+    for _ in range(A.get("boulder", 0)):
+        r = rnd.uniform(0.22, 0.52)
+        p = find(r * 1.35, water=True, test=lambda x, y: bank(x, y, 3.0) or rnd.random() < 0.15)
+        if p:
+            C["boulder"].append((p[0], p[1], r))
+    C["stones"] = [(0.0, 0.0, H - 0.3, H - 0.3, 160)]         # only the ones that fall on the river bed stay
+    return C
 
 
 # ---------------------------------------------------------------- shapes
@@ -354,8 +523,14 @@ def person(bag, name, at, head, s, col):
 # ---------------------------------------------------------------- the scene
 def build(b, log):
     name, H, st = b["name"], b["H"], b["st"]
-    C, rnd = SCENE[name], random.Random(sum(map(ord, name)))
+    C, rnd = SCENE.get(name, EMPTY), random.Random(sum(map(ord, name)))
+    it = [(v, t, r) for r, L in b["faces"].items() if r != "water" for v, t, e in L]      # objects of the model (bridge, benches, racks, rocks) laid over the ground heights
+    ZT, KT = G.raster([(v, t) for v, t, _ in it], -H, -H, len(b["ZG"]), st)
+    over = (ZT > b["ZG"] + 0.12) & (b["ZG"] > -1e8)
+    b = dict(b, ZG=np.where(over, ZT, b["ZG"]), RG=np.where(over, np.array([r for _, _, r in it] + ["?"])[KT], b["RG"]))
     ZG, ZW, RG = b["ZG"], b["ZW"], b["RG"]
+    if C.get("auto"):
+        C = auto_scene(C, b, random.Random(sum(map(ord, name)) * 7))
     n = len(ZG)
     cell = lambda x, y: (min(n - 1, max(0, int((x + H) / st))), min(n - 1, max(0, int((y + H) / st))))
     g = lambda x, y: float(ZG[cell(x, y)])
@@ -394,11 +569,11 @@ def build(b, log):
     for nm, x, y, turn, s, col in C["sit"]:
         U = figure(nm)[0]
         hip = float(U[(U[:, 1] > 0.12)][:, 2].min())
-        z = g(x - 0.25, y) - hip * s - 0.012
         a = math.radians(turn)
+        z = g(x - 0.25 * math.cos(a), y - 0.25 * math.sin(a)) - hip * s - 0.012
         ox = x + 0.10 * s * math.cos(a)                      # hollow of the knee just before the edge
-        person(fig, nm, (ox, y, z), turn, s, col)
-        low = max(g(x + 0.35, y), wz(x + 0.35, y))
+        person(fig, nm, (ox, y + 0.10 * s * math.sin(a), z), turn, s, col)
+        low = max(f_(x + 0.35 * math.cos(a), y + 0.35 * math.sin(a)) for f_ in (g, wz))
         checks.append("%s at %.2f, %.2f: seat %.2f, feet %.2f above the surface below" % (nm, x, y, z + hip * s, z - low))
     for nm, x, y, head, h, col in C["stand"]:
         U = figure(nm)[0]
@@ -410,7 +585,8 @@ def build(b, log):
         person(fig, nm, (x, y, zs - hip - 0.012), turn, 1.0, col)
         checks.append("%s on a seat at %.2f, %.2f: feet %.2f above the ground" % (nm, x, y, zs - hip - 0.012 - g(x + 0.3 * math.cos(math.radians(turn)), y + 0.3 * math.sin(math.radians(turn)))))
     np_ = len(C["sit"]) + len(C["stand"]) + len(C.get("on_bench", [])) + sum(1 for q in C.get("chair", []) if q[0])
-    added.append("%d people (3D figures of the Archicad library, new colours, 1.12-1.80 m)" % np_)
+    if np_:
+        added.append("%d people (3D figures of the Archicad library, new colours, 1.12-1.80 m)" % np_)
 
     def group(make, x, y, z, head, s=1.0, lean=0.0):
         f, q = frame(x, y, z, head, s), math.radians(lean)
@@ -422,6 +598,16 @@ def build(b, log):
             group(lambda a: a("hex__B9BAB8_35", tube((-0.12, 0.02, 0.28), (-0.16, -0.17, 0.0), .009)), x, y, g(x, y), head)
     for x, y, head, s, col in C.get("dog", []):
         group(lambda a: dog(a, col, rnd), x, y, g(x, y), head, s)
+        w = min((q for q in C["stand"] if "Walking" in q[0]), key=lambda q: math.hypot(q[1] - x, q[2] - y))
+        U, parts = figure(w[0])
+        K = U[np.unique(np.concatenate([t for r, t in parts if r == "skin"]))] * (w[4] / float(U[:, 2].max()))
+        K = frame(w[1], w[2], g(w[1], w[2]), w[3] + 90)(K[K[:, 2] < 1.0])
+        K = K[np.argsort(np.hypot(K[:, 0] - x, K[:, 1] - y))[:20]].mean(0)      # the hand on the side of the dog
+        N = frame(x, y, g(x, y), head, s)([(0.27, 0, 0.62)])[0]
+        L = [K + (N - K) * t - (0, 0, 0.10 * 4 * t * (1 - t)) for t in np.linspace(0, 1, 11)]
+        for p_, q_ in zip(L, L[1:]):
+            th.add("hex__8B4A45_60", (m_ := tube(p_, q_, .006, 6)).vertices, m_.faces)
+        checks.append("leash %.2f m, from a hand %.2f m above the ground" % (np.linalg.norm(N - K), K[2] - g(w[1], w[2])))
     for nm, x, y, head, col, cc in C.get("chair", []):
         group(lambda a: chair(a, cc), x, y, g(x, y), head)
         if nm:
@@ -529,7 +715,7 @@ def build(b, log):
                 P("reed", u, v, g(u, v), rnd.uniform(1.0, 1.75) * (1.12 - 0.45 * r))
                 nr += 1
     if nr:
-        added.append("%d reed clumps in the shallow water at the end of the steps (none in this block in Archicad; the river has them near by)" % len(C["reeds"]))
+        added.append("%d reed clumps in the shallow water along the bank (the river has others in Archicad)" % len(C["reeds"]))
     for x, y, head in C.get("planter", []):
         group(planter, x, y, g(x, y), head)
         a_ = math.radians(head)
@@ -572,7 +758,7 @@ def build(b, log):
         q *= np.array((rnd.uniform(1.0, 1.35), rnd.uniform(0.85, 1.05), rnd.uniform(0.62, 0.8))) * r
         th.add("site__rock", frame(x, y, g(x, y) + r * 0.28, rnd.uniform(0, 360))(q), trimesh.creation.icosphere(subdivisions=4).faces)
     if C.get("boulder"):
-        added.append("%d boulders in the water (%.1f-%.1f m; none in this block in Archicad, the river has them near by)" % (len(C["boulder"]), 2 * min(q[2] for q in C["boulder"]), 2 * max(q[2] for q in C["boulder"])))
+        added.append("%d boulders in the water (%.1f-%.1f m; the river has others in Archicad)" % (len(C["boulder"]), 2 * min(q[2] for q in C["boulder"]), 2 * max(q[2] for q in C["boulder"])))
     nl = 0
     for tx, ty, h in C.get("tree", []):
         for _ in range(130):
@@ -598,7 +784,7 @@ def build(b, log):
     # ---- camera: isometric from the water corner; extent of everything in the picture plane
     el = math.radians(b["up"])
     R = np.array([(S2, S2, 0), (-S2 * math.sin(el), S2 * math.sin(el), math.cos(el)), (S2 * math.cos(el), -S2 * math.cos(el), math.sin(el))])
-    pts = [np.concatenate([v for v, _, _, _ in site.values()])] + [np.concatenate([x[0] for x in fig.nodes(0).values()])]
+    pts = [np.concatenate([v for v, _, _, _ in site.values()])] + [x[0] for x in fig.nodes(0).values()]
     for k, x, y, z, h, yaw, w in plants:
         if k == "tree":
             pts.append(np.array([(x + 0.36 * h * math.cos(a), y + 0.36 * h * math.sin(a), z + h * f) for a in np.linspace(0, 6.28, 9) for f in (0.35, 0.75, 1.0)]))
@@ -618,14 +804,10 @@ def build(b, log):
 
     def label(k, x, y, z, what):
         lab[k] = {"text": what, "local": [round(float(x), 3), round(float(y), 3), round(float(z), 3)], "pixel": pix((x, y, z)), "survey": sv(x, y) + [round(z, 3)], "z": round(z, 2)}
-    label("seating_steps", 0.85, -10.6, g(0.85, -10.6), "stone seating step, top %.2f" % g(0.85, -10.6))
-    label("stair", 0.4, 0.88, g(0.4, 0.88), "stair 9 x 15 cm")
-    label("terrace", -4.2, -10.6, g(-4.2, -10.6), "stone terrace")
-    label("promenade", -8.6, 3.0, g(-8.6, 3.0), "promenade, quay paving")
-    label("planting", -11.6, -4.6, g(-11.6, -4.6), "green strip with kerb")
-    label("water_level", 7.0, -H, wz(7.0, -H + .1), "%s water %.2f" % (b["season"], wz(7.0, -H + .1)))
-    label("river_bed", H, 2.0, g(H - .1, 2.0), "river bed, gravel %.2f" % g(H - .1, 2.0))
-    label("wall_foot", 2.2, -H, g(2.35, -H + .1), "foot of the lowest step")
+    for k, x, y, what in C.get("labels", [("water_level", 7.0, -H, b["season"] + " water %.2f"), ("river_bed", H, 2.0, "river bed %.2f")]):       # %.2f = level read from the model
+        xi, yi = max(-H + 0.1, min(H - 0.1, x)), max(-H + 0.1, min(H - 0.1, y))
+        z = wz(xi, yi) if k.startswith("water") else g(xi, yi)
+        label(k, x, y, z, what % z if "%" in what else what)
     sx, sy, sh = C["sun"]
     l = math.hypot(sx, sy)
     J = {"block": name, "season": b["season"], "size_m": 2 * H, "centre_survey": [cx, cy], "direction_land_to_water_deg": b["B"]["water"],
@@ -648,7 +830,7 @@ def preview(J, site, wat, fig, th, R, mid, width, path, W=1600, col=None):
     """quick shaded check picture on the processor (no graphics card): same camera as the render"""
     from PIL import Image
     items = []
-    cols = dict(cut="171614", riverbed="96897A", deck="D3BFA9", cycle="B9A99C", quay="C9C8C5", terrace="E4DFD4", lawn="8D9A72", kerb="ADA89F", step="EADCC4", wall="C9C3BC", ground="8C8060", rock="8E8A84", timber="DEC19E")
+    cols = dict(cut="171614", riverbed="96897A", deck="D3BFA9", cycle="B9A99C", quay="C9C8C5", terrace="E4DFD4", lawn="8D9A72", kerb="ADA89F", step="EADCC4", wall="C9C3BC", ground="8C8060", rock="8E8A84", timber="DEC19E", path="CFC6B8", asphalt="8F8F90", pavers="D6D3CC", concrete="C8C5BF", metal="4A4D50")
     h = lambda s: tuple(int(s[i:i + 2], 16) for i in (0, 2, 4))
     for nm, q in list(site.items()) + list(fig.nodes(0).items()) + list(th.nodes(0).items()):
         k = nm.split("__")[1]
