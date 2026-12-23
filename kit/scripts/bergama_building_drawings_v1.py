@@ -10,7 +10,8 @@ Works on ONE open Archicad with a COPY of the building file (its name must hold 
      Colours: archicad_colours_v1.json turns the file's colours into the board's pens; a colour it does not know is told.
 
 python bergama_building_drawings_v1.py --port P --project <exact file name without .pln> --name hub [--rot 310.094]
-       [--out DIR] [--cut-a M] [--cut-b M] [--mvo NAME] [--layers NAME] [--layers-cut NAME] [--post-only]
+       [--out DIR] [--cut-a M] [--cut-b M] [--mvo NAME] [--layers NAME] [--layers-cut NAME] [--post-only] [--compact]
+--compact (with --post-only): the same drawings with margins as narrow as the marks allow, for a full sheet.
 --layers-cut = another layer combination for sections and elevations (one without the zones: their colour blocks hide what stands behind).
 --rot = rotation of the building on the site (deg, counter-clockwise): gives north and the real names of the elevations.
 --cut-a / --cut-b = position of the cut (model y for the long one along x, model x for the other); without them the cut
@@ -45,6 +46,7 @@ def arg(k, d=None):
 NAME = arg("--name", "building")
 OUT = arg("--out", os.path.join(ROOT, "Project Files", "output", "final_review", NAME))
 ROT = float(arg("--rot")) if arg("--rot") else None
+TIGHT = "--compact" in sys.argv
 
 
 def log(s):
@@ -531,7 +533,7 @@ def stage_post():
             if not pen and h not in AC["leave"] and max(c) > 0 and (max(c) - min(c)) / max(c) > 0.1:
                 hue = colorsys.rgb_to_hsv(*c)[0] * 360
                 pen = next((q for a, b, q in AC["families"] if a <= hue < b), None)
-                k = min(1.08, max(0.72, max(c) * 255 / 218)) if pen != "people" else 1.0
+                k = min(1.0, max(0.72, max(c) * 255 / 218)) if pen != "people" else 1.0
                 if not pen:
                     strange.setdefault(h, set()).add(key)
             return ("%.4f %.4f %.4f rg" % tuple(min(1.0, v * k) for v in rgb(E[pen]["fill"][0]))).encode() if pen else m.group(0)
@@ -580,6 +582,10 @@ def stage_post():
         z = cb if d.get("full_window") else [max(d["zoom"][0], cb[0]), max(d["zoom"][1], cb[1]), min(d["zoom"][2], cb[2]), min(d["zoom"][3], cb[3])]
         if d["kind"] == "plan":
             z = d["zoom"]
+        if TIGHT:                                         # m left, below, right, above the building
+            q = d["body"] if d["kind"] == "plan" else [d["cb"][0], min(0.0, d["cb"][1]), d["cb"][2], d["cb"][3]]
+            m = (5.0, 4.0, 4.0, 4.0) if d["kind"] == "plan" else (0.2, 0.4, 0.2, 1.0)
+            z = [q[0] - m[0], q[1] - m[1], q[2] + m[2], q[3] + m[3]]
         sx = lambda x: (bb[0] * 1000 + (x - cb[0]) * mpm) * MM
         sy = lambda y: H - (bb[1] * 1000 + (y - cb[1]) * mpm) * MM
         clip = fitz.Rect(sx(z[0]), sy(z[3]), sx(z[2]), sy(z[1]))
@@ -596,7 +602,7 @@ def stage_post():
         one[0].apply_redactions(images=0, graphics=0, text=0)
         recolour(one, d["key"])
         lm = 30 * MM if d["kind"] != "plan" else 0.0      # room for the levels
-        strip = 24 * MM
+        strip = (12 if d["kind"] == "plan" else 10) * MM if TIGHT else 24 * MM
         # rooms that take a number instead of a name
         labels, legend = [], []
         if d["kind"] == "plan":
@@ -634,7 +640,7 @@ def stage_post():
                 x_ = 0.0
             rows[-1].append((x_, "%d  %s" % (n, nm)))
             x_ += w
-        extra = len([r for r in rows if r]) * T["caption"] * 1.8 * MM
+        extra = 0 if TIGHT else len([r for r in rows if r]) * T["caption"] * 1.8 * MM
         o = fitz.open()
         pg = o.new_page(width=clip.width + lm, height=clip.height + strip + extra)
         got = clip & one[0].rect                          # only what lies on the page, put at its own place: the scale stays true
@@ -679,10 +685,12 @@ def stage_post():
                         for u, v in zip(pos, pos[1:]):
                             text(pg, q - 2.7 * MM, (Y(u) + Y(v)) / 2, "%.2f" % (v - u), fl, rot=90)
             # level of the floor, bottom right of the building
-            text(pg, X(b[2] + 0.5), Y(b[1] - 1.0), ("%+.2f" % lv) if abs(lv) > 0.004 else u"±0.00", fl, al="l")
+            level = ("%+.2f" % lv) if abs(lv) > 0.004 else u"±0.00"
+            if not TIGHT:
+                text(pg, X(b[2] + 0.5), Y(b[1] - 1.0), level, fl, al="l")
             for s in [s for s in J["drawings"] if s["kind"] == "section"]:
                 for sg in (-1, 1):                        # thick line, letter and arrow at both ends of the cut
-                    e0, e1 = 4.3, 5.7
+                    e0, e1 = (4.3, 5.7) if not TIGHT else (2.4, 3.3) if sg > 0 else (3.6, 4.5)
                     if s["along"] == "x":
                         xs = [X((b[0] if sg < 0 else b[2]) + sg * e) for e in (e0, e1)]
                         p0, p1, tipd = (xs[0], Y(s["at"])), (xs[1], Y(s["at"])), (0, -1)
@@ -715,9 +723,14 @@ def stage_post():
                                   fitz.Point(lm - 10 * MM - k, y - 1.4 * k)], color=INK, width=wd("dim"))
                 text(pg, lm - 13 * MM, y - 2.2 * MM, ("%+.2f" % v) if abs(v) > 0.004 else u"±0.00", fl, al="r", halo=False)
         # strip: title, scale bar 0-5-10-20 m, north
-        ty = clip.height + 9 * MM
-        text(pg, lm, ty, "%s  1:%d" % (d["title"], J["scale"]), fd, al="l", halo=False)
+        ty = clip.height + (5 if TIGHT else 9) * MM
+        w = text(pg, lm, ty, "%s  1:%d" % (d["title"], J["scale"]), fd, al="l", halo=False)
+        if TIGHT and d["kind"] == "plan":                 # level and small rooms in the same line
+            text(pg, lm + w + 6 * MM, ty, "   ".join([level] + [v for r in rows for _x, v in r]), pt("caption"), al="l", halo=False)
         bx, by = pg.rect.width - (20 * mpm + 26) * MM, ty + 2 * MM
+        for q in [q for q in J["drawings"] if TIGHT and d["kind"] == "plan" and q["kind"] == "section" and q["along"] == "y"]:
+            if bx - 6 * MM < X(q["at"]) < bx + 20 * mpm * MM + 12 * MM:       # the lower section mark stands in the same line
+                bx = X(q["at"]) - (20 * mpm + 20) * MM
         if bx > lm + F.text_length(d["title"] + "  1:200", fd) + 6 * MM:
             for k, (u, v) in enumerate(((0, 5), (5, 10), (10, 20))):
                 pg.draw_rect(fitz.Rect(bx + u * mpm * MM, by - 1 * MM, bx + v * mpm * MM, by), color=INK, fill=None if k % 2 else INK, width=wd("dim"))
@@ -728,12 +741,12 @@ def stage_post():
         if d["kind"] == "plan" and ROT is not None:
             a = math.radians(ROT)
             nx, ny = math.sin(a), math.cos(a)              # survey north seen in the building's own axes
-            cx, cy, r = pg.rect.width - 12 * MM, ty, 6 * MM
+            cx, cy, r = pg.rect.width - (7 if TIGHT else 12) * MM, ty, (5 if TIGHT else 6) * MM
             pg.draw_circle((cx, cy), r, color=INK, width=wd("dim"))
             pg.draw_line((cx - nx * r, cy + ny * r), (cx + nx * r, cy - ny * r), color=INK, width=wd("sign"))
             pg.draw_polyline([fitz.Point(cx + nx * r, cy - ny * r), fitz.Point(cx - ny * 1.6 * MM, cy - nx * 1.6 * MM),
                               fitz.Point(cx + ny * 1.6 * MM, cy + nx * 1.6 * MM), fitz.Point(cx + nx * r, cy - ny * r)], color=INK, fill=INK, width=0.1)
-        for k, r in enumerate([r for r in rows if r]):
+        for k, r in enumerate([r for r in rows if r and not TIGHT]):
             for x, s in r:
                 text(pg, lm + x, clip.height + strip + (k + 0.5) * T["caption"] * 1.8 * MM, s, pt("caption"), al="l", halo=False)
         f = os.path.join(OUT, "%s_%s_1to%d.pdf" % (NAME, d["key"], J["scale"]))

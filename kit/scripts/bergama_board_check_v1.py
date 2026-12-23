@@ -73,6 +73,8 @@ def main():
                 nt += len(g[h])
         bad = collections.Counter()
         for d in p.get_drawings():
+            if not d["rect"].intersects(p.rect):      # outside the sheet, cut off in print
+                continue
             for c in (d.get("fill"), d.get("color")):
                 if c is None:
                     continue
