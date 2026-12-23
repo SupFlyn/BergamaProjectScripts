@@ -1,0 +1,191 @@
+{
+ "what": "People per room, ESTIMATE = net room area / m2 per person, rounded down. Aras 23 Dec 2026: 'you can go on estimating how many people gonna use the spaces according to the sqm'.",
+ "rate_source": "Bina Yangin Yonetmeligi, Resmi Gazete 27.11.2026, No 33443, EK-5 KULLANICI YUKU KATSAYISI TABLOSU (m2/kisi); printed table checked on the gazette scan 20261127-21.pdf, PDF page 101. The regulation is in force from 1.1.2028 (Madde 147). These are the numbers used to size escape routes, so they are the most people a room is planned for, not the usual number.",
+ "rates": {
+  "1": {
+   "use_tr": "Konferans salonu, çok amaçlı salonlar (balo vs.), lokanta, restoran, kafeterya, kantin, bekleme salonları",
+   "use": "halls, restaurants, cafés",
+   "m2_per_person": 1.5
+  },
+  "3": {
+   "use_tr": "Sergi alanları, stüdyolar (film, radyo, televizyon, kayıt)",
+   "use": "exhibition areas",
+   "m2_per_person": 1.5
+  },
+  "5": {
+   "use_tr": "Derslikler, bilgisayar odaları, seminer salonları, toplantı odaları",
+   "use": "classrooms, seminar and meeting rooms",
+   "m2_per_person": 1.5
+  },
+  "6": {
+   "use_tr": "Dinlenme alanları, oyun odaları, etkinlik odaları",
+   "use": "rest areas, play and activity rooms",
+   "m2_per_person": 1.5
+  },
+  "11": {
+   "use_tr": "Sanat galerileri, müzeler, atölyeler",
+   "use": "galleries, museums, workshops",
+   "m2_per_person": 5
+  },
+  "12": {
+   "use_tr": "Fitnes merkezleri, aerobik salonları, kapalı yüzme salonları, spa",
+   "use": "fitness and aerobics rooms",
+   "m2_per_person": 5
+  },
+  "13": {
+   "use_tr": "Ofisler, dernek merkezleri, kütüphaneler, okuma salonları",
+   "use": "offices, libraries, reading rooms",
+   "m2_per_person": 10
+  },
+  "21": {
+   "use_tr": "Laboratuvarlar",
+   "use": "laboratories",
+   "m2_per_person": 20
+  },
+  "22": {
+   "use_tr": "Muayenehane, öğrenci laboratuvarları",
+   "use": "student laboratories",
+   "m2_per_person": 5
+  }
+ },
+ "buildings": {
+  "hub": {
+   "name": "Connection Hub",
+   "areas_from": "zone areas printed on the plans, Panel III PDF sheet 4",
+   "rooms": [
+    {
+     "room": "Multipurpose hall",
+     "m2": 180.579,
+     "row": 1,
+     "people": 120
+    },
+    {
+     "room": "Exhibition hall",
+     "m2": 143.461,
+     "row": 3,
+     "people": 95
+    },
+    {
+     "room": "Cafe + lounge",
+     "m2": 111.076,
+     "row": 1,
+     "people": 74
+    },
+    {
+     "room": "Reading room + library",
+     "m2": 110.603,
+     "row": 13,
+     "people": 11
+    },
+    {
+     "room": "Quiet study room 1",
+     "m2": 32.491,
+     "row": 13,
+     "people": 3
+    },
+    {
+     "room": "Quiet study room 2",
+     "m2": 33.35,
+     "row": 13,
+     "people": 3
+    },
+    {
+     "room": "Terrace lobby + reading lounge",
+     "m2": 118.575,
+     "row": 6,
+     "people": 79
+    },
+    {
+     "room": "Co-working",
+     "m2": 107.82,
+     "row": 13,
+     "people": 10
+    },
+    {
+     "room": "Dance / movement studio",
+     "m2": 122.281,
+     "row": 12,
+     "people": 24
+    },
+    {
+     "room": "Yoga studio",
+     "m2": 70.924,
+     "row": 12,
+     "people": 14
+    },
+    {
+     "room": "Small studio",
+     "m2": 35.76,
+     "row": 12,
+     "people": 7
+    },
+    {
+     "room": "Youth + gaming lounge",
+     "m2": 69.56,
+     "row": 6,
+     "people": 46
+    },
+    {
+     "room": "Kids play room",
+     "m2": 64.518,
+     "row": 6,
+     "people": 43
+    }
+   ]
+  },
+  "begum": {
+   "name": "Community Production Center",
+   "areas_from": "zone areas printed on the plans, Panel III PDF sheet 5",
+   "rooms": [
+    {
+     "room": "Dining",
+     "m2": 134.817,
+     "row": 1,
+     "people": 89
+    },
+    {
+     "room": "Cafe",
+     "m2": 137.163,
+     "row": 1,
+     "people": 91
+    },
+    {
+     "room": "Event hall",
+     "m2": 97.792,
+     "row": 1,
+     "people": 65
+    },
+    {
+     "room": "Exhibition",
+     "m2": 122.425,
+     "row": 3,
+     "people": 81
+    },
+    {
+     "room": "Kitchen workshop",
+     "m2": 39.908,
+     "row": 11,
+     "people": 7
+    },
+    {
+     "room": "Textile workshop",
+     "m2": 84.69,
+     "row": 11,
+     "people": 16
+    },
+    {
+     "room": "Scroll workshop, ground floor",
+     "m2": 88.535,
+     "row": 11,
+     "people": 17
+    },
+    {
+     "room": "Scroll workshop, first floor",
+     "m2": 88.535,
+     "row": 11,
+     "people": 17
+    }
+   ]
+  }
+ }
+}
