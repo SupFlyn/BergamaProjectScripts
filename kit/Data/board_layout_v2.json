@@ -1066,7 +1066,7 @@
     "w": 152.2,
     "h": 85,
     "kind": "diagram",
-    "label": "Light + climate",
+    "label": "Sun and shade",
     "detail": ""
    },
    {
@@ -1084,8 +1084,8 @@
     "w": 291,
     "h": 205,
     "kind": "diagram",
-    "label": "Exploded axonometry",
-    "detail": "upper part"
+    "label": "Exploded axonometry, upper part",
+    "detail": ""
    },
    {
     "x": 20,
@@ -1102,8 +1102,8 @@
     "w": 291,
     "h": 200,
     "kind": "diagram",
-    "label": "Exploded axonometry",
-    "detail": "lower part"
+    "label": "Exploded axonometry, lower part",
+    "detail": ""
    },
    {
     "x": 20,
@@ -1346,7 +1346,7 @@
     "w": 136,
     "h": 264,
     "kind": "diagram",
-    "label": "Structure, roof, water, climate",
+    "label": "Structure, roof, water",
     "detail": "V columns, folded roof, seasons"
    },
    {

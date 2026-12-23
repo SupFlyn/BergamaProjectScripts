@@ -33,6 +33,7 @@ fill = lambda k: RGB(PEN[k]["fill"][0])
 INK, GREY = RGB(PEN["sign"]["line"]), RGB(PEN["edge"]["line"])
 CUT = 1.4                                                           # m above the floor
 LIGHT = (0.70, 0.30)                                                # share of light in the shade, share from the sun
+SHADE = 0.72                                                        # what stays of the light in a cast shadow
 SKIP = re.compile(r"^SITE")
 TONE = {"open": "room_public", "booked": "room_lab", "staff": "room_lab", "service": "room_service"}      # access -> room pen; the rest stays white
 # name of the sheet box -> mm, layers in it from top to bottom; lift = m on the page between two layers; k = mm per m; shift = rooms file -> model
@@ -139,30 +140,8 @@ def bodies(g):
     return [V[i] for i in np.split(o, np.cumsum(np.bincount(lab))[:-1])]
 
 
-def main():
-    t0 = time.time()
-    key, path, out = arg("--building"), arg("--model"), os.path.abspath(arg("--out", "building_axo"))
-    os.makedirs(out, exist_ok=True)
-    O = SHEET[key]
-    lev = O["levels"]
-    v = np.array((1.0, -1.0, 0)) / math.sqrt(2)                     # from the building to the viewer, in plan
-    e = math.radians(35.264)
-    R = np.array([np.cross((0, 0, 1), v), -math.sin(e) * v + (0, 0, math.cos(e)), math.cos(e) * v + (0, 0, math.sin(e))])
-    sun = -v * 0.35 + R[0] * -0.80
-    sun = np.array([sun[0], sun[1], math.tan(math.radians(48)) * math.hypot(sun[0], sun[1])])
-    sun /= np.linalg.norm(sun)
-    L = {n: [] for n in ("Ground floor", "First floor", "Timber structure", "Roof")}   # layer -> (triangles, colour, is cut, pen)
-    names = ["Ground floor", "First floor"]
-    count = {}
-    rooms = load("rooms_%s.json" % key)["rooms"]
-    dx, dy = O["shift"]
-    area = {i: unary_union([rect_of(q["rect"][0] + dx, q["rect"][1] + dy, q["rect"][2] + dx, q["rect"][3] + dy) for q in rooms if q["floor"] == i]).buffer(0.7) for i in (0, 1)}
-    for q in rooms:
-        if q["access"] in TONE:
-            x0, y0, x1, y1 = q["rect"]
-            z = lev[q["floor"]] + 0.02
-            a = np.array(((x0 + dx, y0 + dy, z), (x1 + dx, y0 + dy, z), (x1 + dx, y1 + dy, z), (x0 + dx, y1 + dy, z)))
-            L[names[q["floor"]]].append((a[[[0, 1, 2], [0, 2, 3]]], fill(TONE[q["access"]]), False, "room"))
+def sort_parts(path, lev):
+    """the model taken apart: (triangles, class, pen, loose, lowest, highest, footprint) and the roofs over one storey"""
     todo, low = [], []
     for n, g in trimesh.load(path, process=False).geometry.items():
         if SKIP.match(n):
@@ -188,6 +167,109 @@ def main():
             if c_ == "ROOF" and lo[2] < lev[1] + 1:
                 low.append((foot, hi[2] + 0.3))                     # over a part with one storey
             todo.append((P, c_, k_, loose, lo[2], hi[2], foot))
+    return todo, low
+
+
+def in_shade(Z, T, R, sun, s, x0, y0):
+    """True where the sun does not reach the point seen in a pixel: a second depth picture, taken from the sun"""
+    Q = np.array([np.cross((0, 0, 1), sun), np.cross(sun, np.cross((0, 0, 1), sun)), sun])
+    Q = Q / np.linalg.norm(Q, axis=1)[:, None]
+    P = T @ Q.T
+    lo, hi, d = P.reshape(-1, 3).min(0), P.reshape(-1, 3).max(0), 40.0                              # 2.5 cm dots
+    D = np.full((int((hi[1] - lo[1]) * d) + 3, int((hi[0] - lo[0]) * d) + 3), -1e9)
+    P = np.stack([(P[:, :, 0] - lo[0]) * d + 1, (P[:, :, 1] - lo[1]) * d + 1, P[:, :, 2]], 2)
+    n = len(P)
+    draw(P, np.zeros((n, 1)), np.zeros(n, np.int64), D, np.zeros(D.shape + (1,)), np.zeros(D.shape, np.int64))
+    j, i = np.where(Z > -1e8)
+    p = np.column_stack([x0 + (i + .5) / s, y0 - (j + .5) / s, Z[j, i]]) @ R @ Q.T
+    a, b = ((p[:, 0] - lo[0]) * d + 1).astype(int), ((p[:, 1] - lo[1]) * d + 1).astype(int)
+    ok = (a >= 0) & (b >= 0) & (a < D.shape[1]) & (b < D.shape[0])
+    M = np.zeros(Z.shape, bool)
+    M[j[ok], i[ok]] = D[b[ok], a[ok]] > p[ok, 2] + 0.25
+    return M
+
+
+def render(name, layers, R, sun, k, w, h, px, lift=0.0, ground=None, frame=None):
+    """layers of (triangles, colour, is cut, pen) -> picture array of w x h mm with px dots per mm, k = mm per m; ground = level (m) of a white ground:
+    the sun then casts shadows on it and on the building; frame = lowest and highest point on the page, m, instead of the parts' own"""
+    s = px * k
+    S = {False: ([], [], []), True: ([], [], [])}               # solid parts, glass
+    solid = []                                                  # what casts a shadow
+    for i, parts in enumerate(layers):
+        for P, col, black, pen in parts:
+            n = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
+            ln = np.linalg.norm(n, axis=1)
+            P, n = P[ln > 1e-9], n[ln > 1e-9] / ln[ln > 1e-9][:, None]
+            if ground is not None and pen != "glass":
+                solid.append(P)
+            front = n @ R[2] > 1e-6
+            P, n = (P, n) if black else (P[front], n[front])
+            if not len(P):
+                continue
+            Q = P @ R.T
+            Q[:, :, 1] -= i * lift
+            Q[:, :, 2] += 0.02 if black else 0
+            sh = LIGHT[0] + LIGHT[1] * np.clip(n @ sun, 0, 1) / max(sun[2], .01)
+            A, C, F = S[pen == "glass"]
+            A.append(Q)
+            C.append(np.tile(col, (len(P), 1)) if black else np.clip(col[None] * np.minimum(sh, 1.0)[:, None], 0, 255))
+            q = np.round(np.column_stack([n * 20, (P[:, 0] * n).sum(1) * 20])).astype(np.int64)      # same plane = same number
+            q = (q * (73856093, 19349663, 83492791, 2654435)).sum(1) % 1073741823 + 1
+            F.append(np.full(len(q), 1) if pen == "room" else -q if pen in ("furniture", "timber") else q)
+    S = {g: [np.concatenate(x) if x else np.zeros((0, 3, 3)) for x in v] for g, v in S.items()}
+    A = np.concatenate([S[False][0], S[True][0]])
+    lo, hi = frame or (A.reshape(-1, 3).min(0), A.reshape(-1, 3).max(0))
+    need = (hi - lo)[:2] * k
+    if need[0] > w or need[1] > h:
+        log("FLAG %s needs %.0f x %.0f mm, the box has %d x %d" % (name, need[0], need[1], w, h))
+    W, H = int(w * px), int(h * px)
+    if ground is not None:
+        g, c = 400.0, np.concatenate(solid).reshape(-1, 3).mean(0)
+        a = np.array(((-g, -g, 0), (g, -g, 0), (g, g, 0), (-g, g, 0))) + (c[0], c[1], ground)
+        S[False] = [np.concatenate(x) for x in zip(S[False], (a[[[0, 1, 2], [0, 2, 3]]] @ R.T, np.full((2, 3), 255.0), np.full(2, 2)))]
+    B = {}
+    for g, (A_, C_, F_) in S.items():
+        P = np.stack([(A_[:, :, 0] - (lo[0] + hi[0]) / 2) * s + W / 2, (hi[1] - A_[:, :, 1]) * s + 2, A_[:, :, 2]], 2)
+        Z, I, N = np.full((H, W), -1e9), np.full((H, W, 3), 255.0), np.zeros((H, W), np.int64)
+        if len(P):
+            draw(P, C_, F_, Z, I, N)
+            hole = np.where((Z[1:-1, 1:-1] < -1e8) & (Z[1:-1, 2:] > -1e8) & (Z[1:-1, :-2] > -1e8) & (Z[2:, 1:-1] > -1e8) & (Z[:-2, 1:-1] > -1e8))
+            for X in (Z, I, N):                                 # single pixels missed between two triangles
+                X[hole[0] + 1, hole[1] + 1] = X[hole[0] + 1, hole[1]]
+            if ground is not None and not g:
+                I[in_shade(Z, np.concatenate(solid), R, sun, s, (lo[0] + hi[0]) / 2 - W / 2 / s, hi[1] + 2 / s)] *= SHADE
+        B[g] = lines(Z, I, N, 1000 / k, px)
+    see = B[True][0] > B[False][0]                              # glass: half see-through
+    I = B[False][1]
+    I[see] = I[see] * 0.5 + B[True][1][see] * 0.5
+    return I, lo, hi, len(A)
+
+
+def main():
+    t0 = time.time()
+    key, path, out = arg("--building"), arg("--model"), os.path.abspath(arg("--out", "building_axo"))
+    os.makedirs(out, exist_ok=True)
+    O = SHEET[key]
+    lev = O["levels"]
+    v = np.array((1.0, -1.0, 0)) / math.sqrt(2)                     # from the building to the viewer, in plan
+    e = math.radians(35.264)
+    R = np.array([np.cross((0, 0, 1), v), -math.sin(e) * v + (0, 0, math.cos(e)), math.cos(e) * v + (0, 0, math.sin(e))])
+    sun = -v * 0.35 + R[0] * -0.80
+    sun = np.array([sun[0], sun[1], math.tan(math.radians(48)) * math.hypot(sun[0], sun[1])])
+    sun /= np.linalg.norm(sun)
+    L = {n: [] for n in ("Ground floor", "First floor", "Timber structure", "Roof")}   # layer -> (triangles, colour, is cut, pen)
+    names = ["Ground floor", "First floor"]
+    count = {}
+    rooms = load("rooms_%s.json" % key)["rooms"]
+    dx, dy = O["shift"]
+    area = {i: unary_union([rect_of(q["rect"][0] + dx, q["rect"][1] + dy, q["rect"][2] + dx, q["rect"][3] + dy) for q in rooms if q["floor"] == i]).buffer(0.7) for i in (0, 1)}
+    for q in rooms:
+        if q["access"] in TONE:
+            x0, y0, x1, y1 = q["rect"]
+            z = lev[q["floor"]] + 0.02
+            a = np.array(((x0 + dx, y0 + dy, z), (x1 + dx, y0 + dy, z), (x1 + dx, y1 + dy, z), (x0 + dx, y1 + dy, z)))
+            L[names[q["floor"]]].append((a[[[0, 1, 2], [0, 2, 3]]], fill(TONE[q["access"]]), False, "room"))
+    todo, low = sort_parts(path, lev)
     for P, c, k, loose, lo, hi, foot in todo:
         if c == "ROOF":
             L["Roof"].append((P, fill(k), False, k))
@@ -224,52 +306,13 @@ def main():
     for box, ((w, h), layers) in O["boxes"].items():
         px = float(arg("--px", 3000)) / max(w, h)                   # picture px per mm
         ss = 2
-        s = px * ss * O["k"]
-        S = {False: ([], [], []), True: ([], [], [])}               # solid parts, glass
-        for i, name in enumerate(layers):
-            for P, col, black, k in L[name]:
-                n = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
-                ln = np.linalg.norm(n, axis=1)
-                P, n = P[ln > 1e-9], n[ln > 1e-9] / ln[ln > 1e-9][:, None]
-                front = n @ R[2] > 1e-6
-                P, n = (P, n) if black else (P[front], n[front])
-                if not len(P):
-                    continue
-                Q = P @ R.T
-                Q[:, :, 1] -= i * O["lift"]
-                Q[:, :, 2] += 0.02 if black else 0
-                sh = LIGHT[0] + LIGHT[1] * np.clip(n @ sun, 0, 1) / max(sun[2], .01)
-                A, C, F = S[k == "glass"]
-                A.append(Q)
-                C.append(np.tile(col, (len(P), 1)) if black else np.clip(col[None] * np.minimum(sh, 1.0)[:, None], 0, 255))
-                q = np.round(np.column_stack([n * 20, (P[:, 0] * n).sum(1) * 20])).astype(np.int64)      # same plane = same number
-                q = (q * (73856093, 19349663, 83492791, 2654435)).sum(1) % 1073741823 + 1
-                F.append(np.full(len(q), 1) if k == "room" else -q if k in ("furniture", "timber") else q)
-        S = {g: [np.concatenate(x) if x else np.zeros((0, 3, 3)) for x in v] for g, v in S.items()}
-        A = np.concatenate([S[False][0], S[True][0]])
-        lo, hi = A.reshape(-1, 3).min(0), A.reshape(-1, 3).max(0)
+        I, lo, hi, n_tri = render(box, [L[n] for n in layers], R, sun, O["k"], w, h, px * ss, O["lift"])
         need = (hi - lo)[:2] * O["k"]
-        if need[0] > w or need[1] > h:
-            log("FLAG %s needs %.0f x %.0f mm, the box has %d x %d" % (box, need[0], need[1], w, h))
-        W, H = int(w * px * ss), int(h * px * ss)
-        B = {}
-        for g, (A_, C_, F_) in S.items():
-            P = np.stack([(A_[:, :, 0] - (lo[0] + hi[0]) / 2) * s + W / 2, (hi[1] - A_[:, :, 1]) * s + 2, A_[:, :, 2]], 2)
-            Z, I, N = np.full((H, W), -1e9), np.full((H, W, 3), 255.0), np.zeros((H, W), np.int64)
-            if len(P):
-                draw(P, C_, F_, Z, I, N)
-                hole = np.where((Z[1:-1, 1:-1] < -1e8) & (Z[1:-1, 2:] > -1e8) & (Z[1:-1, :-2] > -1e8) & (Z[2:, 1:-1] > -1e8) & (Z[:-2, 1:-1] > -1e8))
-                for X in (Z, I, N):                                 # single pixels missed between two triangles
-                    X[hole[0] + 1, hole[1] + 1] = X[hole[0] + 1, hole[1]]
-            B[g] = lines(Z, I, N, 1000 / O["k"], px * ss)
-        see = B[True][0] > B[False][0]                              # glass: half see-through
-        I = B[False][1]
-        I[see] = I[see] * 0.5 + B[True][1][see] * 0.5
-        im = Image.fromarray(I.astype(np.uint8)).resize((W // ss, H // ss), Image.BOX)
+        im = Image.fromarray(I.astype(np.uint8)).resize((I.shape[1] // ss, I.shape[0] // ss), Image.BOX)
         fp = os.path.join(out, box + ".png")
         im.save(fp)
         page(box, fp, w, h, layers, lo, hi, O, out)
-        log("%s: %.0f x %.0f mm drawn at 1:%.0f, %d triangles, %.0f s" % (box, need[0], need[1], 1000 / O["k"], len(A), time.time() - t0))
+        log("%s: %.0f x %.0f mm drawn at 1:%.0f, %d triangles, %.0f s" % (box, need[0], need[1], 1000 / O["k"], n_tri, time.time() - t0))
     log("RESULT ok" if not FLAGS else "RESULT %d flags" % len(FLAGS))
 
 
