@@ -239,20 +239,28 @@ def sun(key, todo, out, px):
 
 
 def whole(key, todo, out, px):
-    """the finished building alone, for the design steps of the concept sheet; --k = mm per m, the same for the pictures that stand side by side"""
+    """the finished building alone, for the design steps of the concept sheet; --k = mm per m, the same for the pictures that stand side by side;
+    --parts 0:100,250:400 = buildings that stand far apart, by x in the file, drawn one under the other"""
     W, H = [float(v) for v in A.arg("--box", "115.5x121").split("x")]
     R, v = view(float(A.arg("--az", -20)))
     sun = -v * 0.35 + R[0] * -0.80
     sun = np.array([sun[0], sun[1], math.tan(math.radians(48)) * math.hypot(sun[0], sun[1])])
     parts = [(P, A.fill(q), False, q) for P, _c, q, loose, _lo, _h, _f in todo if not loose]
-    q = np.concatenate([P.reshape(-1, 3) for P, *_ in parts]) @ R.T
-    size, k = (q.max(0) - q.min(0))[:2], float(A.arg("--k", 0))
-    k = k or min((W - 3) / size[0], (H - 3) / size[1])
-    A.log("%.2f mm per m, building %.0f x %.0f mm on the page" % (k, size[0] * k, size[1] * k))
-    I, *_ = A.render("whole", [parts], R, sun / np.linalg.norm(sun), k, W, size[1] * k + 3, px, ground=-0.1)
-    P = np.full((int(H * px), int(W * px), 3), 255.0)
-    y0 = max((P.shape[0] - I.shape[0]) // 2, 0)
-    P[y0:y0 + I.shape[0]] = I[:P.shape[0]]
+    ranges = [[float(v) for v in r.split(":")] for r in A.arg("--parts", "-9999:9999").split(",")]
+    cut = lambda P, a, b: P[(P[:, :, 0].mean(1) >= a) & (P[:, :, 0].mean(1) < b)]
+    groups = [[(q,) + t[1:] for t in parts for q in [cut(t[0], a, b)] if len(q)] for a, b in ranges]
+    shade = [np.concatenate([q, q - sun * (q[:, 2:] + 0.1) / sun[2]]) @ R.T for q in (np.concatenate([P.reshape(-1, 3) for P, *_ in g]) for g in groups)]
+    box = [(q.min(0), q.max(0)) for q in shade]                      # building and its shadow
+    k = float(A.arg("--k", 0)) or min(min((W - 3) / (b - a)[0] for a, b in box), (H - 4 * len(box)) / sum((b - a)[1] for a, b in box))
+    I = [A.render("whole", [g], R, sun / np.linalg.norm(sun), k, W, (b - a)[1] * k + 3, px, ground=-0.1, frame=(a, b))[0] for g, (a, b) in zip(groups, box)]
+    A.log("%.2f mm per m, %d building(s), %.0f mm high in all" % (k, len(I), sum(len(q) for q in I) / px))
+    if sum(len(q) for q in I) > H * px or max((b - a)[0] for a, b in box) * k > W:
+        A.log("FLAG larger than the box of %.0f x %.0f mm" % (W, H))
+    P, gap = np.full((int(H * px), int(W * px), 3), 255.0), (int(H * px) - sum(len(q) for q in I)) // (len(I) + 1)
+    y = gap
+    for q in I:
+        P[max(y, 0):max(y, 0) + len(q)] = q[:len(P) - max(y, 0)]
+        y += len(q) + gap
     Image.fromarray(P.astype(np.uint8)).resize((P.shape[1] // 2, P.shape[0] // 2), Image.BOX).save(os.path.join(out, "whole_%s.png" % key))
 
 
