@@ -251,7 +251,8 @@ def block(name, season=None, r_plants=True):
         j = (i + 1) % m
         T = np.r_[t, t[:, ::-1] + m, np.c_[i, i + m, j], np.c_[j, i + m, j + m]]
         ed = dict(g="", type="Object", layer="", id="plan deck", mat="masterplan timber deck", lib="", src="plan", box=[])
-        faces["deck"].append((V, T, ed))
+        on = np.any([(np.abs(V[T][:, :, :2] - q) < 1e-3).all(1).any(1) for q in (H, -H)], 0)      # sides on the block edge: the black cut face lies there
+        faces["deck"].append((V, T[~on], ed))
         solids.append((V, T, ed))
         inn, posts = pg.buffer(-0.45), 0
         for x in np.arange(-H + 0.6, H, 2.8):
