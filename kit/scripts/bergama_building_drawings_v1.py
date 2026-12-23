@@ -7,16 +7,20 @@ Works on ONE open Archicad with a COPY of the building file (its name must hold 
      publish; <name>_raw.pdf + <name>_drawings.json. Nothing is deleted; no zone, wall or other element is changed.
   2. stage "post": one PDF per drawing at true 1:200 with room names, dimensions, levels, section marks, title, scale bar
      and north arrow in the sizes of text_sizes_v1.json; all numbers are read from the model (storeys, zones, walls, columns).
+     Colours: archicad_colours_v1.json turns the file's colours into the board's pens; a colour it does not know is told.
 
 python bergama_building_drawings_v1.py --port P --project <exact file name without .pln> --name hub [--rot 310.094]
-       [--out DIR] [--cut-a M] [--cut-b M] [--mvo NAME] [--layers NAME] [--post-only]
+       [--out DIR] [--cut-a M] [--cut-b M] [--mvo NAME] [--layers NAME] [--layers-cut NAME] [--post-only]
+--layers-cut = another layer combination for sections and elevations (one without the zones: their colour blocks hide what stands behind).
 --rot = rotation of the building on the site (deg, counter-clockwise): gives north and the real names of the elevations.
 --cut-a / --cut-b = position of the cut (model y for the long one along x, model x for the other); without them the cut
 goes through a stair and the most rooms, never along a wall.
 """
+import colorsys
 import json
 import math
 import os
+import re
 import sys
 import time
 import urllib.request
@@ -28,7 +32,7 @@ SCALE = 200
 PEN_SET = u"14 Bergama final review 200"
 POS = (20.0, 330.0)          # mm on the scratch layout: above an A3 master's own frame
 CTX_PLAN = 7.0               # m of surroundings kept round the plan (section marks and dimensions sit in it)
-CTX_CUT = 4.0                # m kept beside the building in sections and elevations
+CTX_CUT = 7.0                # m kept beside the building in sections and elevations
 MM = 72.0 / 25.4
 LOG = []
 URL = [None]
@@ -182,6 +186,14 @@ def measure():
     fits = lambda b: b[1] - b[0] <= (zb[1] - zb[0]) * 1.4 + 6 and b[3] - b[2] <= (zb[3] - zb[2]) * 1.4 + 6
     M["walls"] = [b for b in boxes("Wall") if near(b)]
     M["columns"] = [b for b in boxes("Column") if near(b)]
+    M["column_feet"] = []                                # foot of each column (x, y, z0, z1): a leaning column's box middle is no axis
+    e_ = t("GetElementsByType", {"elementType": "Column"}).get("elements") or []
+    for i in range(0, len(e_), 300):
+        bs = (t("Get3DBoundingBoxes", {"elements": e_[i:i + 300]}).get("boundingBoxes3D") or [])
+        for d, q in zip(t("GetDetailsOfElements", {"elements": e_[i:i + 300]}).get("detailsOfElements") or [], bs):
+            o_, q = (d.get("details") or {}).get("origin"), (q or {}).get("boundingBox3D") or q or {}
+            if o_ and "xMin" in q and near([q[k] for k in ("xMin", "xMax", "yMin", "yMax")]):
+                M["column_feet"].append([round(float(o_["x"]), 3), round(float(o_["y"]), 3), q["zMin"], q["zMax"]])
     M["stairs"] = [b for b in boxes("Stair") if near(b)]
     body = M["walls"] + M["columns"] + [b for b in boxes("Roof") + boxes("Slab") if near(b) and fits(b)]
     w = M["walls"] or [zb + (0.0, 0.0)]
@@ -319,7 +331,8 @@ def stage_archicad():
         for d in [q for q in D if q["kind"] == kind]:
             d["nav"] = u"FR %s %s" % (rid, d["key"])
             sd.append({"startCoordinate": {"x": d["a"][0], "y": d["a"][1]}, "endCoordinate": {"x": d["b"][0], "y": d["b"][1]},
-                       "depth": d["depth"], "name": d["nav"], "id": d.get("letter") or "E", "floorIndex": 0, "details": det})
+                       "depth": d["depth"], "name": d["nav"], "id": d.get("letter") or "E", "floorIndex": 0,
+                       "details": dict(det, markedDistantArea=False) if kind == "elevation" else det})   # far wings of an elevation keep their colours
         if sd:
             r = t(cmd, {key: sd})
             bad = [e for e in r.get("elements") or [] if isinstance(e, dict) and e.get("error")]
@@ -352,14 +365,15 @@ def stage_archicad():
         except Exception:
             r = api("API.CloneProjectMapItemToViewMap", q)
         v = r.get("createdNavigatorItemId") or r.get("navigatorItemId") or r
-        for k in list(vs):                               # one setting at a time: a missing name is told, not fatal
+        vs_ = dict(vs, layerCombination=arg("--layers-cut", vs["layerCombination"])) if d["kind"] != "plan" else vs
+        for k in list(vs_):                              # one setting at a time: a missing name is told, not fatal
             try:
-                r = t("SetViewSettings", {"navigatorItemIdsWithViewSettings": [{"navigatorItemId": v, "viewSettings": {k: vs[k]}}]})
+                r = t("SetViewSettings", {"navigatorItemIdsWithViewSettings": [{"navigatorItemId": v, "viewSettings": {k: vs_[k]}}]})
                 bad = [e for e in r.get("executionResults") or [] if isinstance(e, dict) and e.get("success") is False]
                 if bad:
                     raise RuntimeError(json.dumps(bad)[:160])
             except Exception as ex:
-                log("FLAG view setting %s = %s not taken by %s: %s" % (k, vs[k], d["key"], str(ex)[:160]))
+                log("FLAG view setting %s = %s not taken by %s: %s" % (k, vs_[k], d["key"], str(ex)[:160]))
         lay = u"ZZ FR%s %s" % (rid, tag)
         db = layout_db(lay, page)
         t("ChangeWindow", {"databaseId": db})
@@ -478,7 +492,8 @@ def grid_lines(vals, lo, hi, least):
             cl[-1].append(v)
         else:
             cl.append([v])
-    ax = [sum(c) / len(c) for c in cl if len(c) >= 2 and lo - 0.5 <= sum(c) / len(c) <= hi + 0.5]
+    top = lambda c: max(sorted(set(round(v, 2) for v in c)), key=[round(v, 2) for v in c].count)      # the most common value, no average
+    ax = [top(c) for c in cl if len(c) >= 2 and lo - 0.5 <= top(c) <= hi + 0.5]
     out, left = [], 0
     for v in ax:
         if out and v - out[-1] < least:
@@ -502,9 +517,27 @@ def stage_post():
     rgb = lambda h: tuple(int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
     INK, DIM = rgb(E["sign"]["line"]), rgb(E["dim"]["line"])
     wd = lambda k: E[k]["mm"]["1:200"] * MM
-    ff = next((p for p in (r"C:\Windows\Fonts\arial.ttf", "/usr/share/fonts/truetype/msttcorefonts/Arial.ttf") if os.path.exists(p)), None)
+    ff = next((p for p in (r"C:\Windows\Fonts\arial.ttf", "/usr/share/fonts/truetype/msttcorefonts/Arial.ttf", "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf") if os.path.exists(p)), None)
     if not ff:
         raise SystemExit("STOP: arial.ttf not found")
+    AC, strange = data("Data", "archicad_colours_v1.json"), {}
+
+    def recolour(doc, key):
+        """the file's fill colours -> the board's pens, in the drawing's own code"""
+        def new(m):
+            c = [float(v) for v in m.group(1).split()]
+            h = "%02X%02X%02X" % tuple(int(round(v * 255)) for v in c)
+            pen, k = AC["fills"].get(h), 1.0
+            if not pen and h not in AC["leave"] and max(c) > 0 and (max(c) - min(c)) / max(c) > 0.1:
+                hue = colorsys.rgb_to_hsv(*c)[0] * 360
+                pen = next((q for a, b, q in AC["families"] if a <= hue < b), None)
+                k = min(1.08, max(0.72, max(c) * 255 / 218)) if pen != "people" else 1.0
+                if not pen:
+                    strange.setdefault(h, set()).add(key)
+            return ("%.4f %.4f %.4f rg" % tuple(min(1.0, v * k) for v in rgb(E[pen]["fill"][0]))).encode() if pen else m.group(0)
+        for x in doc[0].get_contents():
+            doc.update_stream(x, re.sub(rb"(?<![\d.])([\d.]+ [\d.]+ [\d.]+) rg\b", new, doc.xref_stream(x)))
+
     F = fitz.Font(fontfile=ff)
     CAP = 0.716
     pt = lambda key: T[key] / CAP * MM                    # font size whose capitals are the table's height
@@ -538,6 +571,9 @@ def stage_post():
         src, i = pages[d["tag"]]
         H = src[i].rect.height
         cb, bb = d["cb"], d["bb"]
+        if not d.get("full_window"):                     # the frame on paper is the zoom window widened to the screen's shape, same middle
+            q, fw, fh = d["zoom"], (bb[2] - bb[0]) * 1000.0 / mpm, (bb[3] - bb[1]) * 1000.0 / mpm
+            cb = [(q[0] + q[2] - fw) / 2, (q[1] + q[3] - fh) / 2, (q[0] + q[2] + fw) / 2, (q[1] + q[3] + fh) / 2]
         for a, b in ((0, 2), (1, 3)):
             if abs((cb[b] - cb[a]) * mpm - (bb[b] - bb[a]) * 1000.0) > 1.0:
                 log("FLAG %s: paper size %.1f mm is not the content at 1:%d (%.1f mm)" % (d["key"], (bb[b] - bb[a]) * 1000, J["scale"], (cb[b] - cb[a]) * mpm))
@@ -558,6 +594,7 @@ def stage_post():
                 removed.add(w[4])
                 one[0].add_redact_annot(fitz.Rect(w[:4]), fill=False, cross_out=False)
         one[0].apply_redactions(images=0, graphics=0, text=0)
+        recolour(one, d["key"])
         lm = 30 * MM if d["kind"] != "plan" else 0.0      # room for the levels
         strip = 24 * MM
         # rooms that take a number instead of a name
@@ -618,9 +655,9 @@ def stage_post():
             fy0, fy1 = min(w[2] for w in ws), max(w[3] for w in ws)
             if min(p[0] for p in zp) < fx0 - 1 or max(p[0] for p in zp) > fx1 + 1:
                 log("note %s: rooms reach past the walls (open areas); the overall dimension is over the walls" % d["key"])
-            cs = [c for c in M["columns"] if c[4] - 0.3 <= lv + 1.0 <= c[5]]
+            cs = [c for c in M["column_feet"] if c[2] - 0.3 <= lv + 1.0 <= c[3]]
             tick = 1.2 * MM
-            for ax, lo, hi, vals in (("x", fx0, fx1, [(c[0] + c[1]) / 2 for c in cs]), ("y", fy0, fy1, [(c[2] + c[3]) / 2 for c in cs])):
+            for ax, lo, hi, vals in (("x", fx0, fx1, [c[0] for c in cs]), ("y", fy0, fy1, [c[1] for c in cs])):
                 ax_, left = grid_lines(vals, lo, hi, 2.6)
                 if left:
                     log("note %s: %d column axes closer than 2.6 m left out of the %s dimensions" % (d["key"], left, ax))
@@ -665,7 +702,7 @@ def stage_post():
         else:
             if not (cb[1] - 0.5 <= 0 <= cb[3] + 0.5):
                 log("FLAG %s: heights of the window (%.1f..%.1f) do not hold level 0: check the levels" % (d["key"], cb[1], cb[3]))
-            lv, last = [(s["level"], "") for s in M["stories"] if b[1] - 0.05 <= s["level"] <= b[3] - 0.5] + [(b[3], " top")], None
+            lv, last = [(s["level"], "") for s in M["stories"] if b[1] - 0.05 <= s["level"] <= b[3] - 0.5] + [(min(b[3], d["cb"][3]) if d["kind"] == "section" else b[3], " top")], None
             for v, nt in lv:
                 y = Y(v)
                 if last is not None and last - y < (T["drawing_label"] + 1.5) * MM:
@@ -710,6 +747,8 @@ def stage_post():
     J["files"], J["texts_taken_out"] = sizes, sorted(removed)
     json.dump(J, open(os.path.join(OUT, NAME + "_drawings.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
     log("%d of %d drawings written to %s" % (len(sizes), len(J["drawings"]), OUT))
+    for h, k in sorted(strange.items()):
+        log("FLAG colour %s is not in archicad_colours_v1.json (%s)" % (h, ", ".join(sorted(k))))
     if ROT is None:
         log("FLAG no --rot: no north arrow, elevations named by plan direction")
 
