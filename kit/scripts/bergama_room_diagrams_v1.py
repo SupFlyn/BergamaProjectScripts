@@ -321,10 +321,10 @@ def access(D, out, w, h, name):
     p.save(os.path.join(out, name + ".pdf"))
 
 
-def legend(out, w, h):
+def legend(D, out, w, h):
     """key of the 1:200 drawings: the pens they are printed in"""
     p = Page(w, h)
-    for i, (k, s) in enumerate((("room_public", "Open to all"), ("room_lab", "Labs, teaching, staff"), ("room_service", "Service"), ("room_circ", "Halls, stairs"), ("cut", "Cut"), ("timber", "Timber"), ("glass", "Glass"))):
+    for i, (k, s) in enumerate((("room_public", "Open to all"), ("room_lab", D.get("words", {}).get("legend", "Labs, teaching, staff")), ("room_service", "Service"), ("room_circ", "Halls, stairs"), ("cut", "Cut"), ("timber", "Timber"), ("glass", "Glass"))):
         y = 2 + i * 8.5
         p.poly([(0, y), (9, y), (9, y + 5), (0, y + 5)], fill(k), GREY)
         p.text(12, y + 4.3, s)
@@ -343,7 +343,7 @@ def main():
         w, h = [float(v) for v in arg("--box", "88.25x105").split("x")]
         users(D, out, w, h)
         access(D, out, w, h, arg("--access-name", "public_lab"))
-        legend(out, 95.0, 66.0)
+        legend(D, out, 95.0, 66.0)
     log("RESULT ok" if not FLAGS else "RESULT %d flags" % len(FLAGS))
 
 
