@@ -189,25 +189,25 @@
   },
   "n6": {
    "name": "Research + Education Centre",
-   "areas_from": "zone areas of building version v115 (n6_board_data.json)",
+   "areas_from": "zone outlines of building version v115 (n6_board_data.json, field poly; its field area is only the main rectangle of a room, too small for rooms with a corner)",
    "rooms": [
     {
      "room": "Exhibition, ground floor",
-     "m2": 257.9,
+     "m2": 321.1,
      "row": 3,
-     "people": 171
+     "people": 214
     },
     {
      "room": "Exhibition, first floor",
-     "m2": 309.7,
+     "m2": 360.3,
      "row": 3,
-     "people": 206
+     "people": 240
     },
     {
      "room": "Cafe",
-     "m2": 158.8,
+     "m2": 189.8,
      "row": 1,
-     "people": 105
+     "people": 126
     },
     {
      "room": "Classroom A",
