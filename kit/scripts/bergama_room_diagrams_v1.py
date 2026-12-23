@@ -1,0 +1,231 @@
+# -*- coding: utf-8 -*-
+"""bergama_room_diagrams_v1.py (23 Dec 2026): the room diagrams of the student sheets, drawn from the room list of the building itself.
+  users    four small views, one per user group: its rooms in the marker colour, with the people they are planned for
+  access   both floors apart, rooms coloured from open to everyone to staff only, entrances marked
+View = the clay drawings (parallel, 35.264 degrees, corner to the viewer). Colours, line widths and letter sizes come from kit/Data.
+Rooms = kit/Data/rooms_<building>.json. For N6 that file is written from the building script, so it follows every new version:
+  python bergama_room_diagrams_v1.py --n6 bergama_n6_building_v115.py          writes rooms_n6.json
+  python bergama_room_diagrams_v1.py --rooms rooms_n6.json --out DIR           draws the PDFs, 1:1 for the boxes of the sheet
+Works when the log ends with "RESULT ok". Needs PyMuPDF and shapely."""
+import importlib.util
+import json
+import math
+import os
+import sys
+
+import pymupdf as fitz
+from shapely.geometry import LineString, MultiLineString, box
+from shapely.ops import linemerge, unary_union
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DATA = os.path.join(HERE, "..", "Data")
+arg = lambda k, d=None: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d
+load = lambda n: json.load(open(n if os.path.isfile(n) else os.path.join(DATA, n), encoding="utf-8"))
+PEN = {e["key"]: e for e in load("element_pens_v7.json")["elements"]}
+T = {s["key"]: s["min_mm"] for s in load("text_sizes_v1.json")["sizes"]}
+rgb = lambda h: tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+fill = lambda k: rgb(PEN[k]["fill"][0])
+line = lambda k: rgb(PEN[k]["line"])
+INK, GREY = line("sign"), line("edge")
+MM, CAP = 72 / 25.4, 0.716
+FONT = {b: next(p for n in ns for d in (r"C:\Windows\Fonts", "/usr/share/fonts/truetype/liberation", "/Library/Fonts") for p in [os.path.join(d, n)] if os.path.isfile(p))
+        for b, ns in ((False, ("arial.ttf", "LiberationSans-Regular.ttf")), (True, ("arialbd.ttf", "LiberationSans-Bold.ttf")))}
+ROOM_H = 3.0                                                       # m, height of a room block in the diagrams (a drawing choice)
+FLAGS = []
+
+
+def log(s):
+    print(s, flush=True)
+    if s.startswith("FLAG"):
+        FLAGS.append(s)
+
+
+# ------------------------------------------------------------------ N6: rooms out of the building script
+# who uses a room = Claude's reading of the room names and program codes, 23 Dec 2026, not checked by Aras yet
+N6_USERS = {"Visitors": ["ex0", "ex0b", "exin", "ex1", "ex1b", "cafe", "cafe2", "cafe3", "galA", "galC", "atrA", "atrB"],
+            "Farmers": ["wshop", "wshop2", "wlob", "seat", "stage"],
+            "Students": ["clsA", "clsB", "sem1", "sem2", "lib", "tlab", "snich"],
+            "Researchers": ["labA", "labB", "instr", "wash", "grow", "samp", "roff", "lead", "dir", "meet", "meet2", "admin"]}
+N6_PEOPLE = {"ex0": "Exhibition, ground floor", "ex1": "Exhibition, first floor", "cafe": "Cafe", "clsA": "Classroom A", "clsB": "Classroom B", "sem1": "Seminar room 1",
+             "sem2": "Seminar room 2", "meet": "Meeting room 1", "meet2": "Meeting room 2", "wshop": "Farmer workshop 1", "wshop2": "Farmer workshop 2", "lib": "Library",
+             "tlab": "Teaching lab", "labA": "Soil + water lab", "labB": "Plant + seed lab", "roff": "Research office", "admin": "Administration", "seat": "Conference hall"}
+
+
+def n6_rooms(path):
+    sys.path.insert(0, os.path.dirname(os.path.abspath(path)))
+    spec = importlib.util.spec_from_file_location("n6", path)
+    m = importlib.util.module_from_spec(spec)
+    sys.argv, keep = [path], sys.argv
+    spec.loader.exec_module(m)
+    sys.argv = keep
+    m.layout()
+    cap = load("capacities_v1.json")["buildings"]["n6"]
+    people = {r["room"]: r["people"] for r in cap["rooms"]}
+    people.update(cap["seats_drawn"])
+    rooms = []
+    for r in m.ROOMS:
+        if r["kind"] == "void":
+            continue
+        a = "service" if r["cat"] == "serv" or r["kind"] == "kitchen" or "store" in r["name"].lower() else "open" if r["pub"] else "booked" if r["x0"] >= m.EX0 and r["cat"] != "staff" else "staff"
+        a = "way" if r["cat"] == "circ" and not r["pub"] else a
+        rooms.append({"key": r["key"], "name": r["name"], "floor": r["fl"], "rect": [r["x0"], r["y0"], r["x1"], r["y1"]], "space": r["grp"] or r["key"], "access": a,
+                      "users": [u for u, k in N6_USERS.items() if r["key"] in k], "people": people.get(N6_PEOPLE.get(r["key"]))})
+    decks = [{"name": n, "floor": f, "rect": [x0, y0, x1, y1]} for f, L in ((1, m.DECKS), (0, m.GFSLAB)) for n, x0, y0, x1, y1 in L if f or n not in ("lab floor research", "lab floor education", "public floor")]
+    doors = [{"name": "Public entrance", "at": [83.5, 0.0]}, {"name": "Conference and teaching", "at": [28.5, 0.0]}, {"name": "Laboratories", "at": [12.0, -13.5]}]
+    out = {"what": "Rooms of the Research + Education Centre as rectangles on wall centre lines, m, from %s. access + users = Claude's reading, unchecked. people = capacities_v1.json (estimate), "
+                   "conference hall = drawn seats." % os.path.basename(path), "building": "n6", "groups": list(N6_USERS), "floors": ["Ground floor", "First floor"], "rooms": rooms, "decks": decks, "doors": doors}
+    p = os.path.join(DATA, "rooms_n6.json")
+    json.dump(out, open(p, "w", encoding="utf-8"), indent=0, ensure_ascii=False)
+    log("%s: %d rooms, %d decks" % (os.path.basename(p), len(rooms), len(decks)))
+
+
+# ------------------------------------------------------------------ one page
+class Page:
+    def __init__(self, w, h):
+        self.w, self.h, self.doc = w, h, fitz.open()
+        self.pg = self.doc.new_page(width=w * MM, height=h * MM)
+
+    def poly(self, pts, f=None, c=None, mm=0.1, close=True):
+        s = self.pg.new_shape()
+        s.draw_polyline([(x * MM, y * MM) for x, y in pts])
+        s.finish(fill=f, color=c, width=mm * MM, closePath=close, lineJoin=1, lineCap=1)
+        s.commit()
+
+    def dot(self, x, y, r, f):
+        self.pg.draw_circle((x * MM, y * MM), r * MM, color=None, fill=f)
+
+    def width(self, s, key, bold=False):
+        return fitz.Font(fontfile=FONT[bold]).text_length(s, T[key] / CAP)
+
+    def text(self, x, y, s, key="drawing_label", c=INK, bold=False, al="l"):
+        x -= {"l": 0, "c": 0.5, "r": 1}[al] * self.width(s, key, bold)
+        if x < -0.05 or x + self.width(s, key, bold) > self.w + 0.05:
+            log('FLAG text leaves the box: "%s"' % s)
+        self.pg.insert_text((x * MM, y * MM), s, fontsize=T[key] / CAP * MM, fontname="FB" if bold else "FR", fontfile=FONT[bold], color=c)
+
+    def save(self, fp):
+        self.doc.save(fp, garbage=4, deflate=True)
+        self.pg.get_pixmap(dpi=200).save(fp[:-4] + ".png")
+        log("%s: %.2f x %.0f mm" % (os.path.basename(fp), self.w, self.h))
+
+
+# ------------------------------------------------------------------ the view: corner to the viewer, who stands at +x, -y (the public end)
+S, C, U = math.sin(math.radians(45)), math.sin(math.radians(35.264)), math.cos(math.radians(35.264))
+flat = lambda x, y, z=0.0: ((x + y) * S, -((y - x) * S * C + z * U))
+
+
+class View:
+    def __init__(self, page, D, k, x, y, lift):
+        """k mm per m; x, y = place of the model origin on the page; lift = m between the floors as drawn"""
+        self.p, self.D, self.k, self.o, self.lift = page, D, k, (x, y), lift
+
+    def at(self, x, y, z=0.0):
+        a, b = flat(x, y, z)
+        return self.o[0] + a * self.k, self.o[1] + b * self.k
+
+    def block(self, r, z0, z1, f, c, mm, free):
+        """one box, its three visible faces; free = the edges of the plan that get a line"""
+        x0, y0, x1, y1 = r
+        dark = lambda t: tuple(v * t for v in f)
+        if z1 - z0 > 0.01:
+            for a, b, t in (((x1, y0), (x1, y1), 0.86), ((x0, y0), (x1, y0), 0.72)):
+                self.p.poly([self.at(*a, z0), self.at(*b, z0), self.at(*b, z1), self.at(*a, z1)], dark(t), dark(t), 0.05)
+        self.p.poly([self.at(x0, y0, z1), self.at(x1, y0, z1), self.at(x1, y1, z1), self.at(x0, y1, z1)], f, f, 0.05)
+        for g in free:
+            self.p.poly([self.at(*q, z1) for q in g], None, c, mm, close=False)
+
+    def floors(self, colour, lined, mm=0.1, decks=True):
+        """every room of both floors, back to front; colour(room) -> fill, lined = colour of the lines"""
+        for fl in range(len(self.D["floors"])):
+            z = fl * self.lift
+            if decks:
+                for d in self.D["decks"]:
+                    if d["floor"] == fl:
+                        self.block(d["rect"], z - 0.3, z, fill("paving"), lined, mm, [[(d["rect"][i], d["rect"][j]) for i, j in ((0, 1), (2, 1), (2, 3), (0, 3), (0, 1))]])
+            R = [r for r in self.D["rooms"] if r["floor"] == fl]
+            whole = {}
+            for r in R:
+                whole.setdefault(r["space"], []).append(box(*r["rect"]))
+            edge = {s: unary_union(g).buffer(0.01, join_style=2).boundary for s, g in whole.items()}
+            todo = list(R)
+            behind = lambda a, b: a["rect"][2] <= b["rect"][0] + 1e-6 or a["rect"][1] >= b["rect"][3] - 1e-6      # a stands behind b
+            while todo:
+                n = next((a for a in todo if not any(b is not a and behind(b, a) and not behind(a, b) for b in todo)), todo[0])
+                todo.remove(n)
+                x0, y0, x1, y1 = n["rect"]
+                g = LineString([(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]).intersection(edge[n["space"]].buffer(0.05))
+                g = linemerge(g) if isinstance(g, MultiLineString) else g
+                self.block(n["rect"], z, z + ROOM_H, colour(n), lined, mm, [list(q.coords) for q in getattr(g, "geoms", [g]) if q.length > 0.2])
+
+    def size(self):
+        """page mm left, top, right, bottom of the whole drawing"""
+        P = [self.at(x, y, z) for q in self.D["rooms"] + self.D["decks"] for x in q["rect"][::2] for y in q["rect"][1::2] for z in (q["floor"] * self.lift, q["floor"] * self.lift + ROOM_H)]
+        return min(p[0] for p in P), min(p[1] for p in P), max(p[0] for p in P), max(p[1] for p in P)
+
+
+def fit(page, D, x, y, w, h, lift):
+    """a view as large as it fits into the box, middle at the top"""
+    a, b, c, d = View(page, D, 1.0, 0, 0, lift).size()
+    k = min(w / (c - a), h / (d - b))
+    return View(page, D, k, x + (w - k * (c - a)) / 2 - k * a, y - k * b, lift)
+
+
+def people(D, u):
+    return sum(r["people"] or 0 for r in D["rooms"] if u in r["users"])
+
+
+def users(D, out, w, h):
+    p, gap = Page(w, h), 4.0
+    n = len(D["groups"])
+    cw, ch = (w - gap) / 2, (h - gap) / math.ceil(n / 2)
+    for i, u in enumerate(D["groups"]):
+        x, y = (i % 2) * (cw + gap), (i // 2) * (ch + gap)
+        v = fit(p, D, x, y, cw, ch - 12, 40.0)
+        v.floors(lambda r: fill("marker") if u in r["users"] else fill("room_circ"), line("contour"), decks=False)
+        p.text(x, y + ch - 6, u, "caption", bold=True)
+        p.text(x, y + ch - 0.8, "up to %d people" % people(D, u), "drawing_label", GREY)
+        log("%s: %s = %d" % (u, " + ".join("%s %d" % (r["name"], r["people"]) for r in D["rooms"] if u in r["users"] and r["people"]), people(D, u)))
+    p.save(os.path.join(out, "users.pdf"))
+
+
+ACCESS = [("open", "Open to all", "route"), ("booked", "Teaching, events", "room_public"), ("staff", "Staff only", "room_lab"), ("service", "Service", "room_service"), ("way", "Halls, stairs", "room_circ")]
+
+
+def access(D, out, w, h, name):
+    p, step = Page(w, h), 6.2
+    pens = {a: k for a, _, k in ACCESS}
+    foot = step * math.ceil((len(ACCESS) + 1) / 2)
+    lift = 46.0
+    v = fit(p, D, 0, 0, w, h - foot - 4, lift)
+    v.floors(lambda r: fill(pens[r["access"]]), GREY)
+    for d in D["doors"]:
+        x, y = v.at(*d["at"], 0.0)
+        p.dot(x, y + 1.2, 1.3, INK)
+    a, b, c, d = v.size()
+    p.text(w, b + T["drawing_label"], D["floors"][1], bold=True, al="r")                         # the two free corners of the picture
+    p.text(0, d, D["floors"][0], bold=True)
+    for i, (a, s, k) in enumerate([("", "Entrance", None)] + ACCESS):
+        x, y = (i % 2) * w * 0.52, h - foot + (i // 2) * step + step - 1.5
+        if k:
+            p.poly([(x, y - 3.4), (x + 4.4, y - 3.4), (x + 4.4, y), (x, y)], fill(k), GREY)
+        else:
+            p.dot(x + 2.2, y - 1.7, 1.3, INK)
+        p.text(x + 6, y, s)
+    p.save(os.path.join(out, name + ".pdf"))
+
+
+def main():
+    log("bergama_room_diagrams_v1")
+    if arg("--n6"):
+        n6_rooms(arg("--n6"))
+    else:
+        D, out = load(arg("--rooms", "rooms_n6.json")), os.path.abspath(arg("--out", "room_diagrams"))
+        os.makedirs(out, exist_ok=True)
+        w, h = [float(v) for v in arg("--box", "88.25x105").split("x")]
+        users(D, out, w, h)
+        access(D, out, w, h, arg("--access-name", "public_lab"))
+    log("RESULT ok" if not FLAGS else "RESULT %d flags" % len(FLAGS))
+
+
+if __name__ == "__main__":
+    main()
