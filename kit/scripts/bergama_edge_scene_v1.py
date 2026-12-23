@@ -69,12 +69,15 @@ SCENE.update({
     "g_inlet": dict(auto=dict(walk=7, pair=3, bike=1, bench=3, table=1, dog=1, pigeon=1, duck=5, heron=1, boulder=5, planter=2, leaves=40), sun=SUN),
     "h_old_bridge": dict(auto=dict(walk=9, up=(4, 58.3), pair=2, bike=2, dog=1, duck=4, heron=1, boulder=5, reed=5, leaves=40), sun=SUN),
     "i1_lawn_seats": dict(auto=dict(sit=5, walk=5, pair=2, bike=2, dog=1, pigeon=1, duck=5, heron=1, boulder=6, reed=5, leaves=60), sun=SUN),
+    "f1_timber_deck": dict(auto=dict(deck=1, walk=7, pair=3, bench=2, table=6, dog=1, duck=4, heron=2, leaves=40), sun=SUN),
     "i2_seat_reeds": dict(auto=dict(sit=3, walk=6, pair=2, bike=2, bench=1, dog=1, pigeon=1, duck=4, heron=1, leaves=40), sun=SUN),
 })
 
 
 def auto_scene(C, b, rnd):
     """find places on the modelled ground for the counts in C["auto"] and return the full lists build() reads"""
+    from shapely.geometry import Point, Polygon
+    from shapely.ops import unary_union
     A, ZG, ZW, RG, st, H = C["auto"], b["ZG"], b["ZW"], b["RG"], b["st"], b["H"]
     n = len(ZG)
     C = dict(C, sit=[], stand=[], bike=[], dog=[], bench=[], on_bench=[], chair=[], table=[], pigeon=[], duck=[], heron=[], boulder=[], reeds=[], planter=[], bag=[], cup=[], rug=[], stones=[], float_leaves=A.get("leaves", 0))
@@ -85,6 +88,11 @@ def auto_scene(C, b, rnd):
     wet = (ZW > ZG + 0.05) & (ZG > -1e8)
     taken = [(q["at"][0], q["at"][1], 0.7) for q in b["plants"] if "reed" not in q["lib"].lower()]
     xy = lambda i, j: ((i + 0.5) * st - H, (j + 0.5) * st - H)
+    zat = lambda x, y: float(ZG[min(n - 1, max(0, int((x + H) / st))), min(n - 1, max(0, int((y + H) / st)))])
+    post = {(round(x, 1), round(y, 1)) for V, _, e in b["faces"].get("frame_grey", []) for x, y, z in V if z < zat(x, y) + 2.0}      # canopy posts and foot plates stay free
+    taken += [(x, y, 0.1) for x, y in post]
+    roof = unary_union([Polygon(V[t][:, :2]).buffer(0.01) for r in ("facet", "glass") for V, T, _ in b["faces"].get(r, []) for t in T])
+    under = lambda x, y: roof.is_empty or roof.contains(Point(x, y))                            # tables stand under the canopy where there is one
 
     def ok(x, y, r, roles, dz=0.16, water=False):
         i, j, k = int((x + H) / st), int((y + H) / st), int(math.ceil(r / st))
@@ -139,7 +147,7 @@ def auto_scene(C, b, rnd):
             C["bag"].append((q[0], q[1], t + 90, rnd.choice(("8B6A4A", "46525B", "B9A58A", "70754C"))))
             taken.append((q[0], q[1], 0.2))
     for _ in range(A.get("table", 0)):
-        p = find(1.25, PLACE, test=lambda x, y: not A.get("deck") or role(x, y) == "deck")
+        p = find(1.25, PLACE, test=lambda x, y: under(x, y) and (not A.get("deck") or role(x, y) == "deck"))
         if p:
             C["table"].append(p)
             t = rnd.uniform(0, 360)
@@ -526,7 +534,7 @@ def person(bag, name, at, head, s, col):
 def build(b, log):
     name, H, st = b["name"], b["H"], b["st"]
     C, rnd = SCENE.get(name, EMPTY), random.Random(sum(map(ord, name)))
-    it = [(v, t, r) for r, L in b["faces"].items() if r != "water" for v, t, e in L]      # objects of the model (bridge, benches, racks, rocks) laid over the ground heights
+    it = [(v, t, r) for r, L in b["faces"].items() if r != "water" for v, t, e in L if e["src"] != "canopies"]      # objects of the model (bridge, benches, racks, rocks) laid over the ground heights; canopies stay above
     ZT, KT = G.raster([(v, t) for v, t, _ in it], -H, -H, len(b["ZG"]), st)
     over = (ZT > b["ZG"] + 0.12) & (b["ZG"] > -1e8)
     b = dict(b, ZG=np.where(over, ZT, b["ZG"]), RG=np.where(over, np.array([r for _, _, r in it] + ["?"])[KT], b["RG"]))
@@ -832,7 +840,7 @@ def preview(J, site, wat, fig, th, R, mid, width, path, W=1600, col=None):
     """quick shaded check picture on the processor (no graphics card): same camera as the render"""
     from PIL import Image
     items = []
-    cols = dict(cut="171614", riverbed="96897A", deck="D3BFA9", cycle="B9A99C", quay="C9C8C5", terrace="E4DFD4", lawn="8D9A72", kerb="ADA89F", step="EADCC4", wall="C9C3BC", ground="8C8060", rock="8E8A84", timber="DEC19E", path="CFC6B8", asphalt="8F8F90", pavers="D6D3CC", concrete="C8C5BF", metal="4A4D50")
+    cols = dict(cut="171614", riverbed="96897A", deck="D3BFA9", cycle="B9A99C", quay="C9C8C5", terrace="E4DFD4", lawn="8D9A72", kerb="ADA89F", step="EADCC4", wall="C9C3BC", ground="8C8060", rock="8E8A84", timber="DEC19E", path="CFC6B8", asphalt="8F8F90", pavers="D6D3CC", concrete="C8C5BF", metal="4A4D50", frame_grey="8F9294", facet="F4F2EE", glass="CBD8DD")
     h = lambda s: tuple(int(s[i:i + 2], 16) for i in (0, 2, 4))
     for nm, q in list(site.items()) + list(fig.nodes(0).items()) + list(th.nodes(0).items()):
         k = nm.split("__")[1]
