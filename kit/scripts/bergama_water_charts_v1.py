@@ -10,7 +10,7 @@ import csv, json, os
 import bergama_site_maps_v1 as S1
 from bergama_site_maps_v1 import INK, Sheet, arg, log, pen
 
-W, H, GAP = 395.5, 130.0, 14.0
+W, H, GAP = 395.5, 121.0, 14.0                                     # the box without the 9 mm of its title
 MON = "JFMAMJJASOND"
 CROP = "orchard olive + cropland cotton"
 
