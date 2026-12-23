@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Bergama heritage buildings with their real facades, v6 (23 Dec 2026). Archicad + Tapir, runs on the open site file.
+"""Bergama heritage buildings with their real facades, v6b (23 Dec 2026). Archicad + Tapir, runs on the open site file.
 
 Aras 22 Dec 2026: "update the heritage buildings facades"; "Use street photos and etc to understand how the facades are";
 "update the site model accordingly".
@@ -9,7 +9,7 @@ domes), made from numbers in survey metres and placed at its surveyed place. Tag
   PHOTO  read off the site photos of 1 Oct 2026 (camera poses solved on the surveyed corners; relative +-0.2 m)
   SURVEY site survey DXF    PUB published (heritage spec 8 Dec, H files)    ASSUMED no source: listed in the log
 
-Run:  python bergama_heritage_v6.py PORT --expect PROJECTNAME [--only ULU,K4,HHH,K3,TUN,TAB,KIZ] [--dry] [--keep-old]
+Run:  python bergama_heritage_v6b.py PORT --expect PROJECTNAME [--only ULU,K4,HHH,K3,TUN,TAB,KIZ] [--dry] [--keep-old]
   --expect   part of the open project's name; stops if another file answers on that port
   --dry      only lists what would be deleted and placed
 Old elements deleted: those named in heritage_old.json (GUIDs per building, written from the audit), nothing else.
@@ -17,7 +17,7 @@ Not saved: check it first, then save in Archicad.
 """
 import bisect, json, math, os, random, struct, sys, urllib.request, zlib
 
-VERSION = "v6"
+VERSION = "v6b"
 OFF = (30300.0, 31800.0)                                 # survey = model + OFF in the site plns (checked on the Ulu Cami corner, 23 Dec)
 HERE = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "output", "heritage")
 SURF = {                                                # surface: colour (site photos, lifted from the overcast exposure)
@@ -28,7 +28,7 @@ SURF = {                                                # surface: colour (site 
     "sand": ("Heritage minaret stone", "C2A57C"), "metal": ("Heritage metal", "4A5552"),
     "dome": ("Heritage dome lead", "C9CBC8"), "timber": ("Heritage timber", "7A6654"), "drum": ("Heritage tower ashlar", "8F857B"), "wedge": ("Heritage wedge stone", "857B72"), "bridge": ("Heritage bridge stone", "8C7F77"), "render": ("Heritage render", "D8D0C2")}
 ASSUMED = {}
-BANK = [4.5, 28.7]                                           # river bank opened in front of the small bridge arch: m out from the west face, north limit in m along the bridge; "bank" under K4 in heritage_old.json replaces it
+BANK = [4.5, 27.5]                                           # river bank opened in front of the small bridge arch: m out from the west face, north limit in m along the bridge; "bank" under K4 in heritage_old.json replaces it
 # picture per surface: (kind, course height, stone length, joint tone); drawn by _picture in the surface's own colour. Sizes: ASSUMED from the photos
 PICT = {"stone": ("wall", 0.36, 0.75), "stone_d": ("wall", 0.34, 0.60), "trim": ("wall", 0.45, 1.10), "yellow": ("wall", 0.30, 0.60), "brick": ("wall", 0.075, 0.30),
         "sand": ("wall", 0.34, 0.62), "bridge": ("wall", 0.38, 0.80), "drum": ("wall", 0.36, 0.75), "timber": ("grain", 0, 0), "wedge": ("grain", 0, 0), "tile": ("grain", 0, 0), "render": ("grain", 0, 0)}
@@ -533,7 +533,7 @@ def k4():
     cut = G(*A)                                          # the bank of the model is taken out of the small arch (open on IMG_5790), down to the bed
     top = [q for q in arch(26.05, 5.0, -6.30, -2.80, "pointed", 16) if q[1] > -4.5]
     cut.face(off(e0, e1, 2.0)[0], off(e0, e1, 2.0)[1], WID + 2.1, [(min(a for a, _ in top), -4.5), (max(a for a, _ in top), -4.5)] + top, mat="bridge")
-    cut.face(off(A, B, -BANK[0])[0], off(A, B, -BANK[0])[1], BANK[0], [(20.9, -4.5), (BANK[1], -4.5), (BANK[1], 1.0), (20.9, 1.0)], mat="bridge")   # in front of the west face: open to the sky
+    cut.face(A, B, BANK[0], [(20.9, -4.5), (BANK[1], -4.5), (BANK[1], 1.0), (20.9, 1.0)], mat="bridge")   # in front of the west face: open to the sky
     g.cut = cut
     ASSUMED["K4"] = ["north end raised about 1 m against the photo to meet the quay of the model", "parapet thickness 0.38 m", "east face taken as a mirror of the photographed west face, no cutwater"]
     return g, [A, B], "H03 Ulu Cami Köprüsü"
