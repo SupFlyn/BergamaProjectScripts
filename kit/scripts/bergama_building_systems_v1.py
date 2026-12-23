@@ -1,8 +1,11 @@
 # -*- coding: utf-8 -*-
-"""bergama_building_systems_v1.py (23 Dec 2026): two diagrams of a building for the student sheets, from its render model
+"""bergama_building_systems_v1.py (23 Dec 2026): diagrams of a building for the student sheets, from its render model
 (<key>.glb, written by bergama_ifc_to_glb from the Archicad file). Runs in the cloud or on a laptop, without Archicad.
   python bergama_building_systems_v1.py --model n6v115.glb --building n6 --what roof --out DIR     -> structure_roof_water.pdf
   python bergama_building_systems_v1.py --model begum.glb --building begum --what sun --out DIR    -> sun_and_shade.pdf
+  python bergama_building_systems_v1.py --model X.glb --building n6|begum --what idea --out DIR   -> idea.pdf
+idea: three steps: the volumes (rooms of rooms_<building>.json, floor by floor), the open ground between them, the finished building. The words
+      are Claude's reading of the model, not checked by the group yet.
 roof: timber columns under the see-through roof; the closed building; the roof plan 1:1000 with fall, valleys and the rain each valley gathers
       (every quarter metre of the roof is followed down its fall to a valley or an eave; area in plan x average yearly rain,
       water_balance_key_figures.json; no losses taken off).
@@ -16,6 +19,7 @@ import time
 
 import numpy as np
 import pymupdf as fitz
+import trimesh
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -35,6 +39,13 @@ def view(az=-45.0):
     v = np.array((math.cos(math.radians(az)), math.sin(math.radians(az)), 0))
     e = math.radians(35.264)
     return np.array([np.cross((0, 0, 1), v), -math.sin(e) * v + (0, 0, math.cos(e)), math.cos(e) * v + (0, 0, math.sin(e))]), v
+
+
+# box, columns, drawn mm per m, open ground between the volumes (x0 y0 x1 y1, model m), words of the three steps
+IDEA = {"n6": {"box": (88.25, 105.0), "cols": 1, "k": 0.45, "open": [(23.2, 33.0, 28.8, 51.0), (65.2, 33.0, 76.8, 51.0)], "h": 3.3,
+               "say": ["Research, teaching, public", "Open ground between", "One roof over all three"]},
+        "begum": {"box": (152.2, 76.0), "cols": 3, "k": 0.56, "open": [(31.8, 3.0, 56.8, 21.2)], "h": 2.9, "upper": "roof",
+                  "say": ["Four houses", "One shared court", "Folded roofs"]}}
 
 
 def width(s, key, bold=0):
@@ -161,6 +172,45 @@ def roof(key, todo, out, px):
     d.save(os.path.join(out, "structure_roof_water.pdf"), garbage=4, deflate=True)
 
 
+def idea(key, todo, out, px):
+    O = IDEA[key]
+    W, H = O["box"]
+    R, v = view()
+    sun = -v * 0.35 + R[0] * -0.80
+    sun = np.array([sun[0], sun[1], math.tan(math.radians(48)) * math.hypot(sun[0], sun[1])])
+    sun /= np.linalg.norm(sun)
+    dx, dy = A.SHEET[key]["shift"]
+    rooms = A.load("rooms_%s.json" % key)["rooms"]
+    vol = []
+    for i, z in enumerate(A.SHEET[key]["levels"]):
+        g = A.unary_union([A.rect_of(q["rect"][0] + dx, q["rect"][1] + dy, q["rect"][2] + dx, q["rect"][3] + dy) for q in rooms if q["floor"] == i]).buffer(0.4, join_style=2).buffer(-0.2, join_style=2)
+        if i:                                                       # voids over the ground floor belong to the volume
+            g = g.buffer(6, join_style=2).buffer(-6, join_style=2)
+            if O.get("upper") == "roof":                            # small voids or big ones: here the high roofs give the outline
+                g = A.unary_union([A.rect_of(*q["box"]) for q in roof_planes(todo) if q["low"] > z + 2]).buffer(-0.3, join_style=2)
+        for q in getattr(g, "geoms", [g]):
+            m = trimesh.creation.extrude_polygon(q, O["h"])
+            vol.append((np.asarray(m.vertices)[m.faces] + (0, 0, z), A.fill("proposed"), False, "proposed"))
+    open_ = [(np.array(((a, b, 0.05), (c, b, 0.05), (c, d, 0.05), (a, d, 0.05)))[[[0, 1, 2], [0, 2, 3]]], A.fill("marker"), True, "court") for a, b, c, d in O["open"]]
+    done = [(P, A.fill(q), False, q) for P, c, q, loose, lo, _h, _f in todo if not loose]
+    q = np.concatenate([P.reshape(-1, 3) for P, *_ in vol + done]) @ R.T
+    frame = (q.min(0), q.max(0))
+    n = O["cols"]
+    w, h = (W - 3 * (n - 1)) / n, H / (3 / n) if n == 1 else 62.0
+    d = fitz.open()
+    p = d.new_page(width=W * MM, height=H * MM)
+    for i, (parts, say) in enumerate(zip((vol, vol + open_, done + open_), O["say"])):
+        x, y = (i % n) * (w + 3), (i // n) * h
+        side = n == 1                                               # one below the other: words in the empty corner at the right
+        a, b, c = (60.0, h - 1, 0) if side else (w, h - 8, 8)
+        I, *_ = A.render(say, [parts], R, sun, O["k"], a, b, px, frame=frame)
+        put(p, I, x, y + c, a, b, out, "_idea%d" % (i + 1))
+        text(p, x + w if side else x, y + 5, say, "drawing_label", 1, "r" if side else "l")
+        if width(say, "drawing_label", 1) > w:
+            A.log("FLAG the words '%s' are wider than their picture" % say)
+    d.save(os.path.join(out, "idea.pdf"), garbage=4, deflate=True)
+
+
 def sun(key, todo, out, px):
     W, H = 152.2, 76.0
     R, _v = view()
@@ -189,5 +239,5 @@ if __name__ == "__main__":
     key, out = A.arg("--building"), os.path.abspath(A.arg("--out", "building_systems"))
     os.makedirs(out, exist_ok=True)
     todo, _low = A.sort_parts(A.arg("--model"), A.SHEET[key]["levels"])
-    {"roof": roof, "sun": sun}[A.arg("--what")](key, todo, out, 2 * float(A.arg("--dpi", 300)) / 25.4)
+    {"roof": roof, "sun": sun, "idea": idea}[A.arg("--what")](key, todo, out, 2 * float(A.arg("--dpi", 300)) / 25.4)
     A.log("RESULT ok, %.0f s" % (time.time() - t0) if not A.FLAGS else "RESULT %d flags" % len(A.FLAGS))
