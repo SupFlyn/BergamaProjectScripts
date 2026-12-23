@@ -37,7 +37,7 @@ Works when: the log's first line is "TAPIR OK <version>" and Archicad's Navigato
 """
 import os, re, json, math, time, glob
 
-VERSION = "v2.20cq"   # v2.20cq (12 Dec 2026; hub fix3 final): v2.20cp + MB_TABLE HUB = newest Bergama_hub1_fix*.pln (N6 already newest v*). v2.20cp: v2.20cp (12 Dec 2026; Aras 19:44 UTC: limited sections hide their limit line, all drawings): v2.20co + SEC_HIDE_RANGE (On-Screen View Options showMarkerRange off in the files that hold sections). v2.20co: v2.20co (12 Dec 2026; Aras 19:26-19:27 UTC on the canopy sample, BMR-140: outermost modules "cant stand on their own"; "dont change the moves on the Z heights"): v2.20cn + CAN_D_TREE: a D module with no X module beside it in its row gets its own tree (6 branches); roof heights unchanged. | v2.20cn (12 Dec 2026; N6 v88 / v89 merged while v2.20cm was written): the master links the NEWEST built N6 file (Bergama_N6_building_v<n>.pln, latest saved), not v87. Else = v2.20cm. | v2.20cm (12 Dec 2026; Aras 18:42-18:44 UTC, masterplan B19_setB_layers123-son.svg (card x64: vectors = layers130, read by MasterplanBase v1.25), "link all the buildings and canopies into the master file", "i dont want any of the files that are below to have links", "keep clear from building tiles ... dont draw them in proposal file", 18:31 UTC section locations): v2.20cl + SUB_NO_LINKS / NB_NO_BUILD (no hotlink, pad or building below the master; every building footprint and placeholder kept clear of tiles, covers, plants and objects; master links N6 v87, hub fix2, Begum plan_v2 from output\\linked_buildings\\master_links.json, flat) + SEC_V10 (N1, N5, N6 cuts through their buildings) + PIC_SKIP_IDS (his loose road-edge shading picture). | v2.20cl (12 Dec 2026; laptop build of ck: "FLAG canopies not built (TypeError: format argument 1 ...)" in the CAN_TREE log line, so the canopies / sample file ran on and the N6 hotlink was placed in the canopies file): the CAN_TREE log line formats whole; the canopies and canopy_sample files stop right after the canopy step, also when it fails. | v2.20ck (12 Dec 2026; Aras 15:05 UTC "link canopies to the site file from a seperate file", card 15:06 UTC "No steps, one level"): v2.20cj + CAN_OWN_FILE: all canopies only in <master>_canopies.pln (scope "canopies"), none in the proposal / context / site files, the master hotlinks it with the proposal and context; the one-canopy sample moves to a project named "canopy_sample"; CAN_SQ_STEP False: one connected roof per canopy, no level steps; each module follows the ground slope (Aras 15:06 UTC "you can make the modules it self sloped"; facets still <= CAN_MAX_DEG). | v2.20cj (12 Dec 2026; Aras 15:04 UTC on the canopies file, BMR-106: "really small parts which is weird dont do that", "filleted kind of smoother modules ... dont do that aswell stick to what we have on design"): v2.20ci + CAN_TREE_CLIP False: whole 6 m modules again; CAN_SQ_STEP_GAP 0 (a step's higher frame sits on the lower roof, "modules dont connect they do float") (kept where >= CAN_SQ_KEEP inside, as v2.20by), no triangle cut to his outline; trees, branches and slats as v2.20ch. | v2.20ci (12 Dec 2026; Aras 14:40 UTC "crate a seperate file for it called canopies and just produce a single one of that canopies ... that example covers everything", "put the site tile beneath it"): v2.20ch + CAN_SAMPLE: a project whose name holds "canopies" builds ONE canopy (the stepped one with the most modules) and the ground tiles under it, nothing else. | v2.20ch (12 Dec 2026; Aras 13:05-13:19 UTC, refs Behance "Tree Structure" + McNeel forum 214153 slatted roof, "change the shape to be just like what we draw in the masterplan", "Slopes etc is fine", slats "1meter"): v2.20by + CAN_TREE: the canopy roof cut exactly to his kanopi outline, tree columns (trunk + 4 branches to the X diagonals), slats per triangle parallel to its outer edge 1.0 m apart. False = v2.20by. | v2.20by (12 Dec 2026, Desktop dry check site_night_dry_bx130.txt of bx on layers130), his edge
+VERSION = "v2.20cy"   # v2.20cy (23 Dec 2026; Aras 17:26 UTC "there is a drawing error with wooden elements"): slats end inside the beam they meet and lie CAN_SLAT_LOW under its top, so no end shows over a beam. v2.20cx v2.20cx (23 Dec 2026; laptop measurement: 301 branches over 3 m, longest 9.55 m): where the roof is high over the ground the column gets taller, not the branches (CAN_TREE_RISE_M), and thicker with its height (CAN_COL_STEPS); slat tops level with the frame (no ends over the diagonals); all columns at Begum's court kept (CAN_TREE_OPEN empty). v2.20cw (23 Dec 2026): cv + column footings 1.1 m square, top 1 cm under the ground (cv: 0.6 m, too small for weak soil and level with the paving). v2.20cv CAN_BOARD (23 Dec 2026; Aras 15:28 UTC "do whatever you need to do to make the canopies more realistic and more like the describing board that we had for it"): cu + rim 4.0 m / split 2.6 m as on the rules board, a steel base plate on a concrete footing under every column (CAN_SQ_PLATE), the middle column row left out of the two small canopies beside Begum's building (CAN_TREE_OPEN). v2.20cu CAN_SLIM (23 Dec 2026; Aras 13:03 UTC "Canopies are too thick revise the canopy drawings to more human scaled drawings"): v2.20ct + canopy part sizes for the 3 m module (they were still those of the 6 m module): trunk 0.17, branches 0.08, frame 0.10 x 0.20, slats 0.05 x 0.15, skin 0.06, rim 3.2 m, split 2.4 m; plan, modules, trees and height steps unchanged. Sizes = own 3D frame calculation, not an engineer's design (canopy_slim_2026-12-23/SIZES.md). | v2.20ct (12 Dec 2026; Aras 22:08 UTC "update dimension in one module will be 3m span", card: module becomes 3 m square): v2.20cs + CAN_SQ_M 3.0 (was 6.0); trees, branches, slats and roof slope follow the module as before. | v2.20cs (12 Dec 2026; Begum plan_v3 saved): v2.20cr + MB_TABLE BEGUM = newest Begum_community_plan_v*.pln. v2.20cr: v2.20cr (12 Dec 2026; Aras 21:20 UTC: sample Z differences good, other canopies too flat): v2.20cq + CAN_SQ_ZX (each square canopy roof follows its ground with the relief scaled up until its median module-edge ground step reaches the sample canopy, capped at the sample ground range; never scaled down, rims never under 4.0 m clear; sample unchanged). v2.20cq: v2.20cq (12 Dec 2026; hub fix3 final): v2.20cp + MB_TABLE HUB = newest Bergama_hub1_fix*.pln (N6 already newest v*). v2.20cp: v2.20cp (12 Dec 2026; Aras 19:44 UTC: limited sections hide their limit line, all drawings): v2.20co + SEC_HIDE_RANGE (On-Screen View Options showMarkerRange off in the files that hold sections). v2.20co: v2.20co (12 Dec 2026; Aras 19:26-19:27 UTC on the canopy sample, BMR-140: outermost modules "cant stand on their own"; "dont change the moves on the Z heights"): v2.20cn + CAN_D_TREE: a D module with no X module beside it in its row gets its own tree (6 branches); roof heights unchanged. | v2.20cn (12 Dec 2026; N6 v88 / v89 merged while v2.20cm was written): the master links the NEWEST built N6 file (Bergama_N6_building_v<n>.pln, latest saved), not v87. Else = v2.20cm. | v2.20cm (12 Dec 2026; Aras 18:42-18:44 UTC, masterplan B19_setB_layers123-son.svg (card x64: vectors = layers130, read by MasterplanBase v1.25), "link all the buildings and canopies into the master file", "i dont want any of the files that are below to have links", "keep clear from building tiles ... dont draw them in proposal file", 18:31 UTC section locations): v2.20cl + SUB_NO_LINKS / NB_NO_BUILD (no hotlink, pad or building below the master; every building footprint and placeholder kept clear of tiles, covers, plants and objects; master links N6 v87, hub fix2, Begum plan_v2 from output\\linked_buildings\\master_links.json, flat) + SEC_V10 (N1, N5, N6 cuts through their buildings) + PIC_SKIP_IDS (his loose road-edge shading picture). | v2.20cl (12 Dec 2026; laptop build of ck: "FLAG canopies not built (TypeError: format argument 1 ...)" in the CAN_TREE log line, so the canopies / sample file ran on and the N6 hotlink was placed in the canopies file): the CAN_TREE log line formats whole; the canopies and canopy_sample files stop right after the canopy step, also when it fails. | v2.20ck (12 Dec 2026; Aras 15:05 UTC "link canopies to the site file from a seperate file", card 15:06 UTC "No steps, one level"): v2.20cj + CAN_OWN_FILE: all canopies only in <master>_canopies.pln (scope "canopies"), none in the proposal / context / site files, the master hotlinks it with the proposal and context; the one-canopy sample moves to a project named "canopy_sample"; CAN_SQ_STEP False: one connected roof per canopy, no level steps; each module follows the ground slope (Aras 15:06 UTC "you can make the modules it self sloped"; facets still <= CAN_MAX_DEG). | v2.20cj (12 Dec 2026; Aras 15:04 UTC on the canopies file, BMR-106: "really small parts which is weird dont do that", "filleted kind of smoother modules ... dont do that aswell stick to what we have on design"): v2.20ci + CAN_TREE_CLIP False: whole 6 m modules again; CAN_SQ_STEP_GAP 0 (a step's higher frame sits on the lower roof, "modules dont connect they do float") (kept where >= CAN_SQ_KEEP inside, as v2.20by), no triangle cut to his outline; trees, branches and slats as v2.20ch. | v2.20ci (12 Dec 2026; Aras 14:40 UTC "crate a seperate file for it called canopies and just produce a single one of that canopies ... that example covers everything", "put the site tile beneath it"): v2.20ch + CAN_SAMPLE: a project whose name holds "canopies" builds ONE canopy (the stepped one with the most modules) and the ground tiles under it, nothing else. | v2.20ch (12 Dec 2026; Aras 13:05-13:19 UTC, refs Behance "Tree Structure" + McNeel forum 214153 slatted roof, "change the shape to be just like what we draw in the masterplan", "Slopes etc is fine", slats "1meter"): v2.20by + CAN_TREE: the canopy roof cut exactly to his kanopi outline, tree columns (trunk + 4 branches to the X diagonals), slats per triangle parallel to its outer edge 1.0 m apart. False = v2.20by. | v2.20by (12 Dec 2026, Desktop dry check site_night_dry_bx130.txt of bx on layers130), his edge
 #                       seats only: (1) SEAT_WALL: ground stood up to 0.53 m over the paving top beside seat_05/06/07 (cap
 #                       0.45 m read on tin.z at the outline; the visible ground is the tile / cover), with no wall. Now
 #                       SEAT_BASE also reads the built tiles on a ring 0.30 m outside the seat, and a seat edge gets a
@@ -2520,7 +2520,7 @@ CAN_KEYS = (u"kanopi", u"teras_-_canopy")
 CAN_CLEAR_M = 2.30     # DfT Inclusive Mobility 2021 s.3.2 "Generally, this should be a minimum of 2300mm" (Sections v1.26)
 CAN_Q500_M = 0.60      # EA: floors "at least 600 millimetres ... above the estimated flood level", applied to Q500 (v1.26)
 CAN_RISE_M = 0.6      # ridge above valley: DESIGN ASSUMPTION, UNVERIFIED (Sections v1.26)
-CAN_T, CAN_LOUVRE_M = 0.15, 0.60                  # skin plate; under it the louvres 0.30 + the steel frame 0.30 (v2.18aj; was 0.45 with 0.15 slats)
+CAN_T, CAN_LOUVRE_M = 0.06, 0.60                  # skin plate (v2.20cu CAN_SLIM; was 0.15); under it the louvres 0.30 + the steel frame 0.30 (v2.18aj; was 0.45 with 0.15 slats)
 CAN_Y_FORK, CAN_Y_ARM_M = 0.6, 2.5                # Y fork at 60 % of the column, arm reach (design intent, v1.28)
 CAN_PLINTH_M, CAN_DECK_M = 0.45, 0.12             # stone plinth, timber deck (design intent, v1.28.2)
 CAN_ON_GROUND = True       # v2.16av (Aras 29 Nov 07:03 UTC "canopies should be planted to the ground directly no need for a
@@ -3576,7 +3576,8 @@ MB_TABLE = {
             (29695.203, 32668.687), 310.094, 2,
             u"hub rev4 ground-floor outline (hub_rev4_data.json EXT fi 0) fitted onto his nil bina1 + bina2 (IoU 1.000, "
             u"cloud fit 12 Dec 2026 on layers123-son)"),
-    "BEGUM": ("begum_community/*plan_v2*.pln", (30523.937, 31516.079), 321.588, 3,
+    "BEGUM": ("begum_community/Begum_community_plan_v[0-9]*.pln",   # v2.20cs: newest plan (v3 12 Dec 21:39 UTC)
+              (30523.937, 31516.079), 321.588, 3,
               u"Begum roof-plan outlines (begum_mass_export.json of Begum_community_board.pln) fitted onto his begum "
               u"plan picture (IoU 0.925: the picture is an older plan state; about 0.5 m ASSUMED)"),
 }
@@ -4410,9 +4411,9 @@ def _ears(R):
 
 
 CAN_MAX_DEG = 8.0      # v1.26 (Aras 20:06 "dont do these kinda extereme angles keep it minimal"): steepest facet edge, deg (design intent)
-CAN_SLAT_SP, CAN_SLAT_W, CAN_SLAT_H = 1.2, 0.08, 0.30   # v2.18aj (Aras card 2 Dec 09:48 UTC "Deeper louvres, wider apart"): 80 x 300 mm glulam every 1.2 m. Depth from research ANSWER A lines 86-104: glulam joist L/D 16-20, 6.0 m -> 300-375 mm (CALCULATED there); width and spacing ASSUMED. Was 50 x 150 mm every 0.6 m, which spans 2.10-2.70 m only
+CAN_SLAT_SP, CAN_SLAT_W, CAN_SLAT_H = 1.2, 0.05, 0.15   # v2.20cu CAN_SLIM (longest slat 2.5 m, L/D 16.7); was 0.08 x 0.30; v2.18aj (Aras card 2 Dec 09:48 UTC "Deeper louvres, wider apart"): 80 x 300 mm glulam every 1.2 m. Depth from research ANSWER A lines 86-104: glulam joist L/D 16-20, 6.0 m -> 300-375 mm (CALCULATED there); width and spacing ASSUMED. Was 50 x 150 mm every 0.6 m, which spans 2.10-2.70 m only
 CAN_MIN_FACET = 0.05                              # v2.16: m2, a smaller facet is a sliver of the outline: no roof piece
-CAN_FR_W, CAN_FR_H = 0.16, 0.30                   # v2.16: steel frame member on every facet edge (ASSUMED size)
+CAN_FR_W, CAN_FR_H = 0.10, 0.30                   # v2.16: steel frame member on every facet edge; v2.20cu CAN_SLIM: width 0.10 (was 0.16)
 CAN_TRUNK_W, CAN_ARM_W = 0.35, 0.22               # v2.16: round Y trunk, square arm (ASSUMED sizes)
 CAN_PLATE_W, CAN_PLATE_T = 0.6, 0.03              # v2.16: steel base plate under every trunk (ASSUMED size)
 CAN_PLATE_CLR = CAN_PLATE_W * 0.7072 + 0.05       # v2.16ai: m, a deck cut stays this far from a column (half the plate's diagonal + 5 cm)
@@ -4563,7 +4564,7 @@ CAN_DRY_HUB = False
 CAN_MAST_FLAG_M = 6.0      # v2.19 diff 19: m, a mast (base plate to frame) longer than this writes a FLAG line with its place
 #                            (ASSUMED = CAN_LIFT_CLR_MAX; no change to the geometry)
 CAN_SQUARE = True          # v2.20bi (see VERSION; False = bh)
-CAN_SQ_M = 6.0             # v2.20bi: module side, m (Nil's MODULE_M 6.0; Aras chose 6.0 m, card 11 Dec 15:50 UTC)
+CAN_SQ_M = 3.0             # v2.20ct: 3 m square (Aras 12 Dec 22:08 UTC card); v2.20bi: module side, m (Nil's MODULE_M 6.0; Aras chose 6.0 m, card 11 Dec 15:50 UTC)
 CAN_SQ_KEEP = 0.5          # v2.20bi: a module is kept when this share of it lies inside (Nil's KEEP_SHARE)
 CAN_SQ_FIT = 8             # v2.20bi: grid offsets tried each way (Nil's 8 x 8)
 CAN_SQ_MERGE_M = 0.7       # v2.20bi: m, his outlines this close are one canopy area (Nil's 1.5 pt buffer x 0.4569 m/pt)
@@ -4571,9 +4572,9 @@ CAN_SQ_REPEAT = ("X", "D", "D")   # v2.20bi: along the length (Nil's REPEAT)
 CAN_SQ_TYPES = {"X": {"N": "sliced", "W": "sliced", "E": "glazed", "S": "glazed"},
                 "D": {"UR": "sliced", "LL": "solid"}}   # v2.20bi: Nil's TYPES (N = +v side, E = +u side)
 CAN_SQ_SLAT_SP = 1.06      # v2.20bi: m, slats of a sliced panel (Nil's HATCH_PITCH_M), along "/"
-CAN_SQ_COL_D = 0.6         # v2.20bi: m, round column at an X centre (Nil's COLUMN_D_M)
-CAN_SQ_EDGE_M = 4.0        # v2.20bi: m, roof top at the rim over the ground (ASSUMED; Aras OK 11 Dec 15:53 UTC)
-CAN_SQ_FR_H = 0.6          # v2.20bi: m, steel frame depth (columns 18 m apart; ASSUMED; Aras OK 11 Dec 15:53 UTC)
+CAN_SQ_COL_D = 0.17        # v2.20cu CAN_SLIM: steel tube 168.3 mm (was 0.6); v2.20bi: m, round column at an X centre (Nil's COLUMN_D_M)
+CAN_SQ_EDGE_M = 4.0        # v2.20cv: as on the rules board, 3.74 m clear under the rim beam (cu 3.2); v2.20bi: m, roof top at the rim over the ground (ASSUMED; Aras OK 11 Dec 15:53 UTC)
+CAN_SQ_FR_H = 0.20         # v2.20cu CAN_SLIM (was 0.6); v2.20bi: m, steel frame depth (columns 18 m apart; ASSUMED; Aras OK 11 Dec 15:53 UTC)
 CAN_SQ_SKIP = ()   # v2.20br: off, his area is built (v2.20bi..v2.20bq: ((31291.1, 30762.0),)). v2.20bi: survey points in Aras's own area (C12 = Nil area 10): left out
 CAN_SQ_N = dict()          # v2.20bi: log counts of the last build
 CAN_SQ_CLEAR = True        # v2.20bm (see VERSION; False = bl)
@@ -4586,8 +4587,8 @@ CAN_SQ_STEP_TIN = True     # v2.20bq (see VERSION)
 CAN_TREE = True            # v2.20ch (see VERSION; False = v2.20by)
 CAN_TREE_CLIP = False      # v2.20cj: False = whole modules (no slivers, no rounded cut edges); True = v2.20ch cut
 CAN_TREE_KEEP = 0.02       # v2.20ch: a module is kept when this share of it lies inside his outline, then cut to it (ASSUMED: drops slivers)
-CAN_TREE_SPLIT_M = 2.6     # v2.20ch: m, trunk top (branch split) over its foot (ASSUMED; >= CAN_CLEAR_M 2.30 DfT headroom)
-CAN_TREE_BR_W = 0.30       # v2.20ch: m, branch section (steel, square Beam tool; ASSUMED)
+CAN_TREE_SPLIT_M = 2.6     # v2.20cv: as on the rules board (cu 2.4); v2.20ch: m, trunk top (branch split) over its foot (ASSUMED; >= CAN_CLEAR_M 2.30 DfT headroom)
+CAN_TREE_BR_W = 0.08       # v2.20cu CAN_SLIM (was 0.30); v2.20ch: m, branch section (steel, square Beam tool; ASSUMED)
 CAN_TREE_SLAT_SP = 1.0     # v2.20ch: m, slats of a sliced triangle (Aras 12 Dec 13:19 UTC "1meter")
 CAN_TREE_N = dict()        # v2.20ch: log counts of the last build
 # v2.20co CAN_D_TREE (Aras 12 Dec 2026 19:26 UTC on Bergama_canopy_sample: "some of the outermost modules cant stand on
@@ -4596,12 +4597,23 @@ CAN_TREE_N = dict()        # v2.20ch: log counts of the last build
 # X trees, 6 branches to the middles of its 4 frame edges and to the two quarter points of its diagonal member. Roof
 # heights unchanged. False = v2.20cn
 CAN_D_TREE = True
+CAN_SQ_PLATE, CAN_SQ_PLATE_T = 0.35, 0.03   # v2.20cv: m, square steel base plate under a column (ASSUMED, not calculated)
+CAN_SQ_PIER, CAN_SQ_PIER_D = 1.10, 0.60      # v2.20cw: m, concrete footing: side = root(77.5 kN / 75 kN/m2, firm clay lower value) = 1.02 (soil unknown); depth ASSUMED
+CAN_SQ_PIER_CLR = 0.01                       # v2.20cw: m, plate bottom = footing top this far under the ground (not level with the paving)
+CAN_TREE_OPEN = ()                           # v2.20cx: off (that canopy keeps only 3 + 2 columns after the 13 Dec clash cut); v2.20cv: centres of canopies without their middle column row
+CAN_SLAT_CUT, CAN_SLAT_LOW = 0.04, 0.015      # v2.20cy: m, slat end this far before the beam axis (whole square end inside the 0.10 m beam, at 45 and 90 deg); top this far under the beam top
+CAN_TREE_RISE_M = 1.5                        # v2.20cx: m, a branch rises at most this much from the split (board: 1.24)
+CAN_COL_STEPS = ((4.2, 0.1683), (5.6, 0.2191), (7.0, 0.273), (8.4, 0.3239), (99.0, 0.4064))   # v2.20cx: column height up to -> tube
+#                            diameter, m; keeps 2 x height / radius of gyration near 150 (design choice; frame calculation r4 / tall.py)
 CAN_OWN_FILE = True        # v2.20ck: canopies only in their own file (<master>_canopies.pln), hotlinked by the master
 CAN_SAMPLE_BOX = [None]    # v2.20ci: plan box (Archicad m) of the sample canopy in the "canopies" file
 CAN_SAMPLE_M = 6.0         # v2.20ci: m, ground tiles overlapping the sample canopy box grown by this are built
 SAMPLE_DEFER = []          # v2.20ci: ground tile creates held until the sample canopy is known
 SAMPLE_GO = [False]        # v2.20ci: True while the held tiles under the sample are sent
 CAN_SQ_STEP_GAP = 0.0      # v2.20cj (Aras 15:04 UTC "modules dont connect they do float"): the higher frame bears on the lower roof (was 0.05). v2.20bn: m, the higher group's frame bottom over the lower group's roof top at a step
+CAN_SQ_ZX = True           # v2.20cr (Aras 12 Dec 21:20 UTC "the canopy sample has really good z height differences however this doesnt reflects to other canopies ... please change the smaller ones")
+CAN_SQ_ZX_T = []           # v2.20cr: (ground step, ground range) of the sample canopy, set each build
+CAN_SQ_ZX_N = []           # v2.20cr: relief factor per canopy
 CAN_SQ_COLS = []           # v2.20bi: (plan x, plan y, radius, z bottom, z top) of every canopy column, for FURN_SPACE
 CAN_DRY_N = [0, 0, 0.0, []]   # v2.19 diff 19: hubs left out, modules left out, m2 left out, [(x, y, mast m)] over CAN_MAST_FLAG_M
 
@@ -5079,6 +5091,20 @@ def _slats_dir(P, Z, v, sp, w0=0.0):
     return out
 
 
+def _can_zx_relief(sp_, gz_):
+    """v2.20cr CAN_SQ_ZX: (median ground step between rim nodes along module edges, ground range over rim nodes)"""
+    hi_ = [not l_ for l_ in sp_["low"]]
+    V_, s_ = sp_["V"], sp_["s"]
+    ed_ = set()
+    for t3 in sp_["tris"]:
+        for a_, b_ in ((t3[0], t3[1]), (t3[1], t3[2]), (t3[2], t3[0])):
+            if hi_[a_] and hi_[b_] and abs(math.hypot(V_[a_][0] - V_[b_][0], V_[a_][1] - V_[b_][1]) - s_) < 0.05:
+                ed_.add((min(a_, b_), max(a_, b_)))
+    d_ = sorted(abs(gz_[a_] - gz_[b_]) for a_, b_ in ed_ if gz_[a_] is not None and gz_[b_] is not None)
+    zz_ = [gz_[k] for k in range(len(V_)) if hi_[k] and gz_[k] is not None]
+    return (d_[len(d_) // 2] if d_ else 0.0), ((max(zz_) - min(zz_)) if zz_ else 0.0)
+
+
 def _tri_z(P, Z, q):
     """v2.20ch: the height at plan point q on the plane through triangle P (heights Z)"""
     (x1, y1), (x2, y2), (x3, y3) = P
@@ -5160,6 +5186,14 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
         log.append(u"canopies (v2.20ci CAN_SAMPLE): sample canopy %d modules, %s, plan box %s (Archicad m)" % (
             len(specs[0].get("cells") or ()), u"stepped" if specs[0].get("steps") else u"FLAG not stepped (no stepped canopy)",
             u", ".join(u"%.1f" % c_ for c_ in CAN_SAMPLE_BOX[0])))
+    CAN_SQ_ZX_T[:] = []                                   # v2.20cr CAN_SQ_ZX: the sample canopy ground steps = target
+    sqs_ = [sp_ for sp_ in (specs or []) if sp_.get("sq")]
+    if CAN_SQ_ZX and sqs_:
+        rf_ = max(sqs_, key=lambda sp_: (bool(sp_.get("steps")), len(sp_.get("cells") or ()), len(sp_.get("H") or ())))
+        CAN_SQ_ZX_T[:] = list(_can_zx_relief(rf_, [tin.z(p[0] - ox, p[1] - oy) for p in rf_["V"]]))
+        log.append(u"canopies (v2.20cr CAN_SQ_ZX): sample canopy (%d modules) ground step %.2f m (median, module edge), "
+                   u"range %.2f m = the target; flatter canopies get their roof relief scaled up to it, never down" % (
+                       len(rf_.get("cells") or ()), CAN_SQ_ZX_T[0], CAN_SQ_ZX_T[1]))
     n_r = dict(rooms=0, doors=0, spouts=0, planters=0, glass=0, timber=0, green=0)
     RIV_U = [None, None]                                  # v2.18 CAN_LIVELY: his river outline, for the lift
     if CAN_LIVELY and _shp() is not None and SEL.get("river"):
@@ -5220,7 +5254,19 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
         low = [max(floor0(g) + clr_, (q5 + CAN_Q500_M) if q5 is not None else -1e9) + CAN_LOUVRE_M + CAN_T
                for g in gzr]                                   # skin top at a low vertex
         if sq_:                                                # v2.20bi: no Y fork, no wave: the rim rule below
-            low = [floor0(g) + CAN_SQ_EDGE_M for g in gzr]
+            gzx_ = gzr                                         # v2.20cr CAN_SQ_ZX: the ground the roof follows,
+            if CAN_SQ_ZX and CAN_SQ_ZX_T and gzr:              # its relief scaled up to the sample canopy (never
+                S_, R_ = _can_zx_relief(sp_, [tin.z(p[0] - ox, p[1] - oy) for p in V])   # down, never under the
+                zxf_ = 1.0                                     # real ground: every rim keeps CAN_SQ_EDGE_M clear)
+                if R_ > 0.05 and S_ < CAN_SQ_ZX_T[0]:
+                    zxf_ = max(1.0, min(CAN_SQ_ZX_T[0] / max(S_, 1e-3), CAN_SQ_ZX_T[1] / R_))
+                g0_ = min(gzr)
+                gzx_ = [g0_ + zxf_ * (g - g0_) for g in gzr]
+                CAN_SQ_ZX_N.append(zxf_)
+                log.append(u"canopies (v2.20cr CAN_SQ_ZX): canopy of %d modules: ground step %.2f m, range %.2f m -> "
+                           u"relief x %.2f%s" % (len(sp_.get("cells") or ()), S_, R_, zxf_,
+                                                 u"" if R_ > 0.05 else u" (FLAG flat ground: nothing to scale)"))
+            low = [floor0(g) + CAN_SQ_EDGE_M for g in gzx_]
         if mod_:                                               # v2.18 CAN_MODULAR: low nodes = the umbrella
             tris = sp_["tris"]                                 # centres; a high node stands its rise over every low
             hi_ = [not l_ for l_ in sp_["low"]]                # node next to it (so each umbrella drains to its
@@ -5251,7 +5297,7 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
                        + CAN_SLAT_H + CAN_T for g in gzr]      # the DfT headroom under its frame member; a centre
                 if sq_:                                        # v2.20bi: the roof top at the rim CAN_SQ_EDGE_M up
                     rq_ = [max(floor0(g) + CAN_SQ_EDGE_M, (q5 + CAN_Q500_M + CAN_SQ_FR_H + CAN_T) if q5 is not None
-                               else -1e9) for g in gzr]
+                               else -1e9) for g in gzx_]   # v2.20cr: gzx_ (was gzr)
                 zc_ = dict((k, max([low[k]] + [rq_[j] + rise_ for j in adj_[k] if hi_[j]]))   # stands its rise over
                            for k in range(len(V)) if not hi_[k])   # every rim node next to it (and keeps the fork rule)
                 zv = [zc_[k] if not hi_[k] else
@@ -5408,7 +5454,13 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
                             CAN_SQ_N["reg_err"] = u"%s: %s" % (type(ex).__name__, ex)
                     if sp_["ptype"][ti_] == "sliced":          # slats in the skin layer, top on the roof top
                         for a_, b_, za_, zb_ in _slats_dir(Pc_, Ztc_, nrm_, CAN_TREE_SLAT_SP, w0t_):
-                            slats.append(_beam(xy, z0, a_, b_, za_, zb_, CAN_SLAT_W, CAN_SLAT_H))
+                            f_ = CAN_SLAT_CUT / max(1e-6, math.hypot(b_[0] - a_[0], b_[1] - a_[1]))   # v2.20cy
+                            if f_ > 0.2:                       # under 0.20 m long: inside the two beams
+                                continue
+                            zl_ = CAN_T + CAN_SLAT_LOW
+                            slats.append(_beam(xy, z0, (a_[0] + (b_[0] - a_[0]) * f_, a_[1] + (b_[1] - a_[1]) * f_),
+                                               (b_[0] + (a_[0] - b_[0]) * f_, b_[1] + (a_[1] - b_[1]) * f_),
+                                               za_ + (zb_ - za_) * f_ - zl_, zb_ + (za_ - zb_) * f_ - zl_, CAN_SLAT_W, CAN_SLAT_H))
                             CAN_SQ_N["slats"] = CAN_SQ_N.get("slats", 0) + 1
                         continue
                     roofs.append(dict(level=0.0, polygonCoordinates=[dict(xy(q), z=round(z_ - z0, 3)) for q, z_ in zip(Pc_, Ztc_)],
@@ -5716,6 +5768,13 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
         # ending inside the frame members of the two outline edges at its corner
         if sq_ and tree_ and CAN_D_TREE:                       # v2.20co: a tree under every lone D module
             cols = list(cols) + [(("d",) + tuple(cs_), c_) for c_, cs_ in (sp_.get("dsup") or ())]
+        if sq_ and tree_ and cols:                             # v2.20cv CAN_TREE_OPEN: no middle column row
+            cx_, cy_ = (sum(q[i_] for q in V) / len(V) for i_ in (0, 1))
+            if any(math.hypot(cx_ - q[0], cy_ - q[1]) < 5.0 for q in CAN_TREE_OPEN):
+                t_ = [c_[1] * sp_["u"][0] - c_[0] * sp_["u"][1] for _k, c_ in cols]   # row position across the length
+                keep_ = [c for c, w_ in zip(cols, t_) if abs(w_ - (min(t_) + max(t_)) / 2.0) > 0.5]
+                log.append(u"canopy at %.1f, %.1f (v2.20cv CAN_TREE_OPEN): %d columns, was %d" % (cx_, cy_, len(keep_), len(cols)))
+                cols = keep_
         for k, base in cols:
             bay_ = next((fl_ for R_, fl_ in bays if _inpoly(base, R_)), None)
             if bay_ is None:                                   # no deck here: a concrete pier, its top 0.25 m above
@@ -5770,7 +5829,8 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
                             continue
                         br_.append((pm_, (zf[k] + zf[j_]) / 2.0 - frh_ / 2.0))
                     if br_:
-                        fb_ = max(top0 + 0.5, min(top0 + CAN_TREE_SPLIT_M, min(z_ for _p, z_ in br_) - CAN_TREE_BR_W - 0.3))
+                        fb_ = max(top0 + 0.5, min(max(top0 + CAN_TREE_SPLIT_M, max(z_ for _p, z_ in br_) - CAN_TREE_RISE_M),
+                                                  min(z_ for _p, z_ in br_) - CAN_TREE_BR_W - 0.3))
                         if fb_ - top0 < CAN_CLEAR_M:
                             CAN_TREE_N["low"] = CAN_TREE_N.get("low", 0) + 1
                     else:
@@ -5780,12 +5840,24 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
                     CAN_TREE_N["br"] = CAN_TREE_N.get("br", 0) + 1
                 if br_:
                     CAN_TREE_N["trees"] = CAN_TREE_N.get("trees", 0) + 1
+                dc_ = next(d_ for h_, d_ in CAN_COL_STEPS if fb_ - top0 <= h_)   # v2.20cx: tube by column height
+                CAN_TREE_N["col_%.0f_mm" % (dc_ * 1000)] = CAN_TREE_N.get("col_%.0f_mm" % (dc_ * 1000), 0) + 1
+                e1_, h_ = sp_["u"], max(CAN_SQ_PLATE, dc_ + 0.18) / 2.0            # v2.20cv: base plate on the ground, footing under it
+                top0 -= CAN_SQ_PIER_CLR                        # v2.20cw
+                plates.append(dict(level=round(top0 + CAN_SQ_PLATE_T - z0, 3), thickness=CAN_SQ_PLATE_T, polygonCoordinates=[
+                    xy((base[0] + h_ * (sx_ * e1_[0] - sy_ * e1_[1]), base[1] + h_ * (sx_ * e1_[1] + sy_ * e1_[0])))
+                    for sx_, sy_ in ((-1, -1), (1, -1), (1, 1), (-1, 1))],
+                    _zz=(round(top0 - z0, 3), round(top0 + CAN_SQ_PLATE_T - z0, 3))))
+                piers.append(dict(coordinates=dict(xy(base), z=round(top0 - CAN_SQ_PIER_D - z0, 3)), height=CAN_SQ_PIER_D,
+                                  circleBased=False, width=CAN_SQ_PIER, depth=CAN_SQ_PIER,
+                                  _zz=(round(top0 - CAN_SQ_PIER_D - z0, 3), round(top0 - z0, 3))))
+                top0 += CAN_SQ_PLATE_T                         # the column stands on the plate
                 trunks.append(dict(coordinates=dict(xy(base), z=round(top0 - z0, 3)), height=round(fb_ - top0, 3),
-                                   circleBased=True, width=CAN_SQ_COL_D, _zz=(round(top0 - z0, 3), round(fb_ - z0, 3))))
+                                   circleBased=True, width=dc_, _zz=(round(top0 - z0, 3), round(fb_ - z0, 3))))
                 pb_ = xy(base)
-                CAN_SQ_COLS.append((pb_["x"], pb_["y"], CAN_SQ_COL_D / 2.0, top0 - z0, fb_ - z0))
+                CAN_SQ_COLS.append((pb_["x"], pb_["y"], dc_ / 2.0, top0 - z0, fb_ - z0))
                 if CAN_SQ_CLEAR and OBJ_WALL_CLEAR and _shp():   # v2.20bm: the column as a clear body
-                    _ow_add(_shp()[1].Point(pb_["x"], pb_["y"]).buffer(CAN_SQ_COL_D / 2.0, 16), top0 - z0, fb_ - z0, u"canopy")
+                    _ow_add(_shp()[1].Point(pb_["x"], pb_["y"]).buffer(dc_ / 2.0, 16), top0 - z0, fb_ - z0, u"canopy")
                     CAN_SQ_N["reg_c"] = CAN_SQ_N.get("reg_c", 0) + 1
                 CAN_PEAK_N["cols"] = CAN_PEAK_N.get("cols", 0) + 1
                 continue
@@ -5967,6 +6039,7 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
                            (CAN_TREE_KEEP if CAN_TREE_CLIP else CAN_SQ_KEEP) * 100.0, t_.get("cut", 0), t_.get("out", 0), t_.get("trees", 0), CAN_SQ_COL_D,
                            t_.get("br", 0), CAN_TREE_BR_W, t_.get("br_out", 0), t_.get("t_out", 0), t_.get("no_br", 0),
                            t_.get("low", 0), CAN_CLEAR_M, CAN_SLAT_W, CAN_SLAT_H, CAN_TREE_SLAT_SP))
+            log.append(u"canopy columns by tube size (v2.20cx CAN_COL_STEPS): %s" % u", ".join(u"%s %d" % (k_[4:].replace("_", " "), v_) for k_, v_ in sorted(t_.items()) if k_.startswith("col_")))
     else:
       log.append(u"canopies built: %d (%d facets, %d steel frame members, %d louvres, %d Y columns on %d base plates and "
                u"%d piers, %d arms, %d deck bays, %d glazed rooms with a roof slab, %d planters); %d sliver facet(s) under "
