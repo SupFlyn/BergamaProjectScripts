@@ -1,0 +1,1654 @@
+{
+"what": "Rooms (zones cut into rectangles) and floor slabs of Connection Hub, m in the building's own axes, from nilSon3 (14 Dec 2026, stand-in until the newest hub file is known). access + users = Claude's reading, unchecked. people = zone area / m2 per person, rates in capacities_v1.json (estimate).",
+"building": "hub",
+"groups": [
+"Residents",
+"Students",
+"Youth",
+"Visitors"
+],
+"floors": [
+"Ground floor",
+"First floor"
+],
+"words": {
+"booked": "Studios, events"
+},
+"rooms": [
+{
+"key": "E09_0",
+"name": "Multipurpose hall",
+"floor": 0,
+"rect": [
+75.41,
+12.22,
+89.96,
+14.55
+],
+"space": "z0",
+"access": "booked",
+"users": [
+"Residents"
+],
+"people": 120
+},
+{
+"key": "E09_0",
+"name": "Multipurpose hall",
+"floor": 0,
+"rect": [
+75.41,
+14.55,
+90.32,
+18.68
+],
+"space": "z0",
+"access": "booked",
+"users": [
+"Residents"
+],
+"people": null
+},
+{
+"key": "E09_0",
+"name": "Multipurpose hall",
+"floor": 0,
+"rect": [
+75.41,
+18.68,
+90.32,
+20.68
+],
+"space": "z0",
+"access": "booked",
+"users": [
+"Residents"
+],
+"people": null
+},
+{
+"key": "E09_0",
+"name": "Multipurpose hall",
+"floor": 0,
+"rect": [
+75.41,
+20.68,
+89.96,
+24.93
+],
+"space": "z0",
+"access": "booked",
+"users": [
+"Residents"
+],
+"people": null
+},
+{
+"key": "E09_0",
+"name": "Multipurpose hall",
+"floor": 0,
+"rect": [
+77.59,
+24.93,
+89.96,
+24.95
+],
+"space": "z0",
+"access": "booked",
+"users": [
+"Residents"
+],
+"people": null
+},
+{
+"key": "E01_1",
+"name": "Exhibition hall",
+"floor": 0,
+"rect": [
+50.07,
+16.97,
+68.04,
+24.95
+],
+"space": "z1",
+"access": "open",
+"users": [
+"Visitors"
+],
+"people": 95
+},
+{
+"key": "E10_2",
+"name": "Swap + repair",
+"floor": 0,
+"rect": [
+78.24,
+1.9,
+83.26,
+3.71
+],
+"space": "z2",
+"access": "booked",
+"users": [
+"Residents"
+],
+"people": null
+},
+{
+"key": "E10_2",
+"name": "Swap + repair",
+"floor": 0,
+"rect": [
+75.41,
+3.71,
+89.96,
+3.74
+],
+"space": "z2",
+"access": "booked",
+"users": [
+"Residents"
+],
+"people": null
+},
+{
+"key": "E10_2",
+"name": "Swap + repair",
+"floor": 0,
+"rect": [
+75.41,
+3.74,
+89.98,
+10.04
+],
+"space": "z2",
+"access": "booked",
+"users": [
+"Residents"
+],
+"people": null
+},
+{
+"key": "E10_2",
+"name": "Swap + repair",
+"floor": 0,
+"rect": [
+75.41,
+10.04,
+89.98,
+10.1
+],
+"space": "z2",
+"access": "booked",
+"users": [
+"Residents"
+],
+"people": null
+},
+{
+"key": "E10_2",
+"name": "Swap + repair",
+"floor": 0,
+"rect": [
+75.41,
+10.1,
+89.98,
+12.12
+],
+"space": "z2",
+"access": "booked",
+"users": [
+"Residents"
+],
+"people": null
+},
+{
+"key": "E30_3",
+"name": "Dance / movement studio",
+"floor": 1,
+"rect": [
+77.99,
+14.75,
+89.98,
+24.95
+],
+"space": "z3",
+"access": "booked",
+"users": [
+"Residents"
+],
+"people": 24
+},
+{
+"key": "E22_4",
+"name": "Terrace lobby + reading lounge",
+"floor": 1,
+"rect": [
+54.5,
+1.98,
+59.51,
+3.62
+],
+"space": "z4",
+"access": "open",
+"users": [
+"Visitors"
+],
+"people": 79
+},
+{
+"key": "E22_4",
+"name": "Terrace lobby + reading lounge",
+"floor": 1,
+"rect": [
+54.5,
+3.62,
+60.05,
+7.09
+],
+"space": "z4",
+"access": "open",
+"users": [
+"Visitors"
+],
+"people": null
+},
+{
+"key": "E22_4",
+"name": "Terrace lobby + reading lounge",
+"floor": 1,
+"rect": [
+50.07,
+7.09,
+60.05,
+16.96
+],
+"space": "z4",
+"access": "open",
+"users": [
+"Visitors"
+],
+"people": null
+},
+{
+"key": "E22_4",
+"name": "Terrace lobby + reading lounge",
+"floor": 1,
+"rect": [
+50.07,
+16.96,
+60.05,
+18.83
+],
+"space": "z4",
+"access": "open",
+"users": [
+"Visitors"
+],
+"people": null
+},
+{
+"key": "E03_5",
+"name": "Cafe + lounge",
+"floor": 0,
+"rect": [
+62.44,
+1.88,
+67.24,
+3.62
+],
+"space": "z5",
+"access": "open",
+"users": [
+"Visitors"
+],
+"people": 74
+},
+{
+"key": "E03_5",
+"name": "Cafe + lounge",
+"floor": 0,
+"rect": [
+60.05,
+3.62,
+67.38,
+3.67
+],
+"space": "z5",
+"access": "open",
+"users": [
+"Visitors"
+],
+"people": null
+},
+{
+"key": "E03_5",
+"name": "Cafe + lounge",
+"floor": 0,
+"rect": [
+60.05,
+3.67,
+68.06,
+16.97
+],
+"space": "z5",
+"access": "open",
+"users": [
+"Visitors"
+],
+"people": null
+},
+{
+"key": "W01_6",
+"name": "Reading room + library",
+"floor": 0,
+"rect": [
+25.53,
+15.41,
+29.91,
+16.71
+],
+"space": "z6",
+"access": "open",
+"users": [
+"Students"
+],
+"people": 11
+},
+{
+"key": "W01_6",
+"name": "Reading room + library",
+"floor": 0,
+"rect": [
+15.34,
+15.41,
+22.59,
+16.71
+],
+"space": "z6",
+"access": "open",
+"users": [
+"Students"
+],
+"people": null
+},
+{
+"key": "W01_6",
+"name": "Reading room + library",
+"floor": 0,
+"rect": [
+25.53,
+16.71,
+30.01,
+16.74
+],
+"space": "z6",
+"access": "open",
+"users": [
+"Students"
+],
+"people": null
+},
+{
+"key": "W01_6",
+"name": "Reading room + library",
+"floor": 0,
+"rect": [
+15.34,
+16.71,
+22.69,
+16.74
+],
+"space": "z6",
+"access": "open",
+"users": [
+"Students"
+],
+"people": null
+},
+{
+"key": "W01_6",
+"name": "Reading room + library",
+"floor": 0,
+"rect": [
+15.34,
+16.74,
+30.55,
+23.6
+],
+"space": "z6",
+"access": "open",
+"users": [
+"Students"
+],
+"people": null
+},
+{
+"key": "E23_7",
+"name": "Co-working",
+"floor": 1,
+"rect": [
+62.44,
+1.88,
+67.24,
+3.62
+],
+"space": "z7",
+"access": "booked",
+"users": [
+"Students"
+],
+"people": 10
+},
+{
+"key": "E23_7",
+"name": "Co-working",
+"floor": 1,
+"rect": [
+60.2,
+3.62,
+67.38,
+3.67
+],
+"space": "z7",
+"access": "booked",
+"users": [
+"Students"
+],
+"people": null
+},
+{
+"key": "E23_7",
+"name": "Co-working",
+"floor": 1,
+"rect": [
+60.2,
+3.67,
+68.04,
+16.83
+],
+"space": "z7",
+"access": "booked",
+"users": [
+"Students"
+],
+"people": null
+},
+{
+"key": "E02_8",
+"name": "Foyer + info",
+"floor": 0,
+"rect": [
+54.5,
+1.98,
+59.53,
+3.62
+],
+"space": "z8",
+"access": "open",
+"users": [
+"Visitors"
+],
+"people": null
+},
+{
+"key": "E02_8",
+"name": "Foyer + info",
+"floor": 0,
+"rect": [
+54.5,
+3.62,
+60.05,
+7.09
+],
+"space": "z8",
+"access": "open",
+"users": [
+"Visitors"
+],
+"people": null
+},
+{
+"key": "E02_8",
+"name": "Foyer + info",
+"floor": 0,
+"rect": [
+54.18,
+7.09,
+60.05,
+7.81
+],
+"space": "z8",
+"access": "open",
+"users": [
+"Visitors"
+],
+"people": null
+},
+{
+"key": "E02_8",
+"name": "Foyer + info",
+"floor": 0,
+"rect": [
+54.18,
+7.81,
+60.05,
+8.83
+],
+"space": "z8",
+"access": "open",
+"users": [
+"Visitors"
+],
+"people": null
+},
+{
+"key": "E02_8",
+"name": "Foyer + info",
+"floor": 0,
+"rect": [
+55.62,
+8.83,
+60.05,
+10.68
+],
+"space": "z8",
+"access": "open",
+"users": [
+"Visitors"
+],
+"people": null
+},
+{
+"key": "E02_8",
+"name": "Foyer + info",
+"floor": 0,
+"rect": [
+55.16,
+10.68,
+60.05,
+11.7
+],
+"space": "z8",
+"access": "open",
+"users": [
+"Visitors"
+],
+"people": null
+},
+{
+"key": "E02_8",
+"name": "Foyer + info",
+"floor": 0,
+"rect": [
+52.44,
+10.68,
+55.15,
+11.7
+],
+"space": "z8",
+"access": "open",
+"users": [
+"Visitors"
+],
+"people": null
+},
+{
+"key": "E02_8",
+"name": "Foyer + info",
+"floor": 0,
+"rect": [
+50.07,
+11.7,
+60.05,
+16.97
+],
+"space": "z8",
+"access": "open",
+"users": [
+"Visitors"
+],
+"people": null
+},
+{
+"key": "E21_9",
+"name": "Yoga studio",
+"floor": 1,
+"rect": [
+50.07,
+18.98,
+61.95,
+24.95
+],
+"space": "z9",
+"access": "booked",
+"users": [
+"Residents"
+],
+"people": 14
+},
+{
+"key": "E31_10",
+"name": "Youth + gaming lounge",
+"floor": 1,
+"rect": [
+78.22,
+1.88,
+83.28,
+3.7
+],
+"space": "z10",
+"access": "booked",
+"users": [
+"Youth"
+],
+"people": 46
+},
+{
+"key": "E31_10",
+"name": "Youth + gaming lounge",
+"floor": 1,
+"rect": [
+77.99,
+3.7,
+83.34,
+3.72
+],
+"space": "z10",
+"access": "booked",
+"users": [
+"Youth"
+],
+"people": null
+},
+{
+"key": "E31_10",
+"name": "Youth + gaming lounge",
+"floor": 1,
+"rect": [
+77.99,
+3.72,
+83.95,
+8.47
+],
+"space": "z10",
+"access": "booked",
+"users": [
+"Youth"
+],
+"people": null
+},
+{
+"key": "E31_10",
+"name": "Youth + gaming lounge",
+"floor": 1,
+"rect": [
+77.99,
+8.47,
+84.05,
+9.67
+],
+"space": "z10",
+"access": "booked",
+"users": [
+"Youth"
+],
+"people": null
+},
+{
+"key": "E31_10",
+"name": "Youth + gaming lounge",
+"floor": 1,
+"rect": [
+77.99,
+9.67,
+84.05,
+14.6
+],
+"space": "z10",
+"access": "booked",
+"users": [
+"Youth"
+],
+"people": null
+},
+{
+"key": "E32_11",
+"name": "Kids play room",
+"floor": 1,
+"rect": [
+84.05,
+3.72,
+89.98,
+14.6
+],
+"space": "z11",
+"access": "booked",
+"users": [
+"Youth"
+],
+"people": 43
+},
+{
+"key": "W06_12",
+"name": "Entry + info",
+"floor": 0,
+"rect": [
+32.72,
+15.23,
+37.49,
+16.74
+],
+"space": "z12",
+"access": "open",
+"users": [
+"Visitors"
+],
+"people": null
+},
+{
+"key": "W06_12",
+"name": "Entry + info",
+"floor": 0,
+"rect": [
+30.66,
+16.74,
+37.68,
+16.8
+],
+"space": "z12",
+"access": "open",
+"users": [
+"Visitors"
+],
+"people": null
+},
+{
+"key": "W06_12",
+"name": "Entry + info",
+"floor": 0,
+"rect": [
+30.66,
+16.8,
+39.17,
+19.93
+],
+"space": "z12",
+"access": "open",
+"users": [
+"Visitors"
+],
+"people": null
+},
+{
+"key": "W06_12",
+"name": "Entry + info",
+"floor": 0,
+"rect": [
+30.66,
+19.93,
+35.0,
+19.95
+],
+"space": "z12",
+"access": "open",
+"users": [
+"Visitors"
+],
+"people": null
+},
+{
+"key": "W06_12",
+"name": "Entry + info",
+"floor": 0,
+"rect": [
+35.0,
+19.93,
+39.14,
+19.95
+],
+"space": "z12",
+"access": "open",
+"users": [
+"Visitors"
+],
+"people": null
+},
+{
+"key": "W06_12",
+"name": "Entry + info",
+"floor": 0,
+"rect": [
+35.0,
+19.95,
+39.14,
+21.02
+],
+"space": "z12",
+"access": "open",
+"users": [
+"Visitors"
+],
+"people": null
+},
+{
+"key": "W06_12",
+"name": "Entry + info",
+"floor": 0,
+"rect": [
+35.0,
+21.02,
+39.13,
+24.18
+],
+"space": "z12",
+"access": "open",
+"users": [
+"Visitors"
+],
+"people": null
+},
+{
+"key": "W06_12",
+"name": "Entry + info",
+"floor": 0,
+"rect": [
+35.0,
+24.18,
+39.1,
+24.29
+],
+"space": "z12",
+"access": "open",
+"users": [
+"Visitors"
+],
+"people": null
+},
+{
+"key": "W06_12",
+"name": "Entry + info",
+"floor": 0,
+"rect": [
+35.0,
+24.29,
+39.1,
+27.68
+],
+"space": "z12",
+"access": "open",
+"users": [
+"Visitors"
+],
+"people": null
+},
+{
+"key": "E24_13",
+"name": "Stair + lift",
+"floor": 1,
+"rect": [
+68.19,
+18.98,
+75.28,
+24.95
+],
+"space": "z13",
+"access": "way",
+"users": [],
+"people": null
+},
+{
+"key": "E08_14",
+"name": "Cafe kitchen",
+"floor": 0,
+"rect": [
+70.35,
+1.99,
+75.12,
+3.67
+],
+"space": "z14",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "E08_14",
+"name": "Cafe kitchen",
+"floor": 0,
+"rect": [
+68.19,
+3.67,
+75.21,
+3.7
+],
+"space": "z14",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "E08_14",
+"name": "Cafe kitchen",
+"floor": 0,
+"rect": [
+68.19,
+3.7,
+75.27,
+7.03
+],
+"space": "z14",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "E08_14",
+"name": "Cafe kitchen",
+"floor": 0,
+"rect": [
+68.19,
+7.03,
+71.18,
+10.1
+],
+"space": "z14",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "E04_15",
+"name": "Stair + lift",
+"floor": 0,
+"rect": [
+68.17,
+19.83,
+75.28,
+24.95
+],
+"space": "z15",
+"access": "way",
+"users": [],
+"people": null
+},
+{
+"key": "E34_16",
+"name": "Small studio",
+"floor": 1,
+"rect": [
+62.05,
+18.98,
+68.04,
+24.95
+],
+"space": "z16",
+"access": "booked",
+"users": [
+"Residents"
+],
+"people": 7
+},
+{
+"key": "W03_17",
+"name": "Quiet study room 2",
+"floor": 0,
+"rect": [
+22.9,
+23.75,
+30.55,
+28.1
+],
+"space": "z17",
+"access": "booked",
+"users": [
+"Students"
+],
+"people": 3
+},
+{
+"key": "W03_17",
+"name": "Quiet study room 2",
+"floor": 0,
+"rect": [
+22.9,
+28.1,
+29.6,
+28.12
+],
+"space": "z17",
+"access": "booked",
+"users": [
+"Students"
+],
+"people": null
+},
+{
+"key": "W02_18",
+"name": "Quiet study room 1",
+"floor": 0,
+"rect": [
+15.34,
+23.75,
+22.75,
+28.12
+],
+"space": "z18",
+"access": "booked",
+"users": [
+"Students"
+],
+"people": 3
+},
+{
+"key": "W02_18",
+"name": "Quiet study room 1",
+"floor": 0,
+"rect": [
+15.34,
+28.12,
+22.75,
+28.14
+],
+"space": "z18",
+"access": "booked",
+"users": [
+"Students"
+],
+"people": null
+},
+{
+"key": "E33_19",
+"name": "Changing men",
+"floor": 1,
+"rect": [
+70.35,
+1.99,
+75.12,
+3.67
+],
+"space": "z19",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "E33_19",
+"name": "Changing men",
+"floor": 1,
+"rect": [
+68.19,
+3.67,
+75.21,
+3.7
+],
+"space": "z19",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "E33_19",
+"name": "Changing men",
+"floor": 1,
+"rect": [
+68.19,
+3.7,
+76.04,
+6.85
+],
+"space": "z19",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "E28_20",
+"name": "Changing women",
+"floor": 1,
+"rect": [
+68.19,
+7.0,
+76.04,
+10.1
+],
+"space": "z20",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "E06_21",
+"name": "WC women",
+"floor": 0,
+"rect": [
+68.19,
+10.25,
+71.18,
+16.0
+],
+"space": "z21",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "E07_22",
+"name": "WC men",
+"floor": 0,
+"rect": [
+71.33,
+10.25,
+74.28,
+10.26
+],
+"space": "z22",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "E07_22",
+"name": "WC men",
+"floor": 0,
+"rect": [
+71.32,
+10.26,
+74.28,
+16.02
+],
+"space": "z22",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "E06_23",
+"name": "WC men",
+"floor": 1,
+"rect": [
+68.19,
+13.32,
+73.94,
+16.21
+],
+"space": "z23",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "E07_24",
+"name": "WC women",
+"floor": 1,
+"rect": [
+68.19,
+10.27,
+73.94,
+13.17
+],
+"space": "z24",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "E24_25",
+"name": "Storage",
+"floor": 1,
+"rect": [
+75.42,
+19.02,
+77.85,
+24.93
+],
+"space": "z25",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "W04_26",
+"name": "WC women",
+"floor": 0,
+"rect": [
+30.7,
+23.58,
+33.85,
+24.06
+],
+"space": "z26",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "W04_26",
+"name": "WC women",
+"floor": 0,
+"rect": [
+30.7,
+24.06,
+33.85,
+24.96
+],
+"space": "z26",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "W04_26",
+"name": "WC women",
+"floor": 0,
+"rect": [
+30.7,
+24.96,
+33.7,
+28.09
+],
+"space": "z26",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "E11_27",
+"name": "Hall store",
+"floor": 0,
+"rect": [
+74.38,
+10.26,
+77.19,
+14.4
+],
+"space": "z27",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "E35_28",
+"name": "Cafe store",
+"floor": 0,
+"rect": [
+71.33,
+7.17,
+75.25,
+10.1
+],
+"space": "z28",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "W05_29",
+"name": "WC men",
+"floor": 0,
+"rect": [
+30.7,
+20.09,
+33.7,
+21.97
+],
+"space": "z29",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "W05_29",
+"name": "WC men",
+"floor": 0,
+"rect": [
+30.7,
+21.97,
+33.85,
+22.87
+],
+"space": "z29",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "W05_29",
+"name": "WC men",
+"floor": 0,
+"rect": [
+30.7,
+22.87,
+33.7,
+23.43
+],
+"space": "z29",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "E36_30",
+"name": "Info",
+"floor": 0,
+"rect": [
+53.55,
+7.89,
+56.26,
+8.91
+],
+"space": "z30",
+"access": "open",
+"users": [],
+"people": null
+},
+{
+"key": "E36_30",
+"name": "Info",
+"floor": 0,
+"rect": [
+52.84,
+8.91,
+56.25,
+10.49
+],
+"space": "z30",
+"access": "open",
+"users": [],
+"people": null
+},
+{
+"key": "E36_30",
+"name": "Info",
+"floor": 0,
+"rect": [
+52.83,
+10.49,
+55.54,
+11.51
+],
+"space": "z30",
+"access": "open",
+"users": [],
+"people": null
+},
+{
+"key": "W07_31",
+"name": "Info",
+"floor": 0,
+"rect": [
+37.17,
+21.18,
+39.12,
+24.02
+],
+"space": "z31",
+"access": "open",
+"users": [],
+"people": null
+},
+{
+"key": "E24_32",
+"name": "Storage",
+"floor": 1,
+"rect": [
+68.17,
+16.36,
+73.94,
+16.84
+],
+"space": "z32",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "E11_33",
+"name": "Storage",
+"floor": 0,
+"rect": [
+33.85,
+26.57,
+34.85,
+27.78
+],
+"space": "z33",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "E11_33",
+"name": "Storage",
+"floor": 0,
+"rect": [
+33.85,
+27.78,
+34.85,
+28.07
+],
+"space": "z33",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "E11_34",
+"name": "Storage",
+"floor": 0,
+"rect": [
+74.38,
+14.55,
+75.25,
+16.0
+],
+"space": "z34",
+"access": "service",
+"users": [],
+"people": null
+}
+],
+"decks": [
+{
+"name": "floor slab",
+"floor": 0,
+"rings": [
+[
+[
+62.19,
+1.51
+],
+[
+62.18,
+3.37
+],
+[
+59.57,
+3.37
+],
+[
+54.24,
+1.63
+],
+[
+54.24,
+7.04
+],
+[
+49.81,
+16.91
+],
+[
+49.81,
+25.2
+],
+[
+90.24,
+25.2
+],
+[
+90.24,
+3.46
+],
+[
+83.39,
+3.46
+],
+[
+77.97,
+1.51
+],
+[
+77.96,
+3.43
+],
+[
+75.26,
+3.43
+],
+[
+70.1,
+1.63
+],
+[
+70.09,
+3.41
+],
+[
+67.43,
+3.41
+],
+[
+62.19,
+1.51
+]
+]
+]
+},
+{
+"name": "floor slab",
+"floor": 0,
+"rings": [
+[
+[
+15.08,
+16.67
+],
+[
+10.25,
+16.67
+],
+[
+10.28,
+30.36
+],
+[
+32.48,
+30.46
+],
+[
+34.56,
+28.36
+],
+[
+39.36,
+24.41
+],
+[
+39.43,
+16.54
+],
+[
+37.72,
+16.54
+],
+[
+32.47,
+14.88
+],
+[
+32.47,
+16.48
+],
+[
+30.06,
+16.48
+],
+[
+25.28,
+15.06
+],
+[
+25.27,
+16.48
+],
+[
+22.73,
+16.48
+],
+[
+17.85,
+15.01
+],
+[
+17.84,
+16.45
+],
+[
+15.09,
+16.45
+],
+[
+15.08,
+16.67
+]
+]
+]
+},
+{
+"name": "floor slab",
+"floor": 1,
+"rings": [
+[
+[
+49.81,
+25.2
+],
+[
+90.24,
+25.21
+],
+[
+90.24,
+0.36
+],
+[
+52.49,
+0.36
+],
+[
+47.49,
+11.6
+],
+[
+47.49,
+15.01
+],
+[
+50.66,
+15.01
+],
+[
+49.81,
+16.91
+],
+[
+49.81,
+25.2
+]
+]
+]
+}
+],
+"doors": []
+}

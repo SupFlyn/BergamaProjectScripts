@@ -25,7 +25,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bergama_building_axo_v1 as A
 
-ROT = {"begum": 321.588}                                            # degrees counter-clockwise on the site: MB_TABLE of the site model script
+ROT = {"begum": 321.588, "hub": 310.094}                                            # degrees counter-clockwise on the site: MB_TABLE of the site model script
 LAT = 39.11952                                                      # bergama_environment.json
 TILT = 23.44                                                        # degrees, tilt of the earth's axis
 MM, CAP = 72 / 25.4, 0.716
@@ -41,11 +41,13 @@ def view(az=-45.0):
     return np.array([np.cross((0, 0, 1), v), -math.sin(e) * v + (0, 0, math.cos(e)), math.cos(e) * v + (0, 0, math.sin(e))]), v
 
 
-# box, columns, drawn mm per m, open ground between the volumes (x0 y0 x1 y1, model m), words of the three steps
+# box, columns, drawn mm per m, open ground between the volumes (x0 y0 x1 y1, model m; a ramp also has its height at x0 and x1), words of the three steps
 IDEA = {"n6": {"box": (88.25, 105.0), "cols": 1, "k": 0.45, "open": [(23.2, 33.0, 28.8, 51.0), (65.2, 33.0, 76.8, 51.0)], "h": 3.3,
                "say": ["Research, teaching, public", "Open ground between", "One roof over all three"]},
         "begum": {"box": (152.2, 76.0), "cols": 3, "k": 0.56, "open": [(31.8, 3.0, 56.8, 21.2)], "h": 2.9, "upper": "roof",
-                  "say": ["Four houses", "One shared court", "Folded roofs"]}}
+                  "say": ["Four houses", "One shared court", "Folded roofs"]},
+        "hub": {"box": (152.2, 76.0), "cols": 3, "k": 0.56, "open": [(1.0, 11.6, 47.5, 14.0, 0.1, 3.6)], "h": 3.2,
+                "say": ["Two blocks", "A ramp joins them", "Folded roofs"]}}
 
 
 def width(s, key, bold=0):
@@ -189,9 +191,10 @@ def idea(key, todo, out, px):
             if O.get("upper") == "roof":                            # small voids or big ones: here the high roofs give the outline
                 g = A.unary_union([A.rect_of(*q["box"]) for q in roof_planes(todo) if q["low"] > z + 2]).buffer(-0.3, join_style=2)
         for q in getattr(g, "geoms", [g]):
+            q = A.Polygon(q.exterior, [r for r in q.interiors if A.Polygon(r).area > 10])      # gaps between rooms are no courts
             m = trimesh.creation.extrude_polygon(q, O["h"])
             vol.append((np.asarray(m.vertices)[m.faces] + (0, 0, z), A.fill("proposed"), False, "proposed"))
-    open_ = [(np.array(((a, b, 0.05), (c, b, 0.05), (c, d, 0.05), (a, d, 0.05)))[[[0, 1, 2], [0, 2, 3]]], A.fill("marker"), True, "court") for a, b, c, d in O["open"]]
+    open_ = [(np.array(((a, b, e), (c, b, f), (c, d, f), (a, d, e)))[[[0, 1, 2], [0, 2, 3]]], A.fill("marker"), True, "court") for a, b, c, d, e, f in (tuple(q) + (0.05, 0.05)[:6 - len(q)] for q in O["open"])]
     done = [(P, A.fill(q), False, q) for P, c, q, loose, lo, _h, _f in todo if not loose]
     q = np.concatenate([P.reshape(-1, 3) for P, *_ in vol + done]) @ R.T
     frame = (q.min(0), q.max(0))
@@ -230,7 +233,7 @@ def sun(key, todo, out, px):
         text(p, i * (w + 2), 5, day, "drawing_label", 1)
         text(p, i * (w + 2), 11, "noon, sun %.0f° high" % h, "drawing_label")
         A.log("%s: sun %.1f degrees high, a wall 6 m high casts %.1f m" % (day, h, 6 / math.tan(math.radians(h))))
-    text(p, 0, H - 1, "Shadows of the building alone, without trees and court canopy", "small_room")
+    text(p, 0, H - 1, "Shadows of the building alone, without trees" + (" and court canopy" if key == "begum" else ""), "small_room")
     d.save(os.path.join(out, "sun_and_shade.pdf"), garbage=4, deflate=True)
 
 

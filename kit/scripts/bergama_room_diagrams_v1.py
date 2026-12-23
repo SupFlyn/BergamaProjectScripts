@@ -80,7 +80,7 @@ def n6_rooms(path):
     log("%s: %d rooms, %d decks" % (os.path.basename(p), len(rooms), len(decks)))
 
 
-# ------------------------------------------------------------------ Begum: zones and floor slabs out of the render model
+# ------------------------------------------------------------------ Begum, Nil: zones and floor slabs out of the render model
 OURS = {"begum": {
     "name": "Community Production Center", "file": "Begum_community_plan_SON2.pln", "levels": [0.0, 3.0],
     # who uses a room, who may enter = Claude's reading of the zone names, 23 Dec 2026, not checked by Begum yet
@@ -88,7 +88,19 @@ OURS = {"begum": {
               "Visitors": ["Exhibition", "Cafe", "Waiting Hall", "Foyer / open hall", "Info point (east)"]},
     "access": {"open": ["Cafe", "Dining", "Exhibition", "Waiting Hall", "Foyer / open hall", "Hall / spine", "Info point (east)"],
                "booked": ["Kitchen Workshop", "Textile Workshop", "Scroll Workshop", "Scroll Drying", "Event hall"], "service": ["Kitchen", "Storage", "WC", "Store / technical"]},
-    "words": {"booked": "Workshops, events"}, "skip": ["Atrium"]}}
+    "words": {"booked": "Workshops, events"}, "skip": ["Atrium"]},
+    "hub": {
+    "name": "Connection Hub", "file": "nilSon3 (14 Dec 2026, stand-in until the newest hub file is known)", "levels": [0.0, 3.5],
+    # who uses a room, who may enter = Claude's reading of the zone names, 23 Dec 2026, not checked by Nil yet
+    "users": {"Residents": ["Multipurpose hall", "Swap + repair", "Dance / movement studio", "Yoga studio", "Small studio"],
+              "Students": ["Reading room + library", "Quiet study room 1", "Quiet study room 2", "Co-working"],
+              "Youth": ["Kids play room", "Youth + gaming lounge"],
+              "Visitors": ["Exhibition hall", "Cafe + lounge", "Foyer + info", "Entry + info", "Terrace lobby + reading lounge"]},
+    "access": {"open": ["Exhibition hall", "Cafe + lounge", "Foyer + info", "Entry + info", "Info", "Reading room + library", "Terrace lobby + reading lounge"],
+               "booked": ["Multipurpose hall", "Swap + repair", "Dance / movement studio", "Yoga studio", "Small studio", "Kids play room", "Youth + gaming lounge", "Co-working", "Quiet study room 1",
+                          "Quiet study room 2"],
+               "service": ["Cafe kitchen", "Cafe store", "Hall store", "Storage", "WC men", "WC women", "Changing men", "Changing women"], "way": ["Stair + lift"]},
+    "words": {"booked": "Studios, events"}, "skip": []}}
 
 
 def rects(ring):
@@ -124,7 +136,7 @@ def model_rooms(path):
                           "users": [u for u, k in O["users"].items() if n in k], "people": int(z["area"] / m2) if m2 and not j else None})
     F = {z: [] for z in O["levels"]}                                 # upper faces of the slabs at the floor levels
     for n, g in trimesh.load(path, process=False).geometry.items():
-        if n.startswith("BUILDINGELEMENTPROXY"):
+        if n.startswith(("BUILDINGELEMENTPROXY", "SLAB")):
             t = g.vertices[g.faces]
             up = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
             for q in t[(up[:, 1] > 0.98 * np.linalg.norm(up, axis=1)) & (np.linalg.norm(up, axis=1) > 1e-3)]:
@@ -258,16 +270,17 @@ def people(D, u):
 
 
 def users(D, out, w, h):
-    p, gap = Page(w, h), 4.0
     n = len(D["groups"])
+    p, gap = Page(w, h), 2.0 if w > h and n > 3 else 4.0             # four in a row: the words need the width
     col = n if w > h else 2
     cw, ch = (w - (col - 1) * gap) / col, (h + gap) / math.ceil(n / col) - gap
     for i, u in enumerate(D["groups"]):
         x, y = (i % col) * (cw + gap), (i // col) * (ch + gap)
         v = fit(p, D, x, y, cw, ch - 12, (0, 40 * U))
         v.floors(lambda r: fill("marker") if u in r["users"] else fill("room_circ"), line("contour"), decks=False)
-        p.text(x, y + ch - 6, u, "caption", bold=True)
-        p.text(x, y + ch - 0.8, "up to %d people" % people(D, u), "drawing_label", GREY)
+        yt = y + ch - 0.8 if gap == 4 else min(y + ch - 0.8, v.size()[3] + 14)
+        p.text(x, yt - 5.2, u, "caption", bold=True)
+        p.text(x, yt, "up to %d people" % people(D, u), "drawing_label", GREY)
         log("%s: %s = %d" % (u, " + ".join("%s %d" % (r["name"], r["people"]) for r in D["rooms"] if u in r["users"] and r["people"]), people(D, u)))
     p.save(os.path.join(out, "users.pdf"))
 

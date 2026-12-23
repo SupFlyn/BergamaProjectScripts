@@ -36,12 +36,15 @@ LIGHT = (0.70, 0.30)                                                # share of l
 SHADE = 0.72                                                        # what stays of the light in a cast shadow
 SKIP = re.compile(r"^SITE")
 TONE = {"open": "room_public", "booked": "room_lab", "staff": "room_lab", "service": "room_service"}      # access -> room pen; the rest stays white
-# name of the sheet box -> mm, layers in it from top to bottom; lift = m on the page between two layers; k = mm per m; shift = rooms file -> model
+# name of the sheet box -> mm, layers in it from top to bottom; high = a one-storey part is higher than the first floor; lift = m on the page between two layers; k = mm per m; shift = rooms file -> model
 SHEET = {"n6": {"levels": [0.0, 3.5], "k": 1.04, "lift": 57.0, "shift": (17, 33),
                 "boxes": {"exploded_axonometry": ((136, 255), ["Roof", "Timber structure", "First floor", "Ground floor"])}},
          "begum": {"levels": [0.0, 3.0], "k": 2.6, "lift": 29.0, "shift": (0, 0),
                    "boxes": {"exploded_axonometry_upper_part": ((291, 196), ["Roof", "Timber structure"]),
-                             "exploded_axonometry_lower_part": ((291, 191), ["First floor", "Ground floor"])}}}
+                             "exploded_axonometry_lower_part": ((291, 191), ["First floor", "Ground floor"])}},
+         "hub": {"levels": [0.0, 3.5], "k": 1.95, "lift": 27.0, "shift": (0, 0), "say": {"Timber structure": "Columns"}, "high": True,
+                 "boxes": {"exploded_axonometry_upper_part": ((291, 166), ["Roof", "Timber structure"]),
+                           "exploded_axonometry_lower_part": ((291, 161), ["First floor", "Ground floor"])}}}
 FLAGS = []
 
 
@@ -270,7 +273,12 @@ def main():
             a = np.array(((x0 + dx, y0 + dy, z), (x1 + dx, y0 + dy, z), (x1 + dx, y1 + dy, z), (x0 + dx, y1 + dy, z)))
             L[names[q["floor"]]].append((a[[[0, 1, 2], [0, 2, 3]]], fill(TONE[q["access"]]), False, "room"))
     todo, low = sort_parts(path, lev)
+    ramp = unary_union([f for _P, c, _k, _l, _lo, hi, f in todo if c == "ROOF" and hi < lev[1] + 0.15]).buffer(1.5)     # sloped plates up to the first floor
     for P, c, k, loose, lo, hi, foot in todo:
+        if not loose and not ramp.is_empty and hi < lev[1] + 1.3 and ramp.contains(foot.centroid) and c in ("ROOF", "RAILING", "COLUMN"):
+            L["Ground floor"].append((P, fill(k), False, k))        # a ramp stays whole
+            count["ramp parts"] = count.get("ramp parts", 0) + 1
+            continue
         if c == "ROOF":
             L["Roof"].append((P, fill(k), False, k))
             count["roof parts"] = count.get("roof parts", 0) + 1
@@ -283,6 +291,8 @@ def main():
         for i, z in enumerate(lev):
             if i and not loose and (c == "COLUMN" and not area[i].contains(foot.centroid) or any(hi < t and q.intersection(foot).area > 0.5 * foot.area for q, t in low)):
                 continue                                        # walls and columns of the parts without this floor
+            if i and O.get("high") and c in ("WALL", "WINDOW", "DOOR") and not area[1].intersects(foot):
+                continue                                        # one storey, but higher than the first floor
             a, b = z - (0.6 if i else 0.4), z + CUT
             if hi <= a + 0.02 or lo >= b:
                 continue
@@ -344,7 +354,7 @@ def page(name, fp, w, h, layers, lo, hi, O, out):
     p.insert_image(p.rect, filename=fp)
     font = next(q for q in (r"C:\Windows\Fonts\arialbd.ttf", "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf") if os.path.isfile(q))
     for i, s in enumerate(layers):
-        p.insert_text((0, ((i + 1) * O["lift"] * O["k"] - 3) * MM), s, fontsize=T["drawing_label"] / 0.716 * MM, fontname="FB", fontfile=font, color=tuple(INK / 255))
+        p.insert_text((0, ((i + 1) * O["lift"] * O["k"] - 3) * MM), O.get("say", {}).get(s, s), fontsize=T["drawing_label"] / 0.716 * MM, fontname="FB", fontfile=font, color=tuple(INK / 255))
     d.save(os.path.join(out, name + ".pdf"), garbage=4, deflate=True)
 
 

@@ -28,10 +28,10 @@ import bergama_site_maps_v1 as S1
 from bergama_site_maps_v1 import INK, MM, T, Sheet, arg, log, pen
 
 W, H = 152.2, 76.0
-WIN = 210.0                                                         # m, width of the window
 VB = 7228.3823513                                                   # width of the masterplan drawing in its units
-# place on the site (MB_TABLE of the site model script), offset of the render model, court in model m
-PLACE = {"begum": {"origin": (30523.937, 31516.079), "rot": 321.588, "offset": (54, -77), "court": (44.0, 10.0), "file": "link_to_the_river"}}
+# place on the site (MB_TABLE of the site model script), offset of the render model, court (or another starting point: say = its name; at = its place in the window, win = width of the window in m) in model m
+PLACE = {"begum": {"origin": (30523.937, 31516.079), "rot": 321.588, "offset": (54, -77), "court": (44.0, 10.0), "file": "link_to_the_river"},
+         "hub": {"origin": (29695.203, 32668.687), "rot": 310.094, "offset": (14, 1), "court": (44.5, 18.5), "say": "Entrance", "at": (0.62, 0.39), "win": 235.0, "file": "link_to_the_river"}}
 CELL = 0.5                                                          # m, raster of the ways
 
 
@@ -65,6 +65,7 @@ def smooth(p, n=9):
 
 def main():
     P = PLACE[arg("--building")]
+    WIN = P.get("win", 210.0)                                       # m, width of the window
     r = math.radians(P["rot"])
     R = np.array(((math.cos(r), -math.sin(r)), (math.sin(r), math.cos(r))))
     inv = np.linalg.inv(Z.M)
@@ -75,7 +76,8 @@ def main():
     ground = unary_union([Polygon(plan(np.array(box(*q["rect"]).exterior.coords))) for q in A.load("rooms_%s.json" % arg("--building"))["rooms"] if q["floor"] == 0]).buffer(0.5 / Z.U)
     court = plan([P["court"]])[0]
     k = W / WIN                                                     # mm per m
-    x0, y0 = court[0] - WIN / Z.U / 2, court[1] - H / k / Z.U * 0.46
+    fx, fy = P.get("at", (0.5, 0.46))                                 # place of the starting point in the window
+    x0, y0 = court[0] - WIN / Z.U * fx, court[1] - H / k / Z.U * fy
     win = box(x0, y0, x0 + WIN / Z.U, y0 + H / k / Z.U)
     on = lambda p: (np.asarray(p, float) - (x0, y0)) * Z.U * k      # masterplan units -> mm
     root = etree.parse(arg("--svg"), etree.XMLParser(huge_tree=True)).getroot()
@@ -111,7 +113,7 @@ def main():
         s.poly(g, *pen("bike"), 0.1, True)
     mark = pen("marker")[0]
     ends = {}
-    for name, goal in (("street", street & free), ("stream", on_(bike.buffer(1.5)))):
+    for name, goal in (("street", street & free), ("stream", on_(bike.buffer(1.5).intersection(water.buffer(40 / Z.U))))):
         q = way(free | goal, start, goal, cost)
         if q is None:
             log("FLAG no way over the paving to the %s" % name)
@@ -131,7 +133,7 @@ def main():
         log("from there to the water's edge: %.0f m; house to water, straight: %.0f m" % (a.distance(b) * Z.U, house.distance(water) * Z.U))
     q = on([court])[0]
     s.dot(*q, 2.2, INK, mark, 0.25)
-    s.text(q[0], q[1] - 4, "Court", "drawing_label", bold=True, al="c", halo=True)
+    s.text(q[0], q[1] - 4, P.get("say", "Court"), "drawing_label", bold=True, al="c", halo=True)
     for name, (p, m) in ends.items():
         i = len(p) // 2 if name == "stream" else len(p) * 4 // 5
         t = on(p[i:i + 1])[0]
