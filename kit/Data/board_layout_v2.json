@@ -1,0 +1,1431 @@
+{
+ "A0-1": {
+  "title": "A0-1  Site analysis",
+  "sheet": [
+   841,
+   1189
+  ],
+  "free_mm": 2,
+  "items": [
+   {
+    "x": 20,
+    "y": 20,
+    "w": 520,
+    "h": 255,
+    "kind": "picture",
+    "label": "Big view of the valley",
+    "detail": "heights axonometry of the town"
+   },
+   {
+    "x": 550,
+    "y": 20,
+    "w": 271,
+    "h": 255,
+    "kind": "text",
+    "label": "Background",
+    "detail": "short text, town location, history line"
+   },
+   {
+    "x": 20,
+    "y": 285,
+    "w": 192.8,
+    "h": 140,
+    "kind": "diagram",
+    "label": "Urban fabric",
+    "detail": "built / open"
+   },
+   {
+    "x": 222.8,
+    "y": 285,
+    "w": 192.8,
+    "h": 140,
+    "kind": "diagram",
+    "label": "Land use + heritage",
+    "detail": "new map"
+   },
+   {
+    "x": 425.5,
+    "y": 285,
+    "w": 192.8,
+    "h": 140,
+    "kind": "diagram",
+    "label": "Public spaces",
+    "detail": "new map"
+   },
+   {
+    "x": 628.2,
+    "y": 285,
+    "w": 192.8,
+    "h": 140,
+    "kind": "diagram",
+    "label": "Walking + crossings",
+    "detail": "new map"
+   },
+   {
+    "x": 20,
+    "y": 435,
+    "w": 490.4,
+    "h": 315,
+    "kind": "scaled",
+    "label": "Corridor map",
+    "detail": "water, levels, stream edge, planting"
+   },
+   {
+    "x": 520.4,
+    "y": 435,
+    "w": 300.6,
+    "h": 315,
+    "kind": "diagram",
+    "label": "Reading strips",
+    "detail": "distance to water, edge types, plants, users"
+   },
+   {
+    "x": 20,
+    "y": 760,
+    "w": 192.8,
+    "h": 145,
+    "kind": "picture",
+    "label": "Walled stream",
+    "detail": "#ph5782"
+   },
+   {
+    "x": 222.8,
+    "y": 760,
+    "w": 192.8,
+    "h": 145,
+    "kind": "picture",
+    "label": "Bare bank at the Ulucami bridge",
+    "detail": "#ph5793"
+   },
+   {
+    "x": 425.5,
+    "y": 760,
+    "w": 192.8,
+    "h": 145,
+    "kind": "picture",
+    "label": "Stream goes under the town",
+    "detail": "#ph5839"
+   },
+   {
+    "x": 628.2,
+    "y": 760,
+    "w": 192.8,
+    "h": 145,
+    "kind": "picture",
+    "label": "Walk fenced off from the water",
+    "detail": "#ph5773"
+   },
+   {
+    "x": 20,
+    "y": 915,
+    "w": 801,
+    "h": 105,
+    "kind": "scaled",
+    "label": "Site sections S1, S2, S5, S6",
+    "detail": "one black ground line over the full width"
+   },
+   {
+    "x": 20,
+    "y": 1030,
+    "w": 801,
+    "h": 115,
+    "kind": "diagram",
+    "label": "Design criteria",
+    "detail": "finding > criterion > node that answers it (closes the sheet)"
+   },
+   {
+    "x": 20,
+    "y": 1155,
+    "w": 801,
+    "h": 12,
+    "kind": "text",
+    "label": "Names, sources, AI note",
+    "detail": ""
+   }
+  ]
+ },
+ "A0-2": {
+  "title": "A0-2  Concept",
+  "sheet": [
+   841,
+   1189
+  ],
+  "free_mm": 0,
+  "items": [
+   {
+    "x": 20,
+    "y": 20,
+    "w": 520,
+    "h": 285,
+    "kind": "picture",
+    "label": "SELINOS, LAYERS OF FLOW",
+    "detail": "over a view of the whole corridor, 52 cm wide"
+   },
+   {
+    "x": 550,
+    "y": 20,
+    "w": 271,
+    "h": 285,
+    "kind": "text",
+    "label": "Concept text",
+    "detail": "Reconnecting Water, Heritage and Urban Life"
+   },
+   {
+    "x": 20,
+    "y": 315,
+    "w": 192.8,
+    "h": 100,
+    "kind": "diagram",
+    "label": "Water",
+    "detail": "one idea,"
+   },
+   {
+    "x": 222.8,
+    "y": 315,
+    "w": 192.8,
+    "h": 100,
+    "kind": "diagram",
+    "label": "Public life",
+    "detail": "four layers"
+   },
+   {
+    "x": 425.5,
+    "y": 315,
+    "w": 192.8,
+    "h": 100,
+    "kind": "diagram",
+    "label": "Access",
+    "detail": "of one"
+   },
+   {
+    "x": 628.2,
+    "y": 315,
+    "w": 192.8,
+    "h": 100,
+    "kind": "diagram",
+    "label": "Landscape + heritage",
+    "detail": "drawing"
+   },
+   {
+    "x": 20,
+    "y": 425,
+    "w": 125.2,
+    "h": 120,
+    "kind": "diagram",
+    "label": "N1",
+    "detail": "role + small axo"
+   },
+   {
+    "x": 155.2,
+    "y": 425,
+    "w": 125.2,
+    "h": 120,
+    "kind": "diagram",
+    "label": "N2",
+    "detail": "role + small axo"
+   },
+   {
+    "x": 290.3,
+    "y": 425,
+    "w": 125.2,
+    "h": 120,
+    "kind": "diagram",
+    "label": "N3",
+    "detail": "role + small axo"
+   },
+   {
+    "x": 425.5,
+    "y": 425,
+    "w": 125.2,
+    "h": 120,
+    "kind": "diagram",
+    "label": "N4",
+    "detail": "role + small axo"
+   },
+   {
+    "x": 560.7,
+    "y": 425,
+    "w": 125.2,
+    "h": 120,
+    "kind": "diagram",
+    "label": "N5",
+    "detail": "role + small axo"
+   },
+   {
+    "x": 695.8,
+    "y": 425,
+    "w": 125.2,
+    "h": 120,
+    "kind": "diagram",
+    "label": "N6",
+    "detail": "role + small axo"
+   },
+   {
+    "x": 20,
+    "y": 695,
+    "w": 152.2,
+    "h": 150,
+    "kind": "edge",
+    "label": "Stream edge block 1",
+    "detail": "UE5 render, 24 x 24 m"
+   },
+   {
+    "x": 182.2,
+    "y": 695,
+    "w": 152.2,
+    "h": 150,
+    "kind": "edge",
+    "label": "Stream edge block 2",
+    "detail": "UE5 render, 24 x 24 m"
+   },
+   {
+    "x": 344.4,
+    "y": 695,
+    "w": 152.2,
+    "h": 150,
+    "kind": "edge",
+    "label": "Stream edge block 3",
+    "detail": "UE5 render, 24 x 24 m"
+   },
+   {
+    "x": 506.6,
+    "y": 695,
+    "w": 152.2,
+    "h": 150,
+    "kind": "edge",
+    "label": "Stream edge block 4",
+    "detail": "UE5 render, 24 x 24 m"
+   },
+   {
+    "x": 668.8,
+    "y": 695,
+    "w": 152.2,
+    "h": 150,
+    "kind": "edge",
+    "label": "Stream edge block 5",
+    "detail": "UE5 render, 24 x 24 m"
+   },
+   {
+    "x": 20,
+    "y": 855,
+    "w": 395.5,
+    "h": 130,
+    "kind": "diagram",
+    "label": "Water balance",
+    "detail": "4 charts, new colours"
+   },
+   {
+    "x": 425.5,
+    "y": 855,
+    "w": 395.5,
+    "h": 130,
+    "kind": "diagram",
+    "label": "Canopy system",
+    "detail": "slim version, view + rule steps"
+   },
+   {
+    "x": 20,
+    "y": 995,
+    "w": 801,
+    "h": 152,
+    "kind": "scaled",
+    "label": "Four seasons section",
+    "detail": "full width, dusk sky, black ground"
+   },
+   {
+    "x": 20,
+    "y": 1157,
+    "w": 801,
+    "h": 12,
+    "kind": "text",
+    "label": "Names, sources, AI note",
+    "detail": ""
+   },
+   {
+    "x": 20,
+    "y": 555,
+    "w": 270,
+    "h": 62,
+    "kind": "picture",
+    "label": "1  October: an ecological corridor",
+    "detail": "#st1"
+   },
+   {
+    "x": 300,
+    "y": 555,
+    "w": 270,
+    "h": 62,
+    "kind": "picture",
+    "label": "2  November, Panel II: six nodes",
+    "detail": "#st2"
+   },
+   {
+    "x": 20,
+    "y": 623,
+    "w": 270,
+    "h": 62,
+    "kind": "picture",
+    "label": "3  December, Panel III: the masterplan",
+    "detail": "#st3"
+   },
+   {
+    "x": 300,
+    "y": 623,
+    "w": 270,
+    "h": 62,
+    "kind": "picture",
+    "label": "5  Today: new colours, N6 follows",
+    "detail": "#st5"
+   },
+   {
+    "x": 580,
+    "y": 555,
+    "w": 115.5,
+    "h": 130,
+    "kind": "picture",
+    "label": "4  N6 before the critique",
+    "detail": "#st4a"
+   },
+   {
+    "x": 705.5,
+    "y": 555,
+    "w": 115.5,
+    "h": 130,
+    "kind": "picture",
+    "label": "N6 as one building",
+    "detail": "#st4b"
+   }
+  ]
+ },
+ "B1": {
+  "title": "B1  Masterplan 1:1000",
+  "sheet": [
+   2850,
+   590
+  ],
+  "free_mm": 0,
+  "items": [
+   {
+    "x": 2.5,
+    "y": 0,
+    "w": 2845,
+    "h": 529,
+    "kind": "scaled",
+    "label": "Your masterplan, whole site, true 1:1000",
+    "detail": "frames N1 to N6, 12 section lines, viewpoints with direction, three projects marked"
+   },
+   {
+    "x": 20,
+    "y": 537,
+    "w": 560,
+    "h": 45,
+    "kind": "text",
+    "label": "Title, names",
+    "detail": ""
+   },
+   {
+    "x": 590,
+    "y": 537,
+    "w": 1150,
+    "h": 45,
+    "kind": "text",
+    "label": "Legend: water, routes, green, existing / proposed",
+    "detail": ""
+   },
+   {
+    "x": 1750,
+    "y": 537,
+    "w": 420,
+    "h": 45,
+    "kind": "text",
+    "label": "Scale bar, north",
+    "detail": ""
+   },
+   {
+    "x": 2180,
+    "y": 537,
+    "w": 650,
+    "h": 45,
+    "kind": "text",
+    "label": "Sources, AI note",
+    "detail": ""
+   }
+  ]
+ },
+ "B2": {
+  "title": "B2  Six nodes 1:500",
+  "sheet": [
+   2850,
+   590
+  ],
+  "free_mm": 2,
+  "items": [
+   {
+    "x": 12.9,
+    "y": 10,
+    "w": 460,
+    "h": 14,
+    "kind": "text",
+    "label": "N1  name",
+    "detail": ""
+   },
+   {
+    "x": 12.9,
+    "y": 29,
+    "w": 460,
+    "h": 200,
+    "kind": "scaled",
+    "label": "Plan 1:500",
+    "detail": "230 x 100 m, levels, entrances, viewpoints"
+   },
+   {
+    "x": 12.9,
+    "y": 234,
+    "w": 227,
+    "h": 98,
+    "kind": "picture",
+    "label": "View 1",
+    "detail": ""
+   },
+   {
+    "x": 245.9,
+    "y": 234,
+    "w": 227,
+    "h": 98,
+    "kind": "picture",
+    "label": "View 2",
+    "detail": ""
+   },
+   {
+    "x": 12.9,
+    "y": 337,
+    "w": 460,
+    "h": 118,
+    "kind": "scaled",
+    "label": "Section N1-A  1:500",
+    "detail": "bank to bank"
+   },
+   {
+    "x": 12.9,
+    "y": 460,
+    "w": 460,
+    "h": 118,
+    "kind": "scaled",
+    "label": "Section N1-B  1:500",
+    "detail": "bank to bank"
+   },
+   {
+    "x": 485.7,
+    "y": 10,
+    "w": 460,
+    "h": 14,
+    "kind": "text",
+    "label": "N2  name",
+    "detail": ""
+   },
+   {
+    "x": 485.7,
+    "y": 29,
+    "w": 460,
+    "h": 200,
+    "kind": "scaled",
+    "label": "Plan 1:500",
+    "detail": "230 x 100 m, levels, entrances, viewpoints"
+   },
+   {
+    "x": 485.7,
+    "y": 234,
+    "w": 227,
+    "h": 98,
+    "kind": "picture",
+    "label": "View 1",
+    "detail": ""
+   },
+   {
+    "x": 718.7,
+    "y": 234,
+    "w": 227,
+    "h": 98,
+    "kind": "picture",
+    "label": "View 2",
+    "detail": ""
+   },
+   {
+    "x": 485.7,
+    "y": 337,
+    "w": 460,
+    "h": 118,
+    "kind": "scaled",
+    "label": "Section N2-A  1:500",
+    "detail": "bank to bank"
+   },
+   {
+    "x": 485.7,
+    "y": 460,
+    "w": 460,
+    "h": 118,
+    "kind": "scaled",
+    "label": "Section N2-B  1:500",
+    "detail": "bank to bank"
+   },
+   {
+    "x": 958.6,
+    "y": 10,
+    "w": 460,
+    "h": 14,
+    "kind": "text",
+    "label": "N3  name",
+    "detail": ""
+   },
+   {
+    "x": 958.6,
+    "y": 29,
+    "w": 460,
+    "h": 200,
+    "kind": "scaled",
+    "label": "Plan 1:500",
+    "detail": "230 x 100 m, levels, entrances, viewpoints"
+   },
+   {
+    "x": 958.6,
+    "y": 234,
+    "w": 227,
+    "h": 98,
+    "kind": "picture",
+    "label": "View 1",
+    "detail": ""
+   },
+   {
+    "x": 1191.6,
+    "y": 234,
+    "w": 227,
+    "h": 98,
+    "kind": "picture",
+    "label": "View 2",
+    "detail": ""
+   },
+   {
+    "x": 958.6,
+    "y": 337,
+    "w": 460,
+    "h": 118,
+    "kind": "scaled",
+    "label": "Section N3-A  1:500",
+    "detail": "bank to bank"
+   },
+   {
+    "x": 958.6,
+    "y": 460,
+    "w": 460,
+    "h": 118,
+    "kind": "scaled",
+    "label": "Section N3-B  1:500",
+    "detail": "bank to bank"
+   },
+   {
+    "x": 1431.4,
+    "y": 10,
+    "w": 460,
+    "h": 14,
+    "kind": "text",
+    "label": "N4  name",
+    "detail": ""
+   },
+   {
+    "x": 1431.4,
+    "y": 29,
+    "w": 460,
+    "h": 200,
+    "kind": "scaled",
+    "label": "Plan 1:500",
+    "detail": "230 x 100 m, levels, entrances, viewpoints"
+   },
+   {
+    "x": 1431.4,
+    "y": 234,
+    "w": 227,
+    "h": 98,
+    "kind": "picture",
+    "label": "View 1",
+    "detail": ""
+   },
+   {
+    "x": 1664.4,
+    "y": 234,
+    "w": 227,
+    "h": 98,
+    "kind": "picture",
+    "label": "View 2",
+    "detail": ""
+   },
+   {
+    "x": 1431.4,
+    "y": 337,
+    "w": 460,
+    "h": 118,
+    "kind": "scaled",
+    "label": "Section N4-A  1:500",
+    "detail": "bank to bank"
+   },
+   {
+    "x": 1431.4,
+    "y": 460,
+    "w": 460,
+    "h": 118,
+    "kind": "scaled",
+    "label": "Section N4-B  1:500",
+    "detail": "bank to bank"
+   },
+   {
+    "x": 1904.3,
+    "y": 10,
+    "w": 460,
+    "h": 14,
+    "kind": "text",
+    "label": "N5  name",
+    "detail": ""
+   },
+   {
+    "x": 1904.3,
+    "y": 29,
+    "w": 460,
+    "h": 200,
+    "kind": "scaled",
+    "label": "Plan 1:500",
+    "detail": "230 x 100 m, levels, entrances, viewpoints"
+   },
+   {
+    "x": 1904.3,
+    "y": 234,
+    "w": 227,
+    "h": 98,
+    "kind": "picture",
+    "label": "View 1",
+    "detail": ""
+   },
+   {
+    "x": 2137.3,
+    "y": 234,
+    "w": 227,
+    "h": 98,
+    "kind": "picture",
+    "label": "View 2",
+    "detail": ""
+   },
+   {
+    "x": 1904.3,
+    "y": 337,
+    "w": 460,
+    "h": 118,
+    "kind": "scaled",
+    "label": "Section N5-A  1:500",
+    "detail": "bank to bank"
+   },
+   {
+    "x": 1904.3,
+    "y": 460,
+    "w": 460,
+    "h": 118,
+    "kind": "scaled",
+    "label": "Section N5-B  1:500",
+    "detail": "bank to bank"
+   },
+   {
+    "x": 2377.1,
+    "y": 10,
+    "w": 460,
+    "h": 14,
+    "kind": "text",
+    "label": "N6  name",
+    "detail": ""
+   },
+   {
+    "x": 2377.1,
+    "y": 29,
+    "w": 460,
+    "h": 200,
+    "kind": "scaled",
+    "label": "Plan 1:500",
+    "detail": "230 x 100 m, levels, entrances, viewpoints"
+   },
+   {
+    "x": 2377.1,
+    "y": 234,
+    "w": 227,
+    "h": 98,
+    "kind": "picture",
+    "label": "View 1",
+    "detail": ""
+   },
+   {
+    "x": 2610.1,
+    "y": 234,
+    "w": 227,
+    "h": 98,
+    "kind": "picture",
+    "label": "View 2",
+    "detail": ""
+   },
+   {
+    "x": 2377.1,
+    "y": 337,
+    "w": 460,
+    "h": 118,
+    "kind": "scaled",
+    "label": "Section N6-A  1:500",
+    "detail": "bank to bank"
+   },
+   {
+    "x": 2377.1,
+    "y": 460,
+    "w": 460,
+    "h": 118,
+    "kind": "scaled",
+    "label": "Section N6-B  1:500",
+    "detail": "bank to bank"
+   }
+  ]
+ },
+ "C-Nil": {
+  "title": "C  Nil, N1 hub, one sheet",
+  "sheet": [
+   841,
+   1189
+  ],
+  "free_mm": 0,
+  "items": [
+   {
+    "x": 20,
+    "y": 20,
+    "w": 520,
+    "h": 250,
+    "kind": "picture",
+    "label": "PROJECT TITLE over the main view",
+    "detail": "Connection Hub"
+   },
+   {
+    "x": 550,
+    "y": 20,
+    "w": 271,
+    "h": 250,
+    "kind": "text",
+    "label": "Concept, users, capacities",
+    "detail": "+ location on the masterplan"
+   },
+   {
+    "x": 20,
+    "y": 280,
+    "w": 152.2,
+    "h": 85,
+    "kind": "diagram",
+    "label": "Idea",
+    "detail": ""
+   },
+   {
+    "x": 182.2,
+    "y": 280,
+    "w": 152.2,
+    "h": 85,
+    "kind": "diagram",
+    "label": "Users",
+    "detail": ""
+   },
+   {
+    "x": 344.4,
+    "y": 280,
+    "w": 152.2,
+    "h": 85,
+    "kind": "diagram",
+    "label": "Public > private",
+    "detail": ""
+   },
+   {
+    "x": 506.6,
+    "y": 280,
+    "w": 152.2,
+    "h": 85,
+    "kind": "diagram",
+    "label": "Link to the river",
+    "detail": ""
+   },
+   {
+    "x": 668.8,
+    "y": 280,
+    "w": 152.2,
+    "h": 85,
+    "kind": "diagram",
+    "label": "Light + climate",
+    "detail": ""
+   },
+   {
+    "x": 20,
+    "y": 375,
+    "w": 500,
+    "h": 175,
+    "kind": "scaled",
+    "label": "Ground floor 1:200",
+    "detail": "rooms, dimensions, levels, viewpoints"
+   },
+   {
+    "x": 530,
+    "y": 375,
+    "w": 291,
+    "h": 175,
+    "kind": "diagram",
+    "label": "Exploded axonometry",
+    "detail": "upper part"
+   },
+   {
+    "x": 20,
+    "y": 560,
+    "w": 500,
+    "h": 170,
+    "kind": "scaled",
+    "label": "First floor 1:200",
+    "detail": ""
+   },
+   {
+    "x": 530,
+    "y": 560,
+    "w": 291,
+    "h": 170,
+    "kind": "diagram",
+    "label": "Exploded axonometry",
+    "detail": "lower part"
+   },
+   {
+    "x": 20,
+    "y": 740,
+    "w": 500,
+    "h": 70,
+    "kind": "scaled",
+    "label": "North elevation 1:200",
+    "detail": ""
+   },
+   {
+    "x": 530,
+    "y": 740,
+    "w": 291,
+    "h": 70,
+    "kind": "scaled",
+    "label": "East 1:200",
+    "detail": ""
+   },
+   {
+    "x": 20,
+    "y": 820,
+    "w": 500,
+    "h": 70,
+    "kind": "scaled",
+    "label": "South elevation 1:200",
+    "detail": ""
+   },
+   {
+    "x": 530,
+    "y": 820,
+    "w": 291,
+    "h": 70,
+    "kind": "scaled",
+    "label": "West 1:200",
+    "detail": ""
+   },
+   {
+    "x": 20,
+    "y": 900,
+    "w": 192.8,
+    "h": 95,
+    "kind": "picture",
+    "label": "View 1",
+    "detail": ""
+   },
+   {
+    "x": 222.8,
+    "y": 900,
+    "w": 192.8,
+    "h": 95,
+    "kind": "picture",
+    "label": "View 2",
+    "detail": ""
+   },
+   {
+    "x": 425.5,
+    "y": 900,
+    "w": 192.8,
+    "h": 95,
+    "kind": "picture",
+    "label": "View 3",
+    "detail": ""
+   },
+   {
+    "x": 628.2,
+    "y": 900,
+    "w": 192.8,
+    "h": 95,
+    "kind": "picture",
+    "label": "View 4",
+    "detail": ""
+   },
+   {
+    "x": 20,
+    "y": 1005,
+    "w": 537.9,
+    "h": 142,
+    "kind": "scaled",
+    "label": "Section A-A 1:200",
+    "detail": "dusk sky, black ground"
+   },
+   {
+    "x": 567.9,
+    "y": 1005,
+    "w": 253.1,
+    "h": 142,
+    "kind": "scaled",
+    "label": "Section B-B 1:200",
+    "detail": ""
+   },
+   {
+    "x": 20,
+    "y": 1157,
+    "w": 801,
+    "h": 12,
+    "kind": "text",
+    "label": "Name, number, AI note",
+    "detail": ""
+   }
+  ]
+ },
+ "C-Begum": {
+  "title": "C  Begüm, N5, one sheet",
+  "sheet": [
+   841,
+   1189
+  ],
+  "free_mm": 0,
+  "items": [
+   {
+    "x": 20,
+    "y": 20,
+    "w": 520,
+    "h": 220,
+    "kind": "picture",
+    "label": "PROJECT TITLE over the main view",
+    "detail": "Community Production Center"
+   },
+   {
+    "x": 550,
+    "y": 20,
+    "w": 271,
+    "h": 220,
+    "kind": "text",
+    "label": "Concept, users, capacities",
+    "detail": "+ location on the masterplan"
+   },
+   {
+    "x": 20,
+    "y": 250,
+    "w": 152.2,
+    "h": 85,
+    "kind": "diagram",
+    "label": "Idea",
+    "detail": ""
+   },
+   {
+    "x": 182.2,
+    "y": 250,
+    "w": 152.2,
+    "h": 85,
+    "kind": "diagram",
+    "label": "Users",
+    "detail": ""
+   },
+   {
+    "x": 344.4,
+    "y": 250,
+    "w": 152.2,
+    "h": 85,
+    "kind": "diagram",
+    "label": "Public > private",
+    "detail": ""
+   },
+   {
+    "x": 506.6,
+    "y": 250,
+    "w": 152.2,
+    "h": 85,
+    "kind": "diagram",
+    "label": "Link to the river",
+    "detail": ""
+   },
+   {
+    "x": 668.8,
+    "y": 250,
+    "w": 152.2,
+    "h": 85,
+    "kind": "diagram",
+    "label": "Light + climate",
+    "detail": ""
+   },
+   {
+    "x": 20,
+    "y": 345,
+    "w": 500,
+    "h": 205,
+    "kind": "scaled",
+    "label": "Ground floor 1:200",
+    "detail": "rooms, dimensions, levels, viewpoints"
+   },
+   {
+    "x": 530,
+    "y": 345,
+    "w": 291,
+    "h": 205,
+    "kind": "diagram",
+    "label": "Exploded axonometry",
+    "detail": "upper part"
+   },
+   {
+    "x": 20,
+    "y": 560,
+    "w": 500,
+    "h": 200,
+    "kind": "scaled",
+    "label": "First floor 1:200",
+    "detail": ""
+   },
+   {
+    "x": 530,
+    "y": 560,
+    "w": 291,
+    "h": 200,
+    "kind": "diagram",
+    "label": "Exploded axonometry",
+    "detail": "lower part"
+   },
+   {
+    "x": 20,
+    "y": 770,
+    "w": 500,
+    "h": 70,
+    "kind": "scaled",
+    "label": "North elevation 1:200",
+    "detail": ""
+   },
+   {
+    "x": 530,
+    "y": 770,
+    "w": 291,
+    "h": 70,
+    "kind": "scaled",
+    "label": "East 1:200",
+    "detail": ""
+   },
+   {
+    "x": 20,
+    "y": 850,
+    "w": 500,
+    "h": 70,
+    "kind": "scaled",
+    "label": "South elevation 1:200",
+    "detail": ""
+   },
+   {
+    "x": 530,
+    "y": 850,
+    "w": 291,
+    "h": 70,
+    "kind": "scaled",
+    "label": "West 1:200",
+    "detail": ""
+   },
+   {
+    "x": 20,
+    "y": 930,
+    "w": 192.8,
+    "h": 85,
+    "kind": "picture",
+    "label": "View 1",
+    "detail": ""
+   },
+   {
+    "x": 222.8,
+    "y": 930,
+    "w": 192.8,
+    "h": 85,
+    "kind": "picture",
+    "label": "View 2",
+    "detail": ""
+   },
+   {
+    "x": 425.5,
+    "y": 930,
+    "w": 192.8,
+    "h": 85,
+    "kind": "picture",
+    "label": "View 3",
+    "detail": ""
+   },
+   {
+    "x": 628.2,
+    "y": 930,
+    "w": 192.8,
+    "h": 85,
+    "kind": "picture",
+    "label": "View 4",
+    "detail": ""
+   },
+   {
+    "x": 20,
+    "y": 1025,
+    "w": 537.9,
+    "h": 122,
+    "kind": "scaled",
+    "label": "Section A-A 1:200",
+    "detail": "dusk sky, black ground"
+   },
+   {
+    "x": 567.9,
+    "y": 1025,
+    "w": 253.1,
+    "h": 122,
+    "kind": "scaled",
+    "label": "Section B-B 1:200",
+    "detail": ""
+   },
+   {
+    "x": 20,
+    "y": 1157,
+    "w": 801,
+    "h": 12,
+    "kind": "text",
+    "label": "Name, number, AI note",
+    "detail": ""
+   }
+  ]
+ },
+ "C-Aras": {
+  "title": "C  Aras, N6, one sheet, no break lines needed",
+  "sheet": [
+   841,
+   1189
+  ],
+  "free_mm": 1,
+  "items": [
+   {
+    "x": 20,
+    "y": 20,
+    "w": 420,
+    "h": 236,
+    "kind": "picture",
+    "label": "PROJECT TITLE over the main view",
+    "detail": "420 x 236 mm, v115, 116 dots per inch"
+   },
+   {
+    "x": 450,
+    "y": 20,
+    "w": 371,
+    "h": 112,
+    "kind": "text",
+    "label": "Concept, users, capacities",
+    "detail": "+ location on the masterplan"
+   },
+   {
+    "x": 450.0,
+    "y": 142,
+    "w": 88.25,
+    "h": 114,
+    "kind": "diagram",
+    "label": "Idea",
+    "detail": ""
+   },
+   {
+    "x": 544.25,
+    "y": 142,
+    "w": 88.25,
+    "h": 114,
+    "kind": "diagram",
+    "label": "Users",
+    "detail": ""
+   },
+   {
+    "x": 638.5,
+    "y": 142,
+    "w": 88.25,
+    "h": 114,
+    "kind": "diagram",
+    "label": "Public > lab",
+    "detail": ""
+   },
+   {
+    "x": 732.75,
+    "y": 142,
+    "w": 88.25,
+    "h": 114,
+    "kind": "diagram",
+    "label": "Water + plants",
+    "detail": ""
+   },
+   {
+    "x": 20,
+    "y": 266,
+    "w": 655,
+    "h": 264,
+    "kind": "scaled",
+    "label": "Ground floor 1:200",
+    "detail": "131 x 53 m, whole, no break line"
+   },
+   {
+    "x": 182,
+    "y": 406,
+    "w": 493,
+    "h": 124,
+    "kind": "scaled",
+    "label": "Site plan 1:500, approach, terrace and river side",
+    "detail": "in the empty corner of the L shape"
+   },
+   {
+    "x": 685,
+    "y": 266,
+    "w": 136,
+    "h": 264,
+    "kind": "diagram",
+    "label": "Exploded axonometry",
+    "detail": "from the model"
+   },
+   {
+    "x": 20,
+    "y": 540,
+    "w": 655,
+    "h": 264,
+    "kind": "scaled",
+    "label": "First floor 1:200",
+    "detail": "whole, no break line"
+   },
+   {
+    "x": 182.0,
+    "y": 680,
+    "w": 157.6,
+    "h": 89,
+    "kind": "picture",
+    "label": "View 1",
+    "detail": "158 x 89 mm"
+   },
+   {
+    "x": 349.7,
+    "y": 680,
+    "w": 157.6,
+    "h": 89,
+    "kind": "picture",
+    "label": "View 2",
+    "detail": "158 x 89 mm"
+   },
+   {
+    "x": 517.4,
+    "y": 680,
+    "w": 157.6,
+    "h": 89,
+    "kind": "picture",
+    "label": "View 3",
+    "detail": "158 x 89 mm"
+   },
+   {
+    "x": 182,
+    "y": 779,
+    "w": 493,
+    "h": 25,
+    "kind": "text",
+    "label": "Room list and areas",
+    "detail": ""
+   },
+   {
+    "x": 685,
+    "y": 540,
+    "w": 136,
+    "h": 264,
+    "kind": "diagram",
+    "label": "Structure, roof, water, climate",
+    "detail": "V columns, folded roof, seasons"
+   },
+   {
+    "x": 20,
+    "y": 814,
+    "w": 801,
+    "h": 92,
+    "kind": "scaled",
+    "label": "Section A-A 1:200, along the building",
+    "detail": "160 m wide: 131 m building + ground on both sides, 18 m high"
+   },
+   {
+    "x": 20,
+    "y": 914,
+    "w": 264,
+    "h": 92,
+    "kind": "scaled",
+    "label": "Section B-B 1:200",
+    "detail": "53 m wide"
+   },
+   {
+    "x": 288.5,
+    "y": 914,
+    "w": 264,
+    "h": 92,
+    "kind": "scaled",
+    "label": "East elevation 1:200",
+    "detail": ""
+   },
+   {
+    "x": 557,
+    "y": 914,
+    "w": 264,
+    "h": 92,
+    "kind": "scaled",
+    "label": "West elevation 1:200",
+    "detail": ""
+   },
+   {
+    "x": 20,
+    "y": 1014,
+    "w": 655,
+    "h": 62,
+    "kind": "scaled",
+    "label": "North elevation 1:200",
+    "detail": "131 m whole"
+   },
+   {
+    "x": 20,
+    "y": 1084,
+    "w": 655,
+    "h": 62,
+    "kind": "scaled",
+    "label": "South elevation 1:200",
+    "detail": "131 m whole"
+   },
+   {
+    "x": 685,
+    "y": 1014,
+    "w": 136,
+    "h": 62,
+    "kind": "picture",
+    "label": "View 4",
+    "detail": "110 x 62 mm"
+   },
+   {
+    "x": 685,
+    "y": 1084,
+    "w": 136,
+    "h": 62,
+    "kind": "diagram",
+    "label": "Detail",
+    "detail": "from the model"
+   },
+   {
+    "x": 20,
+    "y": 1154,
+    "w": 801,
+    "h": 14,
+    "kind": "text",
+    "label": "Name, number, AI note",
+    "detail": ""
+   }
+  ]
+ }
+}

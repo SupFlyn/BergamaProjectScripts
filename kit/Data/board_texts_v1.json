@@ -1,0 +1,36 @@
+{
+ "what": "Texts that stand on more than one Final Review sheet (23 Dec 2026). Title from sheet 1 of the Panel III board; names as printed there. Empty = still open.",
+ "title": "SELINOS, LAYERS OF FLOW",
+ "subtitle": "Reconnecting Water, Heritage and Urban Life",
+ "group": "ARCH4410  Group 6",
+ "names": [
+  "Aras Özkaymakcı",
+  "Nil Cetin",
+  "Begüm Arslan"
+ ],
+ "ai_note": "",
+ "sources": "",
+ "projects": [
+  {
+   "node": "N1",
+   "layer": "nil",
+   "label": "Connection Hub",
+   "svg": [
+    465.0,
+    476.0
+   ],
+   "from": "outline of the nil layer, masterplan 123-son",
+   "label_dy_mm": 40.0
+  },
+  {
+   "node": "N5",
+   "layer": "begum",
+   "label": "Community Production Center",
+   "svg": [
+    3670.0,
+    825.0
+   ],
+   "from": "middle of the begum layer, masterplan 123-son"
+  }
+ ]
+}
