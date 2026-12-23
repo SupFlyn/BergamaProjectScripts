@@ -1,0 +1,151 @@
+# -*- coding: utf-8 -*-
+"""bergama_river_link_v1.py (23 Dec 2026): "Link to the river" for a student sheet: the way from the street over the court to the stream, on the masterplan.
+  python bergama_river_link_v1.py --building begum --model begum.glb --svg <masterplan.svg> --print master_print.pdf --basemap basemap_layers.json --out DIR
+--print = the masterplan as PDF, written by bergama_urban_board_svg (cached\\bergama_urban_board\\master_print.pdf); --svg = the same masterplan.
+The masterplan stays as drawn, only paler. The ways are measured, not drawn by hand: shortest way over the paving of the masterplan, kept to the
+middle of the path; street = where the paving ends at the town side. Closed = rooms of the ground
+floor (rooms_<building>.json) at the place of MB_TABLE, so one may walk under a bridge.
+Works when link_to_the_river.pdf is written and the log has no FLAG. Needs PyMuPDF, numpy, scipy, shapely, lxml, svgpathtools, trimesh."""
+import heapq
+import io
+import math
+import os
+import sys
+
+import numpy as np
+import pymupdf as fitz
+from lxml import etree
+from PIL import Image
+from scipy import ndimage as nd
+from shapely import contains_xy
+from shapely.geometry import Point, Polygon, box
+from shapely.ops import nearest_points, unary_union
+
+import bergama_building_axo_v1 as A
+import bergama_building_systems_v1 as B
+import bergama_section_zones_v1 as Z
+import bergama_site_maps_v1 as S1
+from bergama_site_maps_v1 import INK, MM, T, Sheet, arg, log, pen
+
+W, H = 152.2, 76.0
+WIN = 210.0                                                         # m, width of the window
+VB = 7228.3823513                                                   # width of the masterplan drawing in its units
+# place on the site (MB_TABLE of the site model script), offset of the render model, court in model m
+PLACE = {"begum": {"origin": (30523.937, 31516.079), "rot": 321.588, "offset": (54, -77), "court": (44.0, 10.0), "file": "link_to_the_river"}}
+CELL = 0.5                                                          # m, raster of the ways
+
+
+def way(free, start, goal, cost):
+    """cheapest way over the raster from start to the first goal cell"""
+    D, back, q = {start: 0.0}, {}, [(0.0, start)]
+    while q:
+        d, c = heapq.heappop(q)
+        if goal[c]:
+            out = [c]
+            while c in back:
+                c = back[c]
+                out.append(c)
+            return out[::-1]
+        if d > D[c]:
+            continue
+        for a, b in ((0, 1), (1, 0), (0, -1), (-1, 0), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+            n = (c[0] + a, c[1] + b)
+            if 0 <= n[0] < free.shape[0] and 0 <= n[1] < free.shape[1] and free[n]:
+                e = d + math.hypot(a, b) * cost[n]
+                if e < D.get(n, 1e18):
+                    D[n], back[n] = e, c
+                    heapq.heappush(q, (e, n))
+    return None
+
+
+def smooth(p, n=9):
+    k = np.pad(np.asarray(p, float), ((n, n), (0, 0)), "edge")
+    return np.stack([np.convolve(k[:, i], np.ones(2 * n + 1) / (2 * n + 1), "valid") for i in (0, 1)], 1)
+
+
+def main():
+    P = PLACE[arg("--building")]
+    r = math.radians(P["rot"])
+    R = np.array(((math.cos(r), -math.sin(r)), (math.sin(r), math.cos(r))))
+    inv = np.linalg.inv(Z.M)
+    plan = lambda q: ((np.asarray(q, float) + P["offset"]) @ R.T + P["origin"] - Z.E0) @ inv.T            # model m -> masterplan units
+    todo, _low = A.sort_parts(arg("--model"), A.SHEET[arg("--building")]["levels"])
+    roofs = [Polygon(plan(np.array(box(*q["box"]).exterior.coords))) for q in B.roof_planes(todo)]
+    house = unary_union([q.buffer(0.4) for q in roofs]).buffer(-0.4)
+    ground = unary_union([Polygon(plan(np.array(box(*q["rect"]).exterior.coords))) for q in A.load("rooms_%s.json" % arg("--building"))["rooms"] if q["floor"] == 0]).buffer(0.5 / Z.U)
+    court = plan([P["court"]])[0]
+    k = W / WIN                                                     # mm per m
+    x0, y0 = court[0] - WIN / Z.U / 2, court[1] - H / k / Z.U * 0.46
+    win = box(x0, y0, x0 + WIN / Z.U, y0 + H / k / Z.U)
+    on = lambda p: (np.asarray(p, float) - (x0, y0)) * Z.U * k      # masterplan units -> mm
+    root = etree.parse(arg("--svg"), etree.XMLParser(huge_tree=True)).getroot()
+    pick = lambda layer, mina=2: unary_union([q for q in Z.shapes(root, layer, mina, None) if q.intersects(win)])
+    lawn = unary_union([q for q in Z.lawns(root) if q.intersects(win)])
+    water, paving, bike = pick("su_outline", 20), pick("hardscape_general_circulation"), pick("bisiklet_yolu")
+    c = CELL / Z.U
+    nx, ny = int(WIN / CELL), int(H / k / CELL)
+    X, Y = np.meshgrid(x0 + (np.arange(nx) + .5) * c, y0 + (np.arange(ny) + .5) * c)
+    on_ = lambda g: contains_xy(g, X, Y)
+    grey = on_(paving)
+    lab, _n = nd.label(nd.binary_opening(~(grey | on_(lawn) | on_(house) | on_(water) | on_(bike)), iterations=2))
+    town = np.argmax(np.bincount(lab[:ny // 3][lab[:ny // 3] > 0])) if lab[:ny // 3].any() else -1
+    free = ~(on_(lawn) | on_(ground) | on_(water) | (lab == town))  # one may walk under the bridge of the first floor
+    room = nd.distance_transform_edt(free) * CELL                   # m to the next edge
+    cost = 1 + 2.0 / np.maximum(room, 0.25)
+    start = (int((court[1] - y0) / c), int((court[0] - x0) / c))
+    if not free[start]:
+        log("FLAG the court point is not on paving")
+    street = nd.binary_dilation(lab == town, iterations=4) & grey
+    s = Sheet(P["file"], W, H)
+    pdf = fitz.open(arg("--print"))[0]
+    u = pdf.rect.width / VB
+    pic = pdf.get_pixmap(clip=fitz.Rect(x0 * u, y0 * u, (x0 + WIN / Z.U) * u, (y0 + H / k / Z.U) * u), matrix=fitz.Matrix(300 / 72 * W * MM / (WIN / Z.U * u), 300 / 72 * W * MM / (WIN / Z.U * u)))
+    im = np.frombuffer(pic.samples, np.uint8).reshape(pic.height, pic.width, 3).astype(np.float32)
+    PX, PY = np.meshgrid(x0 + (np.arange(pic.width) + .5) * WIN / Z.U / pic.width, y0 + (np.arange(pic.height) + .5) * H / k / Z.U / pic.height)
+    veil = np.where(contains_xy(house.buffer(1.8 / Z.U), PX, PY), 0.0, 0.45)[:, :, None]                  # paler everywhere but on the building
+    b = io.BytesIO()
+    Image.fromarray((im * (1 - veil) + 255 * veil).astype(np.uint8)).save(b, "JPEG", quality=90, dpi=(300, 300))
+    s.pg.insert_image(s.pg.rect, stream=b.getvalue())
+    ring = lambda g: [[on(np.array(e.coords)[:, :2]) for e in [q.exterior] + list(q.interiors)] for q in getattr(g, "geoms", [g]) if q.geom_type == "Polygon" and not q.is_empty]
+    for g in ring(bike.intersection(win)):
+        s.poly(g, *pen("bike"), 0.1, True)
+    mark = pen("marker")[0]
+    ends = {}
+    for name, goal in (("street", street & free), ("stream", on_(bike.buffer(1.5)))):
+        q = way(free | goal, start, goal, cost)
+        if q is None:
+            log("FLAG no way over the paving to the %s" % name)
+            continue
+        p = smooth([(x0 + (i + .5) * c, y0 + (j + .5) * c) for j, i in q])
+        m = np.linalg.norm(np.diff(p, axis=0), axis=1).sum() * Z.U
+        m_ = on(p)
+        s.poly([m_], None, mark, 1.2, close=False)
+        d = m_[-1] - m_[-8]
+        d /= np.linalg.norm(d)
+        s.poly([[m_[-1] + d * 3.2, m_[-1] + (-d[1] * 2, d[0] * 2), m_[-1] - (-d[1] * 2, d[0] * 2)]], mark)
+        ends[name] = (p, m)
+        log("court to %s: %.0f m along the paving" % ("the street" if name == "street" else "the cycle path at the stream", m))
+    if "stream" in ends:
+        a = Point(ends["stream"][0][-1])
+        b = nearest_points(a, water)[1]
+        log("from there to the water's edge: %.0f m; house to water, straight: %.0f m" % (a.distance(b) * Z.U, house.distance(water) * Z.U))
+    q = on([court])[0]
+    s.dot(*q, 2.2, INK, mark, 0.25)
+    s.text(q[0], q[1] - 4, "Court", "drawing_label", bold=True, al="c", halo=True)
+    for name, (p, m) in ends.items():
+        i = len(p) // 2 if name == "stream" else len(p) * 4 // 5
+        t = on(p[i:i + 1])[0]
+        s.text(t[0] + (3 if name == "stream" else -3), t[1] + 1.5, "%.0f m" % m, "drawing_label", al="l" if name == "stream" else "r", halo=True)
+        t = on(p[-1:])[0]
+        s.text(t[0] + 4, t[1] + (4.5 if name == "stream" else 2.5), "Stream" if name == "stream" else "Street", "drawing_label", bold=True, halo=True)
+    s.box(0, 0, W, H, pen("edge")[1])
+    S1.scale_north(s, W - 2, H - 3, WIN * 1000 / W, 20)
+    S1.north(s, W - 8, 11)
+    s.save()
+    log("RESULT ok")
+
+
+if __name__ == "__main__":
+    S1.OUT = os.path.abspath(arg("--out", "river_link"))
+    os.makedirs(S1.OUT, exist_ok=True)
+    main()
