@@ -6,8 +6,9 @@
   "A8A99E": "shadow", "A8A9A0": "shadow", "898989": "shadow",
   "A8A8A8": "people", "7F7F7F": "people"
  },
- "by_building_what": "Colours that mean something else in one building's file. begum: 878786 and A8A8A8 are wall surfaces there, drawn in the lightest grey so the building stands out from the paper.",
+ "by_building_what": "Colours that mean something else in one building's file. begum: 878786 and A8A8A8 are wall surfaces there, drawn in the lightest grey so the building stands out from the paper. n6: 7F7F7F is the open end of an outer wall (block layer), white like the wall.",
  "by_building": {
+  "n6": {"7F7F7F": "proposed"},
   "begum": {"878786": "paving", "A8A8A8": "paving", "DED9D2": "room_public", "E2E1DC": "room_public", "BAC5BF": "room_lab", "D0BFBF": "room_lab", "CCCAC4": "room_service",
    "8B8B8A": "shadow", "FFFFE4": "furniture", "C1BAB4": "furniture", "D4CDC6": "furniture", "A9AAAC": "furniture", "B2B2BB": "furniture",
    "CCD2CF": "glass", "B4B9B6": "glass", "D5DAD7": "glass", "9CA09D": "glass"}
