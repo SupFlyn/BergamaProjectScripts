@@ -523,6 +523,14 @@ def stage_post():
     if not ff:
         raise SystemExit("STOP: arial.ttf not found")
     AC, strange = data("Data", "archicad_colours_v1.json"), {}
+    AC["fills"].update(AC.get("by_building", {}).get(NAME, {}))
+    LOW = data("Data", "low_roofs_v1.json").get(NAME, [])
+    try:
+        from shapely.geometry import Polygon, box
+        from shapely.ops import unary_union
+    except ImportError:
+        LOW = []
+        log("FLAG shapely is not installed here: low roofs keep the hatch, finish this drawing in the cloud")
 
     def recolour(doc, key):
         """the file's fill colours -> the board's pens, in the drawing's own code"""
@@ -536,6 +544,8 @@ def stage_post():
                 k = min(1.0, max(0.72, max(c) * 255 / 218)) if pen != "people" else 1.0
                 if not pen:
                     strange.setdefault(h, set()).add(key)
+            elif not pen and h not in AC["leave"] and max(c) > 0.45 and (max(c) - min(c)) / max(c) > 0.025:      # nearly grey parts of furniture and fittings
+                pen = "furniture"
             return ("%.4f %.4f %.4f rg" % tuple(min(1.0, v * k) for v in rgb(E[pen]["fill"][0]))).encode() if pen else m.group(0)
         for x in doc[0].get_contents():
             doc.update_stream(x, re.sub(rb"(?<![\d.])([\d.]+ [\d.]+ [\d.]+) rg\b", new, doc.xref_stream(x)))
@@ -582,9 +592,12 @@ def stage_post():
         z = cb if d.get("full_window") else [max(d["zoom"][0], cb[0]), max(d["zoom"][1], cb[1]), min(d["zoom"][2], cb[2]), min(d["zoom"][3], cb[3])]
         if d["kind"] == "plan":
             z = d["zoom"]
+        low = d["body"][1]                                # the dimensions stand clear of columns in front of the walls
+        if d["kind"] == "plan":
+            low = min([low] + [c[1] - 0.4 for c in M["column_feet"] if d["body"][0] < c[0] < d["body"][2] and d["body"][1] - 4 < c[1]])
         if TIGHT:                                         # m left, below, right, above the building
-            q = d["body"] if d["kind"] == "plan" else [d["cb"][0], min(0.0, d["cb"][1]), d["cb"][2], d["cb"][3]]
-            m = (5.0, 4.0, 4.0, 4.0) if d["kind"] == "plan" else (0.2, 0.4, 0.2, 1.0)
+            q = [d["body"][0], low] + d["body"][2:] if d["kind"] == "plan" else [d["cb"][0], min(0.0, d["cb"][1]), d["cb"][2], d["cb"][3]]
+            m = (5.0, 3.1, 4.0, 4.0) if d["kind"] == "plan" else (0.2, 0.4, 0.2, 1.0)
             z = [q[0] - m[0], q[1] - m[1], q[2] + m[2], q[3] + m[3]]
         sx = lambda x: (bb[0] * 1000 + (x - cb[0]) * mpm) * MM
         sy = lambda y: H - (bb[1] * 1000 + (y - cb[1]) * mpm) * MM
@@ -648,6 +661,14 @@ def stage_post():
         X = lambda x: lm + sx(x) - clip.x0
         Y = lambda y: sy(y) - clip.y0
         line = lambda a, b, col=DIM, w=None: pg.draw_line(a, b, color=col, width=w or wd("dim"))
+        if d["kind"] == "plan" and d["story"] == 1:       # one-storey parts: their roof from above instead of the hatched roof cut
+            tall = unary_union([box(w[0], w[2], w[1], w[3]) for w in M["walls"] if w[5] > d["level"] + 1.5 and w[4] > d["level"] - 0.5]
+                               + [Polygon(q["poly"]) for q in M["zones"] if q["story"] == 1 and len(q["poly"]) > 2])
+            big = lambda g: max(getattr(g, "geoms", [g]), key=lambda q: q.area).exterior.coords
+            for col, fil, out in ((None, (1, 1, 1), 0.08), (rgb(E["edge"]["line"]), None, 0.0)):       # white grounds first, then the outlines
+                for r in LOW:
+                    g = big(Polygon(r["outline"]).buffer(out, join_style=2).difference(tall.buffer(0.02 - 1.2 * out)))
+                    pg.draw_polyline([fitz.Point(X(x), Y(y)) for x, y in g], color=col, fill=fil, width=wd("edge") if col else 0, closePath=True)
         fl, fd = pt("drawing_label"), pt("drawing_title")
         b = d["body"]
         if d["kind"] == "plan":
@@ -667,11 +688,11 @@ def stage_post():
                 ax_, left = grid_lines(vals, lo, hi, 2.6)
                 if left:
                     log("note %s: %d column axes closer than 2.6 m left out of the %s dimensions" % (d["key"], left, ax))
-                for off, pos in ((1.7, ax_), (3.3, [lo, hi])):
-                    if len(pos) < 2:
+                for off, pos in ((1.0 if TIGHT and ax == "x" else 1.7, ax_), (2.5 if TIGHT and ax == "x" else 3.3, [lo, hi])):
+                    if len(pos) < (5 if TIGHT and pos is ax_ and ax == "x" else 2):       # a few loose columns are no grid
                         continue
                     if ax == "x":
-                        q = Y(b[1] - off)
+                        q = Y(low - off)
                         line((X(pos[0]), q), (X(pos[-1]), q))
                         for v in pos:
                             line((X(v), q - tick), (X(v), q + tick))
@@ -683,19 +704,21 @@ def stage_post():
                         for v in pos:
                             line((q - tick, Y(v)), (q + tick, Y(v)))
                         for u, v in zip(pos, pos[1:]):
-                            text(pg, q - 2.7 * MM, (Y(u) + Y(v)) / 2, "%.2f" % (v - u), fl, rot=90)
+                            m = (Y(u) + Y(v)) / 2
+                            m -= 14 * MM if any(s["kind"] == "section" and s["along"] == "x" and abs(Y(s["at"]) - m) < 11 * MM for s in J["drawings"]) and off > 2 else 0
+                            text(pg, q - 2.7 * MM, m, "%.2f" % (v - u), fl, rot=90)
             # level of the floor, bottom right of the building
             level = ("%+.2f" % lv) if abs(lv) > 0.004 else u"±0.00"
             if not TIGHT:
-                text(pg, X(b[2] + 0.5), Y(b[1] - 1.0), level, fl, al="l")
+                text(pg, X(b[2] + 0.5), Y(low - 1.0), level, fl, al="l")
             for s in [s for s in J["drawings"] if s["kind"] == "section"]:
                 for sg in (-1, 1):                        # thick line, letter and arrow at both ends of the cut
-                    e0, e1 = (4.3, 5.7) if not TIGHT else (2.4, 3.3) if sg > 0 else (3.6, 4.5)
+                    e0, e1 = (4.3, 5.7) if not TIGHT else (2.4, 3.3) if sg > 0 else (2.8, 3.7) if s["along"] == "y" else (3.6, 4.5)
                     if s["along"] == "x":
                         xs = [X((b[0] if sg < 0 else b[2]) + sg * e) for e in (e0, e1)]
                         p0, p1, tipd = (xs[0], Y(s["at"])), (xs[1], Y(s["at"])), (0, -1)
                     else:
-                        ys = [Y((b[1] if sg < 0 else b[3]) + sg * e) for e in (e0, e1)]
+                        ys = [Y((low if sg < 0 else b[3]) + sg * e) for e in (e0, e1)]
                         p0, p1, tipd = (X(s["at"]), ys[0]), (X(s["at"]), ys[1]), (-1, 0)
                     line(p0, p1, INK, wd("cut"))
                     k = 2.2 * MM
