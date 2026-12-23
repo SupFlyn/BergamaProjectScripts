@@ -15,7 +15,7 @@ Run:  python bergama_heritage_v3.py PORT --expect PROJECTNAME [--only ULU,K4,HHH
 Old elements deleted: those named in heritage_old.json (GUIDs per building, written from the audit), nothing else.
 Not saved: check it first, then save in Archicad.
 """
-import json, math, os, sys, urllib.request
+import bisect, json, math, os, random, struct, sys, urllib.request, zlib
 
 VERSION = "v3"
 OFF = (30300.0, 31800.0)                                 # survey = model + OFF in the site plns (checked on the Ulu Cami corner, 23 Dec)
@@ -28,6 +28,9 @@ SURF = {                                                # surface: colour (site 
     "sand": ("Heritage minaret stone", "C2A57C"), "metal": ("Heritage metal", "4A5552"),
     "dome": ("Heritage dome lead", "C9CBC8"), "bridge": ("Heritage bridge stone", "8C7F77"), "render": ("Heritage render", "D8D0C2")}
 ASSUMED = {}
+# picture per surface: (kind, course height, stone length, joint tone); drawn by _picture in the surface's own colour. Sizes: ASSUMED from the photos
+PICT = {"stone": ("wall", 0.36, 0.75), "stone_d": ("wall", 0.34, 0.60), "trim": ("wall", 0.45, 1.10), "yellow": ("wall", 0.30, 0.60), "brick": ("wall", 0.075, 0.30),
+        "sand": ("wall", 0.34, 0.62), "bridge": ("wall", 0.38, 0.80), "tile": ("grain", 0, 0), "render": ("grain", 0, 0)}
 
 
 # ---------------------------------------------------------------- geometry -> GDL text
@@ -84,7 +87,7 @@ class G(object):
     """GDL 3D text of one building in its own frame (x, y in survey metres minus origin; z above its floor)"""
     def __init__(self, ox, oy):
         self.o, self.s, self.m, self.n = (ox, oy), [], None, 0
-        self.fp = []
+        self.cut = None                                  # solid that takes the ground away (hidden layer)
 
     def mat(self, k):
         if k != self.m:
@@ -332,20 +335,20 @@ def ulu():
     L2 = math.dist(S, E)
     gab = [(0, BOT), (L2, BOT), (L2, EAVE), (L2 / 2, APEX), (0, EAVE)]
     u2 = [arch(a, 1.40, 6.22, 8.85, "round") for a in (4.45, 9.95, 15.65, 21.05)]
-    l2 = [arch(a, 1.15, 1.10, 3.00, "rect") for a in (4.55, 21.05)]
+    l2 = [arch(a, 1.15, b, b + 1.90, "rect") for a, b in ((4.55, 1.10), (21.05, 2.05))]                       # ground there +1.7
     g.face(S, E, T, gab, u2 + l2)
     for o in u2:
         g.window(S, E, T, o, voussoir=0.62)
     for o in l2:
         g.window(S, E, T, o, grille=False)
-    g.ring(S, E, arch(21.05, 4.5, 0.6, 6.0, "pointed"), 0.30, "stone_d", 0.02)                               # PUB 4.5 m field
+    g.ring(S, E, arch(21.05, 4.5, 1.75, 6.05, "pointed"), 0.30, "stone_d", 0.02)                               # PUB 4.5 m field
     ASSUMED["ULU"] = ["SE wall: the two middle upper windows (hidden by trees; count published)",
                       "NE and NW walls: window sizes copied from the photographed walls, positions from the plan",
-                      "portal height (width from the plan)", "SW lower windows: size copied from the SE wall"]
+                      "portal height (width from the plan); portal and low windows of the uphill sides lifted onto the model's ground", "SW lower windows: size copied from the SE wall"]
     # NE wall E->N (no photo; Ersoy 1988 pp. 58-59: 2 at the middle dome, 1 at each end dome)
     L3 = math.dist(E, N)
     n3 = [arch(a, 1.25, 6.45, 8.90, "round") for a in (6.0, 25.4)] + [arch(15.7, 1.50, 6.20, 9.05, "round")]
-    n3l = arch(15.7, 1.15, 1.60, 3.50, "flat")
+    n3l = arch(15.7, 1.15, 4.55, 5.85, "flat")            # ground there +4.2 in the model
     g.face(E, N, T, [(0, BOT), (L3, BOT), (L3, EAVE), (0, EAVE)], n3 + [n3l])
     for o in n3:
         g.window(E, N, T, o, voussoir=0.30)
@@ -354,19 +357,20 @@ def ulu():
     L4 = math.dist(N, W)
     m4 = L4 / 2
     n4 = [arch(a, 1.25, 6.45, 8.90, "pointed") for a in (4.6, L4 - 4.6)]
-    n4l = [arch(a, 1.15, 1.10, 3.00, "rect") for a in (4.6, L4 - 4.6)]
-    por = arch(m4, 2.60, 0.0, 6.10, "pointed")
-    pw = arch(m4, 1.10, 8.35, 9.60, "rect")
+    n4l = [arch(a, 1.15, b, t, "rect") for a, b, t in ((4.6, 4.85, 6.05), (L4 - 4.6, 1.80, 3.60))]           # ground +4.6 / +1.4
+    GP = 3.25                                            # model ground at the portal, above the floor of the river side
+    por = arch(m4, 2.60, GP, GP + 4.10, "pointed")
+    pw = arch(m4, 1.10, 9.35, 10.55, "rect")
     g.face(N, W, T, [(0, BOT), (L4, BOT), (L4, EAVE), (L4 / 2, APEX), (0, EAVE)], n4 + n4l + [por, pw])
     for o in n4:
         g.window(N, W, T, o, voussoir=0.30)
     for o in n4l + [pw]:
         g.window(N, W, T, o, grille=False)
-        g.ring(N, W, arch(sum(p[0] for p in o) / 4, 1.9, max(p[1] for p in o) + .1, max(p[1] for p in o) + 1.2, "round"), 0.28, "stone_d", 0.02) if o is not pw else None
-    fr = [(m4 - 2.35, 0), (m4 + 2.35, 0), (m4 + 2.35, 8.0), (m4 - 2.35, 8.0)]
+        g.ring(N, W, arch(sum(p[0] for p in o) / 4, 1.9, max(p[1] for p in o) + .1, max(p[1] for p in o) + 1.2, "round"), 0.28, "stone_d", 0.02) if o is n4l[1] else None
+    fr = [(m4 - 2.35, GP - 1.2), (m4 + 2.35, GP - 1.2), (m4 + 2.35, 8.9), (m4 - 2.35, 8.9)]
     g.face(N, W, 0.45, fr, [grow(por, 0.25)], "trim", 0.22)
-    g.face(N, W, 0.30, [(m4 - 2.55, 8.0), (m4 + 2.55, 8.0), (m4 + 2.55, 8.22), (m4 - 2.55, 8.22)], mat="trim", proud=0.32)
-    dr = arch(m4, 1.70, 0.0, 3.00, "flat")
+    g.face(N, W, 0.30, [(m4 - 2.55, 8.9), (m4 + 2.55, 8.9), (m4 + 2.55, 9.12), (m4 - 2.55, 9.12)], mat="trim", proud=0.32)
+    dr = arch(m4, 1.70, GP, GP + 2.50, "flat")
     g.face(N, W, 0.40, por, [dr], "trim", -0.75)
     g.face(N, W, 0.06, dr, mat="stone_d", proud=-1.00)
     # cornices: moulded, all round (photo: two fasciae and a cyma under the tiles)
@@ -481,7 +485,7 @@ def k4():
     A = (B0[0] + u[0] * s0, B0[1] + u[1] * s0)
     B = (A[0] + u[0] * LEN, A[1] + u[1] * LEN)
     # z 0 = top of the parapet at its summit; PHOTO IMG_5790 + 5794 scaled to the published length
-    TOP = [(0.0, -0.09), (15.6, 0.0), (26.4, -1.25)]
+    TOP = [(0.0, -0.09), (15.6, 0.0), (22.0, -0.10), (28.2, -0.27)]          # north end: the model quay (70.93); the photo falls 1 m more
     PAR, DEP = 0.70, -8.6
     big = [(10.1, DEP), (21.2, DEP)]
     cx, r, crown = 15.65, 5.55, -1.50
@@ -494,7 +498,7 @@ def k4():
     body = [(0, DEP)] + big + [(23.55, DEP)]
     smr = [p for p in sm if p[1] > -6.29]
     smr = sorted([p for p in smr if p[0] <= 28.6], key=lambda p: p[0])
-    body += [(23.55, -6.30)] + smr + [(28.95, -6.30), (28.95, -1.55 - PAR), (26.4, -1.25 - PAR), (15.6, -PAR), (0, -0.09 - PAR)]
+    body += [(23.55, -6.30)] + smr + [(28.95, -6.30), (28.95, -0.27 - PAR), (28.2, -0.27 - PAR), (22.0, -0.10 - PAR), (15.6, -PAR), (0, -0.09 - PAR)]
     cl = []
     for p in body:
         if not cl or math.dist(p, cl[-1]) > 0.004:
@@ -506,7 +510,7 @@ def k4():
     for side, (p, q, fl) in enumerate(((e0, e1, False), (B, A, True))):
         m = (lambda pts: [(LEN - a, z) for a, z in pts][::-1]) if fl else (lambda pts: pts)
         g.face(p, q, 0.38, m([(a, z - PAR) for a, z in TOP] + TOP[::-1]), mat="bridge")                      # parapet
-        for a in [i * 1.0 for i in range(1, 26)]:        # joints of the parapet blocks (PHOTO about 1 m stones)
+        for a in [i * 1.0 for i in range(1, 28)]:        # joints of the parapet blocks (PHOTO about 1 m stones)
             z = _y(TOP, a)
             g.face(p, q, 0.42, m([(a - 0.012, z - PAR), (a + 0.012, z - PAR), (a + 0.012, z + 0.004), (a - 0.012, z + 0.004)]), mat="trim", proud=0.004)
         g.cornice(p, q, m([(a, z - PAR) for a, z in TOP]), [(0.0, 0.16, 0.05)], "bridge")
@@ -521,7 +525,7 @@ def k4():
     g.flat(tri, DEP, -4.35 - DEP, "bridge")
     t2 = along(A, B, 22.4, 0.02)
     g.loft(tri, -4.35, [t2, t2, t2], -3.35, "bridge")
-    ASSUMED["K4"] = ["parapet thickness 0.38 m", "east face taken as a mirror of the photographed west face, no cutwater"]
+    ASSUMED["K4"] = ["north end raised about 1 m against the photo to meet the quay of the model", "parapet thickness 0.38 m", "east face taken as a mirror of the photographed west face, no cutwater"]
     return g, [A, B], "H03 Ulu Cami Köprüsü"
 
 
@@ -639,7 +643,7 @@ def k3():
     g = G(*p)
     WID, A0, A1 = 6.30, -4.30, 32.50                     # SURVEY width 5.84 to 6.85; PHOTO length (scale from IMG_5818's GPS, +-6 %)
     # z 0 = top of the parapet at its summit; PHOTO IMG_5833, both arches fitted as circles (residual about 1.5 px)
-    TOP = [(-4.3, -0.55), (0.0, -0.26), (3.2, 0.0), (8.4, -0.32), (13.6, -0.66), (18.8, -0.98), (22.8, -1.45), (27.4, -2.16), (32.5, -2.73)]
+    TOP = [(-4.3, 0.20), (0.0, -0.05), (3.2, 0.0), (8.4, -0.32), (13.6, -0.66), (18.8, -0.98), (22.8, -1.45), (27.4, -2.20), (32.5, -3.41)]
     PAR, DEP = 0.75, -13.0
     arcs = ((3.29, -8.61, 6.80), (18.19, -9.31, 6.68))
     out = [(A0, DEP)]
@@ -660,8 +664,12 @@ def k3():
                 g.face(q0, q1, 0.10, m([f(a0, r), f(a1, r), f(a1, r + 0.6), f(a0, r + 0.6)][::-1]), mat="stone_d", proud=0.03)
     q = [at(9.85, -0.35), at(11.75, -0.35), at(11.75, WID + 0.35), at(9.85, WID + 0.35)]                    # projecting impost stones
     g.flat(q if _area(q) > 0 else q[::-1], -7.95, 0.32, "stone_d")
-    ASSUMED["K3"] = ["SE face taken as a mirror of the photographed NW face", "NE end behind the house (4.3 m): run-out of the parapet",
+    ASSUMED["K3"] = ["SE face taken as a mirror of the photographed NW face", "NE end behind the house and the SW end behind the trees: ramps to the road levels of the model",
                      "overall scale +-6 % (no published length)"]
+    cut = G(*p)                                          # ground under both arches is taken out down to the model's river bed
+    for c, z, r in arcs:
+        cut.face(at(0, -3.0), at(1, -3.0), WID + 4.0, [(c - r, -9.4), (c + r, -9.4)] + [(c + r * math.cos(math.pi * i / 32), z + r * math.sin(math.pi * i / 32)) for i in range(33)], mat="bridge")
+    g.cut = cut
     return g, [at(A0), at(A1)], "H04 Tabak Köprüsü"
 
 
@@ -727,7 +735,15 @@ def tab():
     c, r = P(988, 577), 139 * S
     g.flat(hall, H, 0.30, "stone_d", [[(c[0] + r * math.cos(math.radians(15 * i)), c[1] + r * math.sin(math.radians(15 * i))) for i in range(24)]])
     g.dome(c, r + 0.35, H + 0.30, H + 3.30, "stone", 7, 28, False)
-    ASSUMED["TAB"] = ["dome rise 3.0 m over the dressing hall", "height of the broken dome rings 0.35 m", "door and window heights (widths from the sign plan)",
+    pol = [(29905.73, 32235.96), (29908.10, 32244.85), (29902.41, 32249.25), (29904.09, 32256.72), (29890.39, 32257.31), (29888.11, 32252.90), (29887.31, 32253.81),
+           (29883.53, 32248.17), (29881.38, 32248.88), (29879.89, 32243.52), (29883.21, 32241.36)]               # SURVEY outline of the ruin
+    for i in range(len(pol) - 1):
+        a, c2 = pol[i], pol[i + 1]
+        if i in (0, 9):                                  # east front and the stretch at the south-west: the hall wall stands there
+            continue
+        Lw = math.dist(a, c2)
+        g.face(a, c2, 0.60, [(0, BOT), (Lw, BOT), (Lw, 0.95), (Lw * 0.6, 1.35), (Lw * 0.3, 0.80), (0, 1.20)], mat="stone_d")
+    ASSUMED["TAB"] = ["low wall remains, about 1.2 m, along the surveyed outline (satellite: low walls and growth)", "dome rise 3.0 m over the dressing hall", "height of the broken dome rings 0.35 m", "door and window heights (widths from the sign plan)",
                       "whole building taken at 5 m wall height; the boiler block on the plan's south side is left to the house that the survey shows there",
                       "west and north sides: no photo"]
     return g, [sw, se, ne, P(839, 198), P(264, 203), P(264, 745)], "H01 Tabaklar Hamamı"
@@ -744,7 +760,7 @@ def kiz():
     NW, SW, SE, NE = P(1325, 553), P(1325, 698), P(1660, 698), P(1660, 553)
     g = G(*SW)
     L, W = math.dist(SW, SE), math.dist(NW, SW)
-    T, BAND, TOP, BOT = 2.5, 14.5, 18.8, -2.0            # plan; PHOTO (person on the north photo = 1.72 m); PUB at least 19 m
+    T, BAND, TOP, BOT = 2.5, 14.5, 18.8, -3.5            # plan; PHOTO (person on the north photo = 1.72 m); PUB at least 19 m
     niche = [7.2 + 5.37 * i for i in range(5)]           # PUB niche 3.12 + pier 2.25 m; PHOTO first through opening 12.7 m from the west end
     rag = [(0.0, 12.6), (1.6, 13.4), (3.0, BAND), (17.5, BAND), (19.0, 13.7), (24.0, 13.2), (30.0, 13.8), (33.5, BAND), (L, BAND)]
     for p, q, north in ((SW, SE, False), (NE, NW, True)):
@@ -814,6 +830,46 @@ def _pier(g, p, q, m, a, z0, z1, T):
 BUILD = {"ULU": ulu, "K4": k4, "HHH": hhh, "K3": k3, "TUN": tun, "TAB": tab, "KIZ": kiz}
 
 
+# ---------------------------------------------------------------- surface pictures
+def _picture(key, path, px=512, size=3.0):
+    """PNG of coursed masonry (or plain grain) in the surface's colour, seamless, size x size metres; standard library only"""
+    kind, ch, sl = PICT[key]
+    rnd = random.Random(key)
+    base = [int(SURF[key][1][i:i + 2], 16) for i in (0, 2, 4)]
+    rows = max(1, int(round(size / ch))) if ch else 1
+    cuts, tone = [], []
+    for r in range(rows):
+        n = max(2, int(round(size / sl))) if sl else 1
+        if n % 2 and sl:
+            n += 1
+        o = (r % 2) * 0.5 + rnd.uniform(-0.12, 0.12)
+        cuts.append(sorted(((i + o + rnd.uniform(-0.16, 0.16)) / n) % 1.0 for i in range(n)))
+        tone.append([rnd.gauss(1.0, 0.085) for _ in range(n)])
+    jw = 0.007 if ch and ch < 0.1 else 0.014
+    raw = bytearray()
+    for y in range(px):
+        raw.append(0)
+        v = y / float(px)
+        r = min(rows - 1, int(v * rows))
+        dy = min(v * rows - r, r + 1 - v * rows) * size / rows
+        c = cuts[r]
+        for x in range(px):
+            u = x / float(px)
+            if kind == "wall":
+                i = bisect.bisect(c, u) - 1
+                a, b = c[i], c[(i + 1) % len(c)]
+                f = tone[r][i]
+                if min((u - a) % 1.0, (b - u) % 1.0) * size < jw or dy < jw:
+                    f = 1.16
+            else:
+                f = 1.0
+            f += rnd.uniform(-0.045, 0.045)
+            raw += bytes(max(0, min(255, int(q * f))) for q in base)
+    ck = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+    with open(path, "wb") as fh:
+        fh.write(b"\x89PNG\r\n\x1a\n" + ck(b"IHDR", struct.pack(">IIBBBBB", px, px, 8, 2, 0, 0, 0)) + ck(b"IDAT", zlib.compress(bytes(raw), 6)) + ck(b"IEND", b""))
+
+
 # ---------------------------------------------------------------- Archicad
 class AC(object):
     def __init__(self, port):
@@ -855,22 +911,31 @@ def main():
         sys.exit("STOP: port %d has '%s' open, not '%s'" % (port, nm, exp))
     print("bergama_heritage %s on %s" % (VERSION, nm))
     keys = [k for k in (arg("--only") or ",".join(BUILD)).split(",") if k in BUILD]
-    # heritage_old.json: {"ULU": {"z": floor level in project z, "delete": [guid, ...]}, ...}
+    # heritage_old.json: {"ULU": {"z": floor level in project z, "delete": [guid, ...], "terrain": [mesh guid, ...]}, ...}
     cfgp = os.path.join(HERE, "heritage_old.json")
     cfg = json.load(open(cfgp, encoding="utf-8")) if os.path.isfile(cfgp) else {}
     dry = "--dry" in sys.argv
     if not dry:
         rgb = lambda h: dict(red=int(h[0:2], 16) / 255.0, green=int(h[2:4], 16) / 255.0, blue=int(h[4:6], 16) / 255.0)
-        have = set(a["attribute"]["name"] if "attribute" in a else a.get("name") for a in ac.t("GetAttributesByType", {"attributeType": "Surface"}).get("attributes") or [])
-        new = [v for v in SURF.values() if v[0] not in have]
-        if new:
-            r = ac.t("CreateSurfaces", {"overwriteExisting": True, "surfaceDataArray": [dict(
-                name=n, materialType="Matte", ambientReflection=70, diffuseReflection=80, specularReflection=5, transparency=0, shine=5,
-                transparencyAttenuation=0, emissionAttenuation=0, surfaceColor=rgb(h), specularColor=rgb("FFFFFF"), emissionColor=rgb("000000")) for n, h in new]})
-            print("surfaces: %d made" % len(new), json.dumps(r)[:200])
+        files, data = [], []
+        os.makedirs(os.path.join(HERE, "pictures"), exist_ok=True)
+        for k, (n, h) in SURF.items():
+            d = dict(name=n, materialType="Matte", ambientReflection=70, diffuseReflection=80, specularReflection=5, transparency=0, shine=5,
+                     transparencyAttenuation=0, emissionAttenuation=0, surfaceColor=rgb(h), specularColor=rgb("FFFFFF"), emissionColor=rgb("000000"))
+            if k in PICT:
+                f = "BGA_heritage_%s" % k
+                path = os.path.join(HERE, "pictures", f + ".png")
+                _picture(k, path)
+                files.append(dict(inputPath=path, outputPath="BGA/%s.png" % f, type="Pict"))
+                d["texture"] = dict(name=f, xSize=3.0, ySize=3.0, rotationAngle=0.0)
+            data.append(d)
+        r = ac.t("AddFilesToEmbeddedLibrary", {"files": files, "overwriteExisting": True})
+        print("pictures: %d" % len(files), json.dumps([x for x in r.get("executionResults") or [] if not x.get("success")])[:300])
+        r = ac.t("CreateSurfaces", {"overwriteExisting": True, "surfaceDataArray": data})
+        print("surfaces: %d" % len(data), json.dumps([x for x in r.get("attributeIds") or [] if "error" in x])[:300])
         layer = "Heritage buildings"
         try:
-            ac.t("CreateLayers", {"overwriteExisting": False, "layerDataArray": [dict(name=layer, isHidden=False, isLocked=False)]})
+            ac.t("CreateLayers", {"overwriteExisting": False, "layerDataArray": [dict(name=layer, isHidden=False, isLocked=False), dict(name=layer + " ground cut", isHidden=True, isLocked=False)]})
         except Exception as ex:
             print("layer:", ex)
     for k in keys:
@@ -885,30 +950,43 @@ def main():
         if c.get("z") is None:
             print("FLAG %s: no floor level in %s, not placed" % (k, cfgp))
             continue
-        part = "BGA Heritage %s %s" % (k, VERSION)
-        s2 = "HOTSPOT2 0, 0\nPROJECT2 3, 270, 2\n"
-        r = ac.t("CreateLibraryParts", {"libraryParts": [dict(name=part, parentName=arg("--parent", "Model Element"), path="BGA/%s.gsm" % part, script3D=s3, script2D=s2)], "overwriteExisting": True})
-        e = (r.get("libraryParts") or [None])[0]
-        if not isinstance(e, dict) or e.get("error"):
-            print("FLAG %s: part not made: %s" % (k, json.dumps(e)[:400]))
+        gd = place(ac, k, g, "BGA Heritage %s %s" % (k, VERSION), c["z"], layer)
+        if not gd:
             continue
-        r = ac.t("CreateObjects", {"objectsData": [dict(libraryPartName=part, coordinates=dict(x=g.o[0] - OFF[0], y=g.o[1] - OFF[1], z=c["z"]), dimensions=dict(x=1.0, y=1.0, z=1.0), angle=0.0)]})
-        el = (r.get("elements") or [None])[0]
-        if not isinstance(el, dict) or "elementId" not in el:
-            print("FLAG %s: object not placed: %s" % (k, json.dumps(el)[:400]))
-            continue
-        gd = el["elementId"]["guid"]
-        try:
-            ac.t("SetDetailsOfElements", {"elementsWithDetails": [dict(elementId=dict(guid=gd), details=dict(layerIndex=_layer(ac, layer)))]})
-        except Exception as ex:
-            print("FLAG %s: layer not set: %s" % (k, ex))
-        print("   placed", gd)
+        if g.cut and c.get("terrain"):                   # terrain meshes named in heritage_old.json
+            cd = place(ac, k, g.cut, "BGA Heritage %s ground cut %s" % (k, VERSION), c["z"], layer + " ground cut")
+            if cd:
+                r = ac.t("CreateSolidElementLinks", {"solidLinks": [dict(targetId=dict(guid=x), operatorId=dict(guid=cd), operation="Subtraction") for x in c["terrain"]]})
+                print("   ground cut:", json.dumps(r)[:200])
         old = [x for x in c.get("delete") or []]
         if old and "--keep-old" not in sys.argv:
             r = ac.t("DeleteElements", {"elements": [dict(elementId=dict(guid=x)) for x in old]})
             bad = [x for x in r.get("executionResults") or [] if not x.get("success")]
             print("   old elements deleted: %d of %d %s" % (len(old) - len(bad), len(old), json.dumps(bad[:1]) if bad else ""))
     print("not saved: check the model, then save")
+
+
+def place(ac, k, g, part, z, layer):
+    """makes the library part, places it at its survey place, returns its guid (None when it failed)"""
+    r = ac.t("CreateLibraryParts", {"libraryParts": [dict(name=part, parentName=arg("--parent", "Model Element"), path="BGA/%s.gsm" % part,
+                                                          script3D=g.text(), script2D="HOTSPOT2 0, 0\nPROJECT2 3, 270, 2\n")], "overwriteExisting": True})
+    e = (r.get("libraryParts") or [None])[0]
+    if not isinstance(e, dict) or e.get("error"):
+        print("FLAG %s: part not made: %s" % (k, json.dumps(e)[:400]))
+        return None
+    r = ac.t("CreateObjects", {"objectsData": [dict(libraryPartName=part, coordinates=dict(x=g.o[0] - OFF[0], y=g.o[1] - OFF[1], z=z),
+                                                    dimensions=dict(x=1.0, y=1.0, z=1.0), angle=0.0, pen=61)]})      # pen 61: grey outlines
+    el = (r.get("elements") or [None])[0]
+    if not isinstance(el, dict) or "elementId" not in el:
+        print("FLAG %s: object not placed: %s" % (k, json.dumps(el)[:400]))
+        return None
+    gd = el["elementId"]["guid"]
+    try:
+        ac.t("SetDetailsOfElements", {"elementsWithDetails": [dict(elementId=dict(guid=gd), details=dict(layerIndex=_layer(ac, layer)))]})
+    except Exception as ex:
+        print("FLAG %s: layer not set: %s" % (k, ex))
+    print("   placed", part, gd)
+    return gd
 
 
 def _layer(ac, name):
