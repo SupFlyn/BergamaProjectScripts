@@ -7,7 +7,7 @@ Writes  output/edge_blocks/<block>_iso.png, <block>_labels.json (label text + pi
 Run in the Unreal Editor of the Bergama project: UnrealEditor.exe Bergama.uproject -ExecCmds="py <this file>"
 Settings by environment: BGE_ONLY = block names; BGE_PX (1920), BGE_PY (1080); BGE_SPP (256); BGE_DENOISE = 1 | 0; BGE_OUT = folder
 Works when the log ends with "done (ok)" and 0 FLAG lines."""
-import os, sys, math, json, glob, random, time
+import os, sys, math, json, glob, random, time, struct, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "scripts")
 LIB = os.path.join(HERE, "bergama_ue5_render_v1_54.py")
@@ -25,18 +25,26 @@ CFG.update({"look": "edge", "side": "out", "only": [k for k in env("BGE_ONLY", "
 
 # ---- drawing choices, first values (not yet tuned on a picture)
 LIGHT = {"sun_lux": 42000.0, "sun_k": 5400.0, "sun_deg": 3.0,      # sun: strength, colour, width in degrees (soft shadow edge)
-         "sky_lux": 17000.0, "ev": 13.4, "white": 6.0}             # sky light; exposure (higher = darker); background = this many times paper white
+         "sky_lux": 17000.0, "ev": 13.4, "white": 3.0}   # sky light; exposure (higher = darker); background = this many times paper white (more eats the thin leaves at the edge of the crowns); bergama_edge_white.py makes it pure white afterwards
 LOOKS["edge"] = {"wb": 6400.0, "wb2": 6400.0, "ev1": LIGHT["ev"], "ev2": LIGHT["ev"], "glass": 0.35, "haze": 0.0}
 DIST = 900.0                                                       # camera distance, m: a long lens from far away = isometric to within 2 %
 MAT["step"] = MAT["terrace"]
 MAT["lawn"] = MAT["lawn"][:1] + ("C1C7BB", 0.8) + MAT["lawn"][3:]          # board colour table kit/Data/element_pens_v7.json, 23 Dec: lawn C1C7BB, river and cycle path EBC8A8
 MAT["cycle"] = MAT["cycle"][:1] + ("EBC8A8", 0.85) + MAT["cycle"][3:]
 MAT["cut"] = (None, "171614", 1.0, 1.0, 0.95, 0.0, 0, 0.0)
-MAT["water_side"] = (None, "6F838C", 1.0, 1.0, 0.25, 0.0, 0, 0.0)  # the cut face of the water, darker blue-grey than the surface
-WATER = ("7F98A3", "B4C6CD")                                       # body colour, tint of the bed seen through it
+MAT["water_side"] = (None, "4F636C", 1.0, 1.0, 0.25, 0.0, 0, 0.0)  # the cut face of the water, darker blue-grey than the surface
+WATER = ("7A9099", "BDCDD2")                                       # body colour, tint of the bed seen through it
+WATER_CLEAR, WATER_DEEP, WATER_REF = 0.10, 0.62, 0.30              # share of the body colour in no water and in deep water; depth (m) at which 63 % of the way is reached
+WAVE = 0.45                                                        # wave height against the river water of the building renders
+# after picture 1: colour gain per plant kind, used on copies of the plant materials (folder EdgeVeg); the shared plant assets keep the values of v1_54
+GREY, THROUGH = 0.45, 0.45                                           # board2 draws the greens 80 % to grey: too dull here
+TINT = {"grass": (0.74, 0.92, 0.64), "tall": (0.95, 1.05, 0.75), "reed": (1.10, 1.25, 0.90), "tree": (0.82, 0.94, 0.76)}      # shrub, low, flower: own tint x 2.0, 2.2, 1.6 (planters were nearly black)
+REED_TIP = (2.0, 1.45, 1.15)                                       # straw-coloured towards the tip
+MORE = {"tree": 1, "reed": 1, "grass": 1}                          # extra turned copies of each plant: fuller crowns, denser reeds and grass
+MAT["ground"] = MAT["ground"][:1] + ("8C9A68", 0.85) + MAT["ground"][3:]
 KINDS = {                                                          # plant kind of scene.json -> free Poly Haven models, colour gain, width against height
-    "grass": (list(GRASS), PAL["grass"], 1.0), "tall": (list(GRASS), (0.72, 0.70, 0.60), 0.55), "reed": (list(GRASS), (0.80, 0.76, 0.58), 0.33),
-    "shrub": (list(SHRUBS), None, 1.0), "low": (list(LOW), None, 1.0), "flower": (["periwinkle_plant"], None, 1.0), "tree": (["tree_small_02", "jacaranda_tree"], LEAF_TINT, 1.0)}
+    "grass": (list(GRASS), PAL["grass"], 1.0), "tall": (list(GRASS), PAL["grass"], 0.55), "reed": (list(GRASS), PAL["grass"], 0.42),
+    "shrub": (list(SHRUBS), None, 1.35), "low": (list(LOW), None, 1.0), "flower": (["periwinkle_plant"], None, 1.0), "tree": (["tree_small_02", "jacaranda_tree"], LEAF_TINT, 1.0)}
 
 
 def fetch_plant(aid):
@@ -71,16 +79,148 @@ def hex_mat(name):
     return mi
 
 
-def water_mat():
-    p = GP + "/MI/MI_water_edge"
-    mi = EAL.load_asset(p) if EAL.does_asset_exist(p) else AT.create_asset("MI_water_edge", GP + "/MI", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
-    ML.set_material_instance_parent(mi, water_material())
-    for n, h in zip(("Body", "Through"), WATER):
-        ML.set_material_instance_vector_parameter_value(mi, n, lin(h))
+def depth_map(key, S):
+    """water depth of the block (m, 0-2 -> 0-255), from its own site.glb: highest surface under the water level per 15 cm cell -> texture"""
+    with open(os.path.join(BLK_DIR, key, "site.glb"), "rb") as f:
+        b = f.read()
+    n = struct.unpack("<I", b[12:16])[0]
+    J, o0 = json.loads(b[20:20 + n]), 28 + n
+    N, size, lv = 160, S["size_m"], S["water_level"]
+    Z = [[None] * N for _ in range(N)]
+
+    def acc(i):
+        a = J["accessors"][i]
+        v = J["bufferViews"][a["bufferView"]]
+        c = a["count"] * {"VEC3": 3, "SCALAR": 1}[a["type"]]
+        return struct.unpack_from("<%d%s" % (c, {5126: "f", 5125: "I", 5123: "H", 5121: "B"}[a["componentType"]]), b, o0 + v.get("byteOffset", 0) + a.get("byteOffset", 0))
+    for nd in J["nodes"]:
+        if "mesh" not in nd or not re.match(r"site__(riverbed|ground|lawn|rock)", nd["name"]):      # the bed, not what is built in the water
+            continue
+        for pr in J["meshes"][nd["mesh"]]["primitives"]:
+            q = acc(pr["attributes"]["POSITION"])
+            t = acc(pr["indices"])
+            for i in range(0, len(t), 3):
+                A, B, C = (tuple(q[3 * k:3 * k + 3]) for k in t[i:i + 3])
+                d = (B[0] - A[0]) * (C[2] - A[2]) - (C[0] - A[0]) * (B[2] - A[2])
+                if d > -1e-9 or min(A[1], B[1], C[1]) > lv:      # only faces that look up (not the undersides of the land)
+                    continue
+                g = lambda k, f: f(int((p[k] / size + 0.5) * N) for p in (A, B, C))
+                for y in range(max(0, g(2, min)), min(N - 1, g(2, max)) + 1):
+                    for x in range(max(0, g(0, min)), min(N - 1, g(0, max)) + 1):
+                        px, pz = ((x + 0.5) / N - 0.5) * size, ((y + 0.5) / N - 0.5) * size
+                        u = ((px - A[0]) * (C[2] - A[2]) - (C[0] - A[0]) * (pz - A[2])) / d
+                        w = ((B[0] - A[0]) * (pz - A[2]) - (px - A[0]) * (B[2] - A[2])) / d
+                        if u >= -1e-6 and w >= -1e-6 and u + w <= 1.000001:
+                            h = A[1] + u * (B[1] - A[1]) + w * (C[1] - A[1])
+                            if h <= lv + 0.02 and (Z[y][x] is None or h > Z[y][x]):
+                                Z[y][x] = h
+    D = [[None if h is None else max(0.0, lv - h) for h in row] for row in Z]
+    top = max((v for r in D for v in r if v is not None), default=0.0)
+    for _ in range(2):                                      # soft steps
+        Q = [[[v for j in (-1, 0, 1) for i in (-1, 0, 1) for v in (D[min(N - 1, max(0, y + j))][min(N - 1, max(0, x + i))],) if v is not None] for x in range(N)] for y in range(N)]
+        D = [[sum(q) / len(q) if q else None for q in row] for row in Q]
+    raw = b"".join(b"\0" + bytes(min(255, int((v or 0.0) / 2.0 * 255 + 0.5)) for v in row) for row in D)
+    ch = lambda k, x: struct.pack(">I", len(x)) + k + x + struct.pack(">I", zlib.crc32(k + x) & 0xffffffff)
+    fp = os.path.join(BLK_DIR, key, "depth_%s.png" % key)
+    with open(fp, "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\n" + ch(b"IHDR", struct.pack(">IIBBBBB", N, N, 8, 0, 0, 0, 0)) + ch(b"IDAT", zlib.compress(raw)) + ch(b"IEND", b""))
+    x = import_tex(fp, GP + "/EdgeVeg/Depth", "depth")
+    ssp(x, compression_settings=unreal.TextureCompressionSettings.TC_VECTOR_DISPLACEMENTMAP, never_stream=True, mip_gen_settings=unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS,
+        address_x=unreal.TextureAddress.TA_CLAMP, address_y=unreal.TextureAddress.TA_CLAMP)
+    EAL.save_loaded_asset(x)
+    log(u"water %s: deepest %.2f m" % (key, top))
+    return x
+
+
+def water_master():
+    """clear water: the body colour grows with the real depth, small gentle waves"""
+    m, fresh = new_mat("M_EdgeWater1")
+    if not fresh:
+        return m
+    P = unreal.MaterialProperty
+    sp(m, blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, two_sided=True, tangent_space_normal=False)
+    ssp(m, shading_model=unreal.MaterialShadingModel.MSM_THIN_TRANSLUCENT, translucency_lighting_mode=unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+    E = lambda cls, x, y, **kw: sp(ML.create_material_expression(m, cls, x, y), **kw)
+    V = lambda n, h, y: E(unreal.MaterialExpressionVectorParameter, -900, y, parameter_name=n, default_value=lin(h))
+    F = lambda n, v, y: E(unreal.MaterialExpressionScalarParameter, -900, y, parameter_name=n, default_value=v)
+    wp = E(unreal.MaterialExpressionWorldPosition, -900, 300)
+    tx = E(unreal.MaterialExpressionTextureObjectParameter, -900, 400, parameter_name="Depth", texture=EAL.load_asset("/Engine/EngineResources/WhiteSquareTexture"))
+    ssp(tx, sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+    cust = lambda y, ot, names, code: E(unreal.MaterialExpressionCustom, -500, y, output_type=ot, code=code, inputs=[sp(unreal.CustomInput(), input_name=q) for q in names])
+    op = cust(400, unreal.CustomMaterialOutputType.CMOT_FLOAT1, ("P", "Size", "A", "B", "R", "Tex"),
+              "float d = Texture2DSampleLevel(Tex, TexSampler, P.xy / Size + 0.5, 0).r * 2.0; return lerp(A, B, 1.0 - exp(-d / R));")
+    no = cust(700, unreal.CustomMaterialOutputType.CMOT_FLOAT3, ("P", "K"), _NOISE + """
+#define HH(q) (ns.n((q) / float2(120.0, 75.0)) * 2.0 + ns.n((q) / float2(43.0, 31.0) + 5.0) * 0.45)
+float2 q = P.xy; float e = 3.0;
+float gx = (HH(q + float2(e, 0)) - HH(q - float2(e, 0))) / (2 * e), gy = (HH(q + float2(0, e)) - HH(q - float2(0, e))) / (2 * e);
+return normalize(float3(-gx * K, -gy * K, 1.0));""")
+    o = E(unreal.MaterialExpressionThinTranslucentMaterialOutput, -100, 900)
+    c = ML.connect_material_expressions
+    ok = [c(wp, "", op, "P"), c(F("Size", 2400.0, 450), "", op, "Size"), c(F("Clear", 0.1, 500), "", op, "A"), c(F("Deep", 0.6, 550), "", op, "B"), c(F("Ref", 0.3, 600), "", op, "R"), c(tx, "", op, "Tex"),
+          c(wp, "", no, "P"), c(F("Wave", 0.5, 750), "", no, "K"), c(V("Through", "BDCDD2", 900), "", o, ""),
+          ML.connect_material_property(V("Body", "7A9099", 0), "", P.MP_BASE_COLOR), ML.connect_material_property(op, "", P.MP_OPACITY), ML.connect_material_property(no, "", P.MP_NORMAL)]
+    for prop, v in ((P.MP_ROUGHNESS, 0.05), (P.MP_SPECULAR, 0.255)):
+        ok.append(ML.connect_material_property(E(unreal.MaterialExpressionConstant, -400, 100, r=v), "", prop))
+    log(u"edge water material made" if all(ok) else u"FLAG edge water: not connected: %s" % [i for i, q in enumerate(ok) if not q])
+    ML.recompile_material(m)
+    EAL.save_loaded_asset(m)
+    return m
+
+
+def water_mat(key, S):
+    n = "MI_water_" + key
+    p = GP + "/MI/" + n
+    mi = EAL.load_asset(p) if EAL.does_asset_exist(p) else AT.create_asset(n, GP + "/MI", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    ML.set_material_instance_parent(mi, water_master())
+    for q, h in zip(("Body", "Through"), WATER):
+        ML.set_material_instance_vector_parameter_value(mi, q, lin(h))
+    ML.set_material_instance_texture_parameter_value(mi, "Depth", depth_map(key, S))
+    for q, v in (("Size", S["size_m"] * 100.0), ("Clear", WATER_CLEAR), ("Deep", WATER_DEEP), ("Ref", WATER_REF), ("Wave", WAVE)):
+        ML.set_material_instance_scalar_parameter_value(mi, q, v)
     ML.update_material_instance(mi)
     EAL.save_loaded_asset(mi)
     return mi
 
+
+def reed_master():
+    """the leaf material with a second colour towards the tip (height above the water level)"""
+    p = GP + "/M_EdgeReed1"
+    if EAL.does_asset_exist(p):
+        return EAL.load_asset(p)
+    m = EAL.duplicate_asset(leaf_master().get_path_name().split(".")[0], p)
+    E = lambda cls, y, **kw: sp(ML.create_material_expression(m, cls, 200, y), **kw)
+    old = ML.get_material_property_input_node(m, unreal.MaterialProperty.MP_BASE_COLOR)
+    cu = E(unreal.MaterialExpressionCustom, -200, output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT3, code="return C * lerp(float3(1, 1, 1), T.rgb, smoothstep(0.15, 1.0, (P.z - Foot) / Span));",
+           inputs=[sp(unreal.CustomInput(), input_name=q) for q in ("C", "P", "T", "Foot", "Span")])
+    c = ML.connect_material_expressions
+    ok = [old is not None and c(old, "", cu, "C"), c(E(unreal.MaterialExpressionWorldPosition, 0), "", cu, "P"), c(E(unreal.MaterialExpressionVectorParameter, 100, parameter_name="Tip"), "", cu, "T"),
+          c(E(unreal.MaterialExpressionScalarParameter, 200, parameter_name="Foot"), "", cu, "Foot"), c(E(unreal.MaterialExpressionScalarParameter, 300, parameter_name="Span", default_value=130.0), "", cu, "Span"),
+          ML.connect_material_property(cu, "", unreal.MaterialProperty.MP_BASE_COLOR)]
+    log(u"reed material made" if all(ok) else u"FLAG reed material: not connected %s" % ok)
+    ML.recompile_material(m)
+    EAL.save_loaded_asset(m)
+    return m
+
+
+def own_plant(o, kind, aid, S):
+    """copy of one shared plant material for the edge blocks, in the colours of TINT; wood stays as it is"""
+    if ML.get_material_instance_scalar_parameter_value(o, "Bark") > 0.5:
+        return o
+    p = "%s/EdgeVeg/%s_%s" % (GP, kind, o.get_name())
+    if EAL.does_asset_exist(p):
+        EAL.delete_asset(p)
+    mi = EAL.duplicate_asset(o.get_path_name().split(".")[0], p)
+    if kind == "reed":
+        ML.set_material_instance_parent(mi, reed_master())
+        ML.set_material_instance_vector_parameter_value(mi, "Tip", unreal.LinearColor(*(REED_TIP + (1,))))
+        ML.set_material_instance_scalar_parameter_value(mi, "Foot", S["water_level"] * 100.0)
+    t = TINT.get(kind) or tuple(a * b for a, b in zip((SHRUBS.get(aid) or LOW.get(aid))[0], (2.0, 2.2, 1.6)))
+    ML.set_material_instance_vector_parameter_value(mi, "Tint", unreal.LinearColor(t[0], t[1], t[2], 1))
+    for q, v in (("Grey", GREY), ("Through", THROUGH), ("Patch", {"grass": 0.6, "tall": 0.3, "reed": 0.3}.get(kind, 0.0))):
+        ML.set_material_instance_scalar_parameter_value(mi, q, v)
+    ML.update_material_instance(mi)
+    EAL.save_loaded_asset(mi)
+    return mi
 
 def soft_sky():
     """a drawn sky, no photo and no sun in it: brighter towards the horizon, faint clouds for the mirror picture in the water -> (cube map, lux on flat ground at intensity 1)"""
@@ -182,7 +322,7 @@ def light_and_background(S, mid):
 
 def plants(S):
     """every plant of scene.json at its place and height, drawn as a Poly Haven model"""
-    M, X, n = {}, {}, {}
+    M, X, n, own = {}, {}, {}, {}
     for k in sorted(set(p[0] for p in S["plants"])):
         ids, tint, w = KINDS[k]
         M[k] = []
@@ -205,24 +345,22 @@ def plants(S):
         cx, cy = (b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2
         if max(abs(cx), abs(cy)) <= 0.5 * max(b.max.x - b.min.x, b.max.y - b.min.y):
             cx = cy = 0.0                                   # stands on its own zero point
-        a = math.radians(yaw)
-        X.setdefault((k, i), []).append(unreal.Transform(unreal.Vector(x * 100 - (cx * math.cos(a) - cy * math.sin(a)) * sw, -y * 100 - (cx * math.sin(a) + cy * math.cos(a)) * sw, z * 100 - b.min.z * s - (1 if k != "tree" else 6)),
-                                                          unreal.Rotator(roll=0, pitch=0, yaw=yaw), unreal.Vector(sw, sw, s)))
+        for j in range(1 + MORE.get(k, 0)):                 # extra copies: turned, a little smaller; grass and reeds also a little beside
+            yw, f = yaw + 140 * j, 1.0 - 0.07 * j
+            a, r = math.radians(yw), {"tree": 0.0, "reed": 9.0, "grass": 5.0}.get(k, 0.0) * j
+            dx, dy = rnd.uniform(-r, r), rnd.uniform(-r, r)
+            X.setdefault((k, i), []).append(unreal.Transform(unreal.Vector(x * 100 + dx - (cx * math.cos(a) - cy * math.sin(a)) * sw * f, -y * 100 + dy - (cx * math.sin(a) + cy * math.cos(a)) * sw * f, z * 100 - b.min.z * s * f - (1 if k != "tree" else 6)),
+                                                              unreal.Rotator(roll=0, pitch=0, yaw=yw), unreal.Vector(sw * f, sw * f, s * f)))
         n[k] = n.get(k, 0) + 1
     for (k, i), xf in X.items():
         m, aid, t = M[k][i]
         a = scatter(m, xf, "BGE_%s_%s" % (k, m.get_name()))
-        if k in ("tall", "reed"):                           # straw-green instead of lawn green
-            c = a.get_components_by_class(unreal.InstancedStaticMeshComponent)[0]
-            for j in range(c.get_num_materials()):
-                o = c.get_material(j)
-                p = "%s/Veg/MI_edge_%s_%s" % (GP, k, o.get_name())
-                mi = EAL.load_asset(p) if EAL.does_asset_exist(p) else EAL.duplicate_asset(o.get_path_name().split(".")[0], p)
-                ML.set_material_instance_vector_parameter_value(mi, "Tint", unreal.LinearColor(t[0], t[1], t[2], 1))
-                ML.set_material_instance_scalar_parameter_value(mi, "Patch", 0.3)
-                ML.update_material_instance(mi)
-                EAL.save_loaded_asset(mi)
-                c.set_material(j, mi)
+        c = a.get_components_by_class(unreal.InstancedStaticMeshComponent)[0]
+        for j in range(c.get_num_materials()):
+            o = c.get_material(j)
+            if (k, o.get_name()) not in own:
+                own[(k, o.get_name())] = own_plant(o, k, aid, S)
+            c.set_material(j, own[(k, o.get_name())])
     log(u"plants: %s" % n)
 
 
@@ -296,10 +434,12 @@ def build(key, look, views):
                 if kind == "hex":
                     m = hex_mat(re.match(r"hex__[0-9A-Fa-f]{6}_\d+", n).group(0))
                 elif n.startswith("water__top"):
-                    m = water_mat()
+                    m = water_mat(key, S)
                     ssp(c, cast_shadow=False)
                 elif n.startswith("water__side"):
                     m = mat("water_side")
+                elif r.startswith("glass"):                 # glass panels of the canopies
+                    m = mat("glass")
                 else:
                     r = next((q for q in sorted(MAT, key=len, reverse=True) if r.startswith(q)), None)
                     if not r:
