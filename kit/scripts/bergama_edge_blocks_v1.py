@@ -106,6 +106,8 @@ def dump(key, port, want):
 SIZE = 24.0                                                # block side, m (one size for all blocks; "size" in a row overrides it)
 BASE = 0.9                                                 # black base below the lowest river bed in the block, m (drawing choice)
 PX = (1920, 1080)                                          # size of the final picture (Aras 23 Dec)
+# timber decks that the masterplan (123-son, layer teras/teraslar) draws and the Archicad files do not hold: outline in survey m; level = quay edge beside it
+PLAN_DECKS = {"c1_quay_promenade": ((29792.83, 32446.27), (29805.23, 32414.85), (29790.77, 32427.77), (29789.36, 32429.45), (29788.91, 32430.50), (29788.66, 32432.15), (29788.85, 32433.46))}
 CAM_UP = 35.264                                            # isometric view: degrees above the horizon, square on the corner
 # name: centre in survey coordinates, direction land -> water in degrees (0 = east, counter-clockwise), season shown first
 BLOCKS = {
@@ -166,6 +168,7 @@ def block(name, season=None, r_plants=True):
     from shapely.geometry import Polygon, LineString
     from shapely.ops import unary_union
     import mapbox_earcut as earcut
+    import trimesh
     import bergama_edge_geo_v1 as G
     B = BLOCKS[name]
     season = season or B["season"]
@@ -187,6 +190,9 @@ def block(name, season=None, r_plants=True):
         for e in G.near(d, cx, cy, H * 1.42):
             w = what(e)
             if any(q in w for q in STYLE_SKIP) or ("season water" in w and season not in w) or ("Water - " in e["layer"] and season not in e["layer"]):
+                continue
+            if key == "additions" and "kerb_lawn" in (e.get("id") or ""):      # the proposal holds the same kerbs already
+                used[("left out", "kerb of the additions file, already in the proposal", "")] += 1
                 continue
             hit = False
             for V, T, N in G.tris(e, S):
@@ -223,6 +229,34 @@ def block(name, season=None, r_plants=True):
     ZG, KG = G.raster([(solids[i][0], solids[i][1]) for i in earth], -H, -H, n, st)
     ZW, _ = G.raster([(v, t) for v, t, _ in faces.get("water", [])], -H, -H, n, st)
     RG = np.array([role(solids[i][2], "") for i in earth] + ["none"])[KG]
+    if name in PLAN_DECKS:
+        pg = Polygon(L(np.c_[np.array(PLAN_DECKS[name], float), np.zeros(len(PLAN_DECKS[name]))])[:, :2]).buffer(0).intersection(shapely.box(-H, -H, H, H))
+        gx = (np.arange(n) + 0.5) * st - H
+        X, Y = np.meshgrid(gx, gx, indexing="ij")
+        q = (RG == "quay") & shapely.contains_xy(pg.buffer(1.5), X, Y) & ~shapely.contains_xy(pg, X, Y)
+        k = np.polyfit(Y[q], ZG[q], 1)                       # the quay falls along the bank, the deck falls with it
+        top = lambda y: np.polyval(k, y) + 0.02
+        P = np.array(pg.exterior.coords)[:-1]
+        P = P if Polygon(P).exterior.is_ccw else P[::-1]
+        m, t = len(P), earcut.triangulate_float64(P, np.array([len(P)], np.uint32)).reshape(-1, 3).astype(int)
+        w = np.array([(P[b] - P[a])[0] * (P[c] - P[a])[1] - (P[b] - P[a])[1] * (P[c] - P[a])[0] for a, b, c in t])
+        t[w < 0] = t[w < 0][:, ::-1]
+        V = np.r_[np.c_[P, top(P[:, 1])], np.c_[P, top(P[:, 1]) - 0.22]]
+        i = np.arange(m)
+        j = (i + 1) % m
+        T = np.r_[t, t[:, ::-1] + m, np.c_[i, i + m, j], np.c_[j, i + m, j + m]]
+        ed = dict(g="", type="Object", layer="", id="plan deck", mat="masterplan timber deck", lib="", src="plan", box=[])
+        faces["deck"].append((V, T, ed))
+        solids.append((V, T, ed))
+        inn, posts = pg.buffer(-0.45), 0
+        for x in np.arange(-H + 0.6, H, 2.8):
+            for y in np.arange(-H + 0.6, H, 2.8):
+                z = float(ZG[min(n - 1, int((x + H) / st)), min(n - 1, int((y + H) / st))])
+                if inn.contains(shapely.Point(x, y)) and top(y) - 0.22 - z > 0.4:
+                    c = trimesh.creation.cylinder(0.09, segment=((x, y, z - 0.1), (x, y, top(y) - 0.22)), sections=16)
+                    faces["metal"].append((np.asarray(c.vertices), np.asarray(c.faces), dict(ed, id="post")))
+                    posts += 1
+        used[("masterplan", "timber deck %.0f m2 in the block, top %.2f to %.2f, on %d added steel posts" % (pg.area, top(P[:, 1]).min(), top(P[:, 1]).max(), posts), "")] += 1
     bed = ZG[ZG > -1e8].min()
     zb = float(math.floor((bed - BASE) * 10) / 10)
     for r in list(faces):                                   # nothing below the black base

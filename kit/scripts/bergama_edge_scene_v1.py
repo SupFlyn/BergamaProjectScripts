@@ -61,7 +61,7 @@ SUN = (-1.0, -0.42, 44.0)
 SCENE.update({
     "d2_high_seating": dict(auto=dict(sit=16, walk=5, pair=2, bike=1, bench=1, table=1, dog=1, pigeon=1, duck=5, heron=1, boulder=7, reed=4, planter=2, leaves=70), sun=SUN),
     "a_low_terrace": dict(auto=dict(sit=5, walk=5, pair=2, bike=2, bench=2, table=2, dog=1, pigeon=1, duck=3, heron=1, boulder=4, reed=5, leaves=40), sun=SUN),
-    "c1_quay_promenade": dict(auto=dict(sit=5, walk=5, pair=2, bike=2, bench=1, table=1, dog=1, pigeon=1, duck=4, heron=1, reed=5, planter=2, leaves=50), sun=SUN),
+    "c1_quay_promenade": dict(auto=dict(deck=1, sit=5, walk=5, pair=2, bike=2, table=3, dog=1, pigeon=1, duck=4, heron=1, reed=5, planter=2, leaves=50), sun=SUN),
     "j_road_wall": dict(auto=dict(walk=5, pair=1, duck=5, heron=1, boulder=7, reed=7, leaves=90), sun=SUN),
     "d1_gravel_promenade": dict(auto=dict(walk=7, pair=2, bike=3, bench=2, dog=1, pigeon=1, duck=5, heron=1, boulder=10, reed=6, leaves=50), sun=SUN),
     "e1_reed_bank": dict(auto=dict(walk=6, pair=2, bike=3, bench=2, dog=1, pigeon=1, duck=4, heron=2, leaves=40), sun=SUN),
@@ -80,6 +80,8 @@ def auto_scene(C, b, rnd):
     C = dict(C, sit=[], stand=[], bike=[], dog=[], bench=[], on_bench=[], chair=[], table=[], pigeon=[], duck=[], heron=[], boulder=[], reeds=[], planter=[], bag=[], cup=[], rug=[], stones=[], float_leaves=A.get("leaves", 0))
     WALK = ("quay", "path", "pavers", "terrace", "wall")      # nobody stands on the cycle path or on seat boards; radius 0.75 keeps people off wall tops and seat steps
     SEAT = ("terrace", "deck", "wall", "timber")
+    PLACE = ("quay", "terrace", "path", "pavers") + (("deck",) if A.get("deck") else ())       # deck=1: the timber deck of this block is a floor, not a seat
+    WALK += PLACE[4:]
     wet = (ZW > ZG + 0.05) & (ZG > -1e8)
     taken = [(q["at"][0], q["at"][1], 0.7) for q in b["plants"] if "reed" not in q["lib"].lower()]
     xy = lambda i, j: ((i + 0.5) * st - H, (j + 0.5) * st - H)
@@ -109,12 +111,12 @@ def auto_scene(C, b, rnd):
     role = lambda x, y: RG[min(n - 1, max(0, int((x + H) / st))), min(n - 1, max(0, int((y + H) / st)))]
     iswet = lambda x, y: wet[min(n - 1, max(0, int((x + H) / st))), min(n - 1, max(0, int((y + H) / st)))]
 
-    def seat(x, y, t):                                        # flat dry seat behind the edge, flat dry foot level 0.34-0.60 m below in front of it
+    def seat(x, y, t):                                        # flat dry seat behind the edge, flat dry foot level 0.40-0.60 m below in front of it
         c, s = math.cos(math.radians(t)), math.sin(math.radians(t))
         B = [(x - u * c - v * s, y - u * s + v * c) for u in (0.08, 0.2, 0.34) for v in (-0.25, 0, 0.25)]
         F = [(x + u * c - v * s, y + u * s + v * c) for u in (0.12, 0.25, 0.38) for v in (-0.25, 0, 0.25)]
         zb, zf = [zat(*q) for q in B], [zat(*q) for q in F]
-        return (all(role(*q) in SEAT for q in B) and not any(iswet(*q) for q in B + F) and np.ptp(zb) < 0.05 and np.ptp(zf) < 0.08 and 0.34 < np.mean(zb) - np.mean(zf) < 0.60)
+        return (all(role(*q) in SEAT for q in B) and not any(iswet(*q) for q in B + F) and np.ptp(zb) < 0.05 and np.ptp(zf) < 0.08 and 0.40 < np.mean(zb) - np.mean(zf) < 0.60)
     for _ in range(60000 if A.get("sit") else 0):
         if len(seats) >= A["sit"]:
             break
@@ -137,7 +139,7 @@ def auto_scene(C, b, rnd):
             C["bag"].append((q[0], q[1], t + 90, rnd.choice(("8B6A4A", "46525B", "B9A58A", "70754C"))))
             taken.append((q[0], q[1], 0.2))
     for _ in range(A.get("table", 0)):
-        p = find(1.25, ("quay", "terrace", "path", "pavers"))
+        p = find(1.25, PLACE, test=lambda x, y: not A.get("deck") or role(x, y) == "deck")
         if p:
             C["table"].append(p)
             t = rnd.uniform(0, 360)
@@ -146,7 +148,7 @@ def auto_scene(C, b, rnd):
                 C["chair"].append(((rnd.choice(S0[1:]) if k < 2 else None), p[0] + 0.78 * math.cos(u), p[1] + 0.78 * math.sin(u), t + a + 180 + rnd.uniform(-10, 10), col(), "B99C7C"))
     side = lambda x, y: any(role(x - u, y) not in WALK + ("deck",) for u in (1.2, 1.35, 1.5))      # back to the edge of the paving, way in front stays free
     for _ in range(A.get("bench", 0)):
-        p = find(1.05, ("quay", "terrace", "path", "pavers"), test=side) or find(1.05, ("quay", "terrace", "path", "pavers"))
+        p = find(1.05, PLACE, test=side) or find(1.05, PLACE)
         if p:
             C["bench"].append((p[0], p[1], 0, 1.8))
             C["on_bench"].append((rnd.choice(S0[1:]), p[0] + 0.22, p[1] + rnd.choice((-0.42, 0.42)), rnd.uniform(-12, 12), col()))
@@ -537,7 +539,7 @@ def build(b, log):
     wz = lambda x, y: float(ZW[cell(x, y)])
     out = os.path.join(WORK, name)
     os.makedirs(out, exist_ok=True)
-    added, plants, checks = [], [], []
+    added, plants, checks = [k[1] + " (outline from the masterplan, not in Archicad yet; level = quay edge)" for k in b["used"] if k[0] == "masterplan"], [], []
     # ---- model surfaces
     site = {}
     for r, L in b["faces"].items():
