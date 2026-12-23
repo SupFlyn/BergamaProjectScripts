@@ -9,7 +9,13 @@
   "Begüm Arslan"
  ],
  "ai_note": "AI use: Claude (scripts for maps, diagrams, sections, renders and layout, text drafts, parts of the masterplan) and Gendo (cover, mood boards, older renders). Full statement in the portfolio.",
- "sources": "",
+ "sources": {
+  "A0-1": "Sources: course survey 2026, OpenStreetMap, Overture, Meta/WRI tree heights, CLC+ 2021, Copernicus GLO-30, residents 2025 TÜİK via nufusune.com, rain WMO 1991-2020.",
+  "A0-2": "Sources: our masterplan and Archicad model on the course survey 2026, rain WMO 1991-2020, water balance our own calculation.",
+  "C-Nil": "Sources: our Archicad model and masterplan. People: m² per person, fire regulation 2026 (Resmî Gazete 33443, EK-5).",
+  "C-Begum": "Sources: our Archicad model and masterplan. People: m² per person, fire regulation 2026 (Resmî Gazete 33443, EK-5).",
+  "C-Aras": "Sources: our Archicad model and masterplan. People: m² per person, fire regulation 2026 (Resmî Gazete 33443, EK-5). Rain: WMO 1991-2020."
+ },
  "projects": [
   {
    "node": "N1",

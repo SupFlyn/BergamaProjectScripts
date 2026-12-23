@@ -184,13 +184,13 @@ def footer(pg, it, sheet, own):
     who = {"C-Nil": TX["names"][1], "C-Begum": TX["names"][2], "C-Aras": TX["names"][0]}.get(sheet, ", ".join(TX["names"]))
     y = it["y"] + T["caption"] + 1
     text(pg, it["x"], y, "%s   %s" % (TX["group"], who), "caption", INK, True)
-    for q in (own or " ".join(v for v in (TX["sources"], TX["ai_note"]) if v), ):
-        if q:
-            x0 = it["x"] + width("%s   %s" % (TX["group"], who), "caption", True) + 10
-            for i, l in enumerate(wrap(q, "caption", it["x"] + it["w"] - x0)[:2]):
-                text(pg, x0, y + 6 * i, l, "caption")
-        else:
-            log("FLAG %s: sources and AI note are still empty" % sheet)
+    q = own or " ".join(v for v in (TX["sources"].get(sheet), TX["ai_note"]) if v)
+    x0 = it["x"] + width("%s   %s" % (TX["group"], who), "caption", True) + 10
+    ls = wrap(q, "caption", it["x"] + it["w"] - x0)
+    for i, l in enumerate(ls):
+        text(pg, x0, y + 6 * i, l, "caption")
+    if len(ls) * 6 > it["h"] or not TX["sources"].get(sheet):
+        log("FLAG %s: bottom line has %d lines, room for %d%s" % (sheet, len(ls), it["h"] // 6, "" if TX["sources"].get(sheet) else "; no sources"))
 
 
 def main():
