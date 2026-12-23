@@ -272,6 +272,142 @@
    "missing_in_reference": false
   },
   {
+   "key": "tree_winter",
+   "element": "Trees, winter (bare)",
+   "group": "Greenery",
+   "fill": [
+    "B7AFA3"
+   ],
+   "line": "B7AFA3",
+   "mm": {
+    "1:1000": null,
+    "1:500": 0.1,
+    "1:200": 0.1
+   },
+   "archicad_pens": "",
+   "note": "season colour, four-season cut only (own choice, muted; not in the reference)",
+   "missing_in_reference": true
+  },
+  {
+   "key": "tree_spring",
+   "element": "Trees, spring",
+   "group": "Greenery",
+   "fill": [
+    "A9BE8C"
+   ],
+   "line": "A9BE8C",
+   "mm": {
+    "1:1000": null,
+    "1:500": 0.1,
+    "1:200": 0.1
+   },
+   "archicad_pens": "",
+   "note": "season colour, four-season cut only (own choice, muted; not in the reference)",
+   "missing_in_reference": true
+  },
+  {
+   "key": "tree_summer",
+   "element": "Trees, summer",
+   "group": "Greenery",
+   "fill": [
+    "75905F"
+   ],
+   "line": "75905F",
+   "mm": {
+    "1:1000": null,
+    "1:500": 0.1,
+    "1:200": 0.1
+   },
+   "archicad_pens": "",
+   "note": "season colour, four-season cut only (own choice, muted; not in the reference)",
+   "missing_in_reference": true
+  },
+  {
+   "key": "tree_autumn",
+   "element": "Trees, autumn",
+   "group": "Greenery",
+   "fill": [
+    "C98B4B"
+   ],
+   "line": "C98B4B",
+   "mm": {
+    "1:1000": null,
+    "1:500": 0.1,
+    "1:200": 0.1
+   },
+   "archicad_pens": "",
+   "note": "season colour, four-season cut only (own choice, muted; not in the reference)",
+   "missing_in_reference": true
+  },
+  {
+   "key": "reed_winter",
+   "element": "Reeds, winter (dry)",
+   "group": "Greenery",
+   "fill": [
+    "CBB994"
+   ],
+   "line": "CBB994",
+   "mm": {
+    "1:1000": null,
+    "1:500": 0.1,
+    "1:200": 0.1
+   },
+   "archicad_pens": "",
+   "note": "season colour, four-season cut only (own choice, muted; not in the reference)",
+   "missing_in_reference": true
+  },
+  {
+   "key": "reed_spring",
+   "element": "Reeds, spring",
+   "group": "Greenery",
+   "fill": [
+    "A8B57F"
+   ],
+   "line": "A8B57F",
+   "mm": {
+    "1:1000": null,
+    "1:500": 0.1,
+    "1:200": 0.1
+   },
+   "archicad_pens": "",
+   "note": "season colour, four-season cut only (own choice, muted; not in the reference)",
+   "missing_in_reference": true
+  },
+  {
+   "key": "reed_summer",
+   "element": "Reeds, summer",
+   "group": "Greenery",
+   "fill": [
+    "7F9460"
+   ],
+   "line": "7F9460",
+   "mm": {
+    "1:1000": null,
+    "1:500": 0.1,
+    "1:200": 0.1
+   },
+   "archicad_pens": "",
+   "note": "season colour, four-season cut only (own choice, muted; not in the reference)",
+   "missing_in_reference": true
+  },
+  {
+   "key": "reed_autumn",
+   "element": "Reeds, autumn",
+   "group": "Greenery",
+   "fill": [
+    "C9A66B"
+   ],
+   "line": "C9A66B",
+   "mm": {
+    "1:1000": null,
+    "1:500": 0.1,
+    "1:200": 0.1
+   },
+   "archicad_pens": "",
+   "note": "season colour, four-season cut only (own choice, muted; not in the reference)",
+   "missing_in_reference": true
+  },
+  {
    "key": "lawn",
    "element": "Lawn, beds, reeds",
    "group": "Greenery",
