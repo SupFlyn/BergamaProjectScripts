@@ -186,6 +186,117 @@
      "people": 17
     }
    ]
+  },
+  "n6": {
+   "name": "Research + Education Centre",
+   "areas_from": "zone areas of building version v115 (n6_board_data.json)",
+   "rooms": [
+    {
+     "room": "Exhibition, ground floor",
+     "m2": 257.9,
+     "row": 3,
+     "people": 171
+    },
+    {
+     "room": "Exhibition, first floor",
+     "m2": 309.7,
+     "row": 3,
+     "people": 206
+    },
+    {
+     "room": "Cafe",
+     "m2": 158.8,
+     "row": 1,
+     "people": 105
+    },
+    {
+     "room": "Classroom A",
+     "m2": 75.8,
+     "row": 5,
+     "people": 50
+    },
+    {
+     "room": "Classroom B",
+     "m2": 75.8,
+     "row": 5,
+     "people": 50
+    },
+    {
+     "room": "Seminar room 1",
+     "m2": 37.3,
+     "row": 5,
+     "people": 24
+    },
+    {
+     "room": "Seminar room 2",
+     "m2": 37.3,
+     "row": 5,
+     "people": 24
+    },
+    {
+     "room": "Meeting room 1",
+     "m2": 47.7,
+     "row": 5,
+     "people": 31
+    },
+    {
+     "room": "Meeting room 2",
+     "m2": 50.1,
+     "row": 5,
+     "people": 33
+    },
+    {
+     "room": "Farmer workshop 1",
+     "m2": 75.8,
+     "row": 11,
+     "people": 15
+    },
+    {
+     "room": "Farmer workshop 2",
+     "m2": 47.7,
+     "row": 11,
+     "people": 9
+    },
+    {
+     "room": "Library",
+     "m2": 65.9,
+     "row": 13,
+     "people": 6
+    },
+    {
+     "room": "Teaching lab",
+     "m2": 49.3,
+     "row": 22,
+     "people": 9
+    },
+    {
+     "room": "Soil + water lab",
+     "m2": 124.7,
+     "row": 21,
+     "people": 6
+    },
+    {
+     "room": "Plant + seed lab",
+     "m2": 124.7,
+     "row": 21,
+     "people": 6
+    },
+    {
+     "room": "Research office",
+     "m2": 63.0,
+     "row": 13,
+     "people": 6
+    },
+    {
+     "room": "Administration",
+     "m2": 60.5,
+     "row": 13,
+     "people": 6
+    }
+   ],
+   "seats_drawn": {
+    "Conference hall": 80
+   }
   }
  }
 }
