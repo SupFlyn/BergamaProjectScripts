@@ -1,0 +1,680 @@
+# -*- coding: utf-8 -*-
+"""Bergama: stream edge section blocks, scene of one block (called by bergama_edge_blocks_v1.py block NAME; run with cached/edge_blocks/venv).
+v1, 23 Dec 2026
+From the Archicad files: every surface, the cut faces, the water. Added here (each on the additions list of the picture): people, bags, bicycle, dog,
+grass blades, shrubs, reeds and trees that the block does not hold in Archicad, loose stones, fallen leaves.
+Writes cached/edge_blocks/<block>/ : *.glb (local block frame, metres), scene.json (camera, light, plants, label points)."""
+import collections, json, math, os, pickle, random, struct
+import numpy as np
+import trimesh
+import bergama_edge_geo_v1 as G
+
+WORK = G.WORK
+S2 = 2 ** -0.5
+SKIN, HAIR = ("C99A7B", "B98466", "D9AE90"), ("2A221D", "4A3526", "6B6259", "7A5C3C")
+TOPS = ("8C9A93", "5C7A86", "B9A58A", "8B4A45", "D8CFC0", "70754C", "46525B", "C9B6AE", "A2B6B5", "6E7F8A")      # muted, near the project palette
+LEGS = ("3B4250", "5B6470", "8A7D6B", "2F3336", "A79B88", "4C5A63")
+# people and things of each block: x = towards the water, y = along the bank (m, block frame); head = direction of view in degrees (0 = towards the water)
+SCENE = {
+    "b1_seating_steps": dict(
+        sit=[  # figure, x of the seat edge, y, turn, height factor, colours (top, legs, skin, hair)
+            ("Man Sitting 02", 1.32, -5.3, 14, 1.0, (1, 0, 0, 1)), ("Woman Sitting", 1.32, -4.45, -16, 1.0, (4, 3, 2, 0)),
+            ("Man Sitting 01", 0.42, 4.6, -8, 1.0, (5, 2, 1, 0)), ("Woman Sitting", 0.42, -9.3, 10, 0.99, (3, 1, 0, 3)),
+            ("Woman Sitting", 2.22, 6.7, -12, 1.0, (8, 5, 1, 1)), ("Man Sitting 02", 2.22, 7.45, 16, 0.72, (7, 0, 0, 2)),
+            ("Man Sitting 02", 0.42, 9.6, -20, 0.99, (6, 4, 2, 2)), ("Man Sitting 01", 2.22, -8.1, 6, 1.0, (9, 3, 0, 3))],
+        stand=[  # figure, x, y, head, height m, colours
+            ("Man Walking", -8.75, -3.1, 90, 1.80, (2, 0, 0, 0)), ("Woman Walking", -8.1, 7.6, -98, 1.68, (7, 1, 2, 3)),
+            ("Man Hands in Pockets", -3.55, 1.0, 62, 1.78, (6, 2, 1, 1)), ("Woman Waiting", -2.95, 2.0, -118, 1.66, (0, 3, 0, 0)),
+            ("Woman Hurrying", -5.2, -8.6, 74, 1.70, (3, 5, 1, 1)), ("Man Walking", -2.1, 9.6, -28, 1.76, (1, 4, 0, 2)), ("Woman Walking", -2.45, 8.95, -28, 1.12, (4, 0, 2, 3)),
+            ("Woman Waving", -0.95, -6.6, -10, 1.67, (5, 0, 2, 3)),
+            ("Man Walking", -2.9, 5.2, 14, 1.18, (7, 0, 1, 3)), ("Man Waiting", -9.2, -9.6, -76, 1.79, (9, 3, 1, 0)), ("Woman Waiting", -9.3, -8.7, -112, 1.67, (4, 5, 2, 1))],
+        bike=[(-8.2, -3.0, 90, 3, "5C7A86"), (-6.75, 5.0, 84, 9, "8B4A45")],                      # x, y, head, lean in degrees, colour
+        dog=[(-7.45, 6.9, -95, 1.0, "9A7B58")],
+        bag=[(0.05, -8.75, 20, "8B6A4A"), (0.85, -3.65, -15, "46525B"), (1.75, -7.4, 35, "B9A58A"), (0.05, 5.35, 8, "70754C")],
+        rug=[(0.9, -4.9, 2, 2.0, 0.72, "8B4A45"), (1.78, 7.05, 0, 1.7, 0.7, "C9B08A")],
+        cushion=[(0.02, 2.9, 12, "A2B6B5"), (0.02, 3.5, -8, "C9B6AE")],
+        cup=[(1.02, -4.9), (0.12, 5.05), (1.85, 6.25)],
+        book=[(0.14, 5.7, 25), (0.95, -5.95, -20)],
+        chair=[  # figure or None, x, y, turn, colours, chair colour: movable chairs, person seated on it
+            ("Woman Sitting", -4.35, -3.85, 78, (0, 2, 0, 1), "B99C7C"), ("Man Sitting 02", -4.2, -2.35, -84, (6, 4, 1, 2), "B99C7C"), (None, -5.05, -3.05, 8, None, "B99C7C"),
+            ("Man Sitting 01", -4.3, 6.35, 96, (3, 0, 2, 2), "B99C7C"), (None, -4.2, 7.95, -70, None, "B99C7C")],
+        table=[(-4.3, -3.1), (-4.25, 7.15)],
+        bench=[(-5.1, -10.1, 0, 1.8), (-5.6, 3.9, 0, 1.8)],                                       # x, y, turn, length m (timber, movable)
+        on_bench=[("Woman Sitting", -4.88, -10.5, 6, (9, 1, 2, 0)), ("Man Sitting 02", -5.38, 4.3, -12, (2, 5, 0, 3))],
+        ball=[(-2.35, 5.35, "C69666")],
+        pigeon=[(-2.6, -2.2, 9, 1.0), (-1.9, 3.9, 6, 0.8)],                                       # x, y, how many, radius m
+        duck=[(7.2, -5.2, 30, 1), (7.9, -4.7, 48, 0), (6.7, -4.4, 12, 0), (8.4, 3.6, -150, 1), (7.7, 4.3, -128, 0), (10.0, -9.2, 100, 1)],   # x, y, head, 1 = green-headed
+        heron=[(6.3, 8.5, -60)],
+        boulder=[(5.2, 6.3, 0.42), (5.95, 6.9, 0.27), (9.6, 1.0, 0.36), (10.3, 0.55, 0.5), (3.4, -10.9, 0.34), (9.0, 9.9, 0.55), (9.9, 9.2, 0.3), (4.2, -1.8, 0.24)],
+        float_leaves=90,
+        planter=[(-6.05, -5.6, 90), (-6.55, 1.6, 90), (-7.0, 9.9, 90)],
+        tree=[(-11.35, -8.6, 7.4), (-11.55, -1.2, 6.6)],
+        reeds=[(3.1, 10.1, 1.1, 0.95, 16), (4.6, 11.1, 0.9, 0.7, 10), (8.3, 11.2, 1.7, 0.75, 20), (11.1, 10.0, 0.8, 1.5, 14), (11.3, -2.6, 0.55, 1.3, 9)],                            # x, y, half width x, half width y, clumps
+        stones=[(2.75, -9.5, 0.45, 2.2, 16), (2.9, 8.5, 0.6, 3.0, 26), (6.5, 3.0, 4.5, 8.0, 34)],
+        sun=(-1.0, -0.42, 44.0)),                                                                   # horizontal direction towards the sun (block frame), height in degrees
+}
+
+
+# ---------------------------------------------------------------- shapes
+def corner_normals(V, T, deg):
+    """normal of every triangle corner, smooth over edges flatter than deg"""
+    A = V[T]
+    fn = np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0])
+    ar = np.linalg.norm(fn, axis=1)
+    fu = fn / np.maximum(ar, 1e-12)[:, None]
+    if deg <= 0:
+        return np.repeat(fu, 3, 0)
+    _, inv = np.unique(np.round(A.reshape(-1, 3), 4), axis=0, return_inverse=True)
+    inv = np.asarray(inv).reshape(-1)
+    o = np.argsort(inv, kind="stable")
+    st = np.flatnonzero(np.r_[True, np.diff(inv[o]) > 0])
+    n = np.diff(np.r_[st, len(o)])
+    out, cos = np.zeros((len(inv), 3)), math.cos(math.radians(deg))
+    for k in np.unique(n):
+        I = o[st[n == k][:, None] + np.arange(k)]            # groups x k corners at one point
+        for q in range(0, len(I), max(1, 400000 // (k * k))):
+            J = I[q:q + max(1, 400000 // (k * k))]
+            f = fu[J // 3]
+            w = (np.einsum("gic,gjc->gij", f, f) > cos) * ar[J // 3][:, None, :]
+            out[J] = np.einsum("gij,gjc->gic", w, f)
+    ln = np.linalg.norm(out, axis=1)
+    out[ln < 1e-9] = np.repeat(fu, 3, 0)[ln < 1e-9]
+    return out / np.maximum(np.linalg.norm(out, axis=1), 1e-12)[:, None]
+
+
+def glb(path, nodes):
+    """nodes {name: (V, T, crease in degrees, u per corner or None)}: one mesh and one material each. z up -> glTF y up"""
+    bv, ac, me, no, ma, blob = [], [], [], [], [], bytearray()
+
+    def acc(a, ct, ty, tgt, mm=False):
+        b = a.tobytes()
+        bv.append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(b), "target": tgt})
+        blob.extend(b + b"\0" * (-len(b) % 4))
+        d = {"bufferView": len(bv) - 1, "componentType": ct, "count": len(a), "type": ty}
+        if mm:
+            d["min"], d["max"] = a.min(0).tolist(), a.max(0).tolist()
+        ac.append(d)
+        return len(ac) - 1
+    for name, (V, T, deg, u) in nodes.items():
+        P, N = V[T].reshape(-1, 3), corner_normals(V, T, deg)
+        A = V[T]
+        ok = np.repeat(np.linalg.norm(np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0]), axis=1) > 1e-9, 3)
+        P, N = P[ok], N[ok]
+        sw = lambda q: np.c_[q[:, 0], q[:, 2], -q[:, 1]].astype("<f4")
+        uv = np.zeros((len(P), 2), "<f4")
+        if u is not None:
+            uv[:, 0] = np.asarray(u).reshape(-1)[ok]
+        else:
+            uv[:] = P[:, :2]
+        at = {"POSITION": acc(sw(P), 5126, "VEC3", 34962, True), "NORMAL": acc(sw(N), 5126, "VEC3", 34962), "TEXCOORD_0": acc(uv, 5126, "VEC2", 34962)}
+        ma.append({"name": "M_" + name, "doubleSided": True})
+        me.append({"name": name, "primitives": [{"attributes": at, "indices": acc(np.arange(len(P), dtype="<u4"), 5125, "SCALAR", 34963), "material": len(ma) - 1}]})
+        no.append({"name": name, "mesh": len(me) - 1})
+    js = json.dumps({"asset": {"version": "2.0", "generator": "bergama_edge_blocks_v1"}, "scene": 0, "scenes": [{"nodes": list(range(len(no)))}], "nodes": no, "meshes": me,
+                     "materials": ma, "accessors": ac, "bufferViews": bv, "buffers": [{"byteLength": len(blob)}]}, separators=(",", ":")).encode()
+    js += b" " * (-len(js) % 4)
+    with open(path, "wb") as f:
+        f.write(struct.pack("<4sII", b"glTF", 2, 28 + len(js) + len(blob)) + struct.pack("<I4s", len(js), b"JSON") + js + struct.pack("<I4s", len(blob), b"BIN\0") + blob)
+    return sum(len(x[1]) for x in nodes.values())
+
+
+class Bag:
+    """collects triangles per material name"""
+    def __init__(self):
+        self.d = collections.defaultdict(list)
+
+    def add(self, name, V, T):
+        self.d[name].append((np.asarray(V, float), np.asarray(T, int)))
+
+    def nodes(self, deg):
+        out = {}
+        for k, L in self.d.items():
+            n = np.cumsum([0] + [len(v) for v, _ in L])
+            out[k] = (np.concatenate([v for v, _ in L]), np.concatenate([t + i for (_, t), i in zip(L, n)]), deg, None)
+        return out
+
+
+def frame(x, y, z, head, s=1.0):
+    a = math.radians(head)
+    R = np.array([(math.cos(a), -math.sin(a), 0), (math.sin(a), math.cos(a), 0), (0, 0, 1)])
+    return lambda V: (np.asarray(V, float) * s) @ R.T + (x, y, z)
+
+
+tube = lambda p, q, r, n=10: trimesh.creation.cylinder(r, segment=[p, q], sections=n)
+
+
+def ball(c, r, sub=2):
+    m = trimesh.creation.icosphere(subdivisions=sub)
+    m.apply_scale(r)
+    m.apply_translation(c)
+    return m
+
+
+def ring(c, R, r, axis="y"):
+    m = trimesh.creation.torus(R, r, major_sections=36, minor_sections=8)
+    if axis == "y":
+        m.apply_transform(trimesh.transformations.rotation_matrix(math.pi / 2, (1, 0, 0)))
+    m.apply_translation(c)
+    return m
+
+
+def soft_box(sx, sy, sz, c=(0, 0, 0), p=5.0):
+    """box with rounded edges (superellipsoid)"""
+    m = trimesh.creation.icosphere(subdivisions=3)
+    q = m.vertices
+    k = (np.abs(q) ** p).sum(1) ** (-1 / p)
+    m.vertices = q * k[:, None] * (sx / 2, sy / 2, sz / 2) + c
+    return m
+
+
+def bicycle(add, col):
+    d, m = "hex__26282A_70", "hex__%s_40" % col
+    for x in (-0.52, 0.55):
+        add(d, ring((x, 0, 0.345), 0.325, 0.02))
+        add("hex__B9BAB8_35", tube((x, -0.05, 0.345), (x, 0.05, 0.345), 0.02))
+        for k in range(12):
+            a = k * math.pi / 6
+            add("hex__B9BAB8_35", tube((x, 0, 0.345), (x + 0.31 * math.cos(a), 0, 0.345 + 0.31 * math.sin(a)), 0.0025, 4))
+    bb, st, ht, hb, ra, fa = (-0.08, 0, 0.29), (-0.23, 0, 0.80), (0.33, 0, 0.84), (0.37, 0, 0.70), (-0.52, 0, 0.345), (0.55, 0, 0.345)
+    for a, b, r in ((bb, st, .016), (st, ht, .015), (bb, hb, .018), (ht, hb, .02), (hb, fa, .014), (ra, bb, .011), (ra, st, .010)):
+        add(m, tube(a, b, r))
+    add("hex__B9BAB8_35", tube(st, (-0.26, 0, 0.90), .013))
+    add("hex__6B4C35_60", soft_box(0.27, 0.15, 0.07, (-0.27, 0, 0.93), 2.5))
+    add("hex__B9BAB8_35", tube(ht, (0.30, 0, 0.98), .013))
+    add("hex__B9BAB8_35", tube((0.30, -0.29, 0.99), (0.30, 0.29, 0.99), .011))
+    for s in (-1, 1):
+        add("hex__6B4C35_60", tube((0.30, s * 0.19, 0.99), (0.24, s * 0.30, 0.99), .016))
+        add(d, tube((-0.08, s * 0.06, 0.29), (-0.08 + s * 0.12, s * 0.09, 0.29 - s * 0.10), .011))
+        add(d, soft_box(0.10, 0.07, 0.025, (-0.08 + s * 0.12, s * 0.12, 0.29 - s * 0.10), 4))
+    for x0, x1, a0, a1 in ((-0.52, 0, 20, 170), (0.55, 0, 60, 170)):                                # mudguards
+        P = [(x0 + 0.365 * math.cos(math.radians(t)), 0, 0.345 + 0.365 * math.sin(math.radians(t))) for t in np.linspace(a0, a1, 10)]
+        for p, q in zip(P, P[1:]):
+            add(m, tube(p, q, .012, 6))
+    b = trimesh.creation.box((0.26, 0.34, 0.20))
+    b.apply_translation((0.56, 0, 0.88))
+    add("hex__A98A60_85", b)
+
+
+def dog(add, col, rnd):
+    c = "hex__%s_90" % col
+    m = ball((0, 0, 0), 1.0, 3)
+    for ctr, r in (((0.0, 0, 0.40), (0.27, 0.105, 0.115)), ((0.17, 0, 0.41), (0.15, 0.12, 0.145)), ((-0.17, 0, 0.41), (0.13, 0.105, 0.12)), ((0.31, 0, 0.53), (0.10, 0.075, 0.13)),
+                   ((0.40, 0, 0.64), (0.105, 0.075, 0.08)), ((0.50, 0, 0.615), (0.075, 0.04, 0.04))):
+        q = m.copy()
+        q.vertices = q.vertices * r + ctr
+        add(c, q)
+    add("hex__26221E_50", ball((0.572, 0, 0.625), 0.016, 1))
+    for s in (-1, 1):
+        q = ball((0, 0, 0), 1.0, 2)
+        q.vertices = q.vertices * (0.045, 0.016, 0.075) + (0.355, s * 0.075, 0.645)
+        add("hex__6E5438_90", q)
+        for x, dx in ((0.19, 0.05 * s), (-0.20, -0.06 * s)):
+            add(c, tube((x, s * 0.06, 0.38), (x + dx * 0.4, s * 0.065, 0.20), .034))
+            add(c, tube((x + dx * 0.4, s * 0.065, 0.20), (x + dx, s * 0.065, 0.02), .022))
+            add(c, soft_box(0.08, 0.05, 0.035, (x + dx + 0.012, s * 0.065, 0.018), 3))
+    P = [(-0.28, 0, 0.45), (-0.36, 0.01, 0.52), (-0.42, 0.03, 0.62), (-0.43, 0.05, 0.71)]
+    for p, q in zip(P, P[1:]):
+        add(c, tube(p, q, .018))
+    add("hex__8B4A45_60", ring((0.315, 0, 0.56), 0.083, 0.010, "z"))
+
+
+def chair(add, col):
+    c = "hex__%s_65" % col
+    add(c, soft_box(0.42, 0.42, 0.03, (0, 0, 0.445), 8))
+    for i in range(3):
+        add(c, soft_box(0.02, 0.40, 0.075, (-0.215 - 0.02 * i, 0, 0.60 + 0.105 * i), 8))
+    for s in (-1, 1):
+        add("hex__4A4D50_45", tube((0.18, s * 0.19, 0.44), (0.21, s * 0.20, 0.0), .011, 8))
+        add("hex__4A4D50_45", tube((-0.27, s * 0.19, 0.86), (-0.18, s * 0.19, 0.44), .011, 8))
+        add("hex__4A4D50_45", tube((-0.18, s * 0.19, 0.44), (-0.23, s * 0.20, 0.0), .011, 8))
+
+
+def round_table(add):
+    add("hex__DEC19E_55", tube((0, 0, 0.715), (0, 0, 0.74), .36, 36))
+    add("hex__4A4D50_45", tube((0, 0, 0.02), (0, 0, 0.715), .022, 12))
+    add("hex__4A4D50_45", tube((0, 0, 0.0), (0, 0, 0.02), .22, 28))
+    for x, y in ((0.13, 0.12), (-0.14, -0.10)):
+        add("hex__F6F4F1_40", tube((x, y, 0.74), (x, y, 0.748), .065, 18))
+        add("hex__F6F4F1_40", tube((x, y, 0.748), (x, y, 0.81), .036, 16))
+        add("hex__3A2E26_40", tube((x, y, 0.81), (x, y, 0.812), .031, 16))
+
+
+def bench(add, l):
+    for i in range(4):
+        add("site__timber", soft_box(0.095, l, 0.04, (-0.165 + 0.11 * i, 0, 0.43), 10))
+    for y in (-l / 2 + 0.25, l / 2 - 0.25):
+        add("hex__4A4D50_45", trimesh.creation.box((0.40, 0.05, 0.04), trimesh.transformations.translation_matrix((0, y, 0.39))))
+        for x in (-0.17, 0.17):
+            add("hex__4A4D50_45", trimesh.creation.box((0.05, 0.05, 0.39), trimesh.transformations.translation_matrix((x, y, 0.195))))
+
+
+def planter(add, l=1.2, w=0.45, h=0.45):
+    for i in range(4):
+        z = 0.06 + (h - 0.06) * (i + 0.5) / 4
+        for s in (-1, 1):
+            add("site__timber", soft_box(l, 0.025, (h - 0.06) / 4 - 0.012, (0, s * w / 2, z), 12))
+            add("site__timber", soft_box(0.025, w, (h - 0.06) / 4 - 0.012, (s * l / 2, 0, z), 12))
+    add("hex__3B332B_95", trimesh.creation.box((l - 0.03, w - 0.03, h - 0.10), trimesh.transformations.translation_matrix((0, 0, h / 2 - 0.01))))
+
+
+def bird(add, k, rnd):
+    """small bird, m; k: pigeon, duck_m, duck_f (floating: waterline at z = 0), heron"""
+    def e(c, ctr, r, tilt=0.0):
+        m = ball((0, 0, 0), 1.0, 2)
+        m.vertices = m.vertices * r
+        m.apply_transform(trimesh.transformations.rotation_matrix(math.radians(tilt), (0, 1, 0)))
+        m.apply_translation(ctr)
+        add("hex__%s_80" % c, m)
+    if k == "pigeon":
+        c = rnd.choice(("7D848B", "8C9298", "6A7077", "B8B4AE"))
+        d = rnd.choice((0.0, 0.0, -0.09))                    # some peck on the ground
+        e(c, (0, 0, 0.125), (0.115, 0.058, 0.062), -14 if not d else 12)
+        e("4E5A60", (0.095, 0, 0.185 + d), (0.035, 0.030, 0.055))
+        e("4E5A60", (0.108, 0, 0.235 + d * 1.6), (0.033, 0.025, 0.026))
+        e("3A3D40", (-0.15, 0, 0.10), (0.075, 0.032, 0.012), 10)
+        for s in (-1, 1):
+            add("hex__A8564A_60", tube((0.01, s * 0.022, 0.08), (0.015, s * 0.026, 0.0), .005, 6))
+    elif k in ("duck_m", "duck_f"):
+        b, h = ("A9A49B", "2F4A3C") if k == "duck_m" else ("8A6E50", "7A6047")
+        e(b, (0, 0, 0.05), (0.24, 0.115, 0.095), -4)
+        e("6B4F3E" if k == "duck_m" else b, (0.15, 0, 0.085), (0.10, 0.085, 0.085))
+        e(h, (0.215, 0, 0.175), (0.045, 0.040, 0.085))
+        e(h, (0.235, 0, 0.245), (0.062, 0.043, 0.046))
+        e("C9A24A", (0.305, 0, 0.235), (0.038, 0.022, 0.010), 6)
+        e("3F3A36", (-0.23, 0, 0.09), (0.075, 0.055, 0.022), 22)
+    else:
+        e("9BA3A9", (0, 0, 0.62), (0.26, 0.09, 0.105), 24)
+        P = [(0.18, 0, 0.72), (0.27, 0, 0.84), (0.21, 0, 0.95), (0.25, 0, 1.05)]
+        for p, q in zip(P, P[1:]):
+            add("hex__C9CCCD_80", tube(p, q, .024, 10))
+        e("E4E4E2", (0.27, 0, 1.06), (0.065, 0.028, 0.030))
+        add("hex__C9A24A_60", trimesh.creation.cone(0.013, 0.15, sections=8, transform=trimesh.transformations.translation_matrix((0.32, 0, 1.055)) @ trimesh.transformations.rotation_matrix(math.pi / 2, (0, 1, 0))))
+        for s in (-1, 1):
+            add("hex__5E5A4E_70", tube((-0.02, s * 0.03, 0.55), (-0.02 + s * 0.03, s * 0.035, 0.0), .009, 6))
+
+
+# ---------------------------------------------------------------- people: 3D figures of the Archicad library, new colours
+_P = {}
+
+
+def figure(name):
+    """(V in m, front = -y, feet on 0, [(part, T)]) of one library figure"""
+    if name in _P:
+        return _P[name]
+    if "raw" not in _P:
+        _P["raw"] = pickle.load(open(os.path.join(WORK, "people.pkl"), "rb"))
+    tr = _P["raw"][name]["tri"]
+    A = np.array([t[0] for t in tr], float) / 1000
+    sf = [t[1] for t in tr]
+    lo, hi = A.reshape(-1, 3).min(0), A.reshape(-1, 3).max(0)
+    A -= ((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2])
+    U, inv = np.unique(np.round(A.reshape(-1, 3), 5), axis=0, return_inverse=True)
+    T = np.asarray(inv).reshape(-1, 3)
+    import scipy.sparse as sp, scipy.sparse.csgraph as cg
+    part = np.array(["?"] * len(T), dtype="<U8")
+    for s in set(sf):                                        # pieces of one colour that hang together
+        m = np.array([x == s for x in sf])
+        t = T[m]
+        g = sp.coo_matrix((np.ones(2 * len(t)), (np.r_[t[:, 0], t[:, 1]], np.r_[t[:, 1], t[:, 2]])), shape=(len(U),) * 2)
+        lab = cg.connected_components(g, False)[1][t[:, 0]]
+        idx = np.flatnonzero(m)
+        for q in np.unique(lab):
+            i = idx[lab == q]
+            p = A[i].reshape(-1, 3)
+            z0, z1, y0, y1 = p[:, 2].min(), p[:, 2].max(), p[:, 1].min(), p[:, 1].max()
+            zc = A[i].mean(1)
+            if "Beige" in s:
+                r = "skin"
+            elif "Black" in s and "Button" not in s:
+                r = "hair" if z0 > 1.2 else "shoe"
+            elif "Button" in s or "Eyes" in s:
+                r = "dark" if "Button" in s else "eye"
+            elif "Sitting" in name:
+                r = ("shoe" if z1 - z0 < 0.15 and (z1 < 0.13 or (len(i) > 60 and z0 < 0.62 and y1 < 0.0)) else "hair" if z0 > 1.03 and len(i) in (156, 360, 298) else "skin" if z0 > 1.0 or (z1 - z0 < 0.17 and z0 > 0.55 and len(i) > 60)
+                     else "top" if z1 > 1.05 else "skin" if "Woman" in name and z1 < 0.66 and z0 < 0.1 else "leg" if len(i) > 120 else "dark" if z0 > 0.4 else "shoe")
+            else:
+                part[i] = np.where((zc[:, 2] > (0.93 if "Woman" in name else 0.97)) | ((np.abs(zc[:, 0]) > 0.2) & (zc[:, 2] > 0.72)), "top", "leg")
+                continue
+            part[i] = r
+    _P[name] = (U, [(r, T[part == r]) for r in np.unique(part)])
+    return _P[name]
+
+
+def person(bag, name, at, head, s, col):
+    U, parts = figure(name)
+    c = {"skin": SKIN[col[2] % 3] + "_55", "hair": HAIR[col[3] % 4] + "_70", "top": TOPS[col[0] % 10] + "_90", "leg": LEGS[col[1] % 6] + "_90", "shoe": "2B2826_60", "dark": "2B2826_60", "eye": "E8E4DE_30"}
+    f = frame(at[0], at[1], at[2], head + 90, s)
+    for r, T in parts:
+        i = np.unique(T)
+        k = np.zeros(len(U), int)
+        k[i] = np.arange(len(i))
+        bag.add("hex__" + c[r], f(U[i]), k[T])
+
+
+# ---------------------------------------------------------------- the scene
+def build(b, log):
+    name, H, st = b["name"], b["H"], b["st"]
+    C, rnd = SCENE[name], random.Random(sum(map(ord, name)))
+    ZG, ZW, RG = b["ZG"], b["ZW"], b["RG"]
+    n = len(ZG)
+    cell = lambda x, y: (min(n - 1, max(0, int((x + H) / st))), min(n - 1, max(0, int((y + H) / st))))
+    g = lambda x, y: float(ZG[cell(x, y)])
+    wz = lambda x, y: float(ZW[cell(x, y)])
+    out = os.path.join(WORK, name)
+    os.makedirs(out, exist_ok=True)
+    added, plants, checks = [], [], []
+    # ---- model surfaces
+    site = {}
+    for r, L in b["faces"].items():
+        if r == "water" or not L:
+            continue
+        k = np.cumsum([0] + [len(v) for v, _, _ in L])
+        site["site__" + str(r)] = (np.concatenate([v for v, _, _ in L]), np.concatenate([t + i for (_, t, _), i in zip(L, k)]), 32, None)
+    kc = np.cumsum([0] + [len(v) for v, _ in b["cut"]])
+    site["site__cut"] = (np.concatenate([v for v, _ in b["cut"]]), np.concatenate([t + i for (_, t), i in zip(b["cut"], kc)]), 0, None)
+    # ---- water: closed body = top (depth stored per corner) + sides
+    ZB, _ = G.raster([(v, t) for v, t, _ in b["faces"].get("riverbed", [])], -H, -H, n, st)
+    Vw, Tw = [], []
+    for v, t, _ in b["faces"].get("water", []):
+        v2, t2 = trimesh.remesh.subdivide_to_size(v, t, 0.35, max_iter=12)
+        Tw.append(t2 + sum(map(len, Vw)))
+        Vw.append(v2)
+    wat = {}
+    if Vw:
+        V, T = np.concatenate(Vw), np.concatenate(Tw)
+        i = np.clip(((V[:, :2] + H) / st).astype(int), 0, n - 1)
+        zb = ZB[i[:, 0], i[:, 1]]
+        dep = np.where(zb > -1e8, np.clip(V[:, 2] - zb, 0, 3), 0.2)
+        wat["water__top"] = (V, T, 20, dep[T])
+        ks = np.cumsum([0] + [len(v) for v, _ in b["wside"]])
+        if b["wside"]:
+            wat["water__side"] = (np.concatenate([v for v, _ in b["wside"]]), np.concatenate([t + q for (_, t), q in zip(b["wside"], ks)]), 0, None)
+    # ---- people
+    fig, th = Bag(), Bag()
+    for nm, x, y, turn, s, col in C["sit"]:
+        U = figure(nm)[0]
+        hip = float(U[(U[:, 1] > 0.12)][:, 2].min())
+        z = g(x - 0.25, y) - hip * s - 0.012
+        a = math.radians(turn)
+        ox = x + 0.10 * s * math.cos(a)                      # hollow of the knee just before the edge
+        person(fig, nm, (ox, y, z), turn, s, col)
+        low = max(g(x + 0.35, y), wz(x + 0.35, y))
+        checks.append("%s at %.2f, %.2f: seat %.2f, feet %.2f above the surface below" % (nm, x, y, z + hip * s, z - low))
+    for nm, x, y, head, h, col in C["stand"]:
+        U = figure(nm)[0]
+        s = h / (float(U[:, 2].max()) if "Waving" not in nm else 1.80)
+        person(fig, nm, (x, y, g(x, y) - 0.004), head, s, col)
+    def seated(nm, x, y, zs, turn, col):                      # on a chair or bench: zs = top of the seat
+        U = figure(nm)[0]
+        hip = float(U[(U[:, 1] > 0.12)][:, 2].min())
+        person(fig, nm, (x, y, zs - hip - 0.012), turn, 1.0, col)
+        checks.append("%s on a seat at %.2f, %.2f: feet %.2f above the ground" % (nm, x, y, zs - hip - 0.012 - g(x + 0.3 * math.cos(math.radians(turn)), y + 0.3 * math.sin(math.radians(turn)))))
+    np_ = len(C["sit"]) + len(C["stand"]) + len(C.get("on_bench", [])) + sum(1 for q in C.get("chair", []) if q[0])
+    added.append("%d people (3D figures of the Archicad library, new colours, 1.12-1.80 m)" % np_)
+
+    def group(make, x, y, z, head, s=1.0, lean=0.0):
+        f, q = frame(x, y, z, head, s), math.radians(lean)
+        R = np.array([(1, 0, 0), (0, math.cos(q), -math.sin(q)), (0, math.sin(q), math.cos(q))])
+        make(lambda nm, m: th.add(nm, f(np.asarray(m.vertices) @ R.T), m.faces))
+    for x, y, head, lean, col in C.get("bike", []):
+        group(lambda a: bicycle(a, col), x, y, g(x, y) - 0.002, head, 1.0, lean)
+        if lean > 5:                                         # stand of the parked bicycle
+            group(lambda a: a("hex__B9BAB8_35", tube((-0.12, 0.02, 0.28), (-0.16, -0.17, 0.0), .009)), x, y, g(x, y), head)
+    for x, y, head, s, col in C.get("dog", []):
+        group(lambda a: dog(a, col, rnd), x, y, g(x, y), head, s)
+    for nm, x, y, head, col, cc in C.get("chair", []):
+        group(lambda a: chair(a, cc), x, y, g(x, y), head)
+        if nm:
+            a_ = math.radians(head)
+            seated(nm, x + 0.10 * math.cos(a_), y + 0.10 * math.sin(a_), g(x, y) + 0.46, head, col)
+    for x, y in C.get("table", []):
+        group(round_table, x, y, g(x, y), rnd.uniform(0, 90))
+    for x, y, head, l in C.get("bench", []):
+        group(lambda a: bench(a, l), x, y, g(x, y), head)
+    for nm, x, y, head, col in C.get("on_bench", []):
+        seated(nm, x, y, g(x, y) + 0.45, head, col)
+    for x, y, col in C.get("ball", []):
+        group(lambda a: a("hex__%s_55" % col, ball((0, 0, 0.11), 0.11, 3)), x, y, g(x, y), 0)
+    for x, y, k, r in C.get("pigeon", []):
+        for i in range(k):
+            a_, q = 2.4 * i + rnd.uniform(-.4, .4), r * math.sqrt((i + 0.5) / k)
+            u, v = x + q * math.cos(a_), y + q * math.sin(a_)
+            group(lambda a: bird(a, "pigeon", rnd), u, v, g(u, v), rnd.uniform(0, 360), rnd.uniform(0.95, 1.08))
+    for x, y, head, m_ in C.get("duck", []):
+        group(lambda a: bird(a, "duck_m" if m_ else "duck_f", rnd), x, y, wz(x, y), head)
+    for x, y, head in C.get("heron", []):
+        group(lambda a: bird(a, "heron", rnd), x, y, g(x, y), head)
+    for x, y, head, col in C.get("bag", []):
+        def mk(a, col=col):
+            a("hex__%s_80" % col, soft_box(0.34, 0.15, 0.25, (0, 0, 0.125), 4))
+            for s_ in (-1, 1):
+                r_ = ring((0, s_ * 0.05, 0.24), 0.085, 0.009)
+                a("hex__4A3A2C_60", r_)
+        group(mk, x, y, g(x, y), head)
+    for x, y, head, lx, ly, col in C.get("rug", []):
+        def mk(a, lx=lx, ly=ly, col=col):
+            q = soft_box(ly, lx, 0.022, (0, 0, 0.011), 14)
+            a("hex__%s_95" % col, q)
+            for t in (-0.38, -0.19, 0.0, 0.19, 0.38):
+                a("hex__E4DCC8_95", soft_box(ly * 0.99, 0.035, 0.024, (0, t * lx, 0.0125), 14))
+        group(mk, x, y, g(x, y), head)
+    for x, y, head, col in C.get("cushion", []):
+        group(lambda a: a("hex__%s_95" % col, soft_box(0.42, 0.42, 0.09, (0, 0, 0.045), 3.2)), x, y, g(x, y), head)
+    for x, y in C.get("cup", []):
+        def mk(a):
+            c_ = trimesh.creation.cone(0.052, 0.45, sections=20)
+            a("hex__F1EDE8_50", tube((0, 0, 0), (0, 0, 0.105), .037, 18))
+            a("hex__8B6A4A_60", tube((0, 0, 0.03), (0, 0, 0.075), .0385, 18))
+            a("hex__3A2E26_50", tube((0, 0, 0.105), (0, 0, 0.113), .039, 18))
+        group(mk, x, y, g(x, y), 0)
+    for x, y, head in C.get("book", []):
+        def mk(a):
+            for s_ in (-1, 1):
+                q = trimesh.creation.box((0.20, 0.145, 0.012))
+                q.apply_transform(trimesh.transformations.rotation_matrix(math.radians(6 * s_), (1, 0, 0)))
+                q.apply_translation((0, s_ * 0.073, 0.014))
+                a("hex__F1EDE8_80", q)
+            q = trimesh.creation.box((0.212, 0.305, 0.004))
+            q.apply_translation((0, 0, 0.003))
+            a("hex__5C7A86_60", q)
+        group(mk, x, y, g(x, y), head)
+    added += ["%d %s" % (len(C[k]), t) for k, t in (("bike", "bicycles"), ("dog", "dog"), ("bag", "bags"), ("rug", "blankets"), ("cushion", "cushions"), ("cup", "cups"), ("book", "open books"), ("chair", "movable chairs"), ("table", "small round tables"), ("bench", "movable timber benches"), ("ball", "ball"), ("duck", "ducks"), ("heron", "heron")) if C.get(k)]
+    if C.get("pigeon"):
+        added.append("%d pigeons" % sum(q[2] for q in C["pigeon"]))
+    # ---- plants
+    P = lambda kind, x, y, z, h, yaw=None, w=1.0: plants.append([kind, round(x, 3), round(y, 3), round(z, 3), round(h, 3), round(rnd.uniform(0, 360) if yaw is None else yaw, 1), w])
+    own = collections.Counter()
+    for q in b["plants"]:                                    # the plants of the Archicad files at their own place, height and kind
+        l = q["lib"].lower()
+        kind = "reed" if "reed" in l else "tree" if "tree" in l or "pine" in l else "shrub"
+        x, y, z = q["at"]
+        own[kind] += 1
+        for _ in range(22 if kind == "reed" else 1):
+            d = 0.5 * (q["w"] or 0.5) if kind == "reed" else 0
+            P(kind, x + rnd.uniform(-d, d), y + rnd.uniform(-d, d), z, q["h"] * (rnd.uniform(0.7, 1.05) if kind == "reed" else 1))
+    law = np.argwhere(RG == "lawn")
+    if len(law):
+        inside = lambda x, y, r: all(RG[cell(x + r * math.cos(a), y + r * math.sin(a))] == "lawn" for a in np.linspace(0, 6.3, 7))
+        m2 = len(law) * st * st
+        ng = 0
+        for _ in range(int(m2 * 300)):
+            i, j = law[rnd.randrange(len(law))]
+            x, y = (i + rnd.random()) * st - H, (j + rnd.random()) * st - H
+            if inside(x, y, 0.03):
+                P("grass", x, y, g(x, y), 0.10 * rnd.uniform(0.7, 1.35))
+                ng += 1
+        k = 0
+        for _ in range(int(m2 * 9)):
+            i, j = law[rnd.randrange(len(law))]
+            x, y = (i + rnd.random()) * st - H, (j + rnd.random()) * st - H
+            if inside(x, y, 0.15) and math.sin(y * 1.7) + 0.35 > rnd.random():
+                P(rnd.choice(("low", "low", "flower", "tall")), x, y, g(x, y), rnd.uniform(0.22, 0.5))
+                k += 1
+        for y in np.arange(-H + 0.7, H, 1.15):
+            for x in (-H + 0.35, -H + 0.8):
+                if inside(x, y, 0.12) and rnd.random() < 0.6:
+                    P("shrub", x, float(y) + rnd.uniform(-.3, .3), g(x, float(y)), rnd.uniform(0.55, 1.15))
+                    k += 1
+        added.append("grass blades on the modelled green strip (%.0f m2), %d shrubs, grasses and flowers in it" % (m2, k))
+    for x, y, h in C.get("tree", []):
+        P("tree", x, y, g(x, y), h)
+    if C.get("tree"):
+        added.append("%d trees on the green strip (%s m high; none in this block in Archicad)" % (len(C["tree"]), " and ".join("%.1f" % t[2] for t in C["tree"])))
+    nr = 0
+    for x, y, wx, wy, k in C.get("reeds", []):
+        for _ in range(k * 9):
+            a, r = rnd.uniform(0, 6.283), math.sqrt(rnd.random())
+            u, v = x + wx * r * math.cos(a), y + wy * r * math.sin(a)
+            if abs(u) < H - 0.12 and abs(v) < H - 0.12 and RG[cell(u, v)] == "riverbed":
+                P("reed", u, v, g(u, v), rnd.uniform(1.0, 1.75) * (1.12 - 0.45 * r))
+                nr += 1
+    if nr:
+        added.append("%d reed clumps in the shallow water at the end of the steps (none in this block in Archicad; the river has them near by)" % len(C["reeds"]))
+    for x, y, head in C.get("planter", []):
+        group(planter, x, y, g(x, y), head)
+        a_ = math.radians(head)
+        for i in range(7):
+            u, w_ = -0.5 + i / 6.0, rnd.uniform(-0.12, 0.12)
+            P("shrub" if i % 3 == 1 else rnd.choice(("low", "low", "flower")), x + u * math.cos(a_) - w_ * math.sin(a_), y + u * math.sin(a_) + w_ * math.cos(a_), g(x, y) + 0.40,
+              rnd.uniform(0.45, 0.62) if i % 3 == 1 else rnd.uniform(0.25, 0.38))
+    if C.get("planter"):
+        added.append("%d movable timber planters with shrubs" % len(C["planter"]))
+    # ---- loose stones and fallen leaves
+    base = trimesh.creation.icosphere(subdivisions=2)
+    ns = 0
+    for x, y, wx, wy, k in C.get("stones", []):
+        for _ in range(k):
+            u, v = x + rnd.uniform(-wx, wx), y + rnd.uniform(-wy, wy)
+            r = 0.05 + 0.17 * rnd.random() ** 2.2
+            if abs(u) > H - r - 0.05 or abs(v) > H - r - 0.05 or RG[cell(u, v)] != "riverbed" or RG[cell(u - r, v)] != "riverbed":
+                continue
+            q = np.array(base.vertices)
+            for _k in range(5):                              # flat breaks, then a little noise
+                d = np.array([rnd.gauss(0, 1) for _ in range(3)])
+                d /= np.linalg.norm(d)
+                o = rnd.uniform(0.62, 0.85)
+                e = q @ d - o
+                q -= np.maximum(e, 0)[:, None] * d * 0.85
+            q *= np.array((rnd.uniform(0.9, 1.4), rnd.uniform(0.8, 1.1), rnd.uniform(0.5, 0.75))) * r
+            th.add("site__rock", frame(u, v, g(u, v) + r * 0.18, rnd.uniform(0, 360))(q), base.faces)
+            ns += 1
+    if ns:
+        added.append("%d loose stones on the river bed (5-22 cm)" % ns)
+    for x, y, r in C.get("boulder", []):
+        q = np.array(trimesh.creation.icosphere(subdivisions=4).vertices)
+        for _k in range(9):
+            d = np.array([rnd.gauss(0, 1) for _ in range(3)])
+            d /= np.linalg.norm(d)
+            q -= np.maximum(q @ d - rnd.uniform(0.6, 0.86), 0)[:, None] * d * 0.8
+        for f_, a_ in ((2.3, 0.05), (5.1, 0.025), (11.0, 0.010)):
+            w_ = [rnd.uniform(0, 6.3) for _ in range(3)]
+            q *= (1 + a_ * np.sin(q @ (f_, 0.7 * f_, 0.4 * f_) + w_[0]) * np.sin(q @ (-0.5 * f_, f_, 0.8 * f_) + w_[1]))[:, None]
+        q *= np.array((rnd.uniform(1.0, 1.35), rnd.uniform(0.85, 1.05), rnd.uniform(0.62, 0.8))) * r
+        th.add("site__rock", frame(x, y, g(x, y) + r * 0.28, rnd.uniform(0, 360))(q), trimesh.creation.icosphere(subdivisions=4).faces)
+    if C.get("boulder"):
+        added.append("%d boulders in the water (%.1f-%.1f m; none in this block in Archicad, the river has them near by)" % (len(C["boulder"]), 2 * min(q[2] for q in C["boulder"]), 2 * max(q[2] for q in C["boulder"])))
+    nl = 0
+    for tx, ty, h in C.get("tree", []):
+        for _ in range(130):
+            a, r = rnd.uniform(0, 6.283), abs(rnd.gauss(0, 2.6))
+            x, y = tx + r * math.cos(a) + 0.6, ty + r * math.sin(a)
+            if abs(x) > H - 0.05 or abs(y) > H - 0.05:
+                continue
+            l, w = rnd.uniform(0.05, 0.085), rnd.uniform(0.025, 0.04)
+            V = np.array([(-l, 0, 0.004), (0, -w, 0.012), (0, 0, 0.004), (0, w, 0.012), (l, 0, 0.012)]) / 1.0
+            th.add("hex__%s_85" % rnd.choice(("B08A4E", "9A6B3A", "C2A15E", "7F7A45")), frame(x, y, max(g(x, y), wz(x, y)) + 0.002, rnd.uniform(0, 360))(V), [(0, 1, 2), (0, 2, 3), (1, 4, 2), (2, 4, 3)])
+            nl += 1
+    for _ in range(C.get("float_leaves", 0)):                 # leaves on the water, gathered along the steps and the reeds
+        x, y = 2.3 + abs(rnd.gauss(0, 3.2)), rnd.uniform(-H + 0.1, H - 0.1)
+        if x < H - 0.1 and wz(x, y) > g(x, y):
+            l, w = rnd.uniform(0.05, 0.085), rnd.uniform(0.025, 0.04)
+            V = np.array([(-l, 0, 0.002), (0, -w, 0.005), (0, 0, 0.002), (0, w, 0.005), (l, 0, 0.004)])
+            th.add("hex__%s_60" % rnd.choice(("B08A4E", "9A6B3A", "C2A15E", "7F7A45")), frame(x, y, wz(x, y) + 0.002, rnd.uniform(0, 360))(V), [(0, 1, 2), (0, 2, 3), (1, 4, 2), (2, 4, 3)])
+            nl += 1
+    if nl:
+        added.append("%d fallen leaves" % nl)
+    # ---- files
+    cnt = {"site": glb(os.path.join(out, "site.glb"), site), "water": glb(os.path.join(out, "water.glb"), wat), "people": glb(os.path.join(out, "people.glb"), fig.nodes(48)), "things": glb(os.path.join(out, "things.glb"), th.nodes(38))}
+    # ---- camera: isometric from the water corner; extent of everything in the picture plane
+    el = math.radians(b["up"])
+    R = np.array([(S2, S2, 0), (-S2 * math.sin(el), S2 * math.sin(el), math.cos(el)), (S2 * math.cos(el), -S2 * math.cos(el), math.sin(el))])
+    pts = [np.concatenate([v for v, _, _, _ in site.values()])] + [np.concatenate([x[0] for x in fig.nodes(0).values()])]
+    for k, x, y, z, h, yaw, w in plants:
+        if k == "tree":
+            pts.append(np.array([(x + 0.36 * h * math.cos(a), y + 0.36 * h * math.sin(a), z + h * f) for a in np.linspace(0, 6.28, 9) for f in (0.35, 0.75, 1.0)]))
+        elif k in ("reed", "shrub"):
+            pts.append(np.array([(x, y, z + h)]))
+    Q = np.concatenate(pts) @ R.T
+    lo, hi = Q[:, :2].min(0), Q[:, :2].max(0)
+    W, Hp, mg = b["px"][0], b["px"][1], 0.03
+    width = max((hi[0] - lo[0]) / (1 - 2 * mg), (hi[1] - lo[1]) / (1 - 2 * mg) * W / Hp)       # metres across the picture
+    mid = (lo + hi) / 2
+    tgt = R.T @ np.array((mid[0], mid[1], 0.0))
+    pix = lambda p: [round(float(((R @ np.asarray(p, float))[0] - mid[0]) / width * W + W / 2), 1), round(float(Hp / 2 - ((R @ np.asarray(p, float))[1] - mid[1]) / width * W), 1)]
+    a = math.radians(b["B"]["water"])
+    cx, cy = b["B"]["at"]
+    sv = lambda x, y: [round(cx + x * math.cos(a) - y * math.sin(a), 3), round(cy + x * math.sin(a) + y * math.cos(a), 3)]
+    lab = {}
+
+    def label(k, x, y, z, what):
+        lab[k] = {"text": what, "local": [round(float(x), 3), round(float(y), 3), round(float(z), 3)], "pixel": pix((x, y, z)), "survey": sv(x, y) + [round(z, 3)], "z": round(z, 2)}
+    label("seating_steps", 0.85, -10.6, g(0.85, -10.6), "stone seating step, top %.2f" % g(0.85, -10.6))
+    label("stair", 0.4, 0.88, g(0.4, 0.88), "stair 9 x 15 cm")
+    label("terrace", -4.2, -10.6, g(-4.2, -10.6), "stone terrace")
+    label("promenade", -8.6, 3.0, g(-8.6, 3.0), "promenade, quay paving")
+    label("planting", -11.6, -4.6, g(-11.6, -4.6), "green strip with kerb")
+    label("water_level", 7.0, -H, wz(7.0, -H + .1), "%s water %.2f" % (b["season"], wz(7.0, -H + .1)))
+    label("river_bed", H, 2.0, g(H - .1, 2.0), "river bed, gravel %.2f" % g(H - .1, 2.0))
+    label("wall_foot", 2.2, -H, g(2.35, -H + .1), "foot of the lowest step")
+    sx, sy, sh = C["sun"]
+    l = math.hypot(sx, sy)
+    J = {"block": name, "season": b["season"], "size_m": 2 * H, "centre_survey": [cx, cy], "direction_land_to_water_deg": b["B"]["water"],
+         "corners_survey": {k: sv(x, y) for k, x, y in (("land_left", -H, -H), ("water_left", H, -H), ("water_right", H, H), ("land_right", -H, H))}, "base_level": b["zb"], "lowest_bed": round(b["bed"], 3),
+         "camera": {"type": "orthographic", "elevation_deg": b["up"], "width_m": round(width, 4), "pixels": [W, Hp], "target_local": [round(float(v), 4) for v in tgt], "target_survey": sv(tgt[0], tgt[1]) + [round(float(tgt[2]), 3)],
+                    "view_direction_local": [round(float(-v), 5) for v in R[2]]},
+         "axes": "local x = land to water, y = along the bank (90 deg counter-clockwise), z = level in m",
+         "sun": {"to_sun_local": [sx / l * math.cos(math.radians(sh)), sy / l * math.cos(math.radians(sh)), math.sin(math.radians(sh))], "height_deg": sh},
+         "water_level": round(float(np.median(ZW[(ZW > -1e8) & (ZW > ZG)])), 3), "labels": lab, "plants_from_archicad": dict(own), "additions": added, "triangles": cnt, "plants": plants}
+    json.dump(J, open(os.path.join(out, "scene.json"), "w", encoding="utf-8"), ensure_ascii=False)
+    log("scene %s: %s triangles; plants %s; from Archicad %s" % (name, cnt, dict(collections.Counter(p[0] for p in plants)), dict(own)))
+    for c in checks:
+        log("   " + c)
+    for x in added:
+        log("   added: " + x)
+    return J, site, wat, fig, th, R, mid, width
+
+
+def preview(J, site, wat, fig, th, R, mid, width, path, W=1600, col=None):
+    """quick shaded check picture on the processor (no graphics card): same camera as the render"""
+    from PIL import Image
+    items = []
+    cols = dict(cut="171614", riverbed="96897A", deck="D3BFA9", cycle="B9A99C", quay="C9C8C5", terrace="E4DFD4", lawn="8D9A72", kerb="ADA89F", step="EADCC4", wall="C9C3BC", ground="8C8060", rock="8E8A84", timber="DEC19E")
+    h = lambda s: tuple(int(s[i:i + 2], 16) for i in (0, 2, 4))
+    for nm, q in list(site.items()) + list(fig.nodes(0).items()) + list(th.nodes(0).items()):
+        k = nm.split("__")[1]
+        items.append((q[0], q[1], h(k[:6]) if nm.startswith("hex") else h(cols.get(k, "FF00FF"))))
+    for nm, q in wat.items():
+        items.append((q[0], q[1], (140, 165, 176) if "top" in nm else (95, 120, 132)))
+    ico = trimesh.creation.icosphere(subdivisions=2)
+    for k, x, y, z, hh, yaw, w in J["plants"]:
+        if k == "tree":
+            items.append((np.array(ico.vertices) * (0.33 * hh, 0.33 * hh, 0.33 * hh) + (x, y, z + 0.66 * hh), ico.faces, (95, 115, 80)))
+            t = tube((x, y, z), (x, y, z + 0.5 * hh), 0.09)
+            items.append((np.array(t.vertices), t.faces, (90, 75, 60)))
+        elif k in ("reed", "shrub", "low", "tall", "flower"):
+            r = 0.05 if k in ("reed", "tall") else 0.4 * hh
+            items.append((np.array(((x - r, y, z), (x + r, y, z), (x, y, z + hh), (x, y - r, z), (x, y + r, z))), np.array(((0, 1, 2), (3, 4, 2))), (120, 140, 80)))
+        elif k == "planter":
+            t = trimesh.creation.box((1.2, 0.45, 0.45))
+            items.append((frame(x, y, z + .22, yaw)(t.vertices), t.faces, (170, 135, 95)))
+    n, ext = W, width
+    I = [((np.asarray(V) @ R.T) - (mid[0], mid[1], 0), np.asarray(T)) for V, T, _ in items]
+    Z, K = G.raster(I, -ext / 2, -ext / 2, n, ext / n)
+    gx, gy = np.gradient(np.where(K < 0, 0, Z), ext / n)
+    N = np.dstack([-gx, -gy, np.ones_like(Z)])
+    N /= np.linalg.norm(N, axis=2)[:, :, None]
+    sh = np.clip(N @ (R @ np.array(J["sun"]["to_sun_local"])), 0, 1) * 0.6 + 0.4
+    im = np.array([c for _, _, c in items] + [(255, 255, 255)], float)[K] * np.where(K < 0, 1, sh)[:, :, None]
+    a = np.clip(im, 0, 255).astype(np.uint8).transpose(1, 0, 2)[::-1]
+    d = int(W * (1 - 9 / 16) / 2)
+    Image.fromarray(a[d:n - d]).save(path)
