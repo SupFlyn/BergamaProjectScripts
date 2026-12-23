@@ -1,0 +1,12 @@
+{
+ "what": "Fill colours of the building files as Archicad prints them -> pen of element_pens_v7.json. Used by bergama_building_drawings_v1.py (stage post), so every 1:200 drawing has the board's colours while the Archicad files stay as they are. Room colours = zone categories, same roles as in the exploded view: open to all = room_public, booked or staff only = room_lab, service = room_service.",
+ "fills": {
+  "F6C85F": "room_public", "C39BD3": "room_lab", "9BD08A": "room_lab", "7FB8E0": "room_lab", "F4A3A3": "room_lab", "8FD3C8": "room_lab", "BDBDBD": "room_service",
+  "F0F7F3": "glass", "C4CAC7": "glass", "F5F6F7": "furniture",
+  "A8A99E": "shadow", "A8A9A0": "shadow", "898989": "shadow",
+  "A8A8A8": "people", "7F7F7F": "people"
+ },
+ "families_what": "Every other clear colour goes by its hue in degrees [from, to, pen]; timber and plants keep light and shade, 1 = brightness 218 of 255.",
+ "families": [[335, 360, "people"], [0, 8, "people"], [8, 75, "timber"], [75, 170, "tree"]],
+ "leave": ["2B357B"], "leave_what": "logo on the layout master, outside the drawings"
+}
