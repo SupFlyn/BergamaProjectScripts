@@ -216,7 +216,7 @@
     "w": 125.2,
     "h": 120,
     "kind": "diagram",
-    "label": "N1",
+    "label": "N1  Neighbourhoods",
     "detail": "role + small axo"
    },
    {
@@ -225,7 +225,7 @@
     "w": 125.2,
     "h": 120,
     "kind": "diagram",
-    "label": "N2",
+    "label": "N2  Cultural Heritage",
     "detail": "role + small axo"
    },
    {
@@ -234,7 +234,7 @@
     "w": 125.2,
     "h": 120,
     "kind": "diagram",
-    "label": "N3",
+    "label": "N3  Bazaar",
     "detail": "role + small axo"
    },
    {
@@ -243,7 +243,7 @@
     "w": 125.2,
     "h": 120,
     "kind": "diagram",
-    "label": "N4",
+    "label": "N4  Archaeological Site",
     "detail": "role + small axo"
    },
    {
@@ -252,7 +252,7 @@
     "w": 125.2,
     "h": 120,
     "kind": "diagram",
-    "label": "N5",
+    "label": "N5  Settled Housing",
     "detail": "role + small axo"
    },
    {
@@ -261,7 +261,7 @@
     "w": 125.2,
     "h": 120,
     "kind": "diagram",
-    "label": "N6",
+    "label": "N6  Industrial Area",
     "detail": "role + small axo"
    },
    {

@@ -53,7 +53,7 @@ ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 OUT = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else os.path.join(ROOT, "output", "urban_board", "sections")
 LOGD = os.path.join(ROOT, "logs")
 SCALE = 500
-VIEW = {"modelViewOptions": "05 Sections and Elevations", "penSetName": "03 Architectural 100", "graphicOverrideCombination": "No Overrides"}   # v1.4: one look for every cut
+VIEW = {"modelViewOptions": "05 Sections and Elevations", "penSetName": "03 Architectural 100", "graphicOverrideCombination": "No Overrides"}   # v1.4: one look for every cut; kit/Data/section_view.json wins (shared with the four-season cut)
 Z_BOX = (20.0, 120.0)      # m, levels the window has to show (N1 to N5: bed about 50, highest ground 104); the window adds what its shape needs
 DEPTH = float(sys.argv[sys.argv.index("--depth") + 1]) if "--depth" in sys.argv else 100.0
 PAGE = (1000.0, 1000.0)         # scratch layout mm (a 230 m cut at 1:500 = 460 mm)
@@ -155,6 +155,10 @@ def lines():
         if os.path.exists(p):
             d = json.load(open(p, encoding="utf-8"))
             log("section lines from %s (%d cuts)" % (os.path.abspath(p), len(d["lines"])))
+            vp = os.path.join(os.path.dirname(p), "section_view.json")
+            if os.path.exists(vp):
+                VIEW.update((k, v) for k, v in json.load(open(vp, encoding="utf-8")).items() if k in VIEW)
+            log("view settings from %s: %s" % ("section_view.json" if os.path.exists(vp) else "the script", VIEW))
             return d["lines"], d["look"]
     raise SystemExit("STOP: kit/Data/section_lines.json not found beside the script")
 
