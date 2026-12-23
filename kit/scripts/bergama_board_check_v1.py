@@ -43,6 +43,17 @@ def shade_of(c, cols):
     return None
 
 
+def tint_of(c, cols):
+    """the table colour that c is a paler tint of (mixed with white, water or timber shown as background), or None"""
+    for q in cols:
+        w = 255 * 3 - sum(q)
+        if max(q) - min(q) > 12 and w:
+            k = (255 * 3 - sum(c)) / w
+            if 0.3 <= k <= 0.97 and all(abs(c[i] - (255 - k * (255 - q[i]))) <= 2 for i in range(3)):
+                return "%02X%02X%02X" % q, k
+    return None
+
+
 def main():
     path = [a for a in sys.argv[1:] if a.lower().endswith(".pdf")][0]
     pages = sys.argv[sys.argv.index("--pages") + 1].split(",") if "--pages" in sys.argv else None
@@ -82,7 +93,11 @@ def main():
                 if not any(max(abs(c[k] - q[k]) for k in range(3)) <= TOL_RGB for q in cols):
                     bad["%02X%02X%02X" % c] += 1
         for c in list(bad):
-            q = shade_of(tuple(int(c[k:k + 2], 16) for k in (0, 2, 4)), cols)
+            rgb = tuple(int(c[k:k + 2], 16) for k in (0, 2, 4))
+            q = shade_of(rgb, cols)
+            t = None if q else tint_of(rgb, cols)
+            if t:
+                print("  NOTE colour %s: %d shapes, %s at %.0f %%, paler tint" % (c, bad.pop(c), t[0], 100 * t[1]))
             if q:
                 print("  NOTE colour %s: %d shapes, %s at %.0f %%, shaded side" % (c, bad.pop(c), q[0], 100 * q[1]))
         for c, n in bad.most_common(12):
