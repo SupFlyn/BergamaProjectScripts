@@ -884,11 +884,11 @@ def white_walls(ac, guids, what):
     for i in range(0, len(guids), 200):
         part = [{"elementId": {"guid": g}, "referenceMaterial": ov, "oppositeMaterial": ov, "sideMaterial": ov} for g in guids[i:i + 200]]
         try:
-            ac.t("ModifyWalls", {"wallsWithDetails": part})
-            n += len(part)
+            res = ac.t("ModifyWalls", {"wallsWithDetails": part}).get("executionResults") or []
+            n += sum(1 for q in res if q.get("success"))      # a refused wall (grouped, locked) raises no error
         except Exception as ex:
             log("FLAG white %s: ModifyWalls refused a batch of %d: %s" % (what, len(part), str(ex)[:200]))
-    log("white %s: %d of %d" % (what, n, len(guids)))
+    log("%swhite %s: %d of %d" % ("" if n == len(guids) else "FLAG ", what, n, len(guids)))
 
 
 def make_ext_comp(ac):
