@@ -135,53 +135,53 @@
   },
   "begum": {
    "name": "Community Production Center",
-   "areas_from": "zone areas printed on the plans, Panel III PDF sheet 5",
+   "areas_from": "zone areas of Begum_community_plan_SON2.pln (model export of 23 Dec 2026; the Panel III PDF had exhibition 122.425 and textile 84.69 m2)",
    "rooms": [
     {
      "room": "Dining",
-     "m2": 134.817,
+     "m2": 134.82,
      "row": 1,
      "people": 89
     },
     {
      "room": "Cafe",
-     "m2": 137.163,
+     "m2": 137.16,
      "row": 1,
      "people": 91
     },
     {
      "room": "Event hall",
-     "m2": 97.792,
+     "m2": 97.79,
      "row": 1,
      "people": 65
     },
     {
      "room": "Exhibition",
-     "m2": 122.425,
+     "m2": 124.87,
      "row": 3,
-     "people": 81
+     "people": 83
     },
     {
      "room": "Kitchen workshop",
-     "m2": 39.908,
+     "m2": 39.91,
      "row": 11,
      "people": 7
     },
     {
      "room": "Textile workshop",
-     "m2": 84.69,
+     "m2": 86.65,
      "row": 11,
-     "people": 16
+     "people": 17
     },
     {
      "room": "Scroll workshop, ground floor",
-     "m2": 88.535,
+     "m2": 88.54,
      "row": 11,
      "people": 17
     },
     {
      "room": "Scroll workshop, first floor",
-     "m2": 88.535,
+     "m2": 88.54,
      "row": 11,
      "people": 17
     }
