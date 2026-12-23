@@ -1,0 +1,2444 @@
+# -*- coding: utf-8 -*-
+"""Bergama Group 6: UE5 RENDER v1.59 (23 Dec 2026): pictures of the three buildings in their real site, one purpose per camera (CAMS "why").
+
+REWRITTEN in v1.46 (v1.45 and older stay beside this file). Why, from the v1.45 log and pictures:
+- the surface-grouped FBX mixed people, furniture and walls in one mesh -> the model now comes as GLB made by
+  bergama_ifc_to_glb_v2.py (Archicad IFC, one mesh per element class + surface, people left out by library part name);
+- building meshes were traced as their reduced Nanite stand-in (plants were fixed in v1.36, the building never was)
+  -> Nanite off on every building mesh, state logged;
+- the scans' normal maps were never wired in -> one triplanar material with colour, roughness AND normal;
+- one lost connection turned wood, metal and concrete into flat paint -> scans are read from the disk cache first;
+- light: a photographed evening sky (Poly Haven, 32-bit) lights and fills the sky; its brightness is scaled to a target
+  illuminance and its brightest side is turned to the real evening sun azimuth (NOAA, 21 June);
+- rooms are lit by ceiling panels placed from the real Archicad zones (IfcSpace), not from a blind grid of bulbs;
+- glass is thin clear glass (Thin Translucent) with no glow of its own;
+- cameras stand upright (pitch 0), framed with the lens shift, from the CAMS table;
+- lawn: instanced (one actor), so 50 000 tufts take seconds.
+
+v1.59: river views stand low at the water (S1) and along the stream (T1, title picture: cut 1920 x 1080 to 1.87 : 1, upper left calm);
+they need the site files with the autumn water (bergama_ifc_to_glb_v5.py, then bergama_site_clean_v1.py). Pendants twice as strong, soft fill lower.
+
+v1.58: sky inside darker and bluer, horizon hue weaker (6th value of sky), clouds stronger; soft look outside 0.4 step darker (white walls were clipped);
+pendants: amber shade, stronger and narrower warm light.
+
+v1.57: sky material did not compile in v1.56 (its default picture was of the wrong sampler type: black sky): the small light picture is the default now.
+
+v1.56 (Aras 23 Dec 16:27 UTC, "we cant see the sky", "it does not looks like a sky"): inside pictures: the clear window panes are not drawn (BGA_PANES=1 = back),
+so the camera sees the drawn sky and not the small light picture seen through glass; no haze inside; bluer sky inside (PALETTES "sky_in"); clouds with form and gaps.
+
+v1.55 (Aras 23 Dec, comments on the test pictures): site models cut free under the floors (<key>_site_clean.glb of bergama_site_clean_v1.py: the dark
+diagonal band in the hall); no glowing ceiling strips (BGA_STRIPS=1 brings them back), a soft fill without a visible source instead; every added lamp really lit;
+added things only where they belong to the room and its drawn furniture: cart, chalkboards, loose tables, free-standing trees and baskets out;
+light streaked sky, paler lawn, bike lane with an edge line; river and court cameras. Not rendered yet: light and sky values are first values.
+
+v1.54: the real site (terrain, river with the summer water level, paths, canopies, planting places, street furniture, neighbours) from
+<key>_site.glb / _site.json / _ground.json of bergama_ifc_to_glb_v3.py; no invented lawn, paved strip or random trees where it exists. Trees,
+shrubs and reeds stand where Archicad has them (same height), drawn as Poly Haven plants. Water: clear, slightly rippled, reflecting.
+New cameras: each has a purpose ("why"); "in": True = inside picture.
+
+v1.53 (day look towards the six reference pictures; reads the models of bergama_ifc_to_glb_v3.py). Not in the Archicad models, added
+here: trees, shrubs, ground plants, lawn, paved strip with joints and kerb, stand-in furniture.
+- trees on the sun side, placed by calculation so that their shadow falls on the sunlit walls in the picture and their crowns stay out
+  of it; one tree at the frame edge near each exterior camera;
+- lawn darker, less saturated, in patches; shrubs and low plants along the paving edge and in the near foreground; a third kind of tree;
+- glass by day with less mirror, rooms lit brighter when seen from outside (drawing choices, LOOKS "glass", "room_lux_out");
+- paving slabs with joints and a kerb; paving flush with the wall foot (the dark line);
+- close views 50 mm, f/0.95;
+- stand-in furniture (Poly Haven, STAND_INS) at the places and sizes of the Archicad pieces. BGA_STANDINS=0 brings the Archicad furniture back;
+- one building and one side (outside / inside) per pass, small GPU work packets: the 8 GB card crashed on N6 V3 before.
+
+v1.51 (Aras 23 Dec 07:38 UTC, six reference pictures; notes in RENDER_TARGET_2026-12-23.md): a third look "day" (photographed
+daytime sky, sun 35 degrees high, so trees and eaves throw shadows on the fronts and daylight enters the rooms); a close, low
+view V5 per building, placed on the line of V1, f/2.8 and focused on the building so the background goes soft; cameras take
+"focus" (m) and "fstop". The numbers of the day look are first values, NOT yet tuned on a picture.
+
+v1.50 (Aras 23 Dec 07:35 UTC "we can use higher quality textures"): the scans show more of themselves (less palette
+tint, more of their light-dark pattern, stronger relief), 4k for the scans in HERO_4K, pictures 2160 px wide by default.
+
+v1.49: straight paved strip (bergama_ifc_to_glb_v2.py); dusk sky pulled from purple to neutral blue with a warm band at the horizon;
+a tree group close behind the building; hidden garden lights at the nearest trees (blue look); whiter rooms, clearer view out;
+fits an 8 GB graphics card (2k scans, fewer tufts).
+
+v1.48: imported meshes are saved (a second start rendered an empty site); leaves and grass sampled at full size (their black
+surround darkened them); light panels visible, lying in the slope of the ceiling; satin floors; calmer plaster and boards; new V1 for begum.
+
+v1.47: lawn from short blades only (no seed heads, no tufts on the paving edge), calmer floors, perfectly smooth glass,
+trees also in the gaps behind the building and a far tree line on the horizon.
+
+Run in the Unreal Editor 5.8 of the Bergama project: UnrealEditor.exe Bergama.uproject -ExecCmds="py <this file>"
+Settings by environment: BGA_STRIPS = 0 | 1 (glowing ceiling strips); BGA_PANES = 0 | 1 (window panes in the inside pictures); BGA_LOOK = blue | sun | day; BGA_ONLY = begum,hub,n6; BGA_VIEWS = V1,V2,V3,V4,V5 (V2, V4 = inside, the rest outside); BGA_SPP; BGA_PX (width, default 1920); BGA_PY (height; default 9/16 of the width); BGA_STANDINS = 1 | 0; BGA_PLINTH = 1 | 0
+(plinth between the floor edge and lower ground, not in the Archicad model);
+BGA_PALETTE = board2 (default: colours of the reference board Aras named) | board_warm | now (colours of v1.53) | v4 (board palette of 13 Dec) | ref (matched to the six reference pictures) | board (board colour scheme of 23 Dec) | board_warm (board, timber of ref): table PALETTES.
+Reads   cached/bergama_ue5/ifc/<key>.glb + <key>.rooms.json, cached/bergama_ue5/textures, plants_polyhaven, hdri
+Writes  output/bergama_ue5/overnight/<version>_<look>/<key>_<view>.png, logs/bergama_ue5_log.txt
+Works when the log ends with "done (ok)" and 0 FLAG lines.
+"""
+import os, csv, json, math, glob, time, shutil, datetime, urllib.request, random, re
+import unreal
+
+VERSION = "v1.59"
+ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+UEC = os.path.join(ROOT, "cached", "bergama_ue5")
+TEX_DIR, VEG_DIR, HDR_DIR, IFC_DIR = (os.path.join(UEC, x) for x in ("textures", "plants_polyhaven", "hdri", "ifc"))
+OUT_DIR = os.path.join(ROOT, "output", "bergama_ue5")
+LOG_FILE = os.path.join(ROOT, "logs", "bergama_ue5_log.txt")
+PH_API = "https://api.polyhaven.com"
+GP = "/Game/Bergama/V146"                                  # asset folder of this script
+SEQ_DIR = GP + "/Seq"
+SITE_LAT, SITE_LON, TZ_H = 39.11952, 27.18381, 3.0          # Data/selinus_board_data.py line 1440; Turkey UTC+3
+DATE = (2026, 6, 21)                                        # replaced per look (LOOKS "date")
+env = lambda k, d: (os.environ.get(k) or d).strip()
+CFG = {"panes": env("BGA_PANES", "0") != "0", "strips": env("BGA_STRIPS", "0") != "0", "life": env("BGA_LIFE", "1") != "0", "people": env("BGA_PEOPLE", "0") != "0", "look": env("BGA_LOOK", "blue"), "only": [k for k in env("BGA_ONLY", "begum,hub,n6v115").split(",") if k],
+       "views": [k for k in env("BGA_VIEWS", "S1,A1,C1,I1").split(",") if k], "spp": int(env("BGA_SPP", "512")),
+       "px": int(env("BGA_PX", "1920")), "py": int(env("BGA_PY", "0")), "rebuild": True, "out": None, "standins": env("BGA_STANDINS", "1") != "0", "pick": [k for k in env("BGA_PICK", "").split(",") if k]}   # v1.52: BGA_PICK = hub:V3,begum:V5 renders only these
+
+# ---- drawing choices: the two looks (change here)
+LOOKS = {
+    # hdri, sun elevation (deg) used for the azimuth, illuminance the sky is scaled to (lux on flat ground),
+    # exposure V1 / V2 (EV100, higher = darker), white balance V1 / V2 K, room light level (lux aimed at on the floor) and
+    # colour (K), day of the year for the sun azimuth (June: sun sets behind the buildings; November: it lights the south fronts)
+    "blue": {"hdri": "qwantani_dusk_2_puresky", "elev": -4.0, "lux": 40.0, "ev1": 5.6, "ev2": 6.25, "wb": 5400.0, "wb2": 3800.0, "room_lux": 260.0, "fill": 2.0, "garden": 900.0, "haze": 0.0,
+             "room_k": 3500.0, "date": (2026, 6, 21), "sky_mix": 0.75, "sky_light": (222, 245, 255)},
+    "sun": {"hdri": "qwantani_sunset_puresky", "elev": 8.0, "lux": 9000.0, "ev1": 11.6, "ev2": 8.4, "wb": 6200.0, "wb2": 4600.0, "room_lux": 400.0, "fill": 1.0, "garden": 0.0, "haze": 0.0,
+            "room_k": 3500.0, "date": (2026, 11, 15), "sky_mix": 0.0, "sky_light": (255, 255, 255)},
+    # v1.52: ev1 14.0 -> 12.9 after a test picture (too dark).
+    # v1.52: the sun in the sky photo stands 48 deg high, so azimuth is taken for 48 deg on 28 August (south-west), not 35 deg.
+    # v1.51: daytime, afternoon sun 35 deg high on 23 September. All numbers are first values (drawing choices), not tuned on a picture.
+    # The sky id is NOT checked against Poly Haven from where this was written: if it cannot be fetched, "hdri_else" is used + FLAG.
+    "day": {"hdri": "kloofendal_48d_partly_cloudy_puresky", "hdri_else": "qwantani_sunset_puresky", "elev": 48.0, "lux": 60000.0, "ev1": 13.25, "ev2": 11.4,
+            "wb": 6000.0, "wb2": 5600.0, "room_lux": 1500.0, "room_lux_out": 6000.0, "glass": 0.22, "fill": 1.0, "garden": 0.0, "haze": 0.0,
+            "room_k": 5000.0, "date": (2026, 8, 28), "sky_mix": 0.0, "sky_light": (255, 255, 255)},
+    # v1.54: soft low sun after the reference board Aras named on 23 Dec 12:25 UTC: low diffuse sun from the south-west, pale sky, light haze, rooms glow a little
+    "soft": {"room_k_out": 3000.0, "sun_share": 0.5, "hdri": "scythian_tombs_puresky", "hdri_else": "rocky_ridge_puresky", "elev": 13.0, "lux": 9000.0, "ev1": 11.3, "ev2": 10.2, "wb": 6200.0, "wb2": 5900.0, "room_lux": 650.0, "room_lux_out": 5000.0,
+             "glass": 0.35, "fill": 1.0, "garden": 0.0, "haze": 0.008, "room_k": 5200.0, "date": (2026, 11, 15), "sky_mix": 0.0, "sky_light": (255, 255, 255)},
+}
+# v1.55: light of the added lamps (drawing choices, set against daylight at EV100 10.2; stronger than real lamps)
+LAMP = {"k": 0.62, "K": 2800.0, "cd": 18000.0, "r": 7.0, "inner": 18.0, "outer": 50.0,      # pendant: size against the model, colour, candela straight down, source radius cm, cone half angles
+        "shade": 750.0, "bulb": 2500.0,                                                     # glow of shade and bulb, cd/m2
+        "lantern_K": 2700.0, "lantern_cd": 80.0, "lantern_r": 1.5}
+GLOW = (1.0, 0.50, 0.17)                                    # hue of glowing shade and bulb (linear)
+FILL_SHARE = 0.35                                          # soft fill against the room light level of LOOKS (the lamps do the rest)
+# ---- cameras, metres in the building's own frame (x east, y north, from <key>.rooms.json); lens mm on a 36 mm frame;
+# shift = lens shift, share of the picture height (+ = look up); all cameras stand upright
+CAMS = {                                                    # v1.54: "eye" = height above the real ground instead of a fixed z
+    "begum": {
+        "S1": {"pos": (38, -50.5, -1.7), "to": (40, 6), "lens": 24.0, "shift": 0.10, "why": "whole building in its setting: low over the water, facing it"},
+        "T1": {"pos": (74, -52, -1.8), "to": (28, -14), "lens": 24.0, "shift": 0.08, "why": "title picture: along the stream, building at the right, sky free at the upper left"},
+        "A1": {"pos": (47, -8), "eye": 1.65, "to": (42, 14), "lens": 22.0, "shift": 0.14, "why": "arrival: from the river path into the open court under the canopies"},
+        "C1": {"pos": (42.5, 13), "eye": 1.45, "to": (29.3, 20.0), "lens": 24.0, "shift": 0.10, "why": "the open court: glazed front, balcony and benches, one canopy as frame at the left"},
+        "I1": {"pos": (6.8, 9.6, 1.75), "to": (30, 9.0), "lens": 20.0, "shift": 0.10, "ev": {"day": -0.3}, "why": "inside: the hall and the rooms that open to it"},
+    },
+    "hub": {
+        "S1": {"pos": (37, -72, -11.1), "to": (49, 5), "lens": 26.0, "shift": 0.12, "why": "whole building in its setting: low over the water, facing it"},
+        "T1": {"pos": (98, -80, -11.23), "to": (40, -18), "lens": 24.0, "shift": 0.10, "why": "title picture: along the stream, building at the right, sky free at the upper left"},
+        "A1": {"pos": (-38, 24), "eye": 1.65, "to": (6, 24), "lens": 24.0, "shift": 0.14, "why": "arrival: market square with stalls under the canopies"},
+        "C1": {"pos": (69.5, -15.8), "eye": 1.6, "to": (52, -4.5), "lens": 24.0, "shift": 0.14, "why": "the river terrace in use: tables before the colonnade"},
+        "I1": {"pos": (58.8, 16.5, 5.15), "to": (52.4, 4), "lens": 20.0, "shift": 0.08, "ev": {"day": -0.9}, "why": "inside: reading lounge above, foyer below"},
+    },
+    "n6": {   # also used for "n6v115" (same frame)
+        "S1": {"pos": (72, -105), "eye": 1.7, "to": (70, 35), "lens": 38.0, "shift": 0.08, "why": "whole building in its setting: across the river from the opposite bank"},
+        "A1": {"pos": (121, 7), "eye": 1.65, "to": (101, 36), "lens": 24.0, "shift": 0.18, "why": "arrival: roof and glazed entrance hall; the building met from the path"},
+        "C1": {"pos": (-10.5, 27.5), "eye": 1.6, "to": (-1, 40), "lens": 24.0, "shift": 0.14, "why": "the west square in use: tables under the canopies"},
+        "I1": {"pos": (98.8, 33.8, 1.55), "to": (109, 50), "lens": 20.0, "shift": 0.10, "ev": {"day": -0.9}, "why": "inside: entrance hall, stair, gallery above and cafe beside"},
+    },
+}
+# turn of the building's own frame against the survey grid, deg (the placement lines of the node context logs, 21 / 23 Dec); the sun is turned by it
+ROT = {"begum": 321.588, "hub": 310.094, "n6": 310.100, "n6v115": 310.100}
+# place of the building file's 0,0 in the survey (x, y) and height of its floor 0 (m above sea level): "placement given" lines of output/node_context
+# node_context_BEGUM_20261221_050755, node_context_HUB_20261221_064502, node_context_N6_20261223_071612
+PLACE = {"begum": (30523.937, 31516.079, 54.479), "hub": (29695.203, 32668.687, 81.915), "n6": (31025.194, 31152.807, 49.102), "n6v115": (31025.194, 31152.807, 49.102)}
+SITE_OF = {}                                                # v1.54: N6 = v115 (Aras 23 Dec 11:46 UTC "V115 it is than"), with its own cut of the site
+CAMS["n6v115"] = CAMS["n6"]                                # v1.53: the other N6 form, same cameras
+FRAME_OF = {"n6v115": "n6"}                                 # plants are drawn from the same random numbers in both forms
+# ---- COLOURS: all colours of the script stand here, one block per setting (BGA_PALETTE); a block lists only what differs from "now"
+# mat: material -> (tint hex, share of the tint over the scan 0-1); leaf / grass: colour gain of tree leaves / lawn blades (linear r, g, b);
+# plants: gain on top of the shrubs' and low plants' own tint; through: light passing through leaves; bark: gain of trunks;
+# water: (body hex, tint of what is seen through it); glass: tint of what is seen through it;
+# sky: (hex of the clear sky, share 0-1, brightness): the sky photo with its clouds made pale (0 = the photo as it is); the light it throws and the mirror
+#      sky_in (v1.56): the same for the inside pictures (darker exposure step, so a lower brightness; light blue so that it reads as sky beside warm walls)
+#      picture in water and glass become neutral with it; 4th hex = horizon, 5th (v1.55) = middle of the sky: with it thin streaked clouds are drawn;
+# grade: (saturation, contrast, gain r, g, b) of the finished picture; white: added to the white balance (K)
+PALETTES = {
+    "now": {"mat": {
+        "plaster": ("E4DCCD", 0.60), "paint": ("F1EEE8", 0.70), "concrete": ("C9C6BF", 0.45), "timber": ("BB9468", 0.40), "timber_dark": ("7A5236", 0.6),
+        "soffit": ("BE9468", 0.45), "floor_wood": ("B89470", 0.35), "floor_stone": ("B9B4AA", 0.35), "metal": ("35363A", 1.0), "steel": ("B9BAB8", 1.0),
+        "ceramic": ("F2F1EC", 1.0), "gloss_white": ("EFEDE8", 1.0), "leather": ("7B5A41", 0.4), "fabric": ("8C9A93", 0.85), "dark": ("2B2A28", 1.0),
+        "peach": ("D9A68C", 1.0), "blue_paint": ("5C7A86", 1.0), "green_paint": ("89986A", 1.0), "mirror": ("F4F4F4", 1.0), "sand": ("CDBFA6", 1.0),
+        "paving": ("B5AB99", 0.55), "kerb": ("7F7A70", 0.6), "ground": ("6B6A48", 0.45), "riverbed": ("8E8F8A", 0.25), "pavers": ("B8B0A2", 0.55),
+        "quay": ("A4A1A3", 0.6), "cycle": ("8A5C50", 0.6), "path": ("C2B498", 0.4), "asphalt": ("6A6A6C", 0.3), "terrace": ("C6BCA8", 0.6),
+        "rooftile": ("A8694C", 1.0), "court": ("8B4A42", 1.0), "canvas": ("E4DCC8", 0.9), "facet": ("E9E7E0", 1.0), "frame_grey": ("A4A1A3", 1.0),
+        "deck": ("A98A68", 0.3), "rock": ("8E8F8A", 0.4), "lawn": ("4C5A33", 0.85), "neighbour": ("D7D7D7", 0.9), "lane_edge": ("C69666", 1.0),
+        },
+        "leaf": (0.5, 0.68, 0.42), "grass": (0.27, 0.40, 0.24), "plants": (1.0, 1.0, 1.0), "through": 0.6, "bark": 0.35,
+        "water": ("35423D", "ADC3BC"), "glass": "F3F5F4", "sky": ("FFFFFF", 0.0, 1.0), "grade": (1.0, 1.0, 1.0, 1.0, 1.0), "white": 0.0},
+    # the board palette of 13 Dec ("v4"): FAF5F2 DFE0DC C9C7B9 D2BDC1 B9C3B4 AAAFA7 C9B6AE C99C7F 7C847A B8C4CC 9AACB5 64665B
+    "v4": {"mat": {
+        "plaster": ("FAF5F2", 0.75), "paint": ("FAF5F2", 0.75), "concrete": ("C9C7B9", 0.6), "timber": ("C99C7F", 0.6), "timber_dark": ("8A6A56", 0.6),
+        "soffit": ("C99C7F", 0.65), "floor_wood": ("C99C7F", 0.5), "deck": ("C99C7F", 0.5), "floor_stone": ("C9C7B9", 0.45), "metal": ("64665B", 1.0),
+        "dark": ("64665B", 1.0), "fabric": ("D2BDC1", 0.85), "leather": ("C9B6AE", 0.6), "peach": ("D2BDC1", 1.0), "blue_paint": ("9AACB5", 1.0),
+        "green_paint": ("7C847A", 1.0), "sand": ("C9C7B9", 1.0), "paving": ("DFE0DC", 0.6), "pavers": ("DFE0DC", 0.6), "quay": ("AAAFA7", 0.6),
+        "kerb": ("AAAFA7", 0.6), "terrace": ("C9C7B9", 0.6), "path": ("C9C7B9", 0.5), "cycle": ("C9B6AE", 0.6), "court": ("C9B6AE", 1.0), "rooftile": ("C9B6AE", 1.0),
+        "canvas": ("FAF5F2", 0.9), "facet": ("FAF5F2", 1.0), "frame_grey": ("AAAFA7", 1.0), "ground": ("9A9C8B", 0.6), "lawn": ("7C847A", 0.85),
+        "rock": ("AAAFA7", 0.5), "riverbed": ("C9C7B9", 0.4),
+        },
+        "leaf": (0.42, 0.46, 0.38), "grass": (0.40, 0.45, 0.42), "plants": (0.85, 0.80, 0.90), "through": 0.45, "water": ("5E6E78", "B8C4CC"),
+        "sky": ("D5E0E8", 1.0, 1.3), "grade": (0.88, 0.97, 1.0, 0.995, 0.98)},
+    # matched to Aras's six reference pictures (measured values in the relay of 23 Dec 11:34 UTC): white, grey, near-black, one warm timber, olive lawn, dark trees
+    "ref": {"mat": {
+        "plaster": ("F1EDE8", 0.75), "paint": ("F1EDE8", 0.75), "concrete": ("CBC8C3", 0.55), "timber": ("CFA07C", 0.6), "timber_dark": ("7F644B", 0.6),
+        "soffit": ("D3A683", 0.7), "floor_wood": ("C6A07F", 0.5), "deck": ("BF9A7A", 0.5), "floor_stone": ("BDB9B3", 0.45), "metal": ("303231", 1.0),
+        "dark": ("262727", 1.0), "fabric": ("8E8E8B", 0.85), "leather": ("8A6248", 0.5), "peach": ("D2BDC1", 1.0), "blue_paint": ("9AACB5", 1.0),
+        "green_paint": ("6F7263", 1.0), "sand": ("C8C0B4", 1.0), "paving": ("BDB8B1", 0.6), "pavers": ("BDB8B1", 0.6), "quay": ("A5A3A0", 0.6),
+        "terrace": ("C2BCB2", 0.6), "path": ("BDB3A3", 0.5), "cycle": ("8C817B", 0.7), "court": ("7E6A63", 1.0), "rooftile": ("93705E", 1.0),
+        "facet": ("EDEBE8", 1.0), "frame_grey": ("8E8D8B", 1.0), "ground": ("6E6848", 0.5), "lawn": ("55562F", 0.85),
+        },
+        "leaf": (0.17, 0.19, 0.14), "grass": (0.36, 0.33, 0.24), "plants": (0.45, 0.42, 0.45), "through": 0.3, "bark": 0.22, "water": ("2C3131", "A9B4B3"),
+        "sky": ("D3DEEB", 1.0, 1.28), "grade": (0.92, 1.06, 1.0, 1.0, 1.0)},
+    # the board colour scheme of 23 Dec (drawing colours, not confirmed by Aras yet): walls F5F1EB, timber and roofs 8B775D, glass D8E2E9, lawn D2DAC2, trees A5AF95,
+    # water B5BEC2, paths B56D61, paving D2C4B5, roads 938F8E, heritage B8483A; small things ECD1BE D2BDC1 BAC5BF A3B1C6 DBD4B7. Hue and lightness order, not flat paint
+    "board": {"mat": {
+        "plaster": ("F5F1EB", 0.75), "paint": ("F5F1EB", 0.75), "concrete": ("CFC9C0", 0.55), "timber": ("A58E70", 0.6), "timber_dark": ("8B775D", 0.6),
+        "soffit": ("B39378", 0.7), "floor_wood": ("B49E80", 0.5), "deck": ("A58E70", 0.5), "floor_stone": ("CFC5B8", 0.45), "metal": ("5A5654", 1.0),
+        "dark": ("3E3B3A", 1.0), "fabric": ("D2BDC1", 0.85), "leather": ("8B775D", 0.6), "peach": ("ECD1BE", 1.0), "blue_paint": ("A3B1C6", 1.0),
+        "green_paint": ("BAC5BF", 1.0), "sand": ("DBD4B7", 1.0), "paving": ("D2C4B5", 0.65), "pavers": ("D2C4B5", 0.65), "quay": ("BFB6AC", 0.6),
+        "kerb": ("BFB6AC", 0.6), "terrace": ("D2C4B5", 0.6), "path": ("B56D61", 0.45), "cycle": ("B56D61", 0.7), "court": ("B56D61", 1.0), "rooftile": ("C08A7E", 1.0),
+        "canvas": ("F5F1EB", 0.9), "facet": ("F5F1EB", 1.0), "frame_grey": ("A8A3A0", 1.0), "ground": ("A9AA8C", 0.6), "lawn": ("8B9276", 0.85),
+        "rock": ("B5AFA8", 0.5), "riverbed": ("C6BDB1", 0.7), "asphalt": ("938F8E", 0.7),
+        },
+        "leaf": (0.52, 0.56, 0.47), "grass": (0.50, 0.54, 0.58), "plants": (0.95, 0.88, 1.05), "through": 0.45, "bark": 1.6, "water": ("A3B1B6", "B5BEC2"), "glass": "EBF0F3",
+        "sky": ("D6E1E9", 1.0, 1.3), "grade": (0.92, 1.0, 1.0, 0.995, 0.98)},
+}
+# board colours with the warmer timber of "ref"
+PALETTES["board_warm"] = dict(PALETTES["board"], mat=dict(PALETTES["board"]["mat"], **{k_: PALETTES["ref"]["mat"][k_] for k_ in ("timber", "timber_dark", "soffit", "floor_wood", "deck")}))
+# first try after the reference board Aras named on 23 Dec (pale, airy, one light tan timber); the exact colour table is still to come: replace these values with it
+PALETTES["soft"] = dict(PALETTES["board"], mat=dict(PALETTES["board"]["mat"], **{
+    "plaster": ("F7F5F2", 0.85), "paint": ("F7F5F2", 0.85), "concrete": ("DAD8D4", 0.7), "timber": ("CDB08E", 0.7), "timber_dark": ("A58A6C", 0.7), "soffit": ("D2B696", 0.75),
+    "floor_wood": ("CDB596", 0.6), "deck": ("CDB293", 0.65), "floor_stone": ("DAD7D2", 0.6), "metal": ("6A6E72", 1.0), "dark": ("565A5E", 1.0), "paving": ("DCD8D2", 0.75),
+    "pavers": ("DCD8D2", 0.75), "terrace": ("DCD8D2", 0.7), "quay": ("C9C8C5", 0.7), "kerb": ("C9C8C5", 0.7), "path": ("D3CABD", 0.65), "cycle": ("CDBFB2", 0.75),
+    "court": ("CDBFB2", 1.0), "rooftile": ("E2DBD4", 1.0), "ground": ("B7B8A8", 0.7), "lawn": ("A3A891", 0.88), "rock": ("C4C2BE", 0.65), "riverbed": ("CFCAC2", 0.8),
+    "asphalt": ("B9B8B7", 0.8), "frame_grey": ("B9BCBE", 1.0), "facet": ("F7F5F2", 1.0)}),
+    leaf=(0.62, 0.62, 0.62), grass=(0.62, 0.60, 0.78), plants=(1.05, 0.92, 1.25), water=("93A3A9", "B9C6CA"), glass="E6EDF1",
+    sky=("DCE3E8", 1.0, 1.05, "F6DFCF"), grade=(0.78, 0.94, 1.0, 0.995, 0.985))
+# the colour table read from Aras's reference board WATERSCAPE (23 Dec; the picture it was read from is small: single tones are close readings):
+# v1.55: board values of element_pens_v7.json: lawn C1C7BB (was B4B8AD), river path / bike lane EBC8A8 with edge line C69666; lawn, ground and grass blades follow the same step
+# timber DEC19E, deck D3BFA9, walls and roofs C9C3BC (shade) - FFFFFF (light), paving F0F0F0, existing buildings D7D7D7, planting 828C7F (trees) - B4B8AD (lawn, reeds),
+# water BAC9CE, sky C2CACE top / E6E5E3 middle / DCB297 horizon, mountains AAABAA; orange C69666 is for drawings only
+PALETTES["board2"] = dict(PALETTES["soft"], mat=dict(PALETTES["soft"]["mat"], **{
+    "plaster": ("F6F4F1", 0.85), "paint": ("F6F4F1", 0.85), "facet": ("F6F4F1", 1.0), "canvas": ("F6F4F1", 0.9), "concrete": ("DEDBD7", 0.75), "timber": ("DEC19E", 0.75),
+    "timber_dark": ("B99C7C", 0.75), "soffit": ("DEC19E", 0.8), "floor_wood": ("DEC19E", 0.65), "deck": ("D3BFA9", 0.75), "paving": ("E8E8E7", 0.8), "pavers": ("E8E8E7", 0.8),
+    "terrace": ("E4E3E1", 0.75), "path": ("DDDAD5", 0.75), "cycle": ("EBC8A8", 0.85), "neighbour": ("D7D7D7", 0.9), "rooftile": ("D7D7D7", 1.0), "ground": ("A7AF8F", 0.92),
+    "lawn": ("A3B08A", 0.9), "riverbed": ("B1ABA0", 0.92), "frame_grey": ("C6C6C5", 1.0), "rock": ("AAABAA", 0.7), "leather": ("B99C7C", 0.6), "peach": ("DEC19E", 1.0), "fabric": ("C9C3BC", 0.85),
+    "blue_paint": ("BAC9CE", 1.0), "green_paint": ("C1C7BB", 1.0), "sand": ("D3BFA9", 1.0), "court": ("D3CEC8", 1.0)}),
+    leaf=(0.50, 0.53, 0.50), grass=(0.655, 0.74, 0.665), plants=(1.0, 0.95, 1.1), grey=0.8, faded=True, water=("9FB0B6", "BAC9CE"), glass="E8EDF0",
+    sky=("B4C2CC", 1.0, 1.7, "DCB297", "D3D9DB", 0.55), sky_in=("5E93C8", 1.0, 0.80, "DCB297", "8DB4D8", 0.35), grade=(0.90, 1.05, 1.0, 1.0, 1.0))
+PAL_KEY = env("BGA_PALETTE", "board2")                     # 23 Dec: colours of the reference board Aras named ("We can copy the colourscheme directly out of it")
+if PAL_KEY not in PALETTES:
+    raise RuntimeError("BGA_PALETTE=%s: not one of %s" % (PAL_KEY, ", ".join(PALETTES)))
+PAL = dict(PALETTES["now"])
+PAL.update(PALETTES[PAL_KEY])
+PAL["mat"] = dict(PALETTES["now"]["mat"], **PALETTES[PAL_KEY]["mat"])
+
+# ---- materials: scan id (Poly Haven), tile m, roughness x, normal strength, turn grain, metallic; the colours come from PALETTES
+MAT = {k_: (v_[0],) + tuple(PAL["mat"][k_]) + v_[1:] for k_, v_ in {
+    "plaster": ("painted_plaster_wall", 2.5, 1.0, 0.9, 0, 0.0),      # v1.50: tint 0.88 -> 0.60, relief 0.6 -> 0.9
+    "neighbour": ("painted_plaster_wall", 2.5, 1.0, 0.5, 0, 0.0),    # v1.54: existing buildings around, pale and even
+    "paint": ("painted_plaster_wall", 2.0, 0.9, 0.4, 0, 0.0),        # v1.50: tint 0.85 -> 0.70, relief 0.25 -> 0.4
+    "concrete": ("concrete_floor_worn_001", 3.0, 0.9, 0.8, 0, 0.0),
+    "timber": ("oak_veneer_01", 1.6, 0.9, 0.9, 0, 0.0),              # v1.50: tint 0.55 -> 0.40, relief 0.7 -> 0.9
+    "timber_dark": ("oak_veneer_01", 1.6, 0.9, 0.7, 0, 0.0),
+    "soffit": ("wood_planks", 2.4, 0.9, 1.0, 0, 0.0),                # v1.50: tint 0.75 -> 0.45, relief 0.9 -> 1.0
+    "floor_wood": ("laminate_floor_02", 2.0, 0.8, 0.8, 0, 0.0),
+    "floor_stone": ("concrete_floor_worn_001", 3.0, 0.72, 0.12, 0, 0.0),
+    "metal": (None, 1.0, 0.45, 0.0, 0, 0.0),
+    "steel": (None, 1.0, 0.28, 0.0, 0, 1.0),
+    "ceramic": (None, 1.0, 0.12, 0.0, 0, 0.0),
+    "gloss_white": (None, 1.0, 0.3, 0.0, 0, 0.0),
+    "leather": ("brown_leather", 0.8, 0.9, 0.8, 0, 0.0),
+    "fabric": ("poly_wool_herringbone", 0.25, 1.0, 0.8, 0, 0.0),
+    "dark": (None, 1.0, 0.5, 0.0, 0, 0.0),
+    "peach": (None, 1.0, 0.6, 0.0, 0, 0.0),
+    "blue_paint": (None, 1.0, 0.45, 0.0, 0, 0.0),       # project palette
+    "green_paint": (None, 1.0, 0.45, 0.0, 0, 0.0),      # project palette
+    "mirror": (None, 1.0, 0.02, 0.0, 0, 1.0),
+    "sand": (None, 1.0, 0.6, 0.0, 0, 0.0),
+    "paving": ("concrete_floor_worn_001", 3.0, 2.6, 1.0, 0, 0.0), "kerb": ("concrete_floor_worn_001", 2.0, 2.6, 1.0, 0, 0.0),    # v1.50: tint 0.6 -> 0.45
+    # v1.54: the site (surface names of the Archicad file; scans and tints are drawing choices)
+    "ground": ("leafy_grass", 2.2, 1.0, 1.0, 0, 0.0), "riverbed": ("ganges_river_pebbles", 1.9, 1.0, 0.6, 0, 0.0),
+    "pavers": ("concrete_floor_worn_001", 3.0, 2.2, 1.0, 0, 0.0), "quay": ("concrete_floor_worn_001", 3.0, 2.2, 1.0, 0, 0.0),
+    "cycle": ("asphalt_02", 2.0, 1.0, 0.8, 0, 0.0), "path": ("sandy_gravel_02", 2.0, 1.0, 1.0, 0, 0.0),
+    "asphalt": ("asphalt_02", 2.5, 1.0, 1.0, 0, 0.0), "terrace": ("concrete_floor_worn_001", 3.0, 2.0, 1.0, 0, 0.0),
+    "rooftile": (None, 1.0, 0.8, 0.0, 0, 0.0), "court": (None, 1.0, 0.8, 0.0, 0, 0.0), "canvas": ("poly_wool_herringbone", 0.3, 1.0, 0.6, 0, 0.0),
+    "lane_edge": (None, 1.0, 0.8, 0.0, 0, 0.0), "facet": (None, 1.0, 0.55, 0.0, 0, 0.0), "frame_grey": (None, 1.0, 0.42, 0.0, 0, 0.0),
+    "deck": ("wood_floor_deck", 2.0, 1.7, 1.0, 0, 0.0), "rock": ("rock_ground_02", 1.5, 1.0, 1.0, 0, 0.0),
+    "lawn": ("leafy_grass", 2.6, 1.0, 1.0, 0, 0.0),
+}.items()}
+JOINT = {"paving": (120.0, 60.0), "pavers": (60.0, 30.0), "quay": (100.0, 50.0), "terrace": (120.0, 60.0)}                          # v1.53: slab size cm (drawing choice)
+PATCH = {"lawn": 1.0, "ground": 1.0}                                      # v1.53: light-dark and green-yellow patches, share
+# how much of the scan's light-dark pattern stays (1 = all): new plaster and new boards, not weathered ones (drawing choice)
+CONTRAST = {"plaster": 0.75, "paint": 0.5, "soffit": 0.85, "floor_stone": 0.8, "riverbed": 0.25}   # v1.50 (were 0.45, 0.3, 0.5): more of the scan
+HERO_4K = ("painted_plaster_wall", "wood_planks", "oak_veneer_01")   # v1.50: these scans stay 4k (facade plaster, roof boards, timber); all at 4k overfilled an 8 GB card in v1.48, so the rest stay 2k
+# (element class pattern, surface pattern) -> material; first match wins, "glass" = the glazing; no match = plaster + FLAG
+RULES = [
+    (r".*", r"mirror|ayna", "mirror"),
+    (r"OBJECT", r"asfalt|asphalt", "asphalt"), (r"OBJECT", r"clay brick|tuğla", "terrace"),   # v1.54: street piece; planter box of the Archicad library
+    (r"WALL|OBJECT|RAILING", r"glass|glazing|cam -|cam_-", "glass_wall"),
+    (r".*", r"glass|glazing|cam -|cam_-", "glass"),
+    (r"OBJECT", r"buttons|pcdesktop", "dark"),
+    (r"OBJECT", r"pictmat", "gloss_white"),
+    (r"OBJECT", r"blue|mavi", "blue_paint"),
+    (r"OBJECT", r"green|jade|yeşil", "green_paint"),
+    (r"SITE", r"kerb", "kerb"),
+    (r"SITE", r".*", "paving"),
+    (r"CEILING", r".*", "paint"),
+    (r"RAILING", r".*", "metal"),
+    (r"ROOF", r"ahşap|wood|timber|pine", "soffit"),
+    (r"SLAB|BUILDINGELEMENTPROXY|STAIR", r"timber|wood|ahşap|oak", "floor_wood"),
+    (r"SLAB|STAIR", r"beton|concrete|screed|şap", "floor_stone"),
+    (r".*", r"ceramic|porcelain|seramik|porselen|fayans", "ceramic"),
+    (r".*", r"mahogany|maun|walnut|ceviz", "timber_dark"),
+    (r".*", r"ahşap|wood|timber|pine|oak|çam|meşe|parke|kontrplak|larch|cedar", "timber"),
+    (r".*", r"leather|deri", "leather"),
+    (r".*", r"dokuma|textile|fabric|kumaş|carpet", "fabric"),
+    (r".*", r"stainless|paslanmaz|krom|chrome|çinko|zinc|alumin|alüminyum|altın|gold", "steel"),
+    (r".*", r"metal|steel|iron|çelik|demir", "metal"),
+    (r".*", r"fildişi siyahı|black|siyah|dark|koyu|anthracite", "dark"),
+    (r".*", r"şeftali|peach|vermilion|yellow|sarı|\bred\b|kırmızı", "peach"),
+    (r".*", r"kum beji|beige|sand", "sand"),
+    (r"OBJECT", r"white|beyaz|gray|grey|gri|plastic|plastik|laminat", "gloss_white"),
+    (r".*", r"plaster|sıva|stucco|render", "plaster"),
+    (r".*", r"concrete|beton|aerated|bims|screed|eps|insulation|yalıtım", "concrete"),
+    (r".*", r"paint|boya|gypsum|alçı|interior", "paint"),
+    (r".*", r"roof|çatı|tile|kiremit", "metal"),
+]
+SITE_RULES = [                                             # v1.54: (group and class, surface) -> material, first match; else RULES
+    (r"Terrain", r"water", "water"), (r"Terrain", r"grass - green|park green", "lawn"), (r"Terrain", r"grass|ground", "ground"),
+    (r"Terrain", r"stonework - 13|gravel", "riverbed"), (r"Terrain", r"quay", "quay"), (r"Terrain", r"cycle", "cycle"), (r"Terrain", r"path", "path"),
+    (r"Terrain", r"road", "asphalt"), (r"Terrain", r"terrace", "terrace"), (r"Terrain", r"deck", "deck"), (r"Terrain", r".*", "pavers"),
+    (r"Proposal|Other|BGreg|Streets", r"quay", "quay"), (r"Proposal|Other", r"terrace", "terrace"), (r"Proposal|Other|Canopy", r"timber deck", "deck"),
+    (r"Canopy", r"facet white", "facet"), (r"Canopy|Other", r"frame grey", "frame_grey"), (r".*", r"stonework|pavement|paver", "pavers"),
+    (r".*", r"clay roof tile", "rooftile"), (r".*", r"sport court", "court"), (r".*", r"market stall", "canvas"), (r".*", r"bridge stone", "terrace"),
+    (r"Plinth", r".*", "concrete"), (r"Buildings", r"clay brick", "plaster"), (r"folke_rectangular_planter", r".*", "terrace"),
+    (r"Boulder", r".*", "rock"), (r"Canopy.*(ROOF|SLAB)", r"wood|timber|pine|ahşap|osb|larch|oak", "soffit")]
+if PAL.get("faded"):                                        # surroundings pale: every surface of the neighbouring buildings but the glass
+    SITE_RULES.insert(0, (r"Buildings", r"^(?!.*(glass|cam)).*", "neighbour"))
+GRASSY = r"grass|park green|bergama ground"                  # site surfaces that carry grass
+# lawn blades: colour gain on the scan (measured mean on the blades 0.312, 0.299, 0.139 linear), pushed to green (Aras: green ground)
+GRASS = {"grass_medium_02": PAL["grass"]}             # bermuda: no alpha map in the cache; medium_01: seed heads
+GRASS_CM = 9.0                                             # wanted blade height, cm (mown lawn; drawing choice)
+LEAF_TINT = PAL["leaf"]
+TREE_IDS = ("tree_small_02", "jacaranda_tree", "island_tree_02")
+# v1.53: shrubs and ground plants, free Poly Haven models: colour gain, wanted height from - to (m), share
+SHRUBS = {"searsia_lucida": ((0.62, 0.72, 0.5), 0.6, 1.25, 5), "wild_rooibos_bush": ((0.9, 0.95, 0.8), 0.4, 0.75, 3)}
+LOW = {"shrub_04": ((0.7, 0.8, 0.6), 0.22, 0.38, 4), "shrub_02": ((0.75, 0.85, 0.65), 0.25, 0.45, 3), "periwinkle_plant": ((0.85, 0.85, 0.8), 0.2, 0.34, 3), "shrub_03": ((0.8, 0.85, 0.7), 0.3, 0.45, 2)}
+# v1.53: library name -> stand-in model (Poly Haven, CC0); first match wins; a name not listed keeps the Archicad piece
+STAND_INS = [(r"^(armchair|koltuk)", "modern_arm_chair_01"), (r"^(dining table|yemek masası)", "wooden_table_02"),      # v1.54: chairs and round tables = his own Archicad pieces (wood)
+             (r"^(coffee table|sehpa)", "modern_coffee_table_01"), (r"^ottoman", "Ottoman_01"), (r"^(houseplant|saksı çiçeği)", "potted_plant_02")]
+FUR_DIR = os.path.join(UEC, "furniture_polyhaven")
+GRASS_SKIP = ("tiny", "seedling", "single", "dead", "flattened")
+BARK_GAIN = PAL["bark"]
+for q_ in (SHRUBS, LOW):
+    for k_, v_ in q_.items():
+        q_[k_] = (tuple(a_ * b_ for a_, b_ in zip(v_[0], PAL["plants"])),) + v_[1:]
+LOG = []
+
+
+def log(s):
+    LOG.append(s)
+    unreal.log(u"[Bergama UE5] " + s)
+
+
+def flush():
+    os.makedirs(os.path.dirname(LOG_FILE), exist_ok=True)
+    with open(LOG_FILE, "w", encoding="utf-8") as f:
+        f.write(u"Bergama UE5 render %s  %s\n" % (VERSION, time.strftime("%Y-%m-%d %H:%M:%S")))
+        f.write(u"\n".join(LOG) + u"\n")
+        f.write(u"FLAG lines: %d\n" % sum(1 for l in LOG if l.startswith("FLAG")))
+
+
+EAS = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+LES = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+EAL = unreal.EditorAssetLibrary
+ML = unreal.MaterialEditingLibrary
+AT = unreal.AssetToolsHelpers.get_asset_tools()
+
+
+def world():
+    return unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+
+
+def actors(t=None):
+    return [x for x in EAS.get_all_level_actors() if x and (t is None or t in [str(q) for q in x.get_editor_property("tags")])]
+
+
+def spawn(cls, loc=(0, 0, 0), rot=None, t="BGA_rig"):
+    a = EAS.spawn_actor_from_class(cls, unreal.Vector(*loc), rot or unreal.Rotator(0, 0, 0))
+    a.set_editor_property("tags", [unreal.Name(t)])
+    return a
+
+
+# ---- helpers kept from v1.45
+_PNGS = {}
+_TRACE_FLAG = []
+
+
+def sp(o, **kw):
+    """v1.12: set editor properties (UE 5.9 Python has no plain attributes for material-expression properties)"""
+    for k, v in kw.items():
+        o.set_editor_property(k, v)
+    return o
+
+
+def ssp(o, **kw):
+    """v1.14: look-only properties: try each set, log a FLAG line on failure and carry on"""
+    for k, v in kw.items():
+        try:
+            o.set_editor_property(k, v)
+        except Exception as ex:
+            log(u"FLAG %s.%s not set (%s)" % (type(o).__name__, k, str(ex)[:120]))
+    return o
+
+
+def sun_dir_enu(hour):
+    """NOAA 'General Solar Position Calculations' (fractional-year form): unit vector toward the sun, (east, north, up)"""
+    y, m, d = DATE
+    n = datetime.date(y, m, d).timetuple().tm_yday
+    g = 2 * math.pi / 365.0 * (n - 1 + (hour - TZ_H - 12) / 24.0)
+    eqt = 229.18 * (0.000075 + 0.001868 * math.cos(g) - 0.032077 * math.sin(g) - 0.014615 * math.cos(2 * g)
+                    - 0.040849 * math.sin(2 * g))
+    dec = (0.006918 - 0.399912 * math.cos(g) + 0.070257 * math.sin(g) - 0.006758 * math.cos(2 * g)
+           + 0.000907 * math.sin(2 * g) - 0.002697 * math.cos(3 * g) + 0.00148 * math.sin(3 * g))
+    tst = hour * 60.0 + eqt + 4.0 * SITE_LON - 60.0 * TZ_H
+    ha = math.radians(tst / 4.0 - 180.0)
+    la = math.radians(SITE_LAT)
+    e = -math.cos(dec) * math.sin(ha)
+    nn = math.sin(dec) * math.cos(la) - math.cos(dec) * math.cos(ha) * math.sin(la)
+    u = math.sin(dec) * math.sin(la) + math.cos(dec) * math.cos(ha) * math.cos(la)
+    return e, nn, u
+
+
+def trace(a, b):
+    """first hit point on the model between a and b (UE cm), None when nothing is hit"""
+    h = unreal.SystemLibrary.line_trace_single(world(), unreal.Vector(*a), unreal.Vector(*b),
+                                               unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, True, [],
+                                               unreal.DrawDebugTrace.NONE, True)
+    if isinstance(h, tuple):                              # v1.13: (hit?, result) on some engine versions
+        h = h[-1] if h and h[0] else None
+    if not h:
+        return None
+    try:                                                  # v1.15: UE 5.9 has no GameplayStatics.break_hit_result
+        if not h.get_editor_property("blocking_hit"):
+            return None
+    except Exception:
+        pass
+    for k in ("impact_point", "location"):
+        try:
+            v = h.get_editor_property(k)
+            if v is not None:
+                return unreal.Vector(v.x, v.y, v.z)
+        except Exception:
+            pass
+    try:
+        for v in h.to_tuple():
+            if isinstance(v, unreal.Vector):
+                return v
+    except Exception:
+        pass
+    if not _TRACE_FLAG:
+        _TRACE_FLAG.append(1)
+        log(u"FLAG trace: hit point not readable from %s: traces count as no hit" % type(h).__name__)
+    return None
+
+
+def import_tex(path, dest, kind):
+    t = unreal.AssetImportTask()
+    sp(t, filename=path, destination_path=dest, automated=True, save=True, replace_existing=True)
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([t])
+    tex = None                                            # v1.18: the task's own result (the name lookup missed it)
+    for op in list(t.get_editor_property("imported_object_paths") or []):
+        o = EAL.load_asset(str(op))
+        if isinstance(o, unreal.Texture):
+            tex = o
+            break
+    if tex is None:
+        stem = os.path.splitext(os.path.basename(path))[0].lower()
+        for ap in EAL.list_assets(dest, recursive=True):
+            o = EAL.load_asset(ap)
+            if isinstance(o, unreal.Texture) and stem.replace(".", "_") in o.get_name().lower():
+                tex = o
+                break
+    if tex is None:
+        log(u"FLAG texture not found after import: %s" % path)
+        return None
+    if tex and kind != "col":
+        ssp(tex, srgb=False)
+        if kind == "nor":
+            ssp(tex, compression_settings=unreal.TextureCompressionSettings.TC_NORMALMAP)
+        EAL.save_loaded_asset(tex)
+    return tex
+
+
+def lin(hexs):
+    """sRGB hex -> linear LinearColor (IEC 61966-2-1 transfer function)"""
+    c = [int(hexs[i:i + 2], 16) / 255.0 for i in (0, 2, 4)]
+    c = [v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in c]
+    return unreal.LinearColor(c[0], c[1], c[2], 1.0)
+
+
+def make_seq(name, cam):
+    p = SEQ_DIR + "/" + name
+    if EAL.does_asset_exist(p):
+        EAL.delete_asset(p)
+    seq = unreal.AssetToolsHelpers.get_asset_tools().create_asset(name, SEQ_DIR, unreal.LevelSequence,
+                                                                 unreal.LevelSequenceFactoryNew())
+    seq.set_display_rate(unreal.FrameRate(24, 1))
+    seq.set_playback_start(0)
+    seq.set_playback_end(1)
+    b = seq.add_possessable(cam)
+    try:
+        tr = seq.add_track(unreal.MovieSceneCameraCutTrack)
+    except Exception:
+        tr = seq.add_master_track(unreal.MovieSceneCameraCutTrack)
+    sec = tr.add_section()
+    sec.set_range(0, 1)
+    bid = None
+    for f in (lambda: unreal.MovieSceneSequenceExtensions.get_portable_binding_id(seq, seq, b),
+              lambda: seq.make_binding_id(b, unreal.MovieSceneObjectBindingSpace.LOCAL)):
+        try:
+            bid = f()
+            break
+        except Exception:
+            pass
+    sec.set_camera_binding_id(bid)
+    EAL.save_loaded_asset(seq)
+    return seq
+
+
+def _toks(t):
+    return set(w for w in "".join(ch if ch.isalnum() else " " for ch in t.lower()).split()
+               if len(w) > 1 and not w[:-1].isdigit() and w not in ("mat", "material", "fbx"))
+
+
+def png_stats(path):
+    """v1.30: {'R': (mean, spread), 'A': (mean, spread) or None, 'Y': mean brightness} of an 8-bit PNG (every 4th row and
+    pixel sampled), None when not readable. Plain Python: zlib + the five PNG row filters."""
+    if path in _PNGS:
+        return _PNGS[path]
+    out = None
+    try:
+        import zlib, struct
+        with open(path, "rb") as fh:
+            b = fh.read()
+        if b[:8] != b"\x89PNG\r\n\x1a\n":
+            log(u"FLAG png stats %s: not a PNG signature" % os.path.basename(path))
+            _PNGS[path] = None
+            return None
+        i, idat, w = 8, [], 0
+        while i < len(b):
+            ln, typ = struct.unpack(">I4s", b[i:i + 8])
+            if typ == b"IHDR":
+                w, h, bd, ct = struct.unpack(">IIBB", b[i + 8:i + 18])
+            elif typ == b"IDAT":
+                idat.append(b[i + 8:i + 8 + ln])
+            elif typ == b"IEND":
+                break
+            i += 12 + ln
+        nch = {0: 1, 2: 3, 4: 2, 6: 4}.get(ct)
+        if bd not in (8, 16) or not nch:
+            log(u"FLAG png stats %s: bit depth %d, colour type %d not read" % (os.path.basename(path), bd, ct))
+            _PNGS[path] = None
+            return None
+        by = bd // 8                                       # v1.31: bytes per sample (16-bit: high byte used)
+        raw = zlib.decompress(b"".join(idat))
+        st = w * nch * by
+        prev = bytearray(st)
+        sr = sa = qr = qa = sy = 0.0
+        n = 0
+        for y in range(h):
+            f = raw[y * (st + 1)]
+            cur = bytearray(raw[y * (st + 1) + 1:(y + 1) * (st + 1)])
+            bp = nch * by
+            if f == 1:
+                for x in range(bp, st):
+                    cur[x] = (cur[x] + cur[x - bp]) & 255
+            elif f == 2:
+                cur = bytearray((c + p) & 255 for c, p in zip(cur, prev))
+            elif f == 3:
+                for x in range(st):
+                    cur[x] = (cur[x] + ((cur[x - bp] if x >= bp else 0) + prev[x]) // 2) & 255
+            elif f == 4:
+                for x in range(st):
+                    a_ = cur[x - bp] if x >= bp else 0
+                    b_ = prev[x]
+                    c_ = prev[x - bp] if x >= bp else 0
+                    pp = a_ + b_ - c_
+                    pa, pb, pc = abs(pp - a_), abs(pp - b_), abs(pp - c_)
+                    cur[x] = (cur[x] + (a_ if pa <= pb and pa <= pc else (b_ if pb <= pc else c_))) & 255
+            prev = cur
+            if y % 4:
+                continue
+            for x in range(0, w, 4):
+                o = x * nch * by
+                rv = cur[o] / 255.0
+                av = cur[o + (nch - 1) * by] / 255.0 if nch in (2, 4) else 1.0
+                yv = (0.2126 * cur[o] + 0.7152 * cur[o + by] + 0.0722 * cur[o + 2 * by]) / 255.0 if nch >= 3 else rv
+                sr += rv; qr += rv * rv; sa += av; qa += av * av; sy += yv * av
+                n += 1
+        if n:
+            mr, ma = sr / n, sa / n
+            out = {"R": (mr, max(0.0, qr / n - mr * mr) ** 0.5),
+                   "A": (ma, max(0.0, qa / n - ma * ma) ** 0.5) if nch in (2, 4) else None,
+                   "Y": sy / max(sa, 1e-6)}
+    except Exception as ex:
+        log(u"FLAG png stats %s: %s" % (os.path.basename(path), ex))
+        out = None
+    _PNGS[path] = out
+    return out
+
+
+# ---- downloads (disk cache first)
+def _get(url, dst=None):
+    err = None
+    for i in range(4):
+        try:
+            rq = urllib.request.Request(url, headers={"User-Agent": "BergamaStudentRender/1.4"})
+            with urllib.request.urlopen(rq, timeout=90) as r:
+                data = r.read()
+            if not dst:
+                return json.loads(data.decode("utf-8"))
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            with open(dst + ".part", "wb") as f:
+                f.write(data)
+            os.replace(dst + ".part", dst)
+            return dst
+        except Exception as ex:
+            err = ex
+            time.sleep(2 + 4 * i)
+    raise err
+
+
+def scan_files(aid):
+    """{col, nor, rough: path} of one Poly Haven scan at 4k, from the cache or downloaded once"""
+    out = {}
+    for k in ("col", "nor", "rough"):
+        g = glob.glob(os.path.join(TEX_DIR, aid, "%s_%s.*" % (aid, k)))
+        g = [p for p in g if not p.endswith(".part")]
+        if g:
+            out[k] = g[0]
+    if len(out) == 3:
+        return out
+    fl = _get(PH_API + "/files/" + aid)
+    keys = {"col": ("Diffuse", "diff", "diffuse", "Color", "col", "col_1", "coll1", "coll2", "col1"), "nor": ("nor_gl",), "rough": ("Rough", "rough")}
+    for k, ks in keys.items():
+        for q in ks:
+            e = (fl.get(q) or {}).get("4k") or (fl.get(q) or {}).get("2k")
+            u = ((e or {}).get("jpg") or (e or {}).get("png") or {}).get("url")
+            if u and k not in out:
+                out[k] = _get(u, os.path.join(TEX_DIR, aid, "%s_%s%s" % (aid, k, os.path.splitext(u)[1])))
+    return out
+
+
+def tex_asset(aid, k, path):
+    p = "%s/Tex/%s/%s_%s" % (GP, aid, aid, k)
+    t = EAL.load_asset(p) if EAL.does_asset_exist(p) else import_tex(path, "%s/Tex/%s" % (GP, aid), k)
+    cap = 4096 if aid in HERO_4K and CFG["px"] > 1300 else 2048   # v1.54: 4k only for large pictures               # v1.50: 4k for the HERO_4K scans, 2k for the rest (8 GB card)
+    if t and t.get_editor_property("max_texture_size") != cap:
+        ssp(t, virtual_texture_streaming=False, max_texture_size=cap)
+        EAL.save_loaded_asset(t)
+    return t
+
+
+# ---- materials
+_NOISE = """
+struct NS { float h(float2 p) { return frac(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453); }
+float n(float2 p) { float2 i = floor(p), f = frac(p); f = f * f * (3 - 2 * f);
+return lerp(lerp(h(i), h(i + float2(1, 0)), f.x), lerp(h(i + float2(0, 1)), h(i + float2(1, 1)), f.x), f.y); }
+float3 patch(float2 p, float k) { float a = n(p / 640.0) * 0.6 + n(p / 210.0 + 7.3) * 0.4; float b = n(p / 1100.0 + 31.0);
+return lerp(float3(1, 1, 1), lerp(0.62, 1.32, a) * lerp(float3(0.92, 1.0, 0.95), float3(1.28, 1.05, 0.82), b * b), k); } } ns;
+"""
+_TRI = """
+float3 w = pow(abs(N), 6.0); w /= max(dot(w, 1.0), 1e-5);
+float3 p = P / max(Tile, 1.0);
+float2 ux = Turn > 0.5 ? float2(-p.z, p.y) : float2(p.y, -p.z);
+float2 uy = Turn > 0.5 ? float2(-p.z, p.x) : float2(p.x, -p.z);
+float2 uz = Turn > 0.5 ? float2(p.y, p.x) : float2(p.x, p.y);
+"""
+_HL = {
+    "col": _NOISE + _TRI + """
+float3 c = Texture2DSampleLevel(Tex, TexSampler, ux, 0).rgb * w.x + Texture2DSampleLevel(Tex, TexSampler, uy, 0).rgb * w.y + Texture2DSampleLevel(Tex, TexSampler, uz, 0).rgb * w.z;
+float3 m = Texture2DSampleLevel(Tex, TexSampler, float2(0.5, 0.5), 20).rgb;
+float lm = max(dot(m, float3(0.3, 0.59, 0.11)), 0.02);
+float l = dot(c, float3(0.3, 0.59, 0.11));
+float2 q = (abs(N.z) > 0.7 ? P.xy : (abs(N.x) > 0.7 ? P.yz : P.xz)) / 470.0;
+float v = dot(Texture2DSampleLevel(Tex, TexSampler, q * 0.37, 6).rgb, float3(0.3, 0.59, 0.11)) / lm;
+float3 t = Tint.rgb * lerp(1.0, clamp(l / lm, 0.35, 1.8), Con);
+float3 o = lerp(c, t, TintAmt) * lerp(1.0, clamp(v, 0.8, 1.2), 0.5 * Con) * ns.patch(P.xy, Patch);
+if (SlabX > 0.5 && abs(N.z) > 0.7) {
+float2 s = float2(SlabX, SlabY); float2 g = P.xy / s; g.x += 0.5 * fmod(abs(floor(g.y)), 2.0);
+float2 e = (0.5 - abs(frac(g) - 0.5)) * s; float d = min(e.x, e.y);
+float k = ns.h(floor(g)), q2 = ns.h(floor(g) + 17.0);
+o *= lerp(0.30, 1.0, smoothstep(0.3, 0.7, d)) * lerp(0.80, 1.14, k) * lerp(float3(1, 1, 1), float3(1.05, 1.0, 0.92), q2);
+}
+return saturate(o);
+""",
+    "rgh": _TRI + """
+float r = Texture2DSampleLevel(Tex, TexSampler, ux, 0).r * w.x + Texture2DSampleLevel(Tex, TexSampler, uy, 0).r * w.y + Texture2DSampleLevel(Tex, TexSampler, uz, 0).r * w.z;
+return clamp(r * RoughX, 0.04, 1.0);
+""",
+    "nor": _TRI + """
+float3 a = Texture2DSampleLevel(Tex, TexSampler, ux, 0).xyz * 2 - 1;
+float3 b = Texture2DSampleLevel(Tex, TexSampler, uy, 0).xyz * 2 - 1;
+float3 c = Texture2DSampleLevel(Tex, TexSampler, uz, 0).xyz * 2 - 1;
+float3 d;
+if (Turn > 0.5) { d = w.x * (a.x * float3(0,0,-1) + a.y * float3(0,-1,0)) + w.y * (b.x * float3(0,0,-1) + b.y * float3(-1,0,0)) + w.z * (c.x * float3(0,1,0) + c.y * float3(-1,0,0)); }
+else { d = w.x * (a.x * float3(0,1,0) + a.y * float3(0,0,1)) + w.y * (b.x * float3(1,0,0) + b.y * float3(0,0,1)) + w.z * (c.x * float3(1,0,0) + c.y * float3(0,-1,0)); }
+return normalize(N + d * NorX);
+""",
+}
+
+
+def new_mat(name):
+    p = GP + "/" + name
+    if EAL.does_asset_exist(p):
+        return EAL.load_asset(p), False
+    return AT.create_asset(name, GP, unreal.Material, unreal.MaterialFactoryNew()), True
+
+
+def scan_master():
+    m, fresh = new_mat("M_Scan3")
+    if not fresh:
+        return m
+    sp(m, tangent_space_normal=False)
+    bad = []
+
+    def E(cls, x, y, **kw):
+        return sp(ML.create_material_expression(m, cls, x, y), **kw)
+    pos, nrm = E(unreal.MaterialExpressionWorldPosition, -900, 0), E(unreal.MaterialExpressionVertexNormalWS, -900, 100)
+    sc = {k: E(unreal.MaterialExpressionScalarParameter, -900, 200 + 60 * i, parameter_name=k, default_value=v)
+          for i, (k, v) in enumerate((("Tile", 200.0), ("Turn", 0.0), ("TintAmt", 0.0), ("RoughX", 1.0), ("NorX", 1.0), ("Metal", 0.0), ("Con", 1.0), ("Patch", 0.0), ("SlabX", 0.0), ("SlabY", 0.0)))}
+    tint = E(unreal.MaterialExpressionVectorParameter, -900, 800, parameter_name="Tint", default_value=unreal.LinearColor(.5, .5, .5, 1))
+    white = EAL.load_asset("/Engine/EngineResources/WhiteSquareTexture")
+    fnor = EAL.load_asset("/Engine/EngineMaterials/DefaultNormal")
+    for i, (k, tn, extra, prop, ot) in enumerate((
+            ("col", "Col", ("TintAmt", "Con", "Patch", "SlabX", "SlabY"), unreal.MaterialProperty.MP_BASE_COLOR, unreal.CustomMaterialOutputType.CMOT_FLOAT3),
+            ("rgh", "Rough", ("RoughX",), unreal.MaterialProperty.MP_ROUGHNESS, unreal.CustomMaterialOutputType.CMOT_FLOAT1),
+            ("nor", "Nor", ("NorX",), unreal.MaterialProperty.MP_NORMAL, unreal.CustomMaterialOutputType.CMOT_FLOAT3))):
+        st = {"col": unreal.MaterialSamplerType.SAMPLERTYPE_COLOR, "rgh": unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR,
+              "nor": unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL}[k]
+        t = E(unreal.MaterialExpressionTextureObjectParameter, -900, 1000 + 250 * i, parameter_name=tn, texture=fnor if k == "nor" else white)
+        ssp(t, sampler_type=st)
+        names = ["P", "N", "Tile", "Turn"] + list(extra) + (["Tint"] if k == "col" else []) + ["Tex"]
+        ins = []
+        for q in names:
+            ci = unreal.CustomInput()
+            ci.set_editor_property("input_name", q)
+            ins.append(ci)
+        cu = E(unreal.MaterialExpressionCustom, -300, 300 * i, code=_HL[k], output_type=ot, inputs=ins)
+        for q in names:
+            src = {"P": pos, "N": nrm, "Tint": tint, "Tex": t}.get(q) or sc[q]
+            if not ML.connect_material_expressions(src, "", cu, q):
+                bad.append("%s.%s" % (k, q))
+        if not ML.connect_material_property(cu, "", prop):
+            bad.append("-> " + k)
+    ML.connect_material_property(sc["Metal"], "", unreal.MaterialProperty.MP_METALLIC)
+    ML.recompile_material(m)
+    EAL.save_loaded_asset(m)
+    log((u"FLAG scan material: not connected: %s" % bad) if bad else u"scan material made: colour, roughness, normal, all connected")
+    return m
+
+
+def plain_master():
+    m, fresh = new_mat("M_Plain2")
+    if fresh:
+        c = sp(ML.create_material_expression(m, unreal.MaterialExpressionVectorParameter, -400, 0), parameter_name="Tint")
+        r = sp(ML.create_material_expression(m, unreal.MaterialExpressionScalarParameter, -400, 200), parameter_name="RoughX", default_value=0.5)
+        ML.connect_material_property(c, "", unreal.MaterialProperty.MP_BASE_COLOR)
+        ML.connect_material_property(r, "", unreal.MaterialProperty.MP_ROUGHNESS)
+        k = sp(ML.create_material_expression(m, unreal.MaterialExpressionScalarParameter, -400, 400), parameter_name="Metal", default_value=0.0)
+        ML.connect_material_property(k, "", unreal.MaterialProperty.MP_METALLIC)
+        ML.recompile_material(m)
+        EAL.save_loaded_asset(m)
+    return m
+
+
+def glass_material():
+    """thin clear glazing: Thin Translucent, transmittance 0.90 (a drawing choice), no colour, no glow"""
+    m, fresh = new_mat("M_Glass5")
+    if not fresh:
+        return m
+    sp(m, blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, two_sided=True)
+    ssp(m, shading_model=unreal.MaterialShadingModel.MSM_THIN_TRANSLUCENT,
+        translucency_lighting_mode=unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+    for prop, v in ((unreal.MaterialProperty.MP_BASE_COLOR, 0.0), (unreal.MaterialProperty.MP_ROUGHNESS, 0.0),
+                    (unreal.MaterialProperty.MP_OPACITY, 0.0)):
+        ML.connect_material_property(sp(ML.create_material_expression(m, unreal.MaterialExpressionConstant, -300, 0), r=v), "", prop)
+    # glass walls and balustrades lose their reflection within 14 m of the camera: stacked panes there stay grainy at any
+    # sample count (a rare reflected path carries all the light); windows, and everything seen from outside, keep it
+    E = lambda cls, y, **kw: sp(ML.create_material_expression(m, cls, -900, y), **kw)
+    wp, cp = E(unreal.MaterialExpressionWorldPosition, 600), E(unreal.MaterialExpressionCameraPositionWS, 700)
+    ne = E(unreal.MaterialExpressionScalarParameter, 800, parameter_name="NearClear", default_value=0.0)
+    cu = E(unreal.MaterialExpressionCustom, 900, output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT1,
+           code="return S * lerp(1.0, saturate((distance(P, C) - 1400.0) / 400.0), K);",
+           inputs=[sp(unreal.CustomInput(), input_name=q) for q in ("P", "C", "K", "S")])
+    se = E(unreal.MaterialExpressionScalarParameter, 1000, parameter_name="Spec", default_value=0.5)
+    if not all([ML.connect_material_expressions(wp, "", cu, "P"), ML.connect_material_expressions(cp, "", cu, "C"),
+                ML.connect_material_expressions(ne, "", cu, "K"), ML.connect_material_expressions(se, "", cu, "S"), ML.connect_material_property(cu, "", unreal.MaterialProperty.MP_SPECULAR)]):
+        log(u"FLAG glass: near switch not connected")
+    try:
+        o = ML.create_material_expression(m, unreal.MaterialExpressionThinTranslucentMaterialOutput, -100, 400)
+        t = sp(ML.create_material_expression(m, unreal.MaterialExpressionVectorParameter, -400, 400), parameter_name="Through", default_value=lin("F3F5F4"))
+        if not ML.connect_material_expressions(t, "", o, ""):
+            log(u"FLAG glass: transmittance not connected")
+    except Exception as ex:
+        log(u"FLAG glass: %s" % str(ex)[:120])
+    ML.recompile_material(m)
+    EAL.save_loaded_asset(m)
+    return m
+
+
+def water_material():
+    """v1.54: river water: clear with a green-grey tint, bed shows through where shallow, small ripples, mirror-like reflection at flat angles"""
+    m, fresh = new_mat("M_Water3")
+    if not fresh:
+        return m
+    sp(m, blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, two_sided=True, tangent_space_normal=False)
+    ssp(m, shading_model=unreal.MaterialShadingModel.MSM_THIN_TRANSLUCENT, translucency_lighting_mode=unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+    P = unreal.MaterialProperty
+    c3 = lambda n, h, y: sp(ML.create_material_expression(m, unreal.MaterialExpressionVectorParameter, -400, y), parameter_name=n, default_value=lin(h))
+    ML.connect_material_property(c3("Body", "35423D", 0), "", P.MP_BASE_COLOR)
+    for prop, v in ((P.MP_ROUGHNESS, 0.03), (P.MP_SPECULAR, 0.255), (P.MP_OPACITY, 0.5)):
+        ML.connect_material_property(sp(ML.create_material_expression(m, unreal.MaterialExpressionConstant, -400, 100), r=v), "", prop)
+    wp = ML.create_material_expression(m, unreal.MaterialExpressionWorldPosition, -900, 300)
+    cu = sp(ML.create_material_expression(m, unreal.MaterialExpressionCustom, -600, 300), output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT3,
+            inputs=[sp(unreal.CustomInput(), input_name="P")], code=_NOISE + """
+#define HH(q) (ns.n((q) / float2(170.0, 95.0)) * 2.0 + ns.n((q) / float2(47.0, 33.0) + 5.0) * 0.45)
+float2 q = P.xy; float e = 3.0;
+float gx = (HH(q + float2(e, 0)) - HH(q - float2(e, 0))) / (2 * e), gy = (HH(q + float2(0, e)) - HH(q - float2(0, e))) / (2 * e);
+return normalize(float3(-gx, -gy, 1.0));""")
+    ok = ML.connect_material_expressions(wp, "", cu, "P") and ML.connect_material_property(cu, "", P.MP_NORMAL)
+    o = ML.create_material_expression(m, unreal.MaterialExpressionThinTranslucentMaterialOutput, -100, 500)
+    ok = ML.connect_material_expressions(c3("Through", "ADC3BC", 500), "", o, "") and ok
+    log(u"water material made" if ok else u"FLAG water: ripple or tint not connected")
+    ML.recompile_material(m)
+    EAL.save_loaded_asset(m)
+    return m
+
+
+_MI = {}
+
+
+def mat(role, two=False):
+    """material instance of one MAT row"""
+    if role in ("glass", "glass_wall"):
+        n = "MI_%s5_%s" % (role, CFG["look"])
+        p = GP + "/MI/" + n
+        mi = EAL.load_asset(p) if EAL.does_asset_exist(p) else AT.create_asset(n, GP + "/MI", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+        ML.set_material_instance_parent(mi, glass_material())
+        ML.set_material_instance_scalar_parameter_value(mi, "NearClear", 1.0 if role == "glass_wall" and CFG.get("side") != "out" else 0.0)
+        ML.set_material_instance_vector_parameter_value(mi, "Through", lin(PAL["glass"]))
+        ML.set_material_instance_scalar_parameter_value(mi, "Spec", LOOKS[CFG["look"]].get("glass", 0.5))
+        ML.update_material_instance(mi)
+        EAL.save_loaded_asset(mi)
+        return mi
+    if role == "water":
+        p = GP + "/MI/MI_water2"
+        mi = EAL.load_asset(p) if EAL.does_asset_exist(p) else AT.create_asset("MI_water2", GP + "/MI", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+        ML.set_material_instance_parent(mi, water_material())
+        for n, h in zip(("Body", "Through"), PAL["water"]):
+            ML.set_material_instance_vector_parameter_value(mi, n, lin(h))
+        ML.update_material_instance(mi)
+        EAL.save_loaded_asset(mi)
+        return mi
+    k = role + ("_2s" if two else "")
+    if k in _MI:
+        return _MI[k]
+    aid, hx, amt, tile, rx, nx, turn, metal = MAT[role]
+    p = GP + "/MI/MI_" + k
+    mi = EAL.load_asset(p) if EAL.does_asset_exist(p) else AT.create_asset(
+        "MI_" + k, GP + "/MI", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    T = {}
+    if aid:
+        try:
+            T = {q: tex_asset(aid, q, f) for q, f in scan_files(aid).items()}
+        except Exception as ex:
+            log(u"FLAG scan %s for %s: %s: plain colour used" % (aid, role, str(ex)[:100]))
+    full = bool(T.get("col") and T.get("nor") and T.get("rough"))
+    if aid and T and not full:
+        log(u"FLAG scan %s for %s: only %s: plain colour used" % (aid, role, u", ".join(sorted(T))))
+    ML.set_material_instance_parent(mi, scan_master() if full else plain_master())
+    ML.set_material_instance_vector_parameter_value(mi, "Tint", lin(hx))
+    ML.set_material_instance_scalar_parameter_value(mi, "RoughX", float(rx if full or not aid else 0.7))
+    ML.set_material_instance_scalar_parameter_value(mi, "Metal", float(metal))
+    if full:
+        for q, n in (("col", "Col"), ("nor", "Nor"), ("rough", "Rough")):
+            ML.set_material_instance_texture_parameter_value(mi, n, T[q])
+        for n, v in (("Tile", tile * 100.0), ("Turn", turn), ("TintAmt", amt), ("NorX", nx), ("Con", CONTRAST.get(role, 1.0)), ("Patch", PATCH.get(role, 0.0)), ("SlabX", JOINT.get(role, (0, 0))[0]), ("SlabY", JOINT.get(role, (0, 0))[1])):
+            ML.set_material_instance_scalar_parameter_value(mi, n, float(v))
+    if two:
+        try:
+            o = mi.get_editor_property("base_property_overrides")
+            sp(o, override_two_sided=True, two_sided=True)
+            sp(mi, base_property_overrides=o)
+        except Exception as ex:
+            log(u"FLAG two-sided %s not set (%s)" % (role, str(ex)[:80]))
+    ML.update_material_instance(mi)
+    EAL.save_loaded_asset(mi)
+    log(u"material %s: %s" % (k, u"scan %s, tint %s %.0f %%, tile %.1f m" % (aid, hx, amt * 100, tile) if full else u"plain %s" % hx))
+    _MI[k] = mi
+    return mi
+
+
+# ---- model
+def nanite_off(sm):
+    ns = sm.get_editor_property("nanite_settings")
+    was = ns.get_editor_property("enabled")
+    if was:
+        ns.set_editor_property("enabled", False)
+        unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem).set_nanite_settings(sm, ns, True)
+    return was
+
+
+def import_site(key):
+    """v1.54: the site model of this building, tag BGA_site; the paved strip of the building file is hidden where the site is real"""
+    src = os.path.join(IFC_DIR, SITE_OF.get(key, key) + "_site_clean.glb")
+    if not os.path.isfile(src):
+        log(u"FLAG site %s: no %s (run bergama_site_clean_v1.py): uncut site used, upright site faces can stand in the rooms" % (key, os.path.basename(src)))
+        src = src.replace("_site_clean.glb", "_site.glb")
+    if not os.path.isfile(src):
+        log(u"FLAG site %s: no %s: invented lawn and trees instead" % (key, src))
+        return False
+    mark = "src_%d_%d" % (os.path.getmtime(src), os.path.getsize(src))
+    have = actors("BGA_site")
+    C = lambda a: a.get_components_by_class(unreal.StaticMeshComponent)
+    if have and mark in [str(t) for t in have[0].get_editor_property("tags")] and all(c.get_editor_property("static_mesh") for a in have for c in C(a)):
+        log(u"site %s: %d actors already imported" % (key, len(have)))
+    else:
+        for a in have:
+            EAS.destroy_actor(a)
+        t0, dest = time.time(), "%s/Site_%s_%d" % (GP, key + "_site", int(time.time()))
+        before = set(a.get_path_name() for a in actors())
+        pa = unreal.ImportAssetParameters()
+        sp(pa, is_automated=True)
+        if unreal.InterchangeManager.get_interchange_manager_scripted().import_scene(dest, unreal.InterchangeManager.create_source_data(src), pa) is False:
+            raise RuntimeError(u"GLB import of %s failed" % src)
+        have = [a for a in actors() if a.get_path_name() not in before]
+        for a in have:
+            a.set_editor_property("tags", [unreal.Name("BGA_site"), unreal.Name(mark)])
+        EAL.save_directory(dest, only_if_is_dirty=False, recursive=True)
+        log(u"site %s: %d actors imported, %.0f s" % (key, len(have), time.time() - t0))
+    used, miss = {}, set()
+    for a in have:
+        for c in C(a):
+            sm = c.get_editor_property("static_mesh")
+            if not sm:
+                continue
+            nanite_off(sm)
+            if "Plinth" in a.get_actor_label():              # not in the Archicad model: closes the gap between floor edge and lower ground
+                c.set_visibility(env("BGA_PLINTH", "1") != "0")
+                log(u"  added plinth under the floor edge: %s" % ("on" if env("BGA_PLINTH", "1") != "0" else "off"))
+            sm.get_editor_property("body_setup").set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+            c.set_collision_enabled(unreal.CollisionEnabled.QUERY_ONLY)
+            cls, _, sf = a.get_actor_label().partition("__")
+            sl, last = sf.lower().replace("_", " "), "OBJECT" if "OBJECT" in cls else cls.split("-")[-1]
+            role = next((r for cp, spat, r in SITE_RULES if re.search(cp, cls) and re.search(spat, sl)), None) or \
+                next((r for cp, spat, r in RULES if cp != "SITE" and re.match(cp + "$", last) and re.search(spat, sl)), None)
+            if role is None:
+                miss.add(a.get_actor_label())
+                role = "concrete"
+            if role in ("water", "glass", "glass_wall"):
+                c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+            c.set_material(0, mat(role, two=role not in ("water", "glass", "glass_wall")))
+            used.setdefault(role, []).append(a.get_actor_label())
+    for r, v in sorted(used.items()):
+        log(u"  site %s <- %s" % (r, u", ".join(sorted(v))[:260]))
+    if miss:
+        log(u"FLAG site surfaces without a rule, given concrete: %s" % u", ".join(sorted(miss)))
+    if not used.get("water"):
+        log(u"FLAG site %s: no water surface in the model" % key)
+    for a in actors("BGA_ds"):
+        if a.get_actor_label().startswith("SITE__"):
+            a.set_actor_hidden_in_game(True)
+            for c in C(a):
+                c.set_visibility(False)
+                c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+    return True
+
+
+def lane_edges(key):
+    """v1.55: the line along both open sides of the bike lane, from <key>_lane.json: 12 cm wide, 4 cm high, inside the lane"""
+    p = os.path.join(IFC_DIR, SITE_OF.get(key, key) + "_lane.json")
+    if not os.path.isfile(p):
+        log(u"FLAG bike lane %s: no %s: no edge line" % (key, os.path.basename(p)))
+        return
+    xf, total = [], 0.0
+    for x0, y0, z0, x1, y1, z1, nx, ny in json.load(open(p, encoding="utf-8")):
+        d = math.hypot(x1 - x0, y1 - y0)
+        if d < 0.01:
+            continue
+        xf.append(unreal.Transform(unreal.Vector(((x0 + x1) / 2 + 0.06 * nx) * 100, -((y0 + y1) / 2 + 0.06 * ny) * 100, (z0 + z1) / 2 * 100),
+                                   unreal.Rotator(roll=0, pitch=math.degrees(math.atan2(z1 - z0, d)), yaw=math.degrees(math.atan2(-(y1 - y0), x1 - x0))),
+                                   unreal.Vector(math.hypot(d, z1 - z0), 0.12, 0.04)))
+        total += d
+    if not xf:
+        log(u"FLAG bike lane %s: no open edges in %s" % (key, os.path.basename(p)))
+        return
+    a = scatter(EAL.load_asset("/Engine/BasicShapes/Cube"), xf, "BGA_lane_edge")
+    a.get_component_by_class(unreal.InstancedStaticMeshComponent).set_material(0, mat("lane_edge"))
+    log(u"bike lane %s: edge line on %d pieces, %.0f m (colour of the board, not in Archicad)" % (key, len(xf), total))
+
+
+LOW_M = -25.0                                              # lower = the underside of a terrain body, not ground
+
+
+class Ground:
+    """v1.54: height (m) and surface name of the real ground at a place, from <key>_ground.json"""
+    def __init__(self, key):
+        d = json.load(open(os.path.join(IFC_DIR, SITE_OF.get(key, key) + "_ground.json"), encoding="utf-8"))
+        self.x0, self.y0, self.c, self.n, self.names, self.z, self.k = (d[q] for q in ("x0", "y0", "cell", "n", "names", "z", "k"))
+
+    def at(self, p):
+        i, j = (max(0, min(self.n - 1, int((v - o) / self.c))) for v, o in ((p[0], self.x0), (p[1], self.y0)))
+        if self.k[i][j] < 0 or self.z[i][j] <= LOW_M:
+            return None, ""
+        u, v = (p[0] - self.x0) / self.c - 0.5, (p[1] - self.y0) / self.c - 0.5      # v1.54: height between the four nearest cells (before: steps, grass stood in rows on slopes)
+        a, b = int(math.floor(u)), int(math.floor(v))
+        z = self.z[i][j]
+        if 0 <= a < self.n - 1 and 0 <= b < self.n - 1:
+            q = [self.z[a][b], self.z[a + 1][b], self.z[a][b + 1], self.z[a + 1][b + 1]]
+            if min(q) > LOW_M and max(q) - min(q) < 0.6 * self.c * 2:
+                u, v = u - a, v - b
+                z = (q[0] * (1 - u) + q[1] * u) * (1 - v) + (q[2] * (1 - u) + q[3] * u) * v
+        return z, self.names[self.k[i][j]].lower()
+
+    def grass(self, p):
+        return bool(re.search(GRASSY, self.at(p)[1]))
+
+
+def import_building(key):
+    src = os.path.join(IFC_DIR, key + ".glb")
+    lv = GP + "/B_" + key
+    if EAL.does_asset_exist(lv):
+        LES.load_level(lv)
+    else:
+        LES.new_level(lv)
+    mark = "src_%d_%d" % (os.path.getmtime(src), os.path.getsize(src))
+    have = [a for a in actors("BGA_ds")]
+    solid = [c for a in have for c in a.get_components_by_class(unreal.StaticMeshComponent)]
+    whole = bool(solid) and all(c.get_editor_property("static_mesh") for c in solid)     # v1.48: meshes gone = import again
+    if have and whole and mark in [str(t) for t in have[0].get_editor_property("tags")]:
+        log(u"model %s: %d actors already imported, file unchanged" % (key, len(have)))
+    else:
+        t0 = time.time()
+        for a in actors():
+            if type(a).__name__ not in ("WorldSettings", "Brush"):
+                EAS.destroy_actor(a)
+        dest = "%s/Site_%s_%d" % (GP, key, int(time.time()))   # new folder per import: nothing stale is reused
+        before = set(a.get_path_name() for a in actors())
+        pa = unreal.ImportAssetParameters()
+        sp(pa, is_automated=True)
+        ok = unreal.InterchangeManager.get_interchange_manager_scripted().import_scene(
+            dest, unreal.InterchangeManager.create_source_data(src), pa)
+        if ok is False:
+            raise RuntimeError(u"GLB import of %s failed" % src)
+        have = [a for a in actors() if a.get_path_name() not in before]
+        for a in have:
+            a.set_editor_property("tags", [unreal.Name("BGA_ds"), unreal.Name(mark)])
+        if not EAL.save_directory(dest, only_if_is_dirty=False, recursive=True):   # v1.48: without this the meshes die with the editor
+            log(u"FLAG model %s: imported meshes not saved" % key)
+        log(u"model %s: %d actors imported, %.0f s" % (key, len(have), time.time() - t0))
+    n = was = 0
+    miss, used = set(), {}
+    for a in have:
+        for c in a.get_components_by_class(unreal.StaticMeshComponent):
+            sm = c.get_editor_property("static_mesh")
+            if not sm:
+                continue
+            n += 1
+            was += 1 if nanite_off(sm) else 0
+            try:
+                sm.get_editor_property("body_setup").set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+            except Exception as ex:
+                log(u"FLAG collision %s: %s" % (sm.get_name(), str(ex)[:80]))
+            c.set_collision_enabled(unreal.CollisionEnabled.QUERY_ONLY)
+            lab = a.get_actor_label()
+            cls, _, sf = lab.partition("__")
+            sl = sf.lower().replace("_", " ")
+            lib = cls[5:].replace("-", " ").lower() if cls.startswith("FURN") else ""
+            if lib:                                          # v1.53: loose furniture: hidden where a stand-in takes its place
+                cls = "OBJECT"
+                hide = bool(CFG["standins"] and stand_in(lib))
+                a.set_actor_hidden_in_game(hide)
+                c.set_visibility(not hide)
+                if hide:
+                    c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+            role = next((r for cp, spat, r in RULES if re.match(cp + "$", cls) and re.search(spat, sl)), None)
+            if role is None:
+                miss.add(lab)
+                role = "plaster"
+            c.set_material(0, mat(role, two=cls in ("OBJECT", "SITE")))
+            used.setdefault(role, []).append(lab)
+            if role.startswith("glass"):
+                c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+                if not lib:                                  # v1.56: clear panes only outside; set in every pass, the level is kept
+                    show = bool(CFG["panes"] or CFG.get("side") != "in" or re.search(r"mavi|blue", sl))
+                    a.set_actor_hidden_in_game(not show)
+                    c.set_visibility(show)
+                    log(u"  panes %s: %s" % (lab, "drawn" if show else "not drawn (inside picture: clear view of the sky)"))
+    for r, v in sorted(used.items()):
+        log(u"  %s <- %s" % (r, u", ".join(sorted(v))[:260]))
+    if miss:
+        log(u"FLAG surfaces without a rule, given plaster: %s" % u", ".join(sorted(miss)))
+    if not (used.get("glass") or used.get("glass_wall")):
+        log(u"FLAG %s: no glazing found in the model" % key)
+    log(u"model %s: %d meshes, Nanite was on for %d, now off" % (key, n, was))
+    return have
+
+
+# ---- sky
+def hdr_stats(path):
+    """plain-Python read of a small equirect .hdr -> (illuminance on flat ground for intensity 1, azimuth (share of the
+    width) and elevation deg of the brightest patch)"""
+    b = open(path, "rb").read()
+    i = b.index(b"\n\n") + 2
+    j = b.index(b"\n", i)
+    h, w = [int(x) for x in re.findall(rb"\d+", b[i:j])]
+    p = j + 1
+    E, best = 0.0, (0.0, 0, 0)
+    for y in range(h):
+        p += 4                                              # new-style run-length scan line: 2 2 hi lo
+        ch = []
+        for _ in range(4):
+            row = bytearray()
+            while len(row) < w:
+                n = b[p]
+                if n > 128:
+                    row += bytes([b[p + 1]]) * (n - 128)
+                    p += 2
+                else:
+                    row += b[p + 1:p + 1 + n]
+                    p += n + 1
+            ch.append(row)
+        el = math.pi * (0.5 - (y + 0.5) / h)
+        if el <= 0:
+            continue
+        dw = (2 * math.pi / w) * (math.pi / h) * math.cos(el)
+        for x in range(w):
+            e = ch[3][x]
+            if not e:
+                continue
+            L = (0.2126 * ch[0][x] + 0.7152 * ch[1][x] + 0.0722 * ch[2][x]) * 2.0 ** (e - 136)
+            E += L * math.sin(el) * dw
+            if L > best[0]:
+                best = (L, x, el)
+    return E, best[1] / float(w), math.degrees(best[2]), best[0]
+
+
+def pale_hdr(src, dst, share, sun=0.0, az=0.0, el=0.0):
+    """v1.54: the small sky photo with paler, brighter sky (hue 3/4 to neutral, half as bright again), its sun unchanged: lights the scene and is mirrored in water
+    and glass; sun > 0: a soft low sun (5 degrees wide, warm) at the photo's brightest place gives that share of the light; -> median brightness of the photo's sky"""
+    b = open(src, "rb").read()
+    i = b.index(b"\n\n") + 2
+    j = b.index(b"\n", i)
+    h, w = [int(x) for x in re.findall(rb"\d+", b[i:j])]
+    p, rows = j + 1, []
+    for y in range(h):
+        p += 4
+        ch = []
+        for _ in range(4):
+            row = bytearray()
+            while len(row) < w:
+                n = b[p]
+                if n > 128:
+                    row += bytes([b[p + 1]]) * (n - 128)
+                    p += 2
+                else:
+                    row += b[p + 1:p + 1 + n]
+                    p += n + 1
+            ch.append(row)
+        rows.append(ch)
+    a_, b_ = math.radians(az * 360.0), math.radians(el)
+
+    def in_sun(x, y):
+        e_, d_ = math.pi * (0.5 - (y + 0.5) / h), 2 * math.pi * (x + 0.5) / w - a_
+        return math.sin(e_) * math.sin(b_) + math.cos(e_) * math.cos(b_) * math.cos(d_) > math.cos(math.radians(2.5))
+    lum = lambda c, x: (0.2126 * c[0][x] + 0.7152 * c[1][x] + 0.0722 * c[2][x]) * 2.0 ** (c[3][x] - 136)
+    q = sorted(lum(c, x) for c in rows[:h // 2:3] for x in range(0, w, 3))
+    mid = q[len(q) // 2]
+    if os.path.isfile(dst):
+        return mid
+    calm = lambda y: mid * (y / mid) ** 0.45 if 0 < y <= 12 * mid else y      # v1.55: clouds far less dark and bright than in the photo (windows and water show this picture)
+    peach = (1.22, 0.97, 0.71)                              # hue at the horizon, brightness 1
+    E = sum(calm(lum(c, x)) * math.sin(math.pi * (0.5 - (y + 0.5) / h)) * math.cos(math.pi * (0.5 - (y + 0.5) / h)) for y, c in enumerate(rows[:h // 2]) for x in range(0, w, 2)) * 2 * (2 * math.pi / w) * (math.pi / h)
+    disc = sun / max(1e-6, 1 - sun) * E * (1 + 0.5 * share) / (2 * math.pi * (1 - math.cos(math.radians(2.5))) * math.sin(max(b_, 0.05)))
+    out = bytearray(b[:j + 1])
+    for yy, c in enumerate(rows):
+        new = [bytearray(w) for _ in range(4)]
+        for x in range(w):
+            y = lum(c, x)
+            if sun and yy < h // 2 and in_sun(x, yy):
+                m, e = math.frexp(disc * 1.18)
+                for k, t in enumerate((1.18, 0.99, 0.74)):
+                    new[k][x] = min(255, int(disc * t / 2.0 ** (e - 8)))
+                new[3][x] = e + 128
+                continue
+            if y > 12 * mid or y <= 0:                       # the sun and its bright edge stay
+                for k in range(4):
+                    new[k][x] = c[k][x]
+                continue
+            f = 2.0 ** (c[3][x] - 136)
+            g = calm(y) / y * (1 + 0.5 * share)
+            lo = 0.6 * share * math.exp(-6.0 * abs(math.sin(math.pi * (0.5 - (yy + 0.5) / h))))
+            v = [(c[k][x] * f * (1 - 0.75 * share) + y * 0.75 * share) * g * (1 - lo + lo * peach[k]) for k in range(3)]
+            m, e = math.frexp(max(v))
+            for k in range(3):
+                new[k][x] = min(255, int(v[k] / 2.0 ** (e - 8)))
+            new[3][x] = e + 128
+        out += bytes([2, 2, w >> 8, w & 255])
+        for k in range(4):
+            for x in range(0, w, 128):
+                a = new[k][x:x + 128]
+                out += bytes([len(a)]) + a
+    with open(dst, "wb") as f:
+        f.write(out)
+    return mid
+
+
+def sky_master(cube):
+    """what the camera sees behind everything: Is Sky + unlit, so the path tracer shows it but takes the light from the SkyLight"""
+    m, fresh = new_mat("M_Sky12")
+    if not fresh:
+        return m
+    sp(m, two_sided=True)
+    ssp(m, shading_model=unreal.MaterialShadingModel.MSM_UNLIT, is_sky=True)
+    E = lambda cls, x, y, **kw: sp(ML.create_material_expression(m, cls, x, y), **kw)
+    cv = E(unreal.MaterialExpressionCameraVectorWS, -900, 0)
+    an = E(unreal.MaterialExpressionScalarParameter, -900, 150, parameter_name="Angle", default_value=0.0)
+    ga = E(unreal.MaterialExpressionScalarParameter, -900, 300, parameter_name="Gain", default_value=1.0)
+    cu = E(unreal.MaterialExpressionCustom, -600, 0, output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT3,
+           code="float3 d = -V; float s, c; sincos(A, s, c); return float3(d.x * c - d.y * s, d.x * s + d.y * c, d.z);",
+           inputs=[sp(unreal.CustomInput(), input_name=q) for q in ("V", "A")])
+    tx = E(unreal.MaterialExpressionTextureSampleParameterCube, -300, 0, parameter_name="Cube", texture=cube)
+    ssp(tx, sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+    mu = E(unreal.MaterialExpressionMultiply, 0, 0)
+    # Mix: share of the drawn dusk colours (deep blue above, thin warm band where the photo is warm); the photo keeps its light and clouds
+    mx = E(unreal.MaterialExpressionScalarParameter, -900, 450, parameter_name="Mix", default_value=0.0)
+    gr = E(unreal.MaterialExpressionCustom, -100, 200, output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT3, code=_NOISE + """
+float3 lw = float3(0.2126, 0.7152, 0.0722);
+float z = saturate(-V.z);
+float warm = saturate((C.r / max(C.b, 1e-6) - 0.85) / 0.5);
+float3 low = lerp(float3(0.62, 0.74, 0.95), float3(1.0, 0.70, 0.45), warm);
+float3 mid = float3(0.55, 0.72, 1.0);
+float3 top = float3(0.24, 0.42, 0.90);
+float3 g = z < 0.16 ? lerp(low, mid, smoothstep(0.02, 0.16, z)) : lerp(mid, top, smoothstep(0.16, 0.75, z));
+float3 R = lerp(C, g * dot(C, lw) / dot(g, lw), K);
+float r = dot(C, lw) / max(M, 1e-6);
+float3 base = lerp(T.rgb, lerp(H.rgb, T.rgb, smoothstep(0.25, 0.8, z)), H.a);
+float3 pale = lerp(base, float3(1.0, 0.985, 0.965), smoothstep(0.35, 1.7, r) * (1.0 - 0.6 * H.a)) * L * pow(clamp(r, 0.5, 6.0), lerp(0.35, 0.12, H.a)) * lerp(0.94, 1.14, exp(-z * 7.0));
+float2 p = -V.xy / (z + 0.12);
+float2 q = float2(dot(p, float2(0.574, 0.819)), dot(p, float2(-0.819, 0.574)));
+float2 c1 = float2(q.x * 1.5, q.y * 2.6) + 40.0;
+#define CL(u) ((ns.n(u) + 0.5 * ns.n((u) * 2.1 + 7.0) + 0.25 * ns.n((u) * 4.3 + 19.0) + 0.125 * ns.n((u) * 8.7 + 31.0)) / 1.875)
+float f0 = CL(c1), f1 = CL(c1 + float2(0.22, 0.30));
+float cloud = smoothstep(0.44, 0.60, f0) * smoothstep(0.02, 0.12, z);
+float lit = lerp(0.62, 1.05, saturate(0.5 + (f0 - f1) * 4.0));
+pale = lerp(pale, float3(1.0, 0.985, 0.965) * L * lit, 0.88 * H.a * cloud);
+pale = lerp(pale, pale * W.rgb / max(dot(W.rgb, lw), 1e-3) * 1.02, W.a * exp(-z * 3.2));
+return lerp(R, pale, S);""", inputs=[sp(unreal.CustomInput(), input_name=q) for q in ("C", "V", "K", "T", "L", "S", "M", "W", "H")])
+    sm = E(unreal.MaterialExpressionScalarParameter, -900, 1050, parameter_name="SkyMid", default_value=1.0)
+    sw = E(unreal.MaterialExpressionVectorParameter, -900, 1200, parameter_name="SkyLow", default_value=unreal.LinearColor(1, 1, 1, 0))      # hue at the horizon, alpha = strength
+    sh = E(unreal.MaterialExpressionVectorParameter, -900, 1350, parameter_name="SkyHalf", default_value=unreal.LinearColor(1, 1, 1, 0))     # v1.55: middle of the sky, alpha = drawn streaks on
+    st = E(unreal.MaterialExpressionVectorParameter, -900, 600, parameter_name="SkyTint", default_value=unreal.LinearColor(1, 1, 1, 1))
+    sl = E(unreal.MaterialExpressionScalarParameter, -900, 750, parameter_name="SkyLevel", default_value=1.0)
+    ss_ = E(unreal.MaterialExpressionScalarParameter, -900, 900, parameter_name="SkyShare", default_value=0.0)
+    ok = [ML.connect_material_expressions(tx, "RGB", gr, "C"), ML.connect_material_expressions(cv, "", gr, "V"),
+          ML.connect_material_expressions(mx, "", gr, "K"), ML.connect_material_expressions(st, "", gr, "T"), ML.connect_material_expressions(sl, "", gr, "L"), ML.connect_material_expressions(ss_, "", gr, "S"), ML.connect_material_expressions(sm, "", gr, "M"), ML.connect_material_expressions(sw, "RGBA", gr, "W"), ML.connect_material_expressions(sh, "RGBA", gr, "H"), ML.connect_material_expressions(cv, "", cu, "V"), ML.connect_material_expressions(an, "", cu, "A"),
+          ML.connect_material_expressions(cu, "", tx, ML.get_material_expression_input_names(tx)[0]),
+          ML.connect_material_expressions(gr, "", mu, "A"),
+          ML.connect_material_expressions(ga, "", mu, "B"), ML.connect_material_property(mu, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)]
+    if not all(ok):
+        log(u"FLAG sky material: connections %s" % ok)
+    ML.recompile_material(m)
+    EAL.save_loaded_asset(m)
+    return m
+
+
+def sky(look, gz):
+    global DATE
+    L = LOOKS[look]
+    SK = PAL.get("sky_in", PAL["sky"]) if CFG.get("side") == "in" else PAL["sky"]      # what the camera sees; the light picture follows PAL["sky"]
+    DATE = L["date"]
+    for aid in (L["hdri"], L.get("hdri_else")):
+        f1, f4 = (os.path.join(HDR_DIR, "%s_%s.hdr" % (aid, r)) for r in ("1k", "4k"))
+        try:
+            if not (os.path.isfile(f1) and os.path.isfile(f4)):
+                fl = _get(PH_API + "/files/" + aid)["hdri"]
+                for r, f in (("1k", f1), ("4k", f4)):
+                    if not os.path.isfile(f):
+                        _get(fl[r]["hdr"]["url"], f)
+            break
+        except Exception as ex:                             # v1.51: a sky that cannot be fetched -> the look's second sky
+            if aid != L["hdri"] or not L.get("hdri_else"):
+                raise
+            log(u"FLAG sky %s: not fetched (%s): %s used instead" % (aid, str(ex)[:80], L["hdri_else"]))
+    sj = f1 + ".json"
+    if os.path.isfile(sj):
+        E, az, el, pk = json.load(open(sj))
+    else:
+        E, az, el, pk = hdr_stats(f1)
+        json.dump([E, az, el, pk], open(sj, "w"))
+    p = GP + "/Sky/" + aid + "_4k"
+    cube = EAL.load_asset(p) if EAL.does_asset_exist(p) else None
+    if cube is None:
+        t = unreal.AssetImportTask()
+        sp(t, filename=f4, destination_path=GP + "/Sky", automated=True, save=True, replace_existing=True)
+        AT.import_asset_tasks([t])
+        for q in t.get_editor_property("imported_object_paths"):
+            cube = EAL.load_asset(str(q))
+        if not isinstance(cube, unreal.TextureCube):
+            raise RuntimeError(u"sky %s came in as %s, not a cube map" % (aid, type(cube).__name__))
+        EAL.save_loaded_asset(cube)
+    hc = unreal.TextureCompressionSettings.TC_HDR_COMPRESSED
+    if cube.get_editor_property("compression_settings") != hc or cube.get_editor_property("max_texture_size") != 2048:
+        ssp(cube, max_texture_size=2048, compression_settings=hc)      # v1.54: BC6H, 256 -> 32 MB, made for sky photos
+        EAL.save_loaded_asset(cube)
+    E0, mid, light = E, 1.0, cube
+    if PAL["sky"][1] > 0:                                    # v1.54: the paled photo lights the scene
+        sun = L.get("sun_share", 0.0)
+        n = "%s_calm%02d%s" % (aid.replace("-", "_"), int(round(PAL["sky"][1] * 10)), "_sun%02d" % int(round(sun * 100)) if sun else "")
+        fp = os.path.join(HDR_DIR, n + ".hdr")
+        mid = pale_hdr(f1, fp, PAL["sky"][1], sun, az, el)
+        E = hdr_stats(fp)[0]
+        light = EAL.load_asset(GP + "/Sky/" + n) if EAL.does_asset_exist(GP + "/Sky/" + n) else None
+        if light is None:
+            q = unreal.AssetImportTask()
+            sp(q, filename=fp, destination_path=GP + "/Sky", automated=True, save=True, replace_existing=True)
+            AT.import_asset_tasks([q])
+            light = next((o for o in (EAL.load_asset(str(z)) for z in q.get_editor_property("imported_object_paths")) if isinstance(o, unreal.TextureCube)), None)
+            if light is None:
+                raise RuntimeError(u"paled sky %s did not come in as a cube map" % n)
+            ssp(light, compression_settings=unreal.TextureCompressionSettings.TC_HDR)
+            EAL.save_loaded_asset(light)
+        log(u"sky made pale: light and mirror picture from %s, flat-ground illuminance %.2f (photo %.2f), median sky %.3f" % (n, E, E0, mid))
+    t = 12.0
+    while t < 24 and math.degrees(math.asin(sun_dir_enu(t)[2])) > L["elev"]:
+        t += 1 / 60.0
+    e, n, _ = sun_dir_enu(t)
+    th = math.radians(ROT.get(CFG.get("key"), 0.0))          # v1.54: survey -> the building's own x, y (before, own y counted as north)
+    e, n = e * math.cos(th) + n * math.sin(th), -e * math.sin(th) + n * math.cos(th)
+    SUN["az"] = math.atan2(e, n)
+    want = math.degrees(math.atan2(-n, e))                  # UE yaw of the evening sun (x east, y south)
+    have = az * 360.0 + SKY_YAW0                            # UE yaw of the picture's brightest side at angle 0
+    ang = (have - want) % 360.0                             # Unreal turns the look-up direction, so the picture turns the other way
+    sk = spawn(unreal.SkyLight, (0, 0, gz + 3000))
+    sc = sk.get_component_by_class(unreal.SkyLightComponent)
+    sc.set_mobility(unreal.ComponentMobility.MOVABLE)
+    ssp(sc, source_type=unreal.SkyLightSourceType.SLS_SPECIFIED_CUBEMAP, cubemap=light, cubemap_resolution=512 if light is not cube else 2048,      # v1.54: the light picture is 1024 px round = 256 px a side; 2048 held 1.1 GB for nothing
+       
+        source_cubemap_angle=ang, intensity=L["fill"] * L["lux"] / max(E, 1e-9), lower_hemisphere_is_black=False, light_color=unreal.Color(r=L["sky_light"][0], g=L["sky_light"][1], b=L["sky_light"][2], a=255))
+    try:
+        sc.recapture_sky()
+    except Exception:
+        pass
+    dome = EAS.spawn_actor_from_object(EAL.load_asset("/Engine/BasicShapes/Sphere"), unreal.Vector(0, 0, gz))
+    dome.set_actor_scale3d(unreal.Vector(8000, 8000, 8000))
+    dome.set_editor_property("tags", [unreal.Name("BGA_rig")])
+    dc = dome.get_component_by_class(unreal.StaticMeshComponent)
+    nanite_off(dc.get_editor_property("static_mesh"))
+    dc.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+    ssp(dc, cast_shadow=False)
+    mi = AT.create_asset("MI_Sky_%s_%d" % (look, int(time.time())), GP + "/Sky", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    ML.set_material_instance_parent(mi, sky_master(light))      # default = the small light picture: same type as the sky photo (linear, HDR), little memory
+    ML.set_material_instance_texture_parameter_value(mi, "Cube", cube)
+    ML.set_material_instance_scalar_parameter_value(mi, "Angle", math.radians(ang))
+    ML.set_material_instance_scalar_parameter_value(mi, "Gain", L["lux"] / max(E, 1e-9))
+    ML.set_material_instance_scalar_parameter_value(mi, "Mix", L["sky_mix"])
+    ML.set_material_instance_vector_parameter_value(mi, "SkyTint", lin(SK[0]))
+    ML.set_material_instance_scalar_parameter_value(mi, "SkyLevel", SK[2] * E / math.pi)      # E / pi = mean brightness of the sky photo with its sun
+    ML.set_material_instance_scalar_parameter_value(mi, "SkyMid", mid)
+    if len(SK) > 3:
+        w = lin(SK[3])
+        ML.set_material_instance_vector_parameter_value(mi, "SkyLow", unreal.LinearColor(w.r, w.g, w.b, SK[5] if len(SK) > 5 else 1.0))      # v1.58: strength of the horizon hue
+    if len(SK) > 4:
+        w = lin(SK[4])
+        ML.set_material_instance_vector_parameter_value(mi, "SkyHalf", unreal.LinearColor(w.r, w.g, w.b, 1.0))
+    ML.set_material_instance_scalar_parameter_value(mi, "SkyShare", SK[1])
+    ML.update_material_instance(mi)
+    dc.set_material(0, mi)
+    log(u"sky %s: %s, flat-ground illuminance %.3g at intensity 1 -> x %.4g = %.0f lux in the picture, light on the scene x %.1f (fill, drawing choice); brightest side at %.0f deg "
+        u"elevation, turned to the real sun (%s %02d:%02d, azimuth %.0f deg from the building's own y axis, elevation %.0f)" % (
+            look, aid, E, L["lux"] / E, L["lux"], L["fill"], el, "%d-%02d-%02d" % DATE, int(t), int(t % 1 * 60),
+            math.degrees(math.atan2(e, n)) % 360, L["elev"]))
+
+
+SKY_YAW0 = 90.0                                            # UE yaw of the left edge of the sky picture (measured in a render of v1.46)
+
+
+def post(gz):
+    hz = LOOKS[CFG["look"]]["haze"] if CFG.get("side") != "in" else 0.0      # v1.56: haze washed the low sky in the windows to a flat grey
+    if hz:
+        f = spawn(unreal.ExponentialHeightFog, (0, 0, gz))
+        fc = f.get_component_by_class(unreal.ExponentialHeightFogComponent)
+        ssp(fc, fog_density=hz, fog_height_falloff=0.08, enable_volumetric_fog=True, volumetric_fog_scattering_distribution=0.6,
+            volumetric_fog_distance=30000.0)
+    pp = spawn(unreal.PostProcessVolume)
+    sp(pp, unbound=True)
+    s = pp.get_editor_property("settings")
+    for k, v in (("white_temp", LOOKS[CFG["look"]]["wb"]), ("path_tracing_enable_denoiser", CFG.get("denoise", True)), ("path_tracing_max_bounces", 24),
+                 ("path_tracing_samples_per_pixel", CFG["spp"]), ("bloom_intensity", 0.25), ("bloom_threshold", 2.0),
+                 ("vignette_intensity", 0.25), ("lens_flare_intensity", 0.0), ("film_grain_intensity", 0.0)):
+        try:
+            s.set_editor_property("override_" + k, True)
+            s.set_editor_property(k, v)
+        except Exception as ex:
+            log(u"FLAG post %s: %s" % (k, str(ex)[:80]))
+    sp(pp, settings=s)
+
+
+# ---- polygons (metres, building frame)
+def inside(p, r):
+    c, j = False, len(r) - 1
+    for i in range(len(r)):
+        if (r[i][1] > p[1]) != (r[j][1] > p[1]) and p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]:
+            c = not c
+        j = i
+    return c
+
+
+def edge(p, r):
+    best = 1e9
+    for a, b in zip(r, r[1:] + r[:1]):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        t = max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy or 1e-9)))
+        best = min(best, math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy))
+    return best
+
+
+def room_lights(J, look):
+    """light on a grid inside every zone; lumens = lux x area share / 0.55 (light that reaches the floor: a planning factor, drawing choice).
+    v1.55: point lights without size (nothing to see, nothing to mirror) below the ceiling; CFG "strips": the glowing ceiling strips of v1.46 - v1.54"""
+    n, lost = 0, []
+    strips, out = CFG.get("strips"), CFG.get("side") == "out"
+    kelvin = LOOKS[look].get("room_k_out", LOOKS[look]["room_k"]) if out else LOOKS[look]["room_k"]
+    lux = (1.0 if strips else FILL_SHARE) * LOOKS[look].get("room_lux_out", LOOKS[look]["room_lux"]) if out else (1.0 if strips else FILL_SHARE) * LOOKS[look]["room_lux"]   # v1.53
+    for r in J["rooms"]:
+        x0, x1 = min(p[0] for p in r["poly"]), max(p[0] for p in r["poly"])
+        y0, y1 = min(p[1] for p in r["poly"]), max(p[1] for p in r["poly"])
+        nx, ny = max(1, int(round((x1 - x0) / 3.6))), max(1, int(round((y1 - y0) / 3.6)))
+        P = [(x0 + (i + .5) * (x1 - x0) / nx, y0 + (j + .5) * (y1 - y0) / ny) for i in range(nx) for j in range(ny)]
+        P = [p for p in P if inside(p, r["poly"]) and edge(p, r["poly"]) > 0.35]
+        if not P:
+            lost.append(r["name"])
+            continue
+        for p in P:
+            x, y, z = p[0] * 100, -p[1] * 100, r["z0"] * 100 + 150
+            h, hx, hy = (trace((x + i, y + j, z), (x + i, y + j, z + 1200)) for i, j in ((0, 0), (25, 0), (0, 25)))
+            top = h.z if h else r["z1"] * 100
+            if not strips:
+                c = spawn(unreal.PointLight, (x, y, min(top - 40, r["z0"] * 100 + 220)), None, "BGA_room").get_component_by_class(unreal.PointLightComponent)
+                c.set_mobility(unreal.ComponentMobility.MOVABLE)
+                ssp(c, intensity_units=unreal.LightUnits.LUMENS, intensity=lux * r["area"] / len(P) / 0.55, use_temperature=True, temperature=kelvin,
+                    source_radius=0.0, soft_source_radius=0.0, source_length=0.0, attenuation_radius=2500.0 if out else 500.0, cast_shadows=out)      # inside no shadows: a grid of points would throw a grid of them
+                n += 1
+                continue
+            sx, sy = ((q.z - h.z) / 25.0 if h and q and abs(q.z - h.z) < 25 else 0.0 for q in (hx, hy))   # slope of the ceiling
+            dn = unreal.Vector(sx, sy, -1.0)
+            a = spawn(unreal.RectLight, (x + 3 * sx, y + 3 * sy, top - 3), unreal.MathLibrary.make_rot_from_x(dn), "BGA_room")
+            c = a.get_component_by_class(unreal.RectLightComponent)
+            c.set_mobility(unreal.ComponentMobility.MOVABLE)
+            ssp(c, intensity_units=unreal.LightUnits.LUMENS, intensity=lux * r["area"] / len(P) / 0.55,
+                use_temperature=True, temperature=kelvin, source_width=8.0, source_height=120.0, attenuation_radius=2500.0,
+                barn_door_angle=55.0, barn_door_length=25.0)
+            n += 1
+    log(u"room lights: %d %s in %d zones, %.0f K, aimed at %.0f lux%s" % (
+        n, "ceiling strips" if strips else "points of soft fill without a visible source (ceiling strips off)", len(J["rooms"]) - len(lost), kelvin, lux, (u"; too small: %d" % len(lost)) if lost else u""))
+
+
+# ---- plants
+def leaf_master():
+    m, fresh = new_mat("M_Leaf6")
+    if not fresh:
+        return m
+    sp(m, blend_mode=unreal.BlendMode.BLEND_MASKED, two_sided=True)
+    ssp(m, shading_model=unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE, opacity_mask_clip_value=0.3)
+    bad = []
+
+    def E(cls, x, y, **kw):
+        return sp(ML.create_material_expression(m, cls, x, y), **kw)
+
+    def C(a, o, b, i):
+        if not ML.connect_material_expressions(a, o, b, i):
+            bad.append("%s->%s" % (o, i))
+    white = EAL.load_asset("/Engine/EngineResources/WhiteSquareTexture")
+    col = E(unreal.MaterialExpressionTextureSampleParameter2D, -900, 0, parameter_name="Col", texture=white)
+    alp = E(unreal.MaterialExpressionTextureSampleParameter2D, -900, 300, parameter_name="Alpha", texture=white)
+    for q in (col, alp):                                    # full size only: the black round the leaves darkens every smaller copy
+        ssp(q, mip_value_mode=unreal.TextureMipValueMode.TMVM_MIP_LEVEL, const_mip_value=0)
+    mode = E(unreal.MaterialExpressionVectorParameter, -900, 600, parameter_name="Mask", default_value=unreal.LinearColor(0, 0, 0, 1))
+    cu = E(unreal.MaterialExpressionCustom, -500, 400, code="return M.r * AR + M.g * AA + M.b * CA + M.a;",
+           output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT1,
+           inputs=[sp(unreal.CustomInput(), input_name=q) for q in ("M", "AR", "AA", "CA")])
+    C(mode, "RGBA", cu, "M"); C(alp, "R", cu, "AR"); C(alp, "A", cu, "AA"); C(col, "A", cu, "CA")
+    tn = E(unreal.MaterialExpressionVectorParameter, -900, -300, parameter_name="Tint", default_value=unreal.LinearColor(1, 1, 1, 1))
+    mu = E(unreal.MaterialExpressionMultiply, -500, -100)
+    wp = E(unreal.MaterialExpressionWorldPosition, -1200, -100)   # v1.53: patches over the lawn, one tone per place
+    pa = E(unreal.MaterialExpressionScalarParameter, -1200, 0, parameter_name="Patch", default_value=0.0)
+    pc = E(unreal.MaterialExpressionCustom, -700, -200, code=_NOISE + "return T.rgb * ns.patch(P.xy, K);", output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT3,
+           inputs=[sp(unreal.CustomInput(), input_name=q) for q in ("T", "P", "K")])
+    C(tn, "", pc, "T"); C(wp, "", pc, "P"); C(pa, "", pc, "K")
+    bk = E(unreal.MaterialExpressionScalarParameter, -1200, 150, parameter_name="Bark", default_value=0.0)      # v1.54: trunks brown-grey, mossy green taken out
+    br = E(unreal.MaterialExpressionCustom, -600, -300, code="float y = dot(C, float3(0.3, 0.59, 0.11)); return lerp(lerp(C, y * float3(0.97, 1.03, 0.90), G), lerp(C, y * float3(1.22, 0.98, 0.78), 0.85), B);",
+           output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT3, inputs=[sp(unreal.CustomInput(), input_name=q) for q in ("C", "B", "G")])
+    gy = E(unreal.MaterialExpressionScalarParameter, -1200, 0, parameter_name="Grey", default_value=0.0)      # leaves drawn to one soft grey-green
+    C(gy, "", br, "G")
+    C(col, "RGB", br, "C"); C(bk, "", br, "B")
+    C(br, "", mu, "A"); C(pc, "", mu, "B")
+    thin = E(unreal.MaterialExpressionScalarParameter, -900, -450, parameter_name="Through", default_value=0.6)
+    su = E(unreal.MaterialExpressionMultiply, -300, 100)
+    C(mu, "", su, "A"); C(thin, "", su, "B")
+    ro = E(unreal.MaterialExpressionScalarParameter, -300, 250, parameter_name="Rough", default_value=0.65)
+    for e, prop in ((mu, unreal.MaterialProperty.MP_BASE_COLOR), (su, unreal.MaterialProperty.MP_SUBSURFACE_COLOR),
+                    (cu, unreal.MaterialProperty.MP_OPACITY_MASK), (ro, unreal.MaterialProperty.MP_ROUGHNESS)):
+        if not ML.connect_material_property(e, "", prop):
+            bad.append("-> %s" % prop)
+    ML.recompile_material(m)
+    EAL.save_loaded_asset(m)
+    log((u"FLAG leaf material: %s" % bad) if bad else u"leaf material made: light passes through leaves")
+    return m
+
+
+_VEG = {}
+
+
+def veg(aid, tint):
+    """plant meshes of one cached Poly Haven model, each slot with its own colour + alpha map"""
+    if aid in _VEG:
+        return _VEG[aid]
+    src = "/Game/Bergama/Veg/" + aid
+    ms = [EAL.load_asset(p) for p in EAL.list_assets(src, recursive=True)] if EAL.does_directory_exist(src) else []
+    ms = [m for m in ms if isinstance(m, unreal.StaticMesh)]
+    if not ms:
+        fb = glob.glob(os.path.join(VEG_DIR, aid, "*.fbx"))
+        if not fb:
+            log(u"FLAG plant %s: not in the cache: left out" % aid)
+            return []
+        t = unreal.AssetImportTask()
+        sp(t, filename=fb[0], destination_path=src, automated=True, save=True, replace_existing=True)
+        AT.import_asset_tasks([t])
+        ms = [m for m in (EAL.load_asset(str(p)) for p in t.get_editor_property("imported_object_paths")) if isinstance(m, unreal.StaticMesh)]
+    grp = {}
+    for fp in glob.glob(os.path.join(VEG_DIR, aid, "**", "*.*"), recursive=True):
+        st, ex = os.path.splitext(os.path.basename(fp).lower())
+        if ex not in (".jpg", ".png"):
+            continue
+        mt = re.search(r"_(alpha|opacity|mask|diff|diffuse|albedo|col)(_|$)", st)
+        if mt:
+            grp.setdefault(st[:mt.start()], {})["alpha" if mt[1] in ("alpha", "opacity", "mask") else "col"] = fp
+    grp = {k: v for k, v in grp.items() if v.get("col")}
+    made, out = {}, []
+    for m in ms:
+        if "LOD" in m.get_name() and "LOD0" not in m.get_name():
+            continue                                       # the small stand-in versions of the same plant
+        nanite_off(m)
+        for i, s in enumerate(m.get_editor_property("static_materials")):
+            nm = str(s.get_editor_property("material_slot_name")).lower()
+            tk = _toks(nm)
+            g = nm if nm in grp else max(grp, key=lambda q: (len(tk & _toks(q)), -len(_toks(q) - tk)))
+            if g not in made:
+                f, an = grp[g], "MI_%s_%s" % (aid, re.sub(r"\W", "_", g))
+                p = GP + "/Veg/" + an
+                mi = EAL.load_asset(p) if EAL.does_asset_exist(p) else AT.create_asset(
+                    an, GP + "/Veg", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+                ML.set_material_instance_parent(mi, leaf_master())
+                ML.set_material_instance_texture_parameter_value(mi, "Col", veg_tex(aid, f["col"], "col"))
+                mask, how = (0, 0, 0, 1), u"opaque"
+                if f.get("alpha"):
+                    ML.set_material_instance_texture_parameter_value(mi, "Alpha", veg_tex(aid, f["alpha"], "alpha"))
+                    ps = png_cached(f["alpha"])
+                    use_a = bool(ps and ps.get("A") and ps["A"][1] > ps["R"][1])
+                    mask, how = ((0, 1, 0, 0), u"alpha map A") if use_a else ((1, 0, 0, 0), u"alpha map R")
+                elif f["col"].endswith(".png") and not any(w in g for w in ("trunk", "bark")):
+                    ps = png_cached(f["col"])
+                    if ps and ps.get("A") and ps["A"][1] > 0.05:
+                        mask, how = (0, 0, 1, 0), u"colour map A"
+                wood = any(w in g for w in ("trunk", "bark", "branch")) or (g == aid and aid + "_leaves" in grp)      # v1.54: the trunk of two tree models carries only the model name
+                q = (BARK_GAIN,) * 3 if wood else tint
+                ML.set_material_instance_vector_parameter_value(mi, "Mask", unreal.LinearColor(*mask))
+                ML.set_material_instance_vector_parameter_value(mi, "Tint", unreal.LinearColor(q[0], q[1], q[2], 1))
+                ML.set_material_instance_scalar_parameter_value(mi, "Through", 0.0 if wood else PAL["through"])
+                ML.set_material_instance_scalar_parameter_value(mi, "Bark", 1.0 if wood else 0.0)
+                ML.set_material_instance_scalar_parameter_value(mi, "Grey", PAL.get("grey", 0.0))
+                ML.set_material_instance_scalar_parameter_value(mi, "Rough", 0.95 if wood else 0.65)
+                ML.set_material_instance_scalar_parameter_value(mi, "Patch", 1.0 if aid in GRASS else 0.0)
+                ML.update_material_instance(mi)
+                EAL.save_loaded_asset(mi)
+                made[g] = mi
+                log(u"plant %s / %s: %s" % (aid, g, how))
+            m.set_material(i, made[g])
+        EAL.save_loaded_asset(m)
+        out.append(m)
+    _VEG[aid] = out
+    log(u"plant %s: %d meshes" % (aid, len(out)))
+    return out
+
+
+def veg_tex(aid, path, kind):
+    n = os.path.splitext(os.path.basename(path))[0].replace(".", "_")
+    p = "%s/Veg/Tex/%s" % (GP, n)
+    x = EAL.load_asset(p) if EAL.does_asset_exist(p) else import_tex(path, GP + "/Veg/Tex", "col" if kind == "col" else "alpha")
+    if x and not x.get_editor_property("never_stream"):
+        ssp(x, never_stream=True)                           # the path tracer must find the full size in memory
+        EAL.save_loaded_asset(x)
+    return x
+
+
+def stand_in(lib):
+    return next((aid for pat, aid in STAND_INS if re.search(pat, lib.lower())), None)
+
+
+_FUR = {}
+
+
+def fur(aid):
+    """v1.53: meshes of one free Poly Haven furniture model (glTF, 2k), with their common bounding box in cm"""
+    if aid in _FUR:
+        return _FUR[aid]
+    dst = "%s/Furn/%s" % (GP, aid)
+    get = lambda: [m for m in (EAL.load_asset(p) for p in (EAL.list_assets(dst, recursive=True) if EAL.does_directory_exist(dst) else [])) if isinstance(m, unreal.StaticMesh)]
+    ms = get()
+    if not ms:
+        src = os.path.join(FUR_DIR, aid, aid + ".gltf")
+        if not os.path.isfile(src):
+            q = _get(PH_API + "/files/" + aid)["gltf"]["2k"]["gltf"]
+            for k, x in q["include"].items():
+                _get(x["url"], os.path.join(FUR_DIR, aid, *k.split("/")))
+            _get(q["url"], src)
+        pa = unreal.ImportAssetParameters()
+        sp(pa, is_automated=True)
+        unreal.InterchangeManager.get_interchange_manager_scripted().import_asset(dst, unreal.InterchangeManager.create_source_data(src), pa)
+        ms = get()
+        for m in ms:
+            nanite_off(m)
+        EAL.save_directory(dst, only_if_is_dirty=False, recursive=True)
+    if not ms:
+        log(u"FLAG stand-in %s: no mesh after the import" % aid)
+        return None
+    B = [m.get_bounding_box() for m in ms]
+    lo = [min(getattr(b.min, k) for b in B) for k in "xyz"]
+    hi = [max(getattr(b.max, k) for b in B) for k in "xyz"]
+    _FUR[aid] = (ms, lo, hi)
+    log(u"stand-in model %s: %d mesh(es), %.2f x %.2f x %.2f m" % (aid, len(ms), (hi[0] - lo[0]) / 100, (hi[1] - lo[1]) / 100, (hi[2] - lo[2]) / 100))
+    return _FUR[aid]
+
+
+def furniture(J):
+    """v1.53: stand-ins at the places, sizes and directions of the Archicad pieces (<key>.rooms.json "furniture")"""
+    X, n = {}, {}
+    for f in J.get("furniture", []):
+        aid = stand_in(f["lib"])
+        g = fur(aid) if aid else None
+        if not g:
+            continue
+        ms, lo, hi = g
+        w, d, h = f["size"]
+        if f["lib"].lower().startswith(("houseplant", "saks")):   # plants: natural shape, height as in the model
+            w = d = 0
+        bx, by = f["back"]
+        lx, ly, lz = (hi[i] - lo[i] for i in range(3))
+        if max(abs(bx), abs(by)) > 0.2:                      # a backrest: the models have theirs on the -y side of Unreal (north)
+            t = f["turn"] + math.degrees(math.atan2(by, bx)) - 90.0
+            if abs(bx) > abs(by):
+                w, d = d, w
+        else:
+            t = f["turn"]
+            if (w > d * 1.1 and ly > lx * 1.1) or (d > w * 1.1 and lx > ly * 1.1):
+                w, d, t = d, w, t + 90.0
+        clip = lambda v, a, b: max(a, min(b, v))
+        sz = clip(h * 100 / lz, 0.6, 1.3)
+        sx, sy = (clip(w * 100 / lx, 0.7, 1.6), clip(d * 100 / ly, 0.7, 1.6)) if w else (sz, sz)
+        if max(abs(bx), abs(by)) > 0.2:                      # seats keep their proportions
+            sx = sy = clip((sx + sy) / 2, 0.8, 1.1)
+            sz = clip(sz, 0.85, 1.1)
+        yaw = math.radians(-t)
+        cx, cy = sx * (lo[0] + hi[0]) / 2, sy * (lo[1] + hi[1]) / 2
+        loc = unreal.Vector(f["at"][0] * 100 - (cx * math.cos(yaw) - cy * math.sin(yaw)), -f["at"][1] * 100 - (cx * math.sin(yaw) + cy * math.cos(yaw)), f["z"] * 100 - sz * lo[2] + 0.3)
+        for m in ms:
+            X.setdefault(m, []).append(unreal.Transform(loc, unreal.Rotator(roll=0, pitch=0, yaw=math.degrees(yaw)), unreal.Vector(sx, sy, sz)))
+        n.setdefault((aid, f["lib"]), []).append(1)
+    for m, xf in X.items():
+        scatter(m, xf, "BGA_furn_" + m.get_name())
+    log(u"stand-in furniture (not in Archicad, Poly Haven CC0): %s" % (u", ".join(u"%d x %s for %s" % (len(v), k[0], k[1]) for k, v in sorted(n.items())) or u"none"))
+
+
+# ---- life in the rooms and courts (v1.54, Aras 23 Dec: "too empty they feel dead ... adding more assets is the solution")
+# free Poly Haven models (CC0), true size, none of them in Archicad; metres in the file frame; z None = on the ground / floor; yaw 0 = front to the south
+# (model, part of it by name or "", x, y, z, yaw, scale)
+LIFE = {
+    "begum": {
+        # v1.55 rule: every thing has a use and stands against a wall or on / beside drawn furniture; nothing in a walking route or alone mid-space; seats only from the file
+        "out": [("planter_box_02", "", 41.1, 21.4, None, 0, 1.0), ("planter_box_02", "", 42.5, 21.4, None, 0, 1.0),      # along the closed wall x 40.3 - 43.0
+                ("fern_02", "_b$", 40.8, 21.4, ("+", 0.36), 10, 0.75), ("fern_02", "_c$", 41.4, 21.4, ("+", 0.36), 80, 0.75), ("fern_02", "_b$", 42.2, 21.4, ("+", 0.36), 200, 0.75), ("fern_02", "_c$", 42.8, 21.4, ("+", 0.36), 300, 0.75),
+                ("potted_plant_01", "", 36.3, 20.5, None, 0, 1.15),      # between his two benches
+                ("wooden_lantern_01", "", 35.2, 15.6, 1.08, 20, 0.8), ("wooden_bowl_01", "", 35.8, 15.9, 1.08, 0, 0.9), ("food_pears_asian_01", "", 35.8, 15.9, 1.11, 0, 1.0)],      # on his picnic table
+        "planters": [(43.78, 15.55, 1.80, 0.72, 0.99)],      # his planters: middle, size, top: filled with soil and plants
+        "tables": [(44.03, 8.22, 0.75), (34.92, 8.5, 0.75), (53.1, 15.2, 0.75)],      # his bistro tables
+        # hall = dining (zone G07): sideboard, shelf and pictures on the closed wall x 9.9 - 16.2, plants at wall and window piers
+        "in": [("modern_wooden_cabinet", "", 11.5, 14.33, 0.0, 0, 1.0), ("wooden_display_shelves_01", "", 14.9, 14.40, 0.0, 90, 1.0),
+               ("ceramic_vase_02", "", 10.6, 14.35, 0.68, 0, 1.0), ("ceramic_vase_01", "", 10.95, 14.4, 0.68, 0, 1.0), ("wicker_basket_01", "", 11.7, 14.33, 0.68, 0, 0.9), ("wooden_lantern_01", "", 12.4, 14.35, 0.68, 20, 0.9),
+               ("ceramic_vase_04", "", 14.6, 14.40, 1.56, 0, 0.8), ("wicker_basket_02", "", 15.1, 14.40, 1.56, 0, 0.9), ("potted_plant_04", "", 15.3, 14.38, 0.56, 0, 1.0), ("ceramic_vase_02", "", 14.9, 14.40, 0.56, 0, 0.8),
+               ("wooden_bowl_01", "", 14.55, 14.40, 0.56, 0, 0.8), ("ceramic_vase_04", "", 15.25, 14.40, 1.06, 0, 0.8), ("wicker_basket_01", "", 14.9, 14.40, 1.06, 90, 0.7),
+               ("hanging_picture_frame_01", "", 10.6, 14.62, 1.25, 0, 1.0), ("hanging_picture_frame_01", "", 11.5, 14.62, 1.25, 0, 1.0), ("hanging_picture_frame_01", "", 12.4, 14.62, 1.25, 0, 1.0),
+               ("potted_plant_01", "", 13.5, 14.2, 0.0, 0, 1.15), ("potted_plant_02", "", 14.8, 6.95, 0.0, 0, 1.1), ("potted_plant_02", "", 22.8, 7.05, 0.0, 0, 1.0)],
+        "lamps": [(x, y, 2.15) for x in (10.9, 13.0, 16.6, 18.7, 21.3) for y in (8.2, 10.8)],      # over his tables; none at x 8.3, right before the camera
+    },
+}
+_LX, _LN, _LANT = {}, {}, []                              # meshes to place, counts, lanterns to light
+
+
+def thing(aid, part, x, y, z, yaw, k):
+    """one added model: the chosen parts together, middle at x, y, underside at z (m)"""
+    g = fur(aid)
+    if not g:
+        return
+    ms = [m for m in g[0] if not part or re.search(part, m.get_name().split(".")[0], re.I)]
+    if not ms:
+        if (aid, part) not in _LX:
+            log(u"FLAG added model %s: no part like %s in %s" % (aid, part, [m.get_name() for m in g[0]]))
+        _LX[(aid, part)] = []
+        return
+    B = [m.get_bounding_box() for m in ms]
+    cx, cy = ((min(getattr(b.min, a) for b in B) + max(getattr(b.max, a) for b in B)) / 2 * k for a in "xy")
+    lo, a = min(b.min.z for b in B) * k, math.radians(yaw)
+    loc = unreal.Vector(x * 100 - (cx * math.cos(a) - cy * math.sin(a)), -y * 100 - (cx * math.sin(a) + cy * math.cos(a)), z * 100 - lo + 0.2)
+    for m in ms:
+        _LX.setdefault(m, []).append(unreal.Transform(loc, unreal.Rotator(roll=0, pitch=0, yaw=yaw), unreal.Vector(k, k, k)))
+    _LN[aid] = _LN.get(aid, 0) + 1
+    if aid == "wooden_lantern_01":
+        _LANT.append((x, y, z + 0.14 * k, k))
+
+
+def glow(level):
+    """v1.55: glowing surface of a lamp, level in cd/m2"""
+    m, fresh = new_mat("M_Glow2")
+    if fresh:
+        sp(m, two_sided=True)
+        c = sp(ML.create_material_expression(m, unreal.MaterialExpressionVectorParameter, -400, 0), parameter_name="Glow")
+        k = sp(ML.create_material_expression(m, unreal.MaterialExpressionScalarParameter, -400, 200), parameter_name="Level", default_value=1.0)
+        u = ML.create_material_expression(m, unreal.MaterialExpressionMultiply, -200, 0)
+        b = sp(ML.create_material_expression(m, unreal.MaterialExpressionConstant, -400, 400), r=0.15)
+        if not all([ML.connect_material_expressions(c, "", u, "A"), ML.connect_material_expressions(k, "", u, "B"), ML.connect_material_property(u, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR),
+                    ML.connect_material_property(b, "", unreal.MaterialProperty.MP_BASE_COLOR), ML.connect_material_property(b, "", unreal.MaterialProperty.MP_ROUGHNESS)]):
+            log(u"FLAG lamp glow: material not connected")
+        ML.recompile_material(m)
+        EAL.save_loaded_asset(m)
+    n = "MI_glow_%d" % level
+    p = GP + "/MI/" + n
+    mi = EAL.load_asset(p) if EAL.does_asset_exist(p) else AT.create_asset(n, GP + "/MI", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    ML.set_material_instance_parent(mi, m)
+    y = 0.2126 * GLOW[0] + 0.7152 * GLOW[1] + 0.0722 * GLOW[2]
+    ML.set_material_instance_vector_parameter_value(mi, "Glow", unreal.LinearColor(GLOW[0] / y, GLOW[1] / y, GLOW[2] / y, 1.0))
+    ML.set_material_instance_scalar_parameter_value(mi, "Level", float(level))
+    ML.update_material_instance(mi)
+    EAL.save_loaded_asset(mi)
+    return mi
+
+
+def lamp_parts(a, mesh):
+    """v1.55: glowing shade and bulb of the pendant, clear panes of the lantern; found by the material names of the model -> parts changed"""
+    c, n = a.get_component_by_class(unreal.InstancedStaticMeshComponent), 0
+    for i, s in enumerate(mesh.get_editor_property("static_materials")):
+        mi = s.get_editor_property("material_interface")
+        t = (str(s.get_editor_property("material_slot_name")) + " " + (mi.get_name() if mi else "")).lower()
+        m = mat("glass") if "lantern" in t and "glass" in t else glow(LAMP["bulb"]) if "globe" in t else glow(LAMP["shade"]) if "ceiling_lamp" in t and "glass" in t else None
+        if m:
+            c.set_material(i, m)
+            n += 1
+    return n
+
+
+def set_table(x, y, z, rnd, n):
+    """cups, plates, something to eat and a plant or lantern on one table; n = which mix"""
+    a0 = rnd.uniform(0, 360)
+    pl = lambda rad, ang: (x + rad * math.cos(math.radians(a0 + ang)), y + rad * math.sin(math.radians(a0 + ang)))
+    thing(*[("potted_plant_04", "", x, y, z, a0, 0.9), ("wooden_lantern_01", "", x, y, z, a0, 0.6), ("ceramic_vase_04", "", x, y, z, a0, 0.65), ("potted_plant_04", "", x, y, z, a0, 0.8)][n % 4])
+    for i in range(2 + n % 2):
+        u, v = pl(0.27, i * 150)
+        thing("tea_set_01", "saucer_circular_03", u, v, z, 0, 1.0)
+        thing("tea_set_01", "cup_small_01", u, v, z + 0.012, a0 + i * 90, 1.0)
+    u, v = pl(0.26, 75)
+    thing("tea_set_01", "plate_large_circular_03", u, v, z, 0, 1.0)
+    thing(*[("croissant", "", u, v, z + 0.012, a0, 0.75), ("carrot_cake", "", u, v, z + 0.012, a0, 0.7), ("croissant", "", u, v, z + 0.012, a0, 0.75), ("strawberry_chocolate_cake", "", u, v, z + 0.012, a0, 0.7)][n % 4])
+    if n % 3 == 0:
+        u, v = pl(0.28, 240)
+        thing("tea_set_01", "teapot", u, v, z, a0, 1.0)
+
+
+def life(J, key, C):
+    """v1.54: the added things of LIFE, tableware on the tables near the inside cameras, lamps over the tables, filled planters"""
+    _LX.clear(); _LN.clear(); del _LANT[:]
+    if not CFG.get("life", 1):
+        log(u"added life: off (BGA_LIFE=0)")
+        return
+    D, rnd, gr = LIFE.get(key, {}), random.Random(23), Ground(key) if CFG.get("site") else None
+    gz = lambda x, y: (gr.at((x, y))[0] if gr else None) or J["ground_z"]
+    last = 0.0
+    for part in ("out", "in"):
+        for aid, sub, x, y, z, yaw, k in D.get(part, []):
+            zz = (gz(x, y) if part == "out" else 0.0) if z is None else (last + z[1] if isinstance(z, tuple) else z)
+            if not isinstance(z, tuple):
+                last = zz
+            thing(aid, sub, x, y, zz, yaw, k)
+    for n, (x, y, h) in enumerate(D.get("tables", [])):
+        set_table(x, y, gz(x, y) + h, rnd, n)
+    n = 0
+    eyes = [c for v, c in C.items() if indoor(v)]
+    for f in J.get("furniture", []):                        # tables of the Archicad file near the inside cameras
+        x, y = f["at"]
+        if re.search(r"^round table", f["lib"].lower()) and any(math.hypot(x - c["pos"][0], y - c["pos"][1]) < 19 and abs(f["z"] - c["pos"][2]) < 4 for c in eyes):
+            set_table(x, y, f["z"] + f["size"][2] + 0.003, rnd, n)
+            n += 1
+    for x, y, w, d, top in D.get("planters", []):
+        a = spawn(unreal.StaticMeshActor, (x * 100, -y * 100, top * 100 - 12), None, "BGA_env")
+        c = a.get_component_by_class(unreal.StaticMeshComponent)
+        c.set_mobility(unreal.ComponentMobility.MOVABLE)
+        c.set_static_mesh(EAL.load_asset("/Engine/BasicShapes/Cube"))
+        c.set_material(0, mat("timber_dark"))
+        a.set_actor_scale3d(unreal.Vector(w - 0.3, d - 0.24, 0.06))
+        for i in range(9):
+            q = ("fern_02", ("_a$", "_b$", "_d$")[i % 3], 0.8) if i % 2 else ("calathea_orbifolia_01", ("_a$", "_b$")[i % 4 // 2], 1.0)
+            thing(q[0], q[1], x + (i - 4) / 9.0 * (w - 0.45), y + rnd.uniform(-0.13, 0.13) * d, top - 0.10, rnd.uniform(0, 360), q[2])
+    q = LAMP["k"]
+    for x, y, h in D.get("lamps", []):
+        thing("modern_ceiling_lamp_01", "", x, y, h, 0, q)
+        t = trace((x * 100, -y * 100, h * 100 + 100), (x * 100, -y * 100, h * 100 + 1500))
+        end = h * 100 + 94 * q                              # upper end of the model's own cable
+        top = t.z if t else end + 1
+        if top > end + 3:
+            a = spawn(unreal.StaticMeshActor, (x * 100, -y * 100, (end + top) / 2), None, "BGA_env")
+            c = a.get_component_by_class(unreal.StaticMeshComponent)
+            c.set_mobility(unreal.ComponentMobility.MOVABLE)
+            c.set_static_mesh(EAL.load_asset("/Engine/BasicShapes/Cylinder"))
+            c.set_material(0, mat("frame_grey"))
+            a.set_actor_scale3d(unreal.Vector(0.012, 0.012, (top - end) / 100.0))
+        c = spawn(unreal.SpotLight, (x * 100, -y * 100, h * 100 - 1), unreal.Rotator(pitch=-90, yaw=0, roll=0), "BGA_room").get_component_by_class(unreal.SpotLightComponent)      # just below the open shade: nothing blocks it
+        c.set_mobility(unreal.ComponentMobility.MOVABLE)
+        ssp(c, intensity_units=unreal.LightUnits.CANDELAS, intensity=LAMP["cd"], use_temperature=True, temperature=LAMP["K"], source_radius=LAMP["r"], inner_cone_angle=LAMP["inner"], outer_cone_angle=LAMP["outer"], attenuation_radius=1200.0)
+    for x, y, z, k in _LANT:                                # a flame in every lantern
+        a = spawn(unreal.StaticMeshActor, (x * 100, -y * 100, z * 100), None, "BGA_env")
+        c = a.get_component_by_class(unreal.StaticMeshComponent)
+        c.set_mobility(unreal.ComponentMobility.MOVABLE)
+        c.set_static_mesh(EAL.load_asset("/Engine/BasicShapes/Sphere"))
+        c.set_material(0, glow(LAMP["bulb"]))
+        ssp(c, cast_shadow=False)
+        a.set_actor_scale3d(unreal.Vector(0.03 * k, 0.03 * k, 0.06 * k))
+        c = spawn(unreal.PointLight, (x * 100, -y * 100, z * 100), None, "BGA_room").get_component_by_class(unreal.PointLightComponent)
+        c.set_mobility(unreal.ComponentMobility.MOVABLE)
+        ssp(c, intensity_units=unreal.LightUnits.CANDELAS, intensity=LAMP["lantern_cd"], use_temperature=True, temperature=LAMP["lantern_K"], source_radius=LAMP["lantern_r"], attenuation_radius=600.0)
+    lit = 0
+    for m, xf in list(_LX.items()):
+        if xf:
+            a = scatter(m, xf, "BGA_life_" + m.get_name())
+            lit += lamp_parts(a, m)
+    log(u"lamps lit %s: %d pendants, %d lanterns; %d glowing or clear lamp parts" % (key, len(D.get("lamps", [])), len(_LANT), lit))
+    if (D.get("lamps") or _LANT) and not lit:
+        log(u"FLAG lamps %s: no shade, bulb or pane found by name in the lamp models: they do not glow" % key)
+    log(u"added life %s (Poly Haven CC0, not in Archicad): %s" % (key, u", ".join(u"%d x %s" % (v, k) for k, v in sorted(_LN.items())) or u"none"))
+    log(u"people: none (no free natural-looking 3D people chosen yet; BGA_PEOPLE is kept for them)")
+
+
+def png_cached(path):
+    j = path + ".stats.json"
+    if os.path.isfile(j):
+        return json.load(open(j))
+    s = png_stats(path)
+    json.dump(s, open(j, "w"))
+    return s
+
+
+def scatter(mesh, xf, label):
+    """one actor with an instanced mesh component holding every transform"""
+    a = spawn(unreal.Actor, (0, 0, 0), None, "BGA_env")
+    a.set_actor_label(label)
+    S = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem)
+    h = S.k2_gather_subobject_data_for_instance(a)[0]
+    nh, why = S.add_new_subobject(unreal.AddNewSubobjectParams(parent_handle=h, new_class=unreal.InstancedStaticMeshComponent))
+    B = unreal.SubobjectDataBlueprintFunctionLibrary
+    c = B.get_object(B.get_data(nh))
+    if not c:
+        raise RuntimeError(u"no instanced component (%s)" % why)
+    c.set_editor_property("static_mesh", mesh)
+    c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+    for i in range(0, len(xf), 4000):
+        c.add_instances(xf[i:i + 4000], False, True)
+    return a
+
+
+def shade_trees(J, cams, T, put, rnd, dist):
+    """v1.53: trees whose shadow falls on the sunlit walls in the picture while their crown stays out of it. Crown = ball of 0.34 x tree
+    height at 0.66 x height (planning model). Then one tree at the frame edge near each camera. -> places (m)"""
+    if not T:
+        return []
+    el, az = math.radians(LOOKS[CFG["look"]]["elev"]), SUN["az"]
+    S = (math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), math.sin(el))
+    H = {m: m.get_bounding_box().max.z - m.get_bounding_box().min.z for m in T}
+    gz, V, spots, note = J["ground_z"], [], [], []
+    for cam in cams:                                        # what each camera sees of the building, and which of it is in the sun
+        ex, ey, ez = cam["pos"]
+        vx, vy = cam["to"][0] - ex, cam["to"][1] - ey
+        l = math.hypot(vx, vy)
+        vx, vy, P = vx / l, vy / l, []
+        for i in range(30):
+            for k in range(16):
+                a, b = (i / 14.5 - 1) * 18.0 / cam["lens"], ((k / 7.5 - 1) + 2 * cam.get("shift", 0)) * 18.0 * (CFG.get("py") or CFG["px"] * 9 / 16.0) / CFG["px"] / cam["lens"]
+                d = (vx + a * vy, vy - a * vx, b)
+                h = trace((ex * 100, -ey * 100, ez * 100), ((ex + d[0] * 90) * 100, -(ey + d[1] * 90) * 100, (ez + d[2] * 90) * 100))
+                if h and h.z > (gz + 0.1) * 100:
+                    p = (h.x / 100 + 0.05 * S[0] - 0.02 * vx, -h.y / 100 + 0.05 * S[1] - 0.02 * vy, h.z / 100 + 0.05 * S[2])
+                    lit = trace((p[0] * 100, -p[1] * 100, p[2] * 100), ((p[0] + 60 * S[0]) * 100, -(p[1] + 60 * S[1]) * 100, (p[2] + 60 * S[2]) * 100)) is None
+                    P.append((p, lit))
+        V.append(((ex, ey, ez), P))
+
+    def shades(c, rr, p):                                   # is p in the shadow of the ball (c, rr)?
+        w = [c[i] - p[i] for i in range(3)]
+        t = sum(w[i] * S[i] for i in range(3))
+        return t > 0 and sum(w[i] * w[i] for i in range(3)) - t * t < rr * rr
+
+    def hides(e, c, rr, p):                                 # does the ball stand between the eye e and p?
+        w, d = [c[i] - e[i] for i in range(3)], [p[i] - e[i] for i in range(3)]
+        dd = sum(x * x for x in d)
+        t = sum(w[i] * d[i] for i in range(3)) / dd
+        return 0 < t < 1 and sum((w[i] - t * d[i]) ** 2 for i in range(3)) < rr * rr
+
+    def cost(c, rr, x, y):                                  # largest share of one picture's building that the tree covers
+        worst = 0.0
+        for e, P in V:
+            if math.hypot(x - e[0], y - e[1]) < rr + 1.0:
+                return 1.0
+            worst = max(worst, sum(1 for p, _ in P if hides(e, c, rr, p) or hides(e, (x, y, c[2] * 0.4), 0.5, p)) / float(max(1, len(P))))
+        return worst
+    for e, P in V:
+        L = [p for p, q in P if q]
+        dark = [any(shades((x, y, gz + 0.66 * h), 0.3 * h, p) for x, y, h in spots) for p in L]
+        for _ in range(4):
+            if len(L) < 12 or sum(dark) > 0.38 * len(L):
+                break
+            best = (0, None)
+            for _t in range(500):
+                h = rnd.uniform(8.0, 11.5)
+                q = rnd.choice(L)                            # a sunlit point; the tree stands on its line to the sun
+                t = (gz + 0.66 * h - q[2]) / S[2] + rnd.uniform(-2.5, 2.5)
+                x, y = q[0] + S[0] * t + rnd.uniform(-1.5, 1.5), q[1] + S[1] * t + rnd.uniform(-1.5, 1.5)
+                if t < 2 or dist((x, y)) < 1.6 or any(math.hypot(x - a, y - b) < 4.5 for a, b, _h in spots):
+                    continue
+                c = (x, y, gz + 0.66 * h)
+                g = sum(1 for p, z in zip(L, dark) if not z and shades(c, 0.3 * h, p))
+                if g > best[0] and cost(c, 0.32 * h, x, y) < 0.05:
+                    best = (g, (x, y, h))
+            if best[0] < 0.03 * len(L):
+                break
+            spots.append(best[1])
+            x, y, h = best[1]
+            dark = [z or shades((x, y, gz + 0.66 * h), 0.3 * h, p) for p, z in zip(L, dark)]
+        note.append(u"%d of %d sunlit points shaded" % (sum(dark), len(L)))
+    ns = len(spots)
+    for cam, (e, P) in zip(cams, V):                        # one tree near the camera, its crown reaching into an upper corner
+        vx, vy = cam["to"][0] - e[0], cam["to"][1] - e[1]
+        l, half = math.hypot(vx, vy), math.atan(18.0 / cam["lens"])
+        opt = []
+        for sd in (-1, 1):
+            for d in (6.5, 8.0, 10.0):
+                h = 7.5
+                a = sd * (half + math.atan(0.34 * h / d) * 0.55)
+                x, y = e[0] + d * (vx * math.cos(a) + vy * math.sin(a)) / l, e[1] + d * (vy * math.cos(a) - vx * math.sin(a)) / l
+                if dist((x, y)) > 1.2 and all(math.hypot(x - q[0], y - q[1]) > 4.0 for q in spots):
+                    opt.append((cost((x, y, gz + 0.66 * h), 0.34 * h, x, y), x, y, h))
+        if opt and min(opt)[0] < 0.12:
+            spots.append(min(opt)[1:])
+    for x, y, h in spots:
+        m = rnd.choice(T)
+        put(m, (x, y), h * 100 / max(H[m], 1.0), -15.0)
+    log(u"trees for shadows: %d on the sun side (%s), %d at the frame edge near the cameras" % (ns, u"; ".join(note), len(spots) - ns))
+    return [(x, y) for x, y, _h in spots]
+
+
+def beds(J, Q, put, rnd, out, dist):
+    """v1.53: shrubs and ground plants in groups along the paving edge, and low plants just before each exterior camera"""
+    hs = lambda k: math.modf(abs(math.sin(k * 127.1 + 3.7) * 43758.5453))[0]
+
+    def pool(D):
+        R = []
+        for aid, (tint, a, b, w) in D.items():
+            for m in [m for m in veg(aid, tint) if not any(q in m.get_name().lower() for q in ("single", "dead", "seedling", "tiny"))]:
+                bb = m.get_bounding_box()
+                R.append((m, a, b, max(bb.max.z - bb.min.z, 1.0), w))
+        return R
+    big, low, n = pool(SHRUBS), pool(LOW), 0
+
+    def one(R, p, cap):
+        m, a, b, h, _w = rnd.choices(R, [q[4] for q in R])[0]
+        put(m, p, min(rnd.uniform(a, b), cap) * 100 / h, 0.0)
+        return 1
+    near = lambda p: min([math.hypot(p[0] - q[0], p[1] - q[1]) for q in Q] or [99.0])
+    s0 = 0.0
+    for ring in J["pave"] if big and low and not CFG.get("site") else []:
+        for a, b in zip(ring, ring[1:] + ring[:1]):
+            l = math.hypot(b[0] - a[0], b[1] - a[1])
+            if l < 0.5:
+                continue
+            ux, uy = (b[0] - a[0]) / l, (b[1] - a[1]) / l
+            sg = 1.0 if out((a[0] + ux * l / 2 + uy * 0.3, a[1] + uy * l / 2 - ux * 0.3)) else -1.0
+            t = 0.0
+            while t < l:
+                k = (s0 + t) / 5.5                          # groups of about 5 m with gaps
+                g = hs(math.floor(k)) * (1 - k % 1) + hs(math.floor(k) + 1) * (k % 1)
+                if g > 0.42:
+                    for d, R, share in ((rnd.uniform(0.2, 0.6), low, 1.0), (rnd.uniform(0.4, 0.9), low, 0.8), (rnd.uniform(0.7, 1.6), big, 0.5 * (g - 0.3) / 0.4)):
+                        p = (a[0] + ux * t + sg * uy * d, a[1] + uy * t - sg * ux * d)
+                        if rnd.random() < share and out(p) and near(p) > 1.5:
+                            n += one(R, p, 0.5 if near(p) < 9 else 9.0)
+                t += rnd.uniform(0.18, 0.34)
+            s0 += l
+    for ex, ey, vx, vy, half in Q if low else []:            # foreground: two loose groups at the lower corners, the middle stays open
+        for sd in (-1, 1):
+            for _ in range(26):
+                a, r = math.radians(sd * rnd.uniform(half * 0.45, half + 4)), rnd.uniform(1.7, 4.2)
+                p = (ex + r * (vx * math.cos(a) + vy * math.sin(a)), ey + r * (vy * math.cos(a) - vx * math.sin(a)))
+                if out(p) and dist(p) > 0.1 and (GRD[0] is None or GRD[0].grass(p)):
+                    n += one(low, p, 0.42)
+    if not n and not CFG.get("site"):
+        log(u"FLAG beds: no plants placed")
+    return n
+
+
+GRD = [None]
+
+
+def site_plants(key, T, put, rnd, spots):
+    """v1.54: trees, shrubs and reeds of the Archicad site at their places and heights -> (trees, others)"""
+    D = json.load(open(os.path.join(IFC_DIR, SITE_OF.get(key, key) + "_site.json"), encoding="utf-8"))
+    hgt = lambda m: max(m.get_bounding_box().max.z - m.get_bounding_box().min.z, 1.0)
+    B = [m for a, v in SHRUBS.items() for m in veg(a, v[0])]
+    R = [m for a, tn in GRASS.items() for m in veg(a, tn) if not any(w in m.get_name().lower() for w in GRASS_SKIP)]
+    nt = no = 0
+    for q in D["plants"]:
+        l, h, p = q["lib"].lower(), q["size"][2], q["at"]
+        rnd = random.Random(int(round(p[0] * 100)) * 100003 + int(round(p[1] * 100)))      # v1.54: from the place only: the same tree in every picture
+        if "reed" in l or "saz" in l:                       # a clump of tall blades on the footprint of the reed object
+            for _ in range(26):
+                m = rnd.choice(R)
+                e = (p[0] + rnd.uniform(-.5, .5) * max(q["size"][0], .5), p[1] + rnd.uniform(-.5, .5) * max(q["size"][1], .5))
+                put(m, e, rnd.uniform(0.7, 1.05) * h * 100 / hgt(m), 0.0, q["z"], yaw=rnd.uniform(0, 360))
+            no += 1
+        elif "tree" in l or "pine" in l:
+            m = rnd.choice(T)
+            bb, sc = m.get_bounding_box(), h * 100 / hgt(m)
+            wide = max(bb.max.x - bb.min.x, bb.max.y - bb.min.y) * sc / 100
+            put(m, p, sc, -10.0, q["z"], max(0.5, min(1.0, 1.15 * max(q["size"][:2]) / max(wide, 0.1))), rnd.uniform(0, 360))      # crown as wide as in Archicad, never under half the natural width
+            spots.append(tuple(p))
+            nt += 1
+        elif B:
+            m = rnd.choice(B)
+            put(m, p, h * 100 / hgt(m), 0.0, q["z"], yaw=rnd.uniform(0, 360))
+            no += 1
+    return nt, no
+
+
+SUN = {"az": 0.0}                                          # azimuth of the sun in the picture (rad from north), set by sky()
+
+
+def surroundings(J, cams, key):
+    """lawn plane, tufts in the exterior views, trees behind and beside the building (metres -> cm; UE y = -north)"""
+    rnd = random.Random(7 + sum(map(ord, FRAME_OF.get(key, key))))
+    gz = J["ground_z"] * 100
+    pave = J["pave"]
+    out = lambda p: not any(inside(p, r) for r in pave)
+    gr = GRD[0] = Ground(key) if CFG.get("site") else None  # v1.54: the real ground
+    dist = lambda p: 0.0 if not out(p) else min(edge(p, r) for r in pave)
+    cx, cy = (J["lo"][0] + J["hi"][0]) / 2, (J["lo"][1] + J["hi"][1]) / 2
+    pl = EAS.spawn_actor_from_object(EAL.load_asset("/Engine/BasicShapes/Plane"), unreal.Vector(cx * 100, -cy * 100, gz - 4 if not gr else min(CFG["site_lo"] * 100, gz) - 60))
+    pl.set_actor_scale3d(unreal.Vector(3000, 3000, 1))
+    pl.set_editor_property("tags", [unreal.Name("BGA_env")])
+    pl.get_component_by_class(unreal.StaticMeshComponent).set_material(0, mat("ground" if gr else "lawn"))
+    Q = []                                                  # exterior cameras: place, unit direction, half angle of view
+    for cam in cams:
+        ex, ey = cam["pos"][0], cam["pos"][1]
+        vx, vy = cam["to"][0] - ex, cam["to"][1] - ey
+        vl = math.hypot(vx, vy)
+        Q.append((ex, ey, vx / vl, vy / vl, math.degrees(math.atan(18.0 / cam["lens"]))))
+
+    def seen(q, p):
+        dx, dy = p[0] - q[0], p[1] - q[1]
+        return abs(math.degrees(math.atan2(dx * q[3] - dy * q[2], dx * q[2] + dy * q[3]))) < q[4] + 6
+    cell = {}
+
+    def on_lawn(p):                                         # outside the paving by 12 cm; the slow test only near its edge
+        k = (int(p[0] // 1.0), int(p[1] // 1.0))
+        if k not in cell:
+            c = (k[0] + 0.5, k[1] + 0.5)
+            e = min(edge(c, r) for r in pave)
+            cell[k] = None if e < 0.9 else out(c)
+        if gr and not gr.grass(p):
+            return False
+        return cell[k] if cell[k] is not None else dist(p) > 0.12
+
+    def in_front(p):                                        # True where a tree would stand before the building or on the camera
+        for ex, ey, vx, vy, half in Q:
+            if math.hypot(p[0] - ex, p[1] - ey) < 9:
+                return True
+            a = math.degrees(math.atan2((p[0] - ex) * vy - (p[1] - ey) * vx, (p[0] - ex) * vx + (p[1] - ey) * vy))
+            back = max([math.hypot(q[0] - ex, q[1] - ey) for z in pave for q in z if abs(math.degrees(math.atan2(
+                (q[0] - ex) * vy - (q[1] - ey) * vx, (q[0] - ex) * vx + (q[1] - ey) * vy)) - a) < 12] or [60.0])
+            far = math.hypot(p[0] - ex, p[1] - ey)
+            if abs(a) < half + 3 + math.degrees(math.atan(6.0 / far)) and far < back + 8 and all(out((p[0] + (ex - p[0]) * t / 40.0, p[1] + (ey - p[1]) * t / 40.0)) for t in range(41)):
+                return True
+        return False
+    X, OFF = {}, {}
+
+    def put(m, p, s, dz=0.0, z=None, w=1.0, yaw=None):     # w = width against height (slim trees)
+        if z is None and gr:
+            z = gr.at(p)[0]
+        if m not in OFF:                                    # v1.54: a model that stands beside its own zero point is brought back to its place
+            b = m.get_bounding_box()
+            c = ((b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2)
+            OFF[m] = c if max(abs(c[0]), abs(c[1])) > 0.5 * max(b.max.x - b.min.x, b.max.y - b.min.y) else (0.0, 0.0)
+            if OFF[m][0] or OFF[m][1]:
+                log(u"  plant model %s stood %.0f, %.0f cm beside its zero point: corrected" % (m.get_name(), c[0], c[1]))
+        yaw = rnd.uniform(0, 360) if yaw is None else yaw
+        a, (ox, oy) = math.radians(yaw), OFF[m]
+        X.setdefault(m, []).append(unreal.Transform(unreal.Vector(p[0] * 100 - (ox * math.cos(a) - oy * math.sin(a)) * s * w, -p[1] * 100 - (ox * math.sin(a) + oy * math.cos(a)) * s * w,
+                                                                  (gz if z is None else z * 100) - 3 + dz), unreal.Rotator(roll=0, pitch=0, yaw=yaw), unreal.Vector(s * w, s * w, s)))
+    G = [m for a, tn in GRASS.items() for m in veg(a, tn) if not any(w in m.get_name().lower() for w in GRASS_SKIP)]
+    ng = 0
+    dens = lambda r: min(420.0, 420.0 * (7.0 / max(r, 7.0)) ** 1.65)   # full lawn (memory is saved elsewhere, see README_render_route.txt)     # blades tufts per m2, thinning with distance
+    for q0 in Q if CFG.get("side") != "in" else []:            # v1.53: no tufts for the inside pictures (graphics memory)
+        if not G:
+            break
+        ex, ey, vx, vy, half = q0
+        for r0, r1 in ((1.0, 7.0), (7.0, 12.0), (12.0, 20.0), (20.0, 34.0), (34.0, 58.0), (58.0, 95.0)):
+            sec = math.radians(2 * half + 12) / 2 * (r1 * r1 - r0 * r0)
+            for _ in range(int(sec * dens(r0))):
+                r = math.sqrt(rnd.uniform(r0 * r0, r1 * r1))
+                a = math.radians(rnd.uniform(-half - 6, half + 6))
+                p = (ex + r * (vx * math.cos(a) + vy * math.sin(a)), ey + r * (vy * math.cos(a) - vx * math.sin(a)))
+                if rnd.random() * dens(r0) > dens(r) or not on_lawn(p):
+                    continue
+                if any(q is not q0 and seen(q, p) and math.hypot(p[0] - q[0], p[1] - q[1]) < r for q in Q):
+                    continue                                # the nearer camera already plants this spot
+                m = rnd.choice(G)
+                bb = m.get_bounding_box()
+                put(m, p, rnd.uniform(0.7, 1.3) * GRASS_CM * (1.0 + min(r, 60.0) / 60.0) / max(bb.max.z - bb.min.z, 1.0))
+                ng += 1
+    T = [m for a in TREE_IDS for m in veg(a, LEAF_TINT)]
+    nt, spots, ns_ = 0, [], 0
+    if gr:                                                   # v1.54: the planting of the Archicad site, place by place
+        nt, ns_ = site_plants(key, T, put, rnd, spots)
+    else:
+        spots = shade_trees(J, cams, T, put, rnd, dist)      # v1.53: first the trees that throw the shadows
+    H = {m: m.get_bounding_box().max.z - m.get_bounding_box().min.z for m in T}
+    nb = beds(J, Q, put, rnd, out, dist)
+    tries = 0
+    lo, hi = J["lo"], J["hi"]
+    while T and nt < 200 and tries < 25000 and not gr:
+        tries += 1
+        near = nt < 70 and tries < 9000                     # first a group 6-17 m from the paving, so the building stands among trees
+        a, r = rnd.uniform(0, 2 * math.pi), rnd.uniform(0, 1) ** 0.6 * 160
+        p = (cx + r * math.cos(a), cy + r * math.sin(a))
+        if near:
+            p = (rnd.uniform(lo[0] - 20, hi[0] + 20), rnd.uniform(lo[1] - 20, hi[1] + 20))
+        d = dist(p)
+        if d < (6.0 if near else 5.5) or (near and d > 17):
+            continue
+        if in_front(p):                                     # in the picture: only behind the building
+            continue
+        if any(math.hypot(p[0] - s[0], p[1] - s[1]) < 5.0 for s in spots):
+            continue
+        m = rnd.choice(T)
+        s = rnd.uniform(700, 1250) / max(H[m], 1.0)
+        put(m, p, s, -25.0)
+        spots.append(p)
+        nt += 1
+    ng2, L = 0, LOOKS[CFG["look"]]
+    if L["garden"]:                                         # drawing choice: a warm light at the foot of the trees nearest to the building
+        for p in sorted((p for p in spots if any(seen(q, p) for q in Q)), key=dist)[:16]:
+            a = math.atan2(cy - p[1], cx - p[0])             # on the side of the building, aimed up into the crown
+            c = spawn(unreal.SpotLight, ((p[0] + 1.3 * math.cos(a)) * 100, -(p[1] + 1.3 * math.sin(a)) * 100, gz + 15),
+                      unreal.Rotator(pitch=80, yaw=math.degrees(a), roll=0), "BGA_env").get_component_by_class(unreal.SpotLightComponent)
+            c.set_mobility(unreal.ComponentMobility.MOVABLE)
+            ssp(c, intensity_units=unreal.LightUnits.LUMENS, intensity=L["garden"], use_temperature=True, temperature=3000.0,
+                inner_cone_angle=25.0, outer_cone_angle=60.0, attenuation_radius=1800.0, source_radius=5.0)
+            ng2 += 1
+    nf, rnd = 0, random.Random(11 + sum(map(ord, FRAME_OF.get(key, key))))      # v1.54: the far trees do not change with the cameras
+    while T and nf < 300:                                   # far tree line, 170-420 m out, denser with distance
+        a, q = rnd.uniform(0, 2 * math.pi), rnd.uniform(170, 420)
+        m = rnd.choice(T)
+        if gr and not gr.grass((cx + q * math.cos(a), cy + q * math.sin(a))):      # v1.54: not in the river or on a road
+            nf += 1
+            continue
+        put(m, (cx + q * math.cos(a), cy + q * math.sin(a)), rnd.uniform(800, 1500) / max(H[m], 1.0), -40.0, yaw=rnd.uniform(0, 360))
+        nf += 1
+    for m, xf in X.items():
+        scatter(m, xf, "BGA_" + m.get_name())
+    if gr:
+        log(u"site %s: %d trees and %d shrubs / reeds at their Archicad places (drawn as Poly Haven plants); added by this script: grass blades, %d low foreground plants, a far tree line" % (key, nt, ns_, nb))
+    log(u"surroundings %s: lawn, %d grass tufts, %d trees near + %d far (none before the building), %d garden lights, %d shrubs and ground plants" % (key, ng, nt, nf, ng2, nb))
+    if (not ng and CFG.get("side") != "in") or not nt:
+        log(u"FLAG surroundings %s: grass %d, trees %d" % (key, ng, nt))
+
+
+# ---- cameras + render
+indoor = lambda v: v.startswith("I")                        # v1.54: I1, I2 = inside, the rest outside
+
+
+def camera(key, view, v, W, H, ev):
+    p = v["pos"]
+    a = unreal.Vector(p[0] * 100, -p[1] * 100, p[2] * 100)
+    yaw = math.degrees(math.atan2(-(v["to"][1] - p[1]), v["to"][0] - p[0]))
+    cam = spawn(unreal.CineCameraActor, (a.x, a.y, a.z), unreal.Rotator(roll=0, pitch=0, yaw=yaw), "BGA_cam")
+    cam.set_actor_label("BGA_%s_%s" % (key, view))
+    cc = cam.get_cine_camera_component()
+    fb = cc.get_editor_property("filmback")
+    sp(fb, sensor_width=36.0, sensor_height=36.0 * H / W)
+    if v.get("shift"):
+        ssp(fb, sensor_vertical_offset=36.0 * H / W * v["shift"])
+    N = v.get("fstop", 8.0)                                 # v1.51: aperture per camera; the shutter below keeps the exposure
+    sp(cc, filmback=fb, current_focal_length=v["lens"], current_aperture=N)
+    fs = cc.get_editor_property("focus_settings")
+    if v.get("focus"):                                      # v1.51: focus distance in metres -> things nearer and further go soft
+        sp(fs, focus_method=unreal.CameraFocusMethod.MANUAL, manual_focus_distance=v["focus"] * 100.0)
+    else:
+        sp(fs, focus_method=unreal.CameraFocusMethod.DISABLE)
+    sp(cc, focus_settings=fs)
+    ps = cc.get_editor_property("post_process_settings")
+    for k, q in (("white_temp", LOOKS[CFG["look"]]["wb2" if indoor(view) else "wb"] + PAL["white"]), ("auto_exposure_method", unreal.AutoExposureMethod.AEM_MANUAL), ("auto_exposure_apply_physical_camera_exposure", True),
+                 ("camera_iso", 100.0), ("camera_shutter_speed", 2.0 ** ev / (N * N)), ("depth_of_field_fstop", N), ("auto_exposure_bias", 0.0)):
+        ps.set_editor_property("override_" + k, True)
+        ps.set_editor_property(k, q)
+    G = PAL["grade"]
+    for k, q in (("color_saturation", unreal.Vector4(1, 1, 1, G[0])), ("color_contrast", unreal.Vector4(1, 1, 1, G[1])), ("color_gain", unreal.Vector4(G[2], G[3], G[4], 1))):
+        ps.set_editor_property("override_" + k, True)
+        ps.set_editor_property(k, q)
+    if v.get("focus"):
+        ssp(ps, override_path_tracing_enable_reference_dof=True, path_tracing_enable_reference_dof=True)
+    sp(cc, post_process_settings=ps, post_process_blend_weight=1.0)
+    log(u"purpose %s %s: %s" % (key, view, v.get("why", "-")))
+    log(u"camera %s %s: at %.1f, %.1f, %.2f m towards %.1f, %.1f, %.0f mm, shift %.2f, EV100 %.1f" % (
+        (key, view) + tuple(p) + tuple(v["to"]) + (v["lens"], v.get("shift", 0), ev)))
+    return cam
+
+
+def camera_row(key, view, v, J):
+    """v1.54: one line of cameras.csv: the viewpoint in the building file's own coordinates and in the survey (to mark it on the plans)"""
+    ox, oy, z0 = PLACE[key]
+    th, off = math.radians(ROT[key]), J["offset"]
+
+    def sv(q):
+        x, y = q[0] + off[0], q[1] + off[1]
+        return ox + x * math.cos(th) - y * math.sin(th), oy + x * math.sin(th) + y * math.cos(th)
+    a, b = sv(v["pos"]), sv(v["to"])
+    eye = v.get("eye")
+    return [key, view, v.get("why", "-")] + ["%.2f" % q for q in (v["pos"][0] + off[0], v["pos"][1] + off[1], v["pos"][2], v["to"][0] + off[0], v["to"][1] + off[1], a[0], a[1], v["pos"][2] + z0, b[0], b[1])] + [
+        "%.1f" % (math.degrees(math.atan2(b[0] - a[0], b[1] - a[1])) % 360), "%.0f" % v["lens"], "%.2f above the ground" % eye if eye else "%.2f above floor 0 of the file" % v["pos"][2],
+        J.get("source", "?").replace("\\", "/").split("/")[-1], VERSION, PAL_KEY]
+
+
+def camera_table(out):
+    """cameras.csv beside the pictures; a row of an older run stays unless the same view is rendered again"""
+    p = os.path.join(out, "cameras.csv")
+    old = []
+    if os.path.isfile(p):
+        with open(p, encoding="utf-8-sig", newline="") as f:
+            old = [q for q in list(csv.reader(f, delimiter=";"))[1:] if len(q) > 1 and (q[0], q[1]) not in [(c[0], c[1]) for c in CAM_ROWS]]
+    with open(p, "w", encoding="utf-8-sig", newline="") as f:
+        w = csv.writer(f, delimiter=";")
+        w.writerow(["building", "view", "purpose", "file x m", "file y m", "file z m", "target file x", "target file y", "survey x", "survey y", "height above sea level m",
+                    "target survey x", "target survey y", "bearing deg from survey north (+y), clockwise", "lens mm (36 mm wide sensor)", "eye height m", "model file", "script", "palette"])
+        w.writerows(sorted(old + CAM_ROWS))
+
+
+CAM_ROWS = []
+CLOSE_FROM = {"hub": "V3"}                                 # v1.52: V5 stands on the line of this view (hub V1 looks at the shaded north front)
+
+
+def close_view(v):
+    """v1.51: a low, close view on the line of V1: 0.5 m lower, 9 m before the first thing that line hits (60 % of the way when
+    V1 stands nearer than that), 35 mm, f/2.8, focused on the hit point (drawing choices)"""
+    x, y, z = v["pos"][0], v["pos"][1], v["pos"][2] - 0.5
+    d = math.hypot(v["to"][0] - x, v["to"][1] - y)
+    ux, uy = (v["to"][0] - x) / d, (v["to"][1] - y) / d
+    h = trace((x * 100, -y * 100, z * 100), ((x + ux * 150) * 100, -(y + uy * 150) * 100, z * 100))
+    far = math.hypot(h.x / 100 - x, -h.y / 100 - y) if h else d
+    if not h:
+        log(u"FLAG close view: the line of V1 hits nothing: placed before V1's target instead")
+    back = min(9.0, 0.6 * far)
+    return {"pos": (x + ux * (far - back), y + uy * (far - back), z), "to": tuple(v["to"]), "lens": 50.0, "shift": 0.2, "focus": back, "fstop": 0.95, "ev": {"day": -0.6}}   # v1.52: f/1.4 (f/2.8 blurs the far background by only about 2 px at 1620 px)
+
+
+def build(key, look, views):
+    """level of one building in one look -> [(view, sequence, level)]"""
+    J = json.load(open(os.path.join(IFC_DIR, key + ".rooms.json"), encoding="utf-8"))
+    have = import_building(key)
+    CFG["site"] = import_site(key)
+    if CFG["site"]:
+        g = Ground(key)
+        CFG["site_lo"] = min(q for row in g.z for q in row if q > LOW_M)
+    for t in ("BGA_rig", "BGA_room", "BGA_cam", "BGA_env"):
+        for a in actors(t):
+            EAS.destroy_actor(a)
+    o, e = unreal.GameplayStatics.get_actor_array_bounds([a for a in have if a.get_components_by_class(unreal.StaticMeshComponent)], False)
+    b = [(o.x - e.x) / 100, (o.x + e.x) / 100, -(o.y + e.y) / 100, -(o.y - e.y) / 100, (o.z - e.z) / 100, (o.z + e.z) / 100]
+    log(u"building %s in Unreal: x %.1f..%.1f, y %.1f..%.1f, z %.1f..%.1f m (file: x %.1f..%.1f, y %.1f..%.1f, z %.1f..%.1f)" % (
+        (key,) + tuple(b) + (J["lo"][0], J["hi"][0], J["lo"][1], J["hi"][1], J["lo"][2], J["hi"][2])))
+    if abs(b[5] - J["hi"][2]) > 0.3 or abs(b[1] - J["hi"][0]) > 4:
+        log(u"FLAG %s: size or place in Unreal differs from the file" % key)
+    CFG["key"] = key
+    sky(look, J["ground_z"] * 100)
+    post(J["ground_z"] * 100)
+    room_lights(J, look)
+    C = {k: dict(v) for k, v in CAMS[key].items()}
+    for k, v in C.items():
+        if "eye" in v:
+            z = g.at(v["pos"])[0] if CFG["site"] else None
+            if z is None:
+                log(u"FLAG camera %s %s: no ground at %s, height from the building's ground" % (key, k, v["pos"]))
+            v["pos"] = tuple(v["pos"][:2]) + (round((J["ground_z"] if z is None else z) + v["eye"], 2),)
+    if CFG["standins"]:
+        furniture(J)
+    life(J, key, C)
+    if CFG["site"]:
+        lane_edges(key)
+    surroundings(J, [c for v, c in C.items() if not indoor(v)], key)
+    W, H = CFG["px"], CFG.get("py") or int(round(CFG["px"] * 9 / 16.0))
+    out = []
+    for v in views:
+        if CFG["pick"] and key + ":" + v not in CFG["pick"]:
+            continue
+        if v in C:
+            ev = LOOKS[look]["ev2" if indoor(v) else "ev1"] + C[v].get("ev", {}).get(look, 0.0)
+            out.append((key, v, make_seq("S_%s_%s" % (key, v), camera(key, v, C[v], W, H, ev)), GP + "/B_" + key))
+            CAM_ROWS.append(camera_row(key, v, C[v], J))
+        else:
+            log(u"FLAG %s: no camera %s in CAMS" % (key, v))
+    LES.save_current_level()
+    return out
+
+
+def render(jobs, look, t0):
+    out = CFG["out"] or os.path.join(OUT_DIR, "overnight", VERSION.replace(".", "_") + "_" + look)
+    os.makedirs(out, exist_ok=True)
+    W, H = CFG["px"], CFG.get("py") or int(round(CFG["px"] * 9 / 16.0))
+    MQ = unreal.get_editor_subsystem(unreal.MoviePipelineQueueSubsystem)
+    q = MQ.get_queue()
+    q.delete_all_jobs()
+    tmp = os.path.join(UEC, "mrq")
+    for key, v, seq, lv in jobs:
+        j = q.allocate_new_job(unreal.MoviePipelineExecutorJob)
+        sp(j, job_name="%s_%s" % (key, v), sequence=unreal.SoftObjectPath(seq.get_path_name()),
+           map=unreal.SoftObjectPath(lv + "." + lv.split("/")[-1]))
+        cf = j.get_configuration()
+        o = cf.find_or_add_setting_by_class(unreal.MoviePipelineOutputSetting)
+        sp(o, output_directory=unreal.DirectoryPath(tmp), file_name_format="{sequence_name}.{frame_number}",
+           output_resolution=unreal.IntPoint(W, H), override_existing_output=True)
+        cf.find_or_add_setting_by_class(unreal.MoviePipelineDeferredPass_PathTracer)
+        cf.find_or_add_setting_by_class(unreal.MoviePipelineImageSequenceOutput_PNG)
+        aa = cf.find_or_add_setting_by_class(unreal.MoviePipelineAntiAliasingSetting)
+        ssp(aa, override_anti_aliasing=True, anti_aliasing_method=unreal.AntiAliasingMethod.AAM_NONE, spatial_sample_count=CFG["spp"],
+            temporal_sample_count=1, engine_warm_up_count=32, render_warm_up_count=32)
+        cv = cf.find_or_add_setting_by_class(unreal.MoviePipelineConsoleVariableSetting)
+        for k_, v_ in (("r.MotionBlurQuality", 0), ("r.ScreenPercentage", 100), ("r.RayTracing.Nanite.Mode", 1),
+                       ("r.RayTracing.Culling", 0), ("r.PathTracing.MISMode", 2), ("r.PathTracing.VisibleLights", 1 if CFG.get("strips") else 0), ("r.PathTracing.DispatchSize", 512)) + tuple(CFG.get("cvars", ())):
+            cv.add_or_update_console_variable(k_, v_)
+    try:
+        LES.editor_set_viewport_realtime(False)             # the editor window must not take graphics memory from the render
+    except Exception as ex:
+        log(u"viewport stays live (%s)" % str(ex)[:80])
+    unreal.SystemLibrary.execute_console_command(world(), "Editor.AsyncAssetCompilationFinishAll")      # v1.54: no texture or mesh still being built when the render starts
+    unreal.SystemLibrary.execute_console_command(world(), "r.Streaming.PoolSize 3000")      # MB for textures: all scans at full size
+    unreal.SystemLibrary.collect_garbage()
+    log(u"queue: %d views, path tracer, %d samples, %d x %d px, %.0f s to set up" % (len(jobs), CFG["spp"], W, H, time.time() - t0))
+    flush()
+
+    def done(ex_, ok):
+        camera_table(out)
+        for key, v, seq, lv in jobs:
+            fs = sorted(glob.glob(os.path.join(tmp, "S_%s_%s.*.png" % (key, v))), key=os.path.getmtime)
+            if not fs or os.path.getmtime(fs[-1]) < t0:
+                log(u"FLAG %s %s: no picture written" % (key, v))
+                continue
+            dst = os.path.join(out, "%s_%s.png" % (key, v))
+            shutil.copy2(fs[-1], dst)
+            log(u"render %s %s -> %s" % (key, v, dst))
+        if PASSES:                                          # v1.53: the next pass starts when this render has fully closed
+            log(u"pass ended (%s): %.1f min; %d passes left" % ("ok" if ok else "FLAG the queue reported a failure", (time.time() - t0) / 60, len(PASSES)))
+            flush()
+            shutil.copy2(LOG_FILE, os.path.join(out, "log.txt"))
+            later(next_pass)
+            return
+        unreal._bga_busy = False
+        log(u"done (%s): %.1f min" % ("ok" if ok else "FLAG the queue reported a failure", (time.time() - t0) / 60))
+        flush()
+        shutil.copy2(LOG_FILE, os.path.join(out, "log.txt"))
+    global _EXECUTOR
+    _EXECUTOR = MQ.render_queue_with_executor(unreal.MoviePipelinePIEExecutor)
+    _EXECUTOR.on_executor_finished_delegate.add_callable_unique(done)
+
+
+_EXECUTOR = None
+
+
+PASSES = []
+
+
+def later(f, wait=6.0):
+    """run f once, some seconds after the render window has closed"""
+    st = {"t": time.time()}
+
+    def tick(_dt):
+        if unreal.get_editor_subsystem(unreal.MoviePipelineQueueSubsystem).is_rendering():
+            st["t"] = time.time()
+        elif time.time() - st["t"] > wait:
+            unreal.unregister_slate_post_tick_callback(st["h"])
+            guarded(f)
+    st["h"] = unreal.register_slate_post_tick_callback(tick)
+
+
+def next_pass():
+    t0 = time.time()
+    while PASSES:
+        key, side, views = PASSES.pop(0)
+        CFG["side"] = side
+        log(u"---- pass %s, %s: %s" % (key, "outside" if side == "out" else "inside", u", ".join(views)))
+        jobs = build(key, CFG["look"], views)
+        if jobs:
+            return render(jobs, CFG["look"], t0)
+    raise RuntimeError(u"nothing to render")
+
+
+def guarded(f):
+    try:
+        f()
+    except Exception as ex:
+        unreal._bga_busy = False
+        log(u"FLAG stopped: %s: %s" % (type(ex).__name__, ex))
+        flush()
+        raise
+
+
+def main():
+    del LOG[:]
+    del PASSES[:]
+    del CAM_ROWS[:]
+    unreal._bga_busy = True                                  # the dev watcher waits for the last pass
+    log(u"UE %s, Python script %s, look %s, palette %s, stand-in furniture %s" % (unreal.SystemLibrary.get_engine_version(), VERSION, CFG["look"], PAL_KEY, "on" if CFG["standins"] else "off (Archicad furniture)"))
+    if unreal.SystemLibrary.get_console_variable_int_value("r.RayTracing") != 1:
+        raise RuntimeError(u"ray tracing is off in this project: the path tracer cannot run")
+    for key in CFG["only"]:
+        if not os.path.isfile(os.path.join(IFC_DIR, key + ".glb")) or key not in CAMS:
+            log(u"FLAG building %s: no %s.glb in %s or no camera row: left out" % (key, key, IFC_DIR))
+            continue
+        vs = [v for v in CFG["views"] if not CFG["pick"] or key + ":" + v in CFG["pick"]]
+        for side, w in (("out", [v for v in vs if not indoor(v)]), ("in", [v for v in vs if indoor(v)])):
+            if w:
+                PASSES.append((key, side, w))
+    next_pass()
+
+
+if __name__ == "__main__" and not os.environ.get("BGA_NORUN"):
+    guarded(main)
