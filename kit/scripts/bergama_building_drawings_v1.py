@@ -10,7 +10,7 @@ Works on ONE open Archicad with a COPY of the building file (its name must hold 
      Colours: archicad_colours_v1.json turns the file's colours into the board's pens; a colour it does not know is told.
 
 python bergama_building_drawings_v1.py --port P --project <exact file name without .pln> --name hub [--rot 310.094]
-       [--out DIR] [--cut-a M] [--cut-b M] [--mvo NAME] [--layers NAME] [--layers-cut NAME] [--post-only] [--compact]
+       [--out DIR] [--cut-a M] [--cut-b M] [--mvo NAME] [--layers NAME] [--layers-cut NAME] [--overrides NAME] [--post-only] [--compact]
 --compact (with --post-only): the same drawings with margins as narrow as the marks allow, for a full sheet.
 --layers-cut = another layer combination for sections and elevations (one without the zones: their colour blocks hide what stands behind).
 --rot = rotation of the building on the site (deg, counter-clockwise): gives north and the real names of the elevations.
@@ -322,7 +322,7 @@ def stage_archicad():
     t("CreatePenTables", {"overwriteExisting": True, "penTableDataArray": [{"name": PEN_SET, "pens": P}]})
     pti = next(a["index"] for a in t("GetAttributesByType", {"attributeType": "PenTable"})["attributes"] if a["name"] == PEN_SET)
     log("pen set %s: %d pens" % (PEN_SET, len(P)))
-    vs = {"penSetName": PEN_SET, "drawingScale": SCALE, "graphicOverrideCombination": "No Overrides",
+    vs = {"penSetName": PEN_SET, "drawingScale": SCALE, "graphicOverrideCombination": arg("--overrides", "No Overrides"),
           "modelViewOptions": arg("--mvo", "03 Building Plans"), "layerCombination": arg("--layers", "02 Drafting")}
     rid = time.strftime("%H%M%S")
     det = {"linePenIndex": 25, "textPenIndex": 25, "storyHandleAppearance": "None", "useElementPens": True,
@@ -338,7 +338,22 @@ def stage_archicad():
         if sd:
             r = t(cmd, {key: sd})
             bad = [e for e in r.get("elements") or [] if isinstance(e, dict) and e.get("error")]
-            log("%s: %d made%s" % (cmd, len(sd) - len(bad), ("  FLAG " + json.dumps(bad)[:300]) if bad else ""))
+            log("%s: %d made%s" % (cmd, len(sd) - len(bad), ("  not made: " + json.dumps(bad)[:300]) if bad else ""))
+            new = lambda: (dict((q["databaseId"]["guid"], q["databaseId"]) for q in t("GetDatabases", {"types": [kind.capitalize()]}).get("databases") or []),
+                           dict((json.dumps(q["navigatorItemId"]), q) for p, q in tree("ProjectMap") if q.get("type") == kind.capitalize() + "Item"))
+            for d, one, e in zip([q for q in D if q["kind"] == kind], sd, r.get("elements") or []):
+                if not (isinstance(e, dict) and e.get("error")):
+                    continue                             # some files refuse a name: made without one, found again as the new item
+                was = new()
+                t("ChangeWindow", {"windowType": "FloorPlan", "storyIndex": 0})
+                r1 = t(cmd, {key: [dict((k, v) for k, v in one.items() if k not in ("name", "id"))]})
+                now = new()
+                dn, nn = [now[0][k] for k in now[0] if k not in was[0]], [now[1][k] for k in now[1] if k not in was[1]]
+                if len(dn) == 1 and len(nn) == 1:
+                    d["db"], d["item"] = dn[0], nn[0]
+                    log("%s: made without a name of its own" % d["key"])
+                else:
+                    log("FLAG %s: not made without a name either: %s" % (d["key"], json.dumps(r1)[:200]))
     pm = tree("ProjectMap")
     root = next(ni for p, ni in tree("ViewMap") if ni.get("type") == "FolderItem" and len(p) == 2)
     dbs = dict((d.get("name"), d["databaseId"]) for ty in ("Section", "Elevation")
@@ -354,7 +369,7 @@ def stage_archicad():
         if d["kind"] == "plan":
             t("ChangeWindow", {"windowType": "FloorPlan", "storyIndex": d["story"]})
         else:
-            db_ = next((v for k, v in dbs.items() if d["nav"] in k), None)
+            db_ = d.get("db") or next((v for k, v in dbs.items() if d["nav"] in k), None)
             t("ChangeWindow", {"databaseId": db_} if db_ else {"navigatorItemId": ni["navigatorItemId"]})
         z = d["zoom"]
         if fit:
@@ -400,7 +415,7 @@ def stage_archicad():
         return bool(c) and c[0] <= b[0] + tol and c[2] >= b[2] - tol and c[3] >= b[3] - tol
 
     for n, d in enumerate(D):
-        ni = next((q for p, q in pm if (q.get("type") == "StoryItem" and d["kind"] == "plan" and q.get("name") == sidx[d["story"]]) or
+        ni = d.pop("item", None) or next((q for p, q in pm if (q.get("type") == "StoryItem" and d["kind"] == "plan" and q.get("name") == sidx[d["story"]]) or
                    (d["kind"] != "plan" and d["nav"] in (q.get("name") or ""))), None)
         if not ni:
             log("FLAG %s: not in the Project Map, left out" % d["key"])

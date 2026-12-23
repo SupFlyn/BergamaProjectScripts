@@ -4,6 +4,7 @@
   python bergama_building_systems_v1.py --model n6v115.glb --building n6 --what roof --out DIR     -> structure_roof_water.pdf
   python bergama_building_systems_v1.py --model begum.glb --building begum --what sun --out DIR    -> sun_and_shade.pdf
   python bergama_building_systems_v1.py --model X.glb --building n6|begum --what idea --out DIR   -> idea.pdf
+  python bergama_building_systems_v1.py --model X.glb --building n6 --what whole --out DIR [--k 1.2]   -> whole_n6.png (design steps)
 idea: three steps: the volumes (rooms of rooms_<building>.json, floor by floor), the open ground between them, the finished building. The words
       are Claude's reading of the model, not checked by the group yet.
 roof: timber columns under the see-through roof; the closed building; the roof plan 1:1000 with fall, valleys and the rain each valley gathers
@@ -237,10 +238,28 @@ def sun(key, todo, out, px):
     d.save(os.path.join(out, "sun_and_shade.pdf"), garbage=4, deflate=True)
 
 
+def whole(key, todo, out, px):
+    """the finished building alone, for the design steps of the concept sheet; --k = mm per m, the same for the pictures that stand side by side"""
+    W, H = [float(v) for v in A.arg("--box", "115.5x121").split("x")]
+    R, v = view(float(A.arg("--az", -20)))
+    sun = -v * 0.35 + R[0] * -0.80
+    sun = np.array([sun[0], sun[1], math.tan(math.radians(48)) * math.hypot(sun[0], sun[1])])
+    parts = [(P, A.fill(q), False, q) for P, _c, q, loose, _lo, _h, _f in todo if not loose]
+    q = np.concatenate([P.reshape(-1, 3) for P, *_ in parts]) @ R.T
+    size, k = (q.max(0) - q.min(0))[:2], float(A.arg("--k", 0))
+    k = k or min((W - 3) / size[0], (H - 3) / size[1])
+    A.log("%.2f mm per m, building %.0f x %.0f mm on the page" % (k, size[0] * k, size[1] * k))
+    I, *_ = A.render("whole", [parts], R, sun / np.linalg.norm(sun), k, W, size[1] * k + 3, px, ground=-0.1)
+    P = np.full((int(H * px), int(W * px), 3), 255.0)
+    y0 = max((P.shape[0] - I.shape[0]) // 2, 0)
+    P[y0:y0 + I.shape[0]] = I[:P.shape[0]]
+    Image.fromarray(P.astype(np.uint8)).resize((P.shape[1] // 2, P.shape[0] // 2), Image.BOX).save(os.path.join(out, "whole_%s.png" % key))
+
+
 if __name__ == "__main__":
     t0 = time.time()
     key, out = A.arg("--building"), os.path.abspath(A.arg("--out", "building_systems"))
     os.makedirs(out, exist_ok=True)
     todo, _low = A.sort_parts(A.arg("--model"), A.SHEET[key]["levels"])
-    {"roof": roof, "sun": sun, "idea": idea}[A.arg("--what")](key, todo, out, 2 * float(A.arg("--dpi", 300)) / 25.4)
+    {"roof": roof, "sun": sun, "idea": idea, "whole": whole}[A.arg("--what")](key, todo, out, 2 * float(A.arg("--dpi", 300)) / 25.4)
     A.log("RESULT ok, %.0f s" % (time.time() - t0) if not A.FLAGS else "RESULT %d flags" % len(A.FLAGS))
