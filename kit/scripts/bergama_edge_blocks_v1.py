@@ -112,6 +112,17 @@ BLOCKS = {
     "b1_seating_steps": dict(at=(30833.0, 31132.0), water=54.9, season="winter"),
     "b2_seating_reeds": dict(at=(30896.78, 31084.92), water=70.1, season="winter"),
     "b3_seating_corner": dict(at=(30603.07, 31260.71), water=26.0, season="winter"),
+    "d2_high_seating": dict(at=(30815.76, 31182.35), water=-127.5, season="winter"),
+    "a_low_terrace": dict(at=(29741.32, 32511.24), water=-146.0, season="summer"),
+    "c1_quay_promenade": dict(at=(29800.0, 32428.5), water=-165.4, season="winter"),
+    "j_road_wall": dict(at=(30016.5, 32137.5), water=26.2, season="winter"),
+    "d1_gravel_promenade": dict(at=(31109.0, 30920.0), water=-144.4, season="winter"),
+    "e1_reed_bank": dict(at=(30999.0, 31060.0), water=-136.5, season="winter"),
+    "e2_natural_bank": dict(at=(29676.0, 32563.0), water=24.6, season="winter"),
+    "g_inlet": dict(at=(31188.0, 30674.0), water=62.2, season="winter"),
+    "h_old_bridge": dict(at=(30294.6, 31784.36), water=-159.1, season="winter"),
+    "i1_lawn_seats": dict(at=(30484.59, 31425.65), water=-145.3, season="winter"),
+    "i2_seat_reeds": dict(at=(29783.15, 32482.0), water=-154.2, season="winter"),
 }
 STYLE_SKIP = ("ground strips",)
 WHAT = {}
