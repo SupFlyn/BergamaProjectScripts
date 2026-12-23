@@ -125,6 +125,7 @@ BLOCKS = {
     "h_old_bridge": dict(at=(30295.25, 31784.61), water=-159.1, season="winter"),
     "i1_lawn_seats": dict(at=(30484.59, 31425.65), water=-145.3, season="winter"),
     "i2_seat_reeds": dict(at=(29783.15, 32482.0), water=-154.2, season="winter"),
+    "f1_timber_deck": dict(at=(31026.5, 30911.0), water=-172.8, season="winter"),
 }
 STYLE_SKIP = ("ground strips",)
 WHAT = {}
@@ -141,10 +142,12 @@ def role(e, sf):
     if "season water" in w or "water - " in L:
         return "water"
     if e["src"] == "canopies":
+        if "glass" in s + m:
+            return "glass"
         if e["type"] == "Roof":
             return "soffit" if any(k in s for k in ("wood", "timber", "larch", "pine", "oak", "osb", "ah\u015fap")) else ("dark" if "dark" in s or "black" in s else "facet")
-        if any(k in s + m for k in ("steel", "metal", "alumin", "grey", "gray")):
-            return "metal"
+        if any(k in s + m for k in ("steel", "metal", "alumin", "grey", "gray", "concrete")):      # the slim posts still carry the old concrete name
+            return "frame_grey"
         return "timber"
     if e["type"] in ("Object", "Lamp"):
         if "boulder" in (e.get("lib") or "").lower():

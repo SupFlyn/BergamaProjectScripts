@@ -25,6 +25,7 @@ SPECIAL = {
     "d2_high_seating": dict(names={"terrace": "Stone seating, 7 rows"}, more=[("Stone terrace", -5.4, 6.0, None)]),
     "e1_reed_bank": dict(more=[("Reed bed", 5.0, 4.0, None)]),
     "e2_natural_bank": dict(names={"riverbed": "Natural bank"}, at={"riverbed": (-8.6, 0.0)}, more=[("Reed bed", -3.0, 5.0, None)]),
+    "f1_timber_deck": dict(names={"deck": "Timber deck {z}", "riverbed": "Gravel slope"}, at={"deck": (-1.5, -5.0)}, more=[("Canopy, white panels", -1.45, 2.55, 52.17), ("Canopy, glass panels", -4.4, -8.85, 52.0), ("Reed bed", 7.0, 8.0, None)]),
     "g_inlet": dict(names={"lawn": "Lawn", "riverbed": "Rock slope"}, at={"riverbed": (2.0, 6.6), "quay": (-9.0, -4.0)}, more=[("Reed bed", -1.0, 0.0, None)]),
     "h_old_bridge": dict(names={"pavers": None, "cycle": None, "lawn": "Lawn"}, at={"riverbed": (-9.2, 4.5), "quay": (7.5, 7.5)}, more=[("Üç Kemer Bridge, existing, {z}", -2.0, -6.5, 59.09)]),
     "i1_lawn_seats": dict(names={"lawn": "Lawn"}),
