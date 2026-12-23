@@ -237,6 +237,17 @@ def block(name, season=None, r_plants=True):
     ZG, KG = G.raster([(solids[i][0], solids[i][1]) for i in earth], -H, -H, n, st)
     ZW, _ = G.raster([(v, t) for v, t, _ in faces.get("water", [])], -H, -H, n, st)
     RG = np.array([role(solids[i][2], "") for i in earth] + ["none"])[KG]
+    PV = np.isin(RG, ("quay", "terrace", "pavers", "cycle", "path", "step"))
+    low = 0
+    for V, T, e in faces.get("ground", []):                  # thin edges of the terrain that stand up in the joint between two pavings go under them
+        for k in np.unique(T):
+            i, j = int((V[k][0] + H) / st), int((V[k][1] + H) / st)
+            q = (slice(max(0, i - 3), max(0, i + 4)), slice(max(0, j - 3), max(0, j + 4)))
+            if PV[q].size and PV[q].mean() > 0.7 and V[k][2] > ZG[q][PV[q]].min() - 0.03:
+                V[k][2] = ZG[q][PV[q]].min() - 0.03
+                low += 1
+    if low:
+        log("block %s: %d terrain corners between pavings lowered under them" % (name, low))
     if name in PLAN_DECKS:
         pg = Polygon(L(np.c_[np.array(PLAN_DECKS[name], float), np.zeros(len(PLAN_DECKS[name]))])[:, :2]).buffer(0).intersection(shapely.box(-H, -H, H, H))
         gx = (np.arange(n) + 0.5) * st - H
