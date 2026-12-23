@@ -29,6 +29,8 @@ LIGHT = {"sun_lux": 42000.0, "sun_k": 5400.0, "sun_deg": 3.0,      # sun: streng
 LOOKS["edge"] = {"wb": 6400.0, "wb2": 6400.0, "ev1": LIGHT["ev"], "ev2": LIGHT["ev"], "glass": 0.35, "haze": 0.0}
 DIST = 900.0                                                       # camera distance, m: a long lens from far away = isometric to within 2 %
 MAT["step"] = MAT["terrace"]
+MAT["lawn"] = MAT["lawn"][:1] + ("C1C7BB", 0.8) + MAT["lawn"][3:]          # board colour table kit/Data/element_pens_v7.json, 23 Dec: lawn C1C7BB, river and cycle path EBC8A8
+MAT["cycle"] = MAT["cycle"][:1] + ("EBC8A8", 0.85) + MAT["cycle"][3:]
 MAT["cut"] = (None, "171614", 1.0, 1.0, 0.95, 0.0, 0, 0.0)
 MAT["water_side"] = (None, "6F838C", 1.0, 1.0, 0.25, 0.0, 0, 0.0)  # the cut face of the water, darker blue-grey than the surface
 WATER = ("7F98A3", "B4C6CD")                                       # body colour, tint of the bed seen through it
