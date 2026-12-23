@@ -6,7 +6,7 @@ the merged building sat off its storeys and storey-driven objects changed. New o
 (for example --stories "Ground floor:0,First floor:3.5,Roof:7") sets the stories with Tapir SetStories BEFORE the
 building is merged (payload proven on the laptop: name, level, dispOnSections). Without it a FLAG line reminds you.
 STILL TRUE: the merge (hotlink + break) drops every story link of the building; set them again afterwards (the
-laptop's scripts\_qa\copy_story_links_v1.py copies them from the building file, or bergama_story_links). And for a
+laptop's scripts/_qa/copy_story_links_v1.py copies them from the building file, or bergama_story_links). And for a
 SCRIPT-BUILT N6 use NO --mirror (Aras's hand-edited v105 is the x-mirror of the script layout; both stand on the same
 ground with the same origin / rotation / floor).
 
