@@ -39,6 +39,8 @@ def main():
         A[a] = {}
         for x in t("GetAttributesByType", {"attributeType": a}).get("attributes", []):
             A[a][x["index"]] = A[a][x["attributeId"]["guid"].upper()] = x["name"]
+    st = next(ni for p, ni in NS.tree("ProjectMap") if ni.get("type") == "StoryItem")      # the floor plan database, whatever window is open
+    DB = t("GetDatabaseIdFromNavigatorItemId", {"navigatorItemIds": [{"navigatorItemId": st["navigatorItemId"]}]})["databases"]
     n_all = 0
     for ty in TYPES:
         fp = os.path.join(out, "shapes_%s.pkl.gz" % ty)
@@ -48,7 +50,7 @@ def main():
         if not guard():
             raise SystemExit("STOP: port %d no longer holds %s" % (port, want))
         try:
-            els = t("GetElementsByType", {"elementType": ty}).get("elements") or []
+            els = t("GetElementsByType", {"elementType": ty, "databases": DB}).get("elements") or []
         except Exception as ex:
             log("FLAG %s not readable: %s" % (ty, str(ex)[:100]))
             continue
@@ -96,7 +98,7 @@ def main():
         os.replace(fp + ".part", fp)
         n_all += len(rows)
         log("%-11s %6d in the model, %5d near a node, %5d saved, %4d without a 3D body, left out %s   %4.0f s" % (ty, len(els), len(near), len(rows), bad, dict(left), time.time() - t0))
-    log("RESULT ok: %d elements in %s" % (n_all, out))
+    log("%s: %d elements in %s" % ("RESULT ok" if n_all else "FLAG nothing read", n_all, out))
     with open(os.path.join(out, "shapes_log.txt"), "a", encoding="utf-8") as f:
         f.write("\n".join(NS.LOG) + "\n")
 
