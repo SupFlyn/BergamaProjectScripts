@@ -90,7 +90,13 @@
    45.3,
    51.6
   ],
-  "labels_m": [23.5, 28.0, 32.5, 42.0, 52.0],
+  "labels_m": [
+   23.5,
+   28.0,
+   32.5,
+   42.0,
+   52.0
+  ],
   "label_z": 50.8
  },
  "labels": [
@@ -106,9 +112,20 @@
  "plants": {
   "Tree Model Detailed": {
    "colour": "tree",
-   "leaf_surface": "(leaf|leaves|foliage|crown).*(surf|mat|colou?r)|(surf|mat|colou?r).*(leaf|leaves|foliage|crown)",
-   "density": "(foliage|leaf|leaves).*dens|dens.*(foliage|leaf|leaves)",
-   "winter_density": 0
+   "leaf_surfaces": [
+    "lemat",
+    "lemat2",
+    "lemat3"
+   ],
+   "always": {
+    "iDetLev3D": 3,
+    "iCrownType": 1
+   },
+   "winter": {
+    "crownDensity": 1,
+    "diaLeaves": 0.02
+   },
+   "note": "setting names read from the part itself (qa_v2_02.json); winter = almost no leaves, 0 is not allowed; not tested yet"
   },
   "Pine Tree Model": {
    "colour": null
