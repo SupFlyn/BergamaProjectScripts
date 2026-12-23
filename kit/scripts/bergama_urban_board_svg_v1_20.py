@@ -38,6 +38,8 @@ SITE_C = (3191.05, 625.4)     # middle of the drawn site on his artboard, SVG un
 NODES = [("N1", u"Neighbourhoods", (29765.68, 32609.39)), ("N2", u"Cultural Heritage", (29837.03, 32320.73)),
          ("N3", u"Bazaar", (29996.78, 32215.35)), ("N4", u"Archaeological Site", (30215.83, 31892.75)),
          ("N5", u"Settled Housing", (30541.72, 31403.05)), ("N6", u"Industrial Area", (31244.93, 30881.12))]
+# m the box is slid across the sheet toward the stream; 0 = exactly his own box (N1: his box does not reach the water)
+NODE_SLIDE = {"N1": 30.0}
 NODE_W, NODE_D = 230.0, 100.0     # m, one 460 x 200 mm plan at 1:500
 MM = 72.0 / 25.4
 LOG = []
@@ -159,6 +161,10 @@ def main():
     def s2v(p):                                                # survey m -> SVG units
         x, y = p[0] - e, p[1] - f
         return ((d * x - c * y) / det, (-b * x + a * y) / det)
+
+    def node_c(k, cc):                                         # box middle on his drawing, SVG units
+        q = s2v(cc)
+        return (q[0], q[1] + NODE_SLIDE.get(k, 0.0) / u)
     src = fitz.open(pdf)
     sp = src[0].rect
     kx, ky = sp.width / vb[2], sp.height / vb[3]               # SVG unit -> PDF pt
@@ -178,11 +184,17 @@ def main():
         raise SystemExit("STOP: no Arial or Liberation Sans on this PC")
     F = {False: fitz.Font(fontfile=ff), True: fitz.Font(fontfile=fb)}
 
+    taken = []                                                 # boxes of all texts on the sheet, mm
+
+    def free(x0, yc, w, h):
+        return not any(x0 - 2 < b_[2] and x0 + w + 2 > b_[0] and yc - h / 2 - 2 < b_[3] and yc + h / 2 + 2 > b_[1] for b_ in taken)
+
     def txt(pg, x, y, s, key, col=INK, bold=False, al="l", halo=False):
         """x mm, y mm = middle of the capitals, key = row of the text size table; returns the width in mm"""
         fs = T[key] / 0.716 * MM
         w = F[bold].text_length(s, fs) / MM
         x0 = x - {"l": 0.0, "c": w / 2, "r": w}[al]
+        taken.append((x0, y - T[key] / 2, x0 + w, y + T[key] / 2))
         p = fitz.Point(x0 * MM, (y + T[key] / 2) * MM)
         kw = dict(fontsize=fs, fontname="FB" if bold else "FR", fontfile=fb if bold else ff)
         if halo:
@@ -281,20 +293,26 @@ def main():
     I = dict((it["label"].split(",")[0].split(":")[0], box(it)) for it in LAY["B1"]["items"])
     plan = I["Your masterplan"]
     m1 = place(p1, 1000, SITE_C, plan)
-    for k, nm, cc in NODES:
-        cx, cy = m1(s2v(cc))
-        w, h = NODE_W, NODE_D
-        rect(p1, (cx - w / 2, cy - h / 2, w, h), MARK, 2 * wmark)
-        wd = txt(p1, cx - w / 2 + 3, cy - h / 2 + 8, k, "heading", MARK, True, halo=True)
-        txt(p1, cx - w / 2 + 6 + wd, cy - h / 2 + 8, nm, "drawing_title", INK, halo=True)
     for k in sorted(q for q in SL["lines"] if q[:2] in [n[0] for n in NODES]):
         section_mark(p1, m1, k, plan, k, 6.0)
-    for q in TX["projects"]:
+    for q in TX["projects"]:                                   # name on a leader, on the first free height
         x, y = m1(q["svg"])
-        dy = q.get("label_dy_mm", -34.0)
-        poly(p1, [(x, y), (x, y + dy)], INK, wmark, close=False)
+        w = F[True].text_length(q["label"], T["drawing_title"] / 0.716)
+        tl = next((d_ for d_ in (q.get("label_dy_mm", -34.0), -34.0, 40.0, -48.0, 54.0) if free(x - w / 2, y + d_ + math.copysign(4.0, d_), w, T["drawing_title"])),
+                  q.get("label_dy_mm", -34.0))
+        poly(p1, [(x, y), (x, y + tl)], INK, wmark, close=False)
         p1.draw_circle(fitz.Point(x * MM, y * MM), 1.2 * MM, color=INK, fill=INK, width=0.1)
-        txt(p1, x, y + dy + math.copysign(4.0, dy), q["label"], "drawing_title", INK, True, "c", halo=True)
+        txt(p1, x, y + tl + math.copysign(4.0, tl), q["label"], "drawing_title", INK, True, "c", halo=True)
+    for k, nm, cc in NODES:                                    # name over the frame's left end, else right end, else under it
+        cx, cy = m1(node_c(k, cc))
+        w, h = NODE_W, NODE_D
+        rect(p1, (cx - w / 2, cy - h / 2, w, h), MARK, 2 * wmark)
+        wk = F[True].text_length(k, T["heading"] / 0.716)
+        wt = wk + 3 + F[False].text_length(nm, T["drawing_title"] / 0.716)
+        c_ = [(cx - w / 2, cy - h / 2 - 7), (cx + w / 2 - wt, cy - h / 2 - 7), (cx - w / 2, cy + h / 2 + 7), (cx + w / 2 - wt, cy + h / 2 + 7)]
+        x, y = next((q for q in c_ if free(q[0], q[1], wt, T["heading"])), c_[0])
+        txt(p1, x, y, k, "heading", MARK, True, halo=True)
+        txt(p1, x + 3 + wk, y, nm, "drawing_title", INK, halo=True)
     if not any(q["node"] == "N6" for q in TX["projects"]):
         log("FLAG N6 project not marked: its place waits for Aras's photo")
     nvp = sum(view_mark(p1, m1, "%s_v%d" % (n[0], i), str(2 * j + i)) for j, n in enumerate(NODES) for i in (1, 2))
@@ -328,6 +346,9 @@ def main():
             txt(p1, x, y + 8 + 12 * i, s, "caption")
     else:
         log("FLAG sources and AI note are still empty (board_texts_v1.json)")
+    for k, v in NODE_SLIDE.items():
+        if v:
+            log("note: the %s box is slid %.0f m toward the stream (NODE_SLIDE, 0 = his own box)" % (k, v))
     log("B1: %d node frames, %d section lines, %d viewpoints" % (len(NODES), len([k for k in SL["lines"] if k[0] == "N"]), nvp))
 
     # ---------------- B2 six nodes 1:500 ----------------
@@ -344,7 +365,7 @@ def main():
                 w = txt(p2, r[0], r[1] + r[3] / 2, k, "heading", MARK, True)
                 txt(p2, r[0] + w + 4, r[1] + r[3] / 2, nm, "heading")
             elif s.startswith("Plan"):
-                m2 = place(p2, 500, s2v(cc), r)
+                m2 = place(p2, 500, node_c(k, cc), r)
                 rect(p2, r, GREY, wline)
                 for q in (k + "-A", k + "-B"):
                     section_mark(p2, m2, q, r, q[-1], 6.0)
