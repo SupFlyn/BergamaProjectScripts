@@ -418,8 +418,8 @@
    "line": "171614",
    "mm": {
     "1:1000": null,
-    "1:500": 0.5,
-    "1:200": 0.7
+    "1:500": 0.7,
+    "1:200": 1.0
    },
    "archicad_pens": "33 153 173",
    "note": "one thick line along the terrain, nothing solid under it (Aras 23 Dec 15:20 UTC \"ground terrain as a thick line\")",
