@@ -1,0 +1,132 @@
+# Bergama stream edge blocks: labels as real text around a finished picture (nothing is written into the picture itself)
+# Run:    python bergama_edge_labels_v1.py <block|all> [picture folder]
+# Reads   cached/edge_blocks/block_<name>.pkl + <name>/scene.json (bergama_edge_blocks_v1.py ... --scene), <picture folder>/<name>*.png (white background)
+# Writes  output/edge_blocks/labelled/<name>.svg = picture + dotted leaders + editable text (opens in Illustrator, Affinity, Inkscape, browsers)
+# Every label points at a surface of the Archicad model; levels are read from the model at that point.
+import base64, glob, io, json, math, os, pickle, sys
+import numpy as np
+from PIL import Image, ImageFont
+from scipy import ndimage
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CACHE, OUT = os.path.join(HERE, "cached", "edge_blocks"), os.path.join(HERE, "output", "edge_blocks", "labelled")
+WIDTH_MM, TEXT_MM, FONT = 180.0, 2.6, "Inter"          # printed width of the picture, capital + ascender size of the text, font (drawing choices)
+FONT_FILE = next(iter(glob.glob("/usr/share/fonts/**/Inter-Regular.otf", recursive=True) + [r"C:\Windows\Fonts\arial.ttf"]))
+INK, LINE = "171614", "7B7C79"                          # black and line grey of the board pen table v7
+MIN_M2 = 6.0                                            # smaller surfaces get no label
+NAME = {"quay": "Promenade", "pavers": "Concrete paving", "cycle": "Cycle path", "lawn": "Green strip", "terrace": "Stone terrace", "step": "Stair",
+        "deck": "Timber seating", "riverbed": "River bank", "wall": "Quay wall", "asphalt": "Road", "path": "Path"}
+# per block: other words (None = no label), extra points (text, x, y, level; x = land to water, y = along the bank, None = level of the model there) and moved points
+SPECIAL = {
+    "a_low_terrace": dict(names={"terrace": "Low stone terrace, under water in winter", "lawn": "Lawn"}),
+    "b1_seating_steps": dict(more=[("Seating step {z}", 1.0, -8.0, None)]),
+    "c1_quay_promenade": dict(names={"wall": None, "lawn": "Lawn"}, at={"quay": (-3.0, 8.5)}, more=[("Timber deck {z}", 1.8, -2.0, 71.83)]),
+    "d1_gravel_promenade": dict(names={"riverbed": "Gravel slope"}),
+    "d2_high_seating": dict(names={"terrace": "Stone seating, 7 rows"}, more=[("Stone terrace", -5.4, 6.0, None)]),
+    "e1_reed_bank": dict(more=[("Reed bed", 5.0, 4.0, None)]),
+    "e2_natural_bank": dict(names={"riverbed": "Natural bank"}, at={"riverbed": (-8.6, 0.0)}, more=[("Reed bed", -3.0, 5.0, None)]),
+    "g_inlet": dict(names={"lawn": "Lawn", "riverbed": "Rock slope"}, at={"riverbed": (2.0, 6.6), "quay": (-9.0, -4.0)}, more=[("Reed bed", -1.0, 0.0, None)]),
+    "h_old_bridge": dict(names={"pavers": None, "cycle": None, "lawn": "Lawn"}, at={"riverbed": (-9.2, 4.5), "quay": (7.5, 7.5)}, more=[("Üç Kemer Bridge, existing, {z}", -2.0, -6.5, 59.09)]),
+    "i1_lawn_seats": dict(names={"lawn": "Lawn"}),
+    "i2_seat_reeds": dict(names={"quay": None, "lawn": "Lawn"}),
+    "j_road_wall": dict(names={"quay": None, "wall": None}, at={"asphalt": (-11.6, -4.0)}, more=[("River wall", -0.95, -4.0, 66.5)]),
+}
+
+
+def pixels(J, W, Hp):
+    c = J["camera"]
+    f = np.array(c["view_direction_local"]); f /= np.linalg.norm(f)
+    r = np.cross(f, (0, 0, 1)); r /= np.linalg.norm(r)
+    u, t, s = np.cross(r, f), np.array(c["target_local"]), W / c["width_m"]
+    return lambda p: (W / 2 + float(np.dot(np.array(p) - t, r)) * s, Hp / 2 - float(np.dot(np.array(p) - t, u)) * s)
+
+
+def points(b, J, special):
+    """text, point, up: one point inside the largest visible part of each surface; the water and the bed at the front cut"""
+    ZG, ZW, RG, st, H = b["ZG"], b["ZW"], b["RG"], b["st"], b["H"]
+    n = len(ZG)
+    wet = (ZW > ZG + 0.05) & (ZG > -1e8)
+    top = np.where(wet, ZW, ZG)
+    f = -np.array(J["camera"]["view_direction_local"])
+    step = f / np.hypot(f[0], f[1]) * st                 # one cell towards the camera
+    seen = ZG > -1e8
+    I, K = np.mgrid[0:n, 0:n]
+    for m in range(2, 160, 2):
+        i, k = np.round(I + step[0] / st * m).astype(int), np.round(K + step[1] / st * m).astype(int)
+        q = (i >= 0) & (k >= 0) & (i < n) & (k < n)
+        seen[q] &= ~(top[i[q], k[q]] > top[q] + step[2] * m + 0.05)
+    names, out = dict(NAME, **special.get("names", {})), []
+    xy = lambda i, k: ((i + 0.5) * st - H, (k + 0.5) * st - H)
+    for role in names:
+        q = (RG == role) & ~wet
+        if names[role] is None or q.sum() * st * st < (2.0 if role in ("step", "deck") else MIN_M2):
+            continue
+        d = ndimage.distance_transform_edt(np.pad(q & seen, 1))[1:-1, 1:-1]
+        i, k = np.unravel_index(d.argmax(), d.shape)
+        if d[i, k] * st < 0.2:
+            continue
+        x, y = special.get("at", {}).get(role, xy(i, k))
+        i, k = int((x + H) / st), int((y + H) / st)
+        out.append((names[role].replace("{z}", "%.2f" % ZG[i, k]), (x, y, float(ZG[i, k])), True))
+    depth = np.where(wet, ZW - ZG, 0)
+    front = [(depth[k, 1], k, 1, (xy(k, 0)[0], -H)) for k in range(n)] + [(depth[n - 2, k], n - 2, k, (H, xy(0, k)[1])) for k in range(n)]      # the two cut sides the camera sees
+    dp, i, k, (x, y) = max((q for q in front if min(abs(q[3][0]), abs(q[3][1])) < 8), key=lambda q: q[0])      # not in a corner
+    out.append(("River bed %.2f" % ZG[i, k], (x, y, float(ZG[i, k])), False))
+    X, Y = xy(I, K)
+    r = np.hypot(X - x, Y - y)                           # the water level is read close to the bed point: the river falls along the block
+    d = np.minimum(ndimage.distance_transform_edt(np.pad(wet & seen, 1))[1:-1, 1:-1] * st, 1.5) - np.abs(r - 3.5)
+    i, k = np.unravel_index(np.where(wet & seen, d, -99).argmax(), d.shape)
+    x, y = special.get("at", {}).get("water", xy(i, k))
+    i, k = int((x + H) / st), int((y + H) / st)
+    out.append(("%s water %.2f" % (b["season"].capitalize(), ZW[i, k]), (x, y, float(ZW[i, k])), False))
+    lev = lambda x, y: float(top[int((x + H) / st), int((y + H) / st)])
+    return out + [(t.replace("{z}", "%.2f" % (lev(x, y) if z is None else z)), (x, y, lev(x, y) if z is None else z), True) for t, x, y, z in special.get("more", [])]
+
+
+def label(name, folder):
+    b = pickle.load(open(os.path.join(CACHE, "block_%s.pkl" % name), "rb"))
+    J = json.load(open(os.path.join(CACHE, name, "scene.json"), encoding="utf-8"))
+    pic = sorted(glob.glob(os.path.join(folder, name + "*.png")))
+    if not pic:
+        return print("FLAG %s: no picture in %s" % (name, folder))
+    im = Image.open(pic[-1]).convert("RGB")
+    W, Hp = im.size
+    px = W / WIDTH_MM                                    # pixels per printed mm
+    size, font = TEXT_MM * px, ImageFont.truetype(FONT_FILE, 100)
+    rows = np.asarray(im).min(2) < 244
+    lab, _ = ndimage.label(rows)
+    rows = (np.bincount(lab.ravel()) > 30)[lab] & rows     # single noisy pixels of the background do not count
+    first = np.where(rows.any(0), rows.argmax(0), Hp)
+    last = np.where(rows.any(0), Hp - 1 - rows[::-1].argmax(0), 0)
+    P, done, gap = pixels(J, W, Hp), [], 1.5 * size
+    L = [(t, P(p), up) for t, p, up in points(b, J, SPECIAL.get(name, {}))]
+    for up in (True, False):                             # text runs to the right of its leader: a label further left lies further out, so nothing crosses
+        placed = []
+        for t, (x, y), _ in sorted((q for q in L if q[2] == up), key=lambda q: -q[1][0]):
+            w = font.getlength(t) / 100 * size
+            a, e = max(0, int(x - size)), min(W, int(x + w + size))
+            v = (min(first[a:e].min() if e > a else Hp, y) - gap) if up else (max(last[a:e].max() if e > a else 0, y) + gap)
+            for x2, v2 in placed:
+                if x2 < x + w + size:
+                    v = min(v, v2 - gap) if up else max(v, v2 + gap)
+            placed.append((x, v))
+            done.append((t, x, y, v, w))
+    y0, y1 = min([0] + [v - 1.3 * size for _, _, _, v, _ in done]), max([Hp] + [v + 0.8 * size for _, _, _, v, _ in done])
+    x1 = max([W] + [x + w + size for _, x, _, _, w in done])
+    buf = io.BytesIO(); im.save(buf, "PNG")
+    s = ['<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="%.2fmm" height="%.2fmm" viewBox="0 %.1f %.1f %.1f">' % (x1 / px, (y1 - y0) / px, y0, x1, y1 - y0),
+         '<rect x="0" y="%.1f" width="%.1f" height="%.1f" fill="#ffffff"/>' % (y0, x1, y1 - y0),
+         '<image width="%d" height="%d" xlink:href="data:image/png;base64,%s"/>' % (W, Hp, base64.b64encode(buf.getvalue()).decode())]
+    for t, x, y, v, w in done:
+        s.append('<path d="M%.1f %.1fV%.1f" stroke="#%s" stroke-width="%.2f" stroke-dasharray="0 %.2f" stroke-linecap="round" fill="none"/><circle cx="%.1f" cy="%.1f" r="%.2f" fill="#ffffff" stroke="#%s" stroke-width="%.2f"/>'
+                 % (x, y, v, INK, 0.25 * px, 0.75 * px, x, y, 0.55 * px, INK, 0.2 * px))
+        s.append('<text x="%.1f" y="%.1f" font-family="%s, Arial, sans-serif" font-size="%.1f" fill="#%s">%s</text>' % (x + 0.4 * size, v + 0.35 * size, FONT, size, INK, t.replace("&", "&amp;")))
+    os.makedirs(OUT, exist_ok=True)
+    open(os.path.join(OUT, name + ".svg"), "w", encoding="utf-8").write("\n".join(s + ["</svg>"]))
+    print("%s: %d labels: %s" % (name, len(done), "; ".join(q[0] for q in done)))
+
+
+if __name__ == "__main__":
+    folder = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "output", "edge_blocks")
+    for k in (sorted(os.path.basename(q)[6:-4] for q in glob.glob(os.path.join(CACHE, "block_*.pkl"))) if sys.argv[1] == "all" else sys.argv[1:2]):
+        label(k, folder)
