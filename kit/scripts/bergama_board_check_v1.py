@@ -4,6 +4,7 @@
 Lists what breaks the two fixed tables of the Final Review boards:
   texts    printed capital height under the smallest size, or not one of the sizes in kit/Data/text_sizes_v1.json
   colours  fill or line colours that are not in kit/Data/element_pens_v7.json (pictures are not checked)
+           a darker shade of a table colour is the shaded side of a 3D drawing: told as NOTE, not counted
 Sizes are true printed mm, so the PDF page must have its real size (A0 = 841 x 1189 mm).
 Run:   py -3 bergama_board_check_v1.py <file.pdf> [--pages 1,2]
 Works: the log ends "RESULT ok" or "RESULT n texts, m colours to fix".
@@ -31,6 +32,15 @@ def table_colours():
         if e["line"]:
             out.add(e["line"])
     return [tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) for h in out]
+
+
+def shade_of(c, cols):
+    """the table colour that c is a darker shade of (same mix, 45 to 97 % as bright), or None"""
+    for q in cols:
+        k = sum(c) / (sum(q) or 1)
+        if 0.45 <= k <= 0.97 and q != (255, 255, 255) and all(abs(c[i] - k * q[i]) <= TOL_RGB for i in range(3)):
+            return "%02X%02X%02X" % q, k
+    return None
 
 
 def main():
@@ -69,6 +79,10 @@ def main():
                 c = tuple(int(round(v * 255)) for v in c)
                 if not any(max(abs(c[k] - q[k]) for k in range(3)) <= TOL_RGB for q in cols):
                     bad["%02X%02X%02X" % c] += 1
+        for c in list(bad):
+            q = shade_of(tuple(int(c[k:k + 2], 16) for k in (0, 2, 4)), cols)
+            if q:
+                print("  NOTE colour %s: %d shapes, %s at %.0f %%, shaded side" % (c, bad.pop(c), q[0], 100 * q[1]))
         for c, n in bad.most_common(12):
             print("  FLAG colour %s: %d shapes" % (c, n))
         if len(bad) > 12:
