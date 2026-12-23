@@ -270,7 +270,7 @@
     "w": 152.2,
     "h": 150,
     "kind": "edge",
-    "label": "Stream edge block 1",
+    "label": "Seating steps",
     "detail": "UE5 render, 24 x 24 m"
    },
    {
@@ -279,7 +279,7 @@
     "w": 152.2,
     "h": 150,
     "kind": "edge",
-    "label": "Stream edge block 2",
+    "label": "Low terrace, wet in winter",
     "detail": "UE5 render, 24 x 24 m"
    },
    {
@@ -288,7 +288,7 @@
     "w": 152.2,
     "h": 150,
     "kind": "edge",
-    "label": "Stream edge block 3",
+    "label": "Reed bank",
     "detail": "UE5 render, 24 x 24 m"
    },
    {
@@ -297,7 +297,7 @@
     "w": 152.2,
     "h": 150,
     "kind": "edge",
-    "label": "Stream edge block 4",
+    "label": "Timber deck with canopies",
     "detail": "UE5 render, 24 x 24 m"
    },
    {
@@ -306,7 +306,7 @@
     "w": 152.2,
     "h": 150,
     "kind": "edge",
-    "label": "Stream edge block 5",
+    "label": "Inlet, dry in summer",
     "detail": "UE5 render, 24 x 24 m"
    },
    {
