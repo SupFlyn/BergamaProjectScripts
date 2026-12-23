@@ -12,9 +12,9 @@
     "y": 20,
     "w": 520,
     "h": 255,
-    "kind": "picture",
+    "kind": "scaled",
     "label": "Big view of the valley",
-    "detail": "heights axonometry of the town"
+    "detail": "axonometric of the town, booklet page 3, recoloured"
    },
    {
     "x": 550,
@@ -28,56 +28,56 @@
    {
     "x": 20,
     "y": 285,
-    "w": 192.8,
-    "h": 140,
-    "kind": "diagram",
+    "w": 395.5,
+    "h": 94,
+    "kind": "scaled",
     "label": "Urban fabric",
-    "detail": "built / open"
-   },
-   {
-    "x": 222.8,
-    "y": 285,
-    "w": 192.8,
-    "h": 140,
-    "kind": "diagram",
-    "label": "Land use + heritage",
-    "detail": "new map"
+    "detail": "1:7500, whole frame"
    },
    {
     "x": 425.5,
     "y": 285,
-    "w": 192.8,
-    "h": 140,
-    "kind": "diagram",
-    "label": "Public spaces",
-    "detail": "new map"
-   },
-   {
-    "x": 628.2,
-    "y": 285,
-    "w": 192.8,
-    "h": 140,
-    "kind": "diagram",
-    "label": "Walking + crossings",
-    "detail": "new map"
+    "w": 395.5,
+    "h": 94,
+    "kind": "scaled",
+    "label": "Land use + heritage",
+    "detail": "1:7500, whole frame"
    },
    {
     "x": 20,
-    "y": 435,
-    "w": 490.4,
-    "h": 315,
+    "y": 387,
+    "w": 395.5,
+    "h": 94,
     "kind": "scaled",
-    "label": "Corridor map",
-    "detail": "water, levels, stream edge, planting"
+    "label": "Public spaces",
+    "detail": "1:7500, whole frame"
    },
    {
-    "x": 520.4,
-    "y": 435,
-    "w": 300.6,
-    "h": 315,
-    "kind": "diagram",
+    "x": 425.5,
+    "y": 387,
+    "w": 395.5,
+    "h": 94,
+    "kind": "scaled",
+    "label": "Walking + crossings",
+    "detail": "1:7500, whole frame"
+   },
+   {
+    "x": 20,
+    "y": 489,
+    "w": 801,
+    "h": 142,
+    "kind": "scaled",
+    "label": "Corridor map",
+    "detail": "1:4000, water, trees, stream edge, sections, photo places"
+   },
+   {
+    "x": 20,
+    "y": 637,
+    "w": 801,
+    "h": 116,
+    "kind": "scaled",
     "label": "Reading strips",
-    "detail": "distance to water, edge types, plants, users"
+    "detail": "same length scale as the corridor map"
    },
    {
     "x": 20,
@@ -86,7 +86,8 @@
     "h": 145,
     "kind": "picture",
     "label": "Walled stream",
-    "detail": "#ph5782"
+    "detail": "#ph5782",
+    "mark": "1"
    },
    {
     "x": 222.8,
@@ -95,7 +96,8 @@
     "h": 145,
     "kind": "picture",
     "label": "Bare bank at the Ulucami bridge",
-    "detail": "#ph5793"
+    "detail": "#ph5793",
+    "mark": "2"
    },
    {
     "x": 425.5,
@@ -104,7 +106,8 @@
     "h": 145,
     "kind": "picture",
     "label": "Stream goes under the town",
-    "detail": "#ph5839"
+    "detail": "#ph5839",
+    "mark": "3"
    },
    {
     "x": 628.2,
@@ -113,7 +116,8 @@
     "h": 145,
     "kind": "picture",
     "label": "Walk fenced off from the water",
-    "detail": "#ph5773"
+    "detail": "#ph5773",
+    "mark": "4"
    },
    {
     "x": 20,
@@ -121,15 +125,15 @@
     "w": 801,
     "h": 105,
     "kind": "scaled",
-    "label": "Site sections S1, S2, S5, S6",
-    "detail": "one black ground line over the full width"
+    "label": "Site sections S1, S7, S8, S4",
+    "detail": "1:500, the four cuts that cross the stream, upstream to downstream"
    },
    {
     "x": 20,
     "y": 1030,
     "w": 801,
     "h": 115,
-    "kind": "diagram",
+    "kind": "scaled",
     "label": "Design criteria",
     "detail": "finding > criterion > node that answers it (closes the sheet)"
    },

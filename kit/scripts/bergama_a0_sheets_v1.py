@@ -76,7 +76,7 @@ def text(pg, x, y, s, key, col=INK, bold=False, right=False):
     """y = base line, mm"""
     if right:
         x -= width(s, key, bold)
-    pg.insert_text(fitz.Point(x * MM, y * MM), s, fontsize=T[key] / CAP * MM, fontname="FB" if bold else "FR", fontfile=FONT[bold], color=col)
+    pg.insert_text(fitz.Point(x * MM, y * MM), s, fontsize=T[key] / CAP * MM, fontname="A0B" if bold else "A0R", fontfile=FONT[bold], color=col)   # own names: a placed drawing may already hold FR and FB
 
 
 def wrap(s, key, w, bold=False):
@@ -164,7 +164,7 @@ def fill_box(pg, it, name, folder, sheet):
             if pic:
                 picture(pg, fp, x, y, w, h - strip, True, tag)
                 if strip:
-                    text(pg, x, y + h - 1.2, it["label"], "caption")
+                    text(pg, x, y + h - 1.2, (it["mark"] + "  " if it.get("mark") else "") + it["label"], "caption")
             else:
                 text(pg, x, y + T["drawing_title"], it["label"], "drawing_title", INK, True)
                 t = T["drawing_title"] + 4

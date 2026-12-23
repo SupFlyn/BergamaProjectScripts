@@ -32,5 +32,64 @@
    ],
    "from": "middle of the begum layer, masterplan 123-son"
   }
+ ],
+ "criteria": [
+  {
+   "found": "Only 2 % of the bank can be walked. In the old town, walls stand 5 m high.",
+   "do": "Bring people down to the water with terraces, seating steps and stairs.",
+   "where": [
+    "N1",
+    "N2",
+    "N3",
+    "N4"
+   ]
+  },
+  {
+   "found": "The streets along the stream carry cars first.",
+   "do": "Give walking and cycling one continuous route beside the water.",
+   "where": [
+    "N1",
+    "N2",
+    "N3",
+    "N4",
+    "N5",
+    "N6"
+   ]
+  },
+  {
+   "found": "The bed is almost dry in summer. On the wettest day the water is over a metre deep.",
+   "do": "Let the lowest edge go under water. Keep the rooms dry.",
+   "where": [],
+   "place": "Terraces and decks"
+  },
+  {
+   "found": "Historic buildings and remains stand on the banks.",
+   "do": "Keep them. Add only light paths, forecourts and viewing points.",
+   "where": [
+    "N2",
+    "N4"
+   ]
+  },
+  {
+   "found": "Trees cover 10 % of the land and parks 1 %.",
+   "do": "Plant the banks from wet to dry and shade the walk.",
+   "where": [
+    "N1",
+    "N2",
+    "N3",
+    "N4",
+    "N5",
+    "N6"
+   ]
+  },
+  {
+   "found": "19 % of the study frame is open ground beside the town.",
+   "do": "Put a public building where homes and industry meet the water.",
+   "where": [
+    "N1",
+    "N5",
+    "N6"
+   ]
+  }
  ]
 }
