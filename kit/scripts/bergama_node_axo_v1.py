@@ -36,6 +36,8 @@ def key_of(r):
         return "water"
     if r.get("src") == "canopies" or "canop" in la:
         return "canopy"
+    if "grass hills" in la:
+        return "lawn"
     for k, v in MAT:
         if k in m:
             return v
@@ -183,7 +185,7 @@ def node(name, rows, S, c, to_water, out):
                 soup.append((t, k, None))
                 got = 1
                 for nn, a in ((ex, ey), (ey, ex)):                  # the two sides that face the viewer
-                    caps += [(nn, a, k == "water") + q for q in slice_columns(V - (G.OX, G.OY, 0) - c, T, nn, SIZE / 2 - .01, a, CAP)]
+                    caps += [(nn, a, k) + q for q in slice_columns(V - (G.OX, G.OY, 0) - c, T, nn, SIZE / 2 - .01, a, CAP)]
         n_el[k] = n_el.get(k, 0) + got
     if not soup:
         print("FLAG %s: nothing within the block" % name)
@@ -199,7 +201,23 @@ def node(name, rows, S, c, to_water, out):
     A, C, B = [], [], []
     quad = {True: [], False: []}
     lim = SIZE / 2 / CAP
-    for nn, a, wet, col, z0, z1 in caps:
+    top, river = {}, {}                                          # the ground is one body down to the flat underside, also where the model has pits
+    for nn, a, k, col, z0, z1 in caps:
+        q = (nn is ex, col)
+        if k == "water":
+            river[q] = min(river.get(q, 1e9), z0)
+        elif k in ("land", "lawn", "paving", "road", "bike", "deck"):
+            top[q] = max(top.get(q, -1e9), z1)
+    top.update(river)                                               # under the water: up to the bed
+    for f0 in (True, False):                                        # joints between two ground pieces, up to 2 m wide
+        c_ = sorted(q[1] for q in top if q[0] == f0)
+        for a, b in zip(c_, c_[1:]):
+            if 1 < b - a <= 2 / CAP:
+                for i in range(a + 1, b):
+                    top.setdefault((f0, i), top[f0, a] + (top[f0, b] - top[f0, a]) * (i - a) / (b - a))
+    caps += [(ex if q[0] else ey, ey if q[0] else ex, "land", q[1], base, z) for q, z in top.items()]
+    for nn, a, k, col, z0, z1 in caps:
+        wet = k == "water"
         z0, z1 = max(z0, base), max(z1, base)
         if z1 - z0 > 1e-3 and -lim <= col < lim:
             o = nn * SIZE / 2

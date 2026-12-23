@@ -55,8 +55,8 @@ def main():
             log("FLAG %s not readable: %s" % (ty, str(ex)[:100]))
             continue
         near = []
-        for i in range(0, len(els), 2000):
-            part = els[i:i + 2000]
+        for i in range(0, len(els), 200):                          # 2000 slabs at once ran past 15 minutes (23 Dec)
+            part = els[i:i + 200]
             for e, b in zip(part, t("Get3DBoundingBoxes", {"elements": part}).get("boundingBoxes3D") or []):
                 b = b.get("boundingBox3D")
                 if b and any(b["xMin"] < x + RADIUS and b["xMax"] > x - RADIUS and b["yMin"] < y + RADIUS and b["yMax"] > y - RADIUS for x, y in C.values()):
