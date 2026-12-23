@@ -172,6 +172,7 @@ def block(name, season=None, r_plants=True):
     from shapely.ops import unary_union
     import mapbox_earcut as earcut
     import trimesh
+    from scipy import ndimage
     import bergama_edge_geo_v1 as G
     B = BLOCKS[name]
     season = season or B["season"]
@@ -335,17 +336,20 @@ def block(name, season=None, r_plants=True):
                 continue
             above = e["src"] == "canopies" or e["type"] in ("Object", "Lamp")
             pg = polys(shapely.polygonize([LineString(q) for q in sg2])) if len(sg2) > 2 else []
-            pieces += pg
+            soil = role(e, "") == "ground"                   # terrain: thin upright edges (under 0.2 m wide) are left out of the black cut
+            pieces += [] if soil else pg
             if not pg and not above and e.get("skirtType") != "SurfaceOnlyWithoutSkirt" and len(sg2) > 2:
                 used[("open section", e["type"], e.get("mat") or "")] += 1
             if not above:
+                own = np.full(len(prof), -1e9)
                 for (s0, z0), (s1, z1) in sg2:
                     if s0 > s1:
                         s0, z0, s1, z1 = s1, z1, s0, z0
                     i0, i1 = np.searchsorted(ss, (s0 - 1e-6, s1 + 1e-6))
                     if i1 > i0:
                         z = z0 + (ss[i0:i1] - s0) * ((z1 - z0) / max(s1 - s0, 1e-9))
-                        prof[i0:i1] = np.maximum(prof[i0:i1], z)
+                        own[i0:i1] = np.maximum(own[i0:i1], z)
+                prof = np.maximum(prof, ndimage.grey_opening(own, 11, mode="nearest") if soil else own)
         bad = prof < zb
         if bad.any():
             log("FLAG block %s: side %s%+d: %d of %d points without ground" % (name, "xy"[ax], sg, int(bad.sum()), len(prof)))
