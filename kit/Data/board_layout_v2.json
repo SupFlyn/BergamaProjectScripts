@@ -899,7 +899,7 @@
     "w": 500,
     "h": 70,
     "kind": "scaled",
-    "label": "North elevation 1:200",
+    "label": "North-east elevation 1:200",
     "detail": ""
    },
    {
@@ -908,7 +908,7 @@
     "w": 291,
     "h": 70,
     "kind": "scaled",
-    "label": "East 1:200",
+    "label": "South-east 1:200",
     "detail": ""
    },
    {
@@ -917,7 +917,7 @@
     "w": 500,
     "h": 70,
     "kind": "scaled",
-    "label": "South elevation 1:200",
+    "label": "South-west elevation 1:200",
     "detail": ""
    },
    {
@@ -926,7 +926,7 @@
     "w": 291,
     "h": 70,
     "kind": "scaled",
-    "label": "West 1:200",
+    "label": "North-west 1:200",
     "detail": ""
    },
    {
@@ -1107,7 +1107,7 @@
     "w": 500,
     "h": 70,
     "kind": "scaled",
-    "label": "North elevation 1:200",
+    "label": "North-east elevation 1:200",
     "detail": ""
    },
    {
@@ -1116,7 +1116,7 @@
     "w": 291,
     "h": 70,
     "kind": "scaled",
-    "label": "East 1:200",
+    "label": "South-east 1:200",
     "detail": ""
    },
    {
@@ -1125,7 +1125,7 @@
     "w": 500,
     "h": 70,
     "kind": "scaled",
-    "label": "South elevation 1:200",
+    "label": "South-west elevation 1:200",
     "detail": ""
    },
    {
@@ -1134,7 +1134,7 @@
     "w": 291,
     "h": 70,
     "kind": "scaled",
-    "label": "West 1:200",
+    "label": "North-west 1:200",
     "detail": ""
    },
    {
@@ -1369,7 +1369,7 @@
     "w": 264,
     "h": 92,
     "kind": "scaled",
-    "label": "East elevation 1:200",
+    "label": "South-east elevation 1:200",
     "detail": ""
    },
    {
@@ -1378,7 +1378,7 @@
     "w": 264,
     "h": 92,
     "kind": "scaled",
-    "label": "West elevation 1:200",
+    "label": "North-west elevation 1:200",
     "detail": ""
    },
    {
@@ -1387,7 +1387,7 @@
     "w": 655,
     "h": 62,
     "kind": "scaled",
-    "label": "North elevation 1:200",
+    "label": "North-east elevation 1:200",
     "detail": "131 m whole"
    },
    {
@@ -1396,7 +1396,7 @@
     "w": 655,
     "h": 62,
     "kind": "scaled",
-    "label": "South elevation 1:200",
+    "label": "South-west elevation 1:200",
     "detail": "131 m whole"
    },
    {
