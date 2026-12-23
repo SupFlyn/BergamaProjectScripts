@@ -75,6 +75,14 @@
   "hill": {
    "hex": "AAABAA",
    "sampled": "section, left mountain"
+  },
+  "park": {
+   "hex": "E3E5E0",
+   "sampled": "not in the reference: the lawn tone mixed 60 % toward the city grey F0F0F0 (existing parks, Aras 23 Dec 15:24 UTC)"
+  },
+  "parktree": {
+   "hex": "CDD0CA",
+   "sampled": "not in the reference: the tree tone mixed 70 % toward the city grey F0F0F0"
   }
  },
  "elements": [
@@ -281,6 +289,24 @@
    "missing_in_reference": false
   },
   {
+   "key": "park",
+   "element": "Existing park, not our design (lawn, trees)",
+   "group": "Greenery",
+   "fill": [
+    "E3E5E0",
+    "CDD0CA"
+   ],
+   "line": "B4B4B4",
+   "mm": {
+    "1:1000": 0.1,
+    "1:500": 0.1,
+    "1:200": 0.1
+   },
+   "archicad_pens": "",
+   "note": "muted context: paler and greyer than our lawn and trees",
+   "missing_in_reference": true
+  },
+  {
    "key": "deck",
    "element": "Deck, promenade, seating steps",
    "group": "Outdoor",
@@ -387,16 +413,16 @@
    "element": "Ground in section",
    "group": "Ground",
    "fill": [
-    "171614"
+    "FFFFFF"
    ],
    "line": "171614",
    "mm": {
     "1:1000": null,
-    "1:500": 0.25,
-    "1:200": 0.35
+    "1:500": 0.5,
+    "1:200": 0.7
    },
    "archicad_pens": "33 153 173",
-   "note": "solid black",
+   "note": "one thick line along the terrain, nothing solid under it (Aras 23 Dec 15:20 UTC \"ground terrain as a thick line\")",
    "missing_in_reference": false
   },
   {
