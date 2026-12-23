@@ -4,12 +4,15 @@ The four cuts that cross the stream (S1, S7, S8, S4, upstream to downstream), ea
 Ground, buildings and trees are the group's own section drawings (booklet SUBMISSION_SON.pdf pages 4 and 5): only colours, scale and window change.
 Levels come from kit/Data/bergama_12sectionsRhino_data.py. The booklet drew the bed of S4 at +42.48; that level was replaced by the surveyed +43.59
 on 31 Oct, so this script raises the bed there.
+The ground is white with one thick line along the terrain (Aras, 23 Dec 2026: "ground terrain as a thick line"), pen "ground" of the table.
 python bergama_site_sections_v1.py --booklet SUBMISSION_SON.pdf --basemap basemap_layers.json --out DIR
-Works when the log ends with "RESULT ok". Needs PyMuPDF, numpy, opencv."""
+Works when the log ends with "RESULT ok". Needs PyMuPDF, numpy, opencv, shapely."""
 import os
 import numpy as np
 import cv2
 import fitz
+from shapely.geometry import LineString, Polygon, box as rect
+from shapely.ops import linemerge, unary_union
 import bergama_site_maps_v1 as M
 from bergama_site_maps_v1 import INK, GREY, MM, T, Sheet, arg, log, pen, rgb, rings_of
 
@@ -18,6 +21,7 @@ W, H = 195.0, 105.0                                                # mm of one d
 TOP, LOW = 9.0, 9.0                                              # mm kept for the title above and the words below
 GAP = 7.0
 BED = 15.0                                                         # mm of ground below the bed line
+GROUND_MM = M.EL["ground"]["mm"]["1:500"]
 REACH = 25.0                                                       # m beside the channel where the flood level line ends at the latest: it is a level, not a flood map
 # name, page, part of the page (pt), booklet scale, stream from-to (pt), bed line (pt), bed level drawn, bed, mean flow, 500-year flood, window moved right (m), words
 CUTS = [("S1", 4, (103, 255, 692, 353.5), 2500, 364.60, 384.03, 347.51, 67.80, 67.80, 68.10, 72.51, 0, "Stone walls 5.00 m high on both sides"),
@@ -72,12 +76,22 @@ def draw(doc, sheet, x, cut):
     w.poly([at(r) for r in T_], pen("tree")[0], None, eo=True)
     put(NEAR, *pen("existing"))
     put(OPENING, pen("edge")[1], None)
-    put(GROUND, INK, INK, 0.25)
     put(PLANT, pen("lawn")[0], None)
     gx0, gx1 = at((s0, 0))[0], at((s1, 0))[0]
-    w.box(0, base + 5, W, w.h, INK, INK)                           # the ground goes on below
+    parts = [Polygon(at(r)).buffer(0.06) for c in GROUND for q in by.get(c, []) for r in rings_of(q["items"]) if len(r) > 2]
+    parts.append(rect(-5, base + 5, W + 5, w.h + 5))               # the ground goes on below
     if bed > bed_drawn:                                            # the surveyed bed
-        w.box(gx0 - 32, lev(bed), gx1 + 32, base + 5.5, None, INK)
+        parts.append(rect(gx0 - 32, lev(bed), gx1 + 32, base + 5.5))
+    earth = unary_union(parts).buffer(0.15).buffer(-0.15)          # joints of the booklet's hatch closed
+    earth = max(getattr(earth, "geoms", [earth]), key=lambda g: g.area)
+    fill, line = pen("ground")
+    w.poly([np.array(earth.exterior.coords)], fill, None)
+    core = earth.buffer(-GROUND_MM / 2, join_style=2)              # the upper edge of the thick line is the terrain
+    core = max(getattr(core, "geoms", [core]), key=lambda g: g.area)
+    ring = LineString(core.exterior.coords).intersection(rect(0.02, 0, W - 0.02, w.h - 0.02))   # sides and foot of the window stay open
+    ring = linemerge(ring) if ring.geom_type != "LineString" else ring
+    for g in getattr(ring, "geoms", [ring]):
+        w.poly([np.array(g.coords)], None, line, GROUND_MM, close=False)
     w.flush()
     z = 4                                                          # pixels per mm
     px = w.pg.get_pixmap(matrix=fitz.Matrix(z / MM, z / MM), colorspace=fitz.csGRAY)
@@ -102,9 +116,11 @@ def draw(doc, sheet, x, cut):
     sheet.flush()
     sheet.pg.show_pdf_page(fitz.Rect(x * MM, TOP * MM, (x + W) * MM, (TOP + w.h) * MM), w.doc, 0)
     cx = x + (gx0 + gx1) / 2
-    sheet.text(cx, TOP + lev(flood) - 1.6, "500-year flood %+.2f" % flood, "drawing_label", halo=True, al="c")
-    sheet.text(cx, TOP + lev(bed) + 5.6, "mean water %+.2f" % mean, "drawing_label", (1, 1, 1), al="c")
-    sheet.text(cx, TOP + lev(bed) + 11, "bed %+.2f" % bed, "drawing_label", (1, 1, 1), al="c")
+    half = M.F[False].text_length("500-year flood %+.2f" % flood, T["drawing_label"] / M.CAP * MM) / MM / 2 + 1
+    top = earth.intersection(rect(cx - x - half, 0, cx - x + half, w.h)).bounds[1]                # a wall top under the words lifts them
+    sheet.text(cx, TOP + min(lev(flood) - 1.6, top - 1.2), "500-year flood %+.2f" % flood, "drawing_label", halo=True, al="c")
+    sheet.text(cx, TOP + lev(bed) + 5.6, "mean water %+.2f" % mean, "drawing_label", al="c")
+    sheet.text(cx, TOP + lev(bed) + 11, "bed %+.2f" % bed, "drawing_label", al="c")
     e = sheet.text(x, T["drawing_title"], name, "drawing_title", bold=True)
     sheet.text(e + 4, T["drawing_title"], "1:500", "caption", GREY)
     sheet.text(x + W, T["drawing_title"], words, al="r")
