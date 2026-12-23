@@ -1,5 +1,94 @@
 # -*- coding: utf-8 -*-
-"""Bergama N6 research centre, building script v104 (22 Dec 2026): v103 (one building) + two faults of its first build.
+"""Bergama N6 research centre, building script v113 (23 Dec 2026): FORM ALTERNATIVE to v112, the roof gets a high point
+over the public entrance hall.
+
+v113 (review of the v112 pictures on the laptop, 23 Dec: "one unbroken roof over a 127 m bar ... a long, even zig-zag
+of nearly the same pitch; no hierarchy that tells you where the entrance or the public part is"). DESIGN (mine, for
+Aras to choose against v112; rooms, walls, floors and stairs are unchanged, only the roof profile on y = 9):
+- the ridge over the entrance hall / atrium (x 93) rises from +9.30 to +10.60: the highest line of the building, 1.6 m
+  over the west tip, so the public entrance reads from far (roof language R5 "gathering bays stand out in the
+  skyline" and R7 "public body = long shallow plane + short steep plane": x 78..93 rises 1 in 4.2, x 93..111 falls
+  1 in 6);
+- the valley before it (x 78) drops from +7.30 to +7.00 and the two ridges west of it are calmed (x 33 +8.80 -> +8.40,
+  x 60 +8.70 -> +8.10), so the work bodies read as the quiet part and the pitch is no longer the same everywhere.
+  Lowest clear height under the roof on the first floor stays over 3.10 m (x 78, y 18: 7.00 - 0.36 - 3.50, CALC).
+Walls, roof infill pieces, V columns, window heads and zones follow the roof by the existing rules.
+NOT changed (left for Aras): V post rhythm, the research tail and its low roof (rule R12 is an open question), facades.
+
+v112 (23 Dec 2026): guard rail ends and tail wall ends no longer run into other walls and slabs.
+
+v112 (overlap audit data of the v110 / v111 builds, laptop, 22-23 Dec; Aras's rule: nothing overlaps):
+- four guard rails touched the end of a storey wall on the same line and Archicad's wall join pushed the rail 0.43..0.46 m
+  into that wall: each now stops 2 mm short of it (x 6: from y -17.638, the inner face of the lounge end wall; x -12:
+  to y -9.002; y -18: to x -6.002; y 18: from x 93.002), so no join is made.
+- the ground floor walls of the research tail that end on y -18 (x 6 outer wall, inner walls) were joined into the
+  wall on y -18 and stood up to 0.34 m into the lounge floor slab and the WC ceiling: they stop at y -18.077 now,
+  2 mm clear of that wall's south face (inner wall 0.15 centred on y -18).
+NOT changed: the two inner wall crossings (x 42 / y 9 and x 105 / y 12) are Archicad's own X junction of two one-piece
+runs (Aras: each run ONE piece); the atrium stair (Aras's own core, x 88.69..92.99) reaches 0.065 m into the 0.15 wall
+on x 93.
+
+v111 (23 Dec 2026): wall tops clear the roof across the whole wall thickness.
+
+v111 (overlap audit of the v110 build on the laptop, real 3D bodies, 22 Dec: 12 walls under a roof that slopes ACROSS
+them stood a 0.02..0.06 m wedge into the roof, because the level top was the lowest underside on the wall's LINE
+only): the level top of a run under a roof is now the lowest underside over the line AND over the far face of the
+wall body (outer walls: line + thickness towards the room; inner walls: both faces). Aras's rule: nothing overlaps.
+Also: the log no longer says "NO roof over the cafe terrace" (the main roof has covered it since v83).
+
+v110 (22 Dec 2026): story links on the stairs too (needs Tapir 3.1.0).
+
+v110 (laptop probe after Aras updated Tapir to 3.1.0, 22 Dec: ModifyStairs {"stairsWithDetails": [{elementId,
+relativeTopStory 1, topOffset 0.0}]} on a storey-high stair gave "Home + 1 (First floor)" with the box unchanged):
+every storey-high stair is top-linked to the story above, offset = stair top - that story's level. With an older
+Tapir the call is refused and logged as a FLAG; nothing else changes. Not linked: guard rails, WC cubicle walls.
+
+v109 (22 Dec 2026): story links on the slanted V arms too.
+
+v109 (laptop probe on the v108 build, 22 Dec: one V arm linked with relativeTopStory 2 and top offset = its top - 7.00
+kept its height, slant and box exactly): every V arm column is top-linked as well: arms that reach the main roof to
+the Roof story (Home + 2), the low arms under the tail roof to the First floor (Home + 1), offset = arm top - that
+story's level. Still not linked: guard rails, WC cubicle walls (not storey-high) and stairs (no Tapir field).
+
+v108 (22 Dec 2026): story links (top link Home + 1) on walls, yard posts and zones.
+
+v108 (Aras 22 Dec 21:31 UTC "The drawings are missing bottom and top links please also add those aswell to respective
+stories"; read-back of v107: all 230 walls, 129 columns, 80 zones "Not Linked"): after everything is drawn and trimmed,
+a last pass links the TOP of every wall, yard post and zone to the story above its home story (Archicad "Home + 1")
+with the offset that keeps its top exactly where it was drawn: top offset = drawn top - level of the story above.
+The home story (bottom link) stays the floor the element stands on. Calls proven on the laptop (Tapir 2.0.0, 22 Dec):
+ModifyWalls / ModifyColumns / ModifyZones with relativeTopStory + topOffset at item level.
+- lift core walls (two storeys high) are linked two stories up (Home + 2 = Roof), in a batch of their own.
+- NOT linked: guard rails (1.10 m) and WC cubicle walls (2.40 m): they are not storey-high; the slanted V arms
+  (not proven on a slanted column); stairs (Tapir 2.0.0 has no top link for stairs: set in the Stair dialog).
+- every linked element is measured before and after: a top or foot that moved more than 0.02 m is a FLAG line.
+v108 also: the first floor strip in front of the entrance hall stair reaches the stair (y 10.24 -> 10.54; a 0.30 m
+slot was left open, v107 read-back).
+
+v107 (22 Dec 2026): roof fold rhythm at the join + first floor round the entrance hall core.
+
+v107 ROOF (review of the v106 pictures, 22 Dec 21:3x UTC: the plane x 33..78 made by joining the two roofs is 45 m long
+and almost level, "the most monotonous part"; the covered yard is "just a gap under the roof"): two more fold lines,
+both on wall lines, so the fold widths along the building are 26 | 18 | 15 | 12 | 18 | 15 | 18 m:
+  ridge x 33 +8.80 (unchanged) -> VALLEY x 48 +7.30 (the wall where the covered yard starts)
+  -> RIDGE x 60 +8.70 (the join wall: the roof rises over the covered yard towards the exhibition door)
+  -> valley x 78 +7.30 (unchanged) -> ridge x 93 over the entrance hall (unchanged).
+Slopes 1 in 10, 1 in 8.6, 1 in 12.9 (the steepest existing one is 1 in 6.4). All levels are DESIGN (mine).
+
+v107 (read-back of the v106 build, 22 Dec 21:20 UTC: the first floor slab x 86.6..93, y 9..13.3 lay 0.76 m inside the
+lift shaft and over the south flight of the stair): the two gallery slabs still had the outline of the v57 core. They
+now follow Aras's v95 core (shaft x 88.69..90.99, y 12.54..15.64, stair round it x 88.69..92.99, y 10.54..17.64):
+gallery slab x 81..88.69, y 9..18 (the bay x 86.6..88.69, y 13.3..18 had NO floor under the gallery zone) and the
+strip x 88.69..93, y 9..10.24 in front of the stair. Rails: the two round the old well are gone; one rail on x 88.69,
+y 15.64..17.6 closes the well over the first flight (the stair arrives on y 10.54..12.54, the lift door is between).
+
+v106 (22 Dec 2026): the one-building script under a free number.
+
+v106 = v104 unchanged in content. The numbers v104 and v105 are also the names of the two N6 files Aras edited by hand
+(Bergama_N6_building_v104.pln / v105.pln, still two buildings); the one-building files count on from v106 so that no
+file name can be mixed up with his.
+
+v104 (22 Dec 2026): v103 (one building) + two faults of its first build.
 
 v104 (read-back of the v103 build on Nil's laptop, 22 Dec 21:13 UTC):
 - two open slots 0.28 m wide through the first floor along x 60 and along x 48 (y 0..18): BOTH first floor slabs that
@@ -573,7 +662,7 @@ Keep Archicad free of clicks while it runs (SaveProject fails on "ongoing user i
 """
 import colorsys, json, math, os, shutil, sys, time, urllib.request
 
-VERSION = "v104"
+VERSION = "v113"
 HOME = os.path.expanduser("~")
 ROOT = os.path.join(HOME, "Downloads", "Bergama")
 OUT_DIR = os.path.join(ROOT, "output", "n6_building")
@@ -884,16 +973,16 @@ F1SLAB = [("research west band", -12.0, -9.0, -3.0, 18.0), ("research corridor",
           ("education lobby gallery", 24.0, 6.0, 30.0, 9.0), ("education gallery bridge", 24.0, 0.0, 27.0, 6.0),
           ("education lift lobby", 24.0, 9.0, 30.0, 11.3), ("education stair lobby", 24.0, 11.3, 25.6, 18.0),
           ("education east", 30.0, 0.0, 48.0, 18.0), ("education new east part", 48.0, 0.0, 60.0, 18.0),
-          ("exhibition", 60.0, 0.0, 81.0, 18.0), ("gallery", 81.0, 9.0, 86.6, 18.0),
-          ("gallery east", 86.6, 9.0, 93.0, 13.3)]
+          ("exhibition", 60.0, 0.0, 81.0, 18.0), ("gallery", 81.0, 9.0, 88.69, 18.0),
+          ("gallery east", 88.69, 9.0, 93.0, 10.54)]   # v107: Aras's v95 core
 # folding partitions (Aras 13:17 + 13:45 UTC; v52: normal walls with folding doors in them): (floor, axis, line, from, to)
 FOLDW = [(1, "v", 39.0, 9.0, 18.0), (1, "v", 52.5, 9.0, 18.0), (0, "v", 42.0, 9.0, 18.0)]
 # guard rails on the first floor: (axis, line, from, to)
 # v57: round every stair well the sides without a wall, except the arrival end of the stair
-RAILS = [("v", 6.0, -18.0, -10.5), ("v", 27.0, 0.0, 6.0), ("h", 6.0, 27.0, 30.0), ("v", -12.0, -18.0, -9.0), ("h", -18.0, -12.0, -6.0), ("v", 1.3, -4.5, -2.5), ("h", -9.0, 1.3, 5.6), ("h", 0.0, 6.0, 12.0), ("v", 12.0, -10.5, -3.0),
+RAILS = [("v", 6.0, -17.638, -10.5), ("v", 27.0, 0.0, 6.0), ("h", 6.0, 27.0, 30.0), ("v", -12.0, -18.0, -9.002), ("h", -18.0, -12.0, -6.002), ("v", 1.3, -4.5, -2.5), ("h", -9.0, 1.3, 5.6), ("h", 0.0, 6.0, 12.0), ("v", 12.0, -10.5, -3.0),
          ("h", -3.0, 12.0, 30.0), ("v", 30.0, -3.0, 0.0), ("v", 25.6, 15.62, 17.5), ("h", 11.3, 25.6, 29.9),
-         ("v", 86.6, 13.3, 17.6), ("h", 13.3, 86.6, 88.52), ("h", 9.0, 81.0, 93.0),
-         ("h", 18.0, 93.0, 111.0), ("v", 111.0, 0.0, 18.0), ("h", 0.0, 93.0, 111.0)]
+         ("v", 88.69, 15.64, 17.6), ("h", 9.0, 81.0, 93.0),   # v107
+         ("h", 18.0, 93.002, 111.0), ("v", 111.0, 0.0, 18.0), ("h", 0.0, 93.0, 111.0)]
 # outdoor seating (Aras 13:14 UTC): (name, floor, x0, y0, x1, y1, furniture kind)
 OUTSEAT = [("staff terrace", 1, -11.6, -17.6, -6.4, -9.4, "terrace"), ("gallery deck", 1, 12.3, -2.8, 27.0, -0.2, "bench"), ("cafe terrace on the roof", 1, 93.4, 0.4, 110.6, 17.6, "terrace"),
            ("public terrace in front of the cafe", 0, 93.4, -2.8, 110.6, -0.2, "bench"),
@@ -1348,7 +1437,7 @@ def _chain(a, b, z_first, zv):
 
 
 # v75 main roof (DESIGN, mine): underside along x on the line y = 9, cross slope, the x where the south eave steps
-N6_RP = [(-16.0, 9.0), (-11.0, 8.5), (15.0, 6.0), (33.0, 8.8), (78.0, 7.3), (93.0, 9.3), (111.0, 7.6), (115.0, 8.1)]   # v103: one roof, on over the public wing
+N6_RP = [(-16.0, 9.0), (-11.0, 8.5), (15.0, 6.0), (33.0, 8.4), (48.0, 7.3), (60.0, 8.1), (78.0, 7.0), (93.0, 10.6), (111.0, 7.6), (115.0, 8.1)]   # v113: high point over the entrance hall (x 93), calmer ridges west of it
 N6_CS, N6_XK, N6_VH = 0.04, 14.4, 1.6
 # v83 public roof (DESIGN, mine): the same kind of profile
 PUB_RP = N6_RP            # v103: no roof of its own
@@ -1640,12 +1729,18 @@ def wall_tops():
         # highest, cut by a SubtractionUpwards link to every facet over it (glass on the outer walls: a zig-zag band
         # of glass between the level wall and the folded roof edge)
         xy = (lambda t: (s["c"], t)) if s["ax"] == "v" else (lambda t: (t, s["c"]))
+        # v111: the lowest underside over the whole wall thickness, not only over the line
+        offs = (0.0, s["k"][2] * s["k"][1]) if s["k"][2] else (-s["k"][1] / 2.0, 0.0, s["k"][1] / 2.0)
+        def und(t, s=s, offs=offs, fl=fl):
+            q = [under(s["c"] + o_, t, fl) if s["ax"] == "v" else under(t, s["c"] + o_, fl) for o_ in offs]
+            q = [z_ for z_ in q if z_ is not None]
+            return min(q) if q else None
         n_t = max(2, int((s["b"] - s["a"]) / 0.25))
         ts = [s["a"] + 0.02 + (s["b"] - s["a"] - 0.04) * k / n_t for k in range(n_t + 1)]
         fac = [i for i, p in enumerate(PL) if fl <= p["lvl"] <= 1 and p.get("abc")]
         hit = [t for t in ts if any(in_facet(PL[i], *xy(t)) for i in fac)]
         if len(hit) > 0.5 * len(ts):
-            zs = [under(*(xy(t) + (fl,))) for t in ts]
+            zs = [und(t) for t in ts]
             if any(z_ is None for z_ in zs):
                 log("FLAG wall run %s at %.2f (%.2f..%.2f, floor %d) has only partly a roof over it" % (
                     s["ax"], s["c"], s["a"], s["b"], fl))
@@ -1670,7 +1765,7 @@ def wall_tops():
         pts = set([s["a"] + 0.02, s["b"] - 0.02, (s["a"] + s["b"]) / 2.0])
         for _i, lo, hi in over:
             pts.update((lo + 0.001, hi - 0.001))
-        zs = [under(s["c"], t, fl) if s["ax"] == "v" else under(t, s["c"], fl) for t in sorted(pts)]
+        zs = [und(t) for t in sorted(pts)]
         if any(z_ is None for z_ in zs):
             log("FLAG wall run %s at %.2f (%.2f..%.2f, floor %d) has %s roof over it" % (
                 s["ax"], s["c"], s["a"], s["b"], fl, "no" if all(z_ is None for z_ in zs) else "only partly a"))
@@ -2368,7 +2463,7 @@ def build(ac):
         "rising 0.04 per m to the south, eaves 2.40 (4.80 education south, tips 4.00); tail roof +4.60 on the research end wall -> +3.64; "
         "no gate, the court x 6..12 is open; storey height %.2f; public "
         "= asymmetric fold + one steep atrium roof with a glazed wall, glass gable triangles; %d plate pieces (%d glass), "
-        "undersides %.2f .. %.2f; NO roof over the cafe terrace (Aras's own design); V columns + yard posts drawn, NO beams or rafters" % (
+        "undersides %.2f .. %.2f; V columns + yard posts drawn, NO beams or rafters" % (
             FLOOR_H, len(PL), sum(1 for p in PL if p["gl"]), min(min(p["z0"], p["z1"]) for p in PL if p["lvl"] == 1),
             max(max(p["z0"], p["z1"]) for p in PL if p["lvl"] == 1)))
     try:
@@ -2476,6 +2571,14 @@ def build(ac):
 
     # ---- walls (zCoordinate = height over the wall's HOME storey, proven on v29; tops in this script are absolute)
     W, WS = [], []
+    n_pull = 0
+    for s in SEG:       # v112: tail walls that end on y -18 stop 2 mm clear of the wall on y -18 (no join into the slab)
+        if s["fl"] == 0 and s["ax"] == "v" and abs(s["b"] + 18.0) < 1e-6 and s["a"] < -18.5 and not any(
+                q is not s and q["fl"] == 0 and q["ax"] == "v" and abs(q["c"] - s["c"]) < 1e-6 and abs(q["a"] + 18.0) < 1e-6
+                and q["k"][0] == s["k"][0] == "ex" for q in SEG):      # not where the same outer wall runs on north of y -18
+            s["b"] = -18.077
+            n_pull += 1
+    log("tail walls ending on y -18 pulled back to y -18.077: %d" % n_pull)
     for s in SEG + XW:
         typ, t_, inside = s["k"][:3]
         fl = s["fl"]
@@ -2779,6 +2882,7 @@ def build(ac):
     RF = [roof_el(p) for p in PL]
     rg = retry("CreateRoofs", "roofsData", RF, "roof plates + skylights + ramp", ("buildingMaterialId",))
     # ---- v75 columns: V arms (slanted round timber) + yard posts. CreateColumns makes them upright, ModifyColumns slants
+    col_g = []            # v108: column guids kept for the story links (the name cg is used again for the WC walls)
     try:
         CD = [{"coordinates": {"x": round(fx, 4), "y": round(fy, 4), "z": 0.0}, "height": round(hz, 4), "width": POST_D, "circleBased": True,
                "floorIndex": 0} for fx, fy, _hx, _hy, hz in VCOL]
@@ -2789,6 +2893,7 @@ def build(ac):
                 d_["buildingMaterialId"] = wood
         cg = retry("CreateColumns", "columnsData", CD, "columns (%d V arms of %d V columns, %d yard posts)" % (len(VCOL), len(VCOL) // 2, len(YPOST)),
                    ("buildingMaterialId",))
+        col_g = list(cg)
         MD = [{"elementId": {"guid": g}, "isSlanted": True, "slantAngle": round(math.atan2(hz, math.hypot(hx - fx, hy - fy)), 6),
                "slantDirectionAngle": round(math.atan2(hy - fy, hx - fx) - math.pi / 2.0, 6)} for g, (fx, fy, hx, hy, hz) in zip(cg, VCOL) if g]
         # slantDirectionAngle: measured on the first v75 build, Archicad leans the column 90 deg left of the angle given, so pi/2 is taken off
@@ -3176,6 +3281,54 @@ def build(ac):
         log("FLAG conference hall: %d seats placed, 80 wanted (Aras 10 Dec 13:17 UTC)" % SEATS.get("seat", 0))
 
     # ---- SELF-CHECK: read the built heights back (nothing may float or poke through)
+    # ---- v108 story links: top of walls, yard posts and zones linked to the story above (Home + 1), tops unchanged
+    def link_tops(cmd, key, rows, what):
+        """rows = (guid, stories up, top offset from that story)"""
+        rows = [x for x in rows if x[0]]
+        if not rows:
+            log("story links %s: nothing to link" % what)
+            return
+        try:
+            b0 = boxes([x[0] for x in rows])
+        except Exception as ex:
+            b0 = []
+            log("FLAG story links %s: boxes not read before linking: %s" % (what, str(ex)[:160]))
+        n = 0
+        for i in range(0, len(rows), 200):
+            part = [{"elementId": {"guid": g}, "relativeTopStory": up, "topOffset": round(off, 4)} for g, up, off in rows[i:i + 200]]
+            try:
+                ac.t(cmd, {key: part})
+                n += len(part)
+            except Exception as ex:
+                log("FLAG story links %s: %s refused a batch of %d: %s" % (what, cmd, len(part), str(ex)[:200]))
+        moved = 0
+        try:
+            b1 = boxes([x[0] for x in rows]) if b0 else []
+            for (g, _up, _off), q0, q1 in zip(rows, b0, b1):
+                if q0 and q1 and (abs(q0["zMax"] - q1["zMax"]) > 0.02 or abs(q0["zMin"] - q1["zMin"]) > 0.02):
+                    moved += 1
+                    if moved <= 8:
+                        log("FLAG story links %s: %s moved: z %.3f..%.3f -> %.3f..%.3f" % (what, g, q0["zMin"], q0["zMax"], q1["zMin"], q1["zMax"]))
+        except Exception as ex:
+            log("FLAG story links %s: boxes not read after linking: %s" % (what, str(ex)[:160]))
+        log("story links %s: %d of %d top-linked to the story above, %d moved%s" % (what, n, len(rows), moved, "  FLAG" if moved or n < len(rows) else ""))
+    try:
+        core_ = [(g, 2, d["zCoordinate"] + d["height"] - 2 * FLOOR_H) for g, d, s_ in zip(wg, W, WS) if s_.get("tag") == "lift core wall"]
+        link_tops("ModifyWalls", "wallsWithDetails",
+                  [(g, 1, d["zCoordinate"] + d["height"] - FLOOR_H) for g, d, s_ in zip(wg, W, WS) if s_.get("tag") not in ("guard rail", "lift core wall")],
+                  "walls (Home + 1)")
+        link_tops("ModifyWalls", "wallsWithDetails", core_, "lift core walls (Home + 2)")
+        link_tops("ModifyColumns", "columnsWithDetails", [(g, 1, -SLAB_T) for g in col_g[len(VCOL):]], "yard posts (Home + 1)")
+        link_tops("ModifyZones", "zonesWithDetails", [(g, 1, r["zh"] - FLOOR_H) for g, r in zip(zg, ZRZ)], "zones (Home + 1)")
+        arms_ = [(g, 2 if hz >= 2 * FLOOR_H - 0.5 else 1, hz) for g, (_fx, _fy, _hx, _hy, hz) in zip(col_g, VCOL)]
+        link_tops("ModifyColumns", "columnsWithDetails", [(g, up, hz - up * FLOOR_H) for g, up, hz in arms_ if up == 2], "V arms to the main roof (Home + 2)")
+        link_tops("ModifyColumns", "columnsWithDetails", [(g, up, hz - up * FLOOR_H) for g, up, hz in arms_ if up == 1], "low V arms (Home + 1)")
+        link_tops("ModifyStairs", "stairsWithDetails", [(g, 1, q["zCoordinate"] + q["totalHeight"] - FLOOR_H) for g, q in zip(stg, ST)
+                                                         if abs(q["totalHeight"] - FLOOR_H) < 0.01], "stairs (Home + 1)")
+        log("story links NOT set: guard rails, WC cubicle walls (see the header)")
+    except Exception as ex:
+        log("FLAG story links not set: %s" % str(ex)[:300])
+
     def check(what, rows):
         """rows = (guid, tag, [(box key, expected, tolerance)])"""
         rows = [x for x in rows if x[0]]
