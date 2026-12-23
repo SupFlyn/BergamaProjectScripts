@@ -485,11 +485,6 @@ def params_of(e):
     return (r[0] or {}).get("parameters") or []
 
 
-def pick(ps, rx, kinds=None):
-    return [q for q in ps if re.search(rx, "%s %s" % (q.get("name", ""), q.get("displayName", "")), re.I)
-            and (not kinds or re.search(kinds, str(q.get("type", "")), re.I)) and not isinstance(q.get("value"), list)]
-
-
 def surface_value(p, a):
     """a surface in the form this Archicad gives surfaces back: name, guid or number"""
     v = p.get("value")
@@ -561,12 +556,11 @@ def season_plants(C, K, P, LAY):
         if not q.get("colour"):
             log("plants: %s keeps its own colour in every season" % lib)
         elif not q.get("own_part"):
-            ps = params_of(next(x["e"] for x in P if x["lib"] == lib))
-            leaf = pick(ps, q["leaf_surface"], "mater|surf")
-            dens = pick(ps, q["density"]) if q.get("density") else []
-            known[lib] = (leaf, dens)
-            log("plants: %s leaf colour setting %s, leaf amount setting %s" % (
-                lib, [x["name"] for x in leaf] or "FLAG none found (run --probe)", [x["name"] for x in dens] or "FLAG none found, winter trees keep their leaves"))
+            ps = dict((a.get("name"), a) for a in params_of(next(x["e"] for x in P if x["lib"] == lib)))
+            need = q["leaf_surfaces"] + list(q.get("always", {})) + list(q.get("winter", {}))
+            miss = [n for n in need if n not in ps]
+            known[lib] = ps
+            log("plants: %s, %d of %d settings found%s" % (lib, len(need) - len(miss), len(need), ("  FLAG missing " + ", ".join(miss)) if miss else ""))
     t("ChangeWindow", {"windowType": "FloorPlan", "storyIndex": 0})
     made = []
     for s in C["seasons"]:
@@ -577,10 +571,9 @@ def season_plants(C, K, P, LAY):
             if q.get("own_part"):
                 o["libraryPartName"] = u"%sReed %s" % (PRE, s["key"])
             elif x["lib"] in known:
-                leaf, dens = known[x["lib"]]
-                pr = [{"name": a["name"], "value": surface_value(a, S[(q["colour"], s["key"])])} for a in leaf]
-                if s["key"] == "winter":
-                    pr += [{"name": a["name"], "value": q["winter_density"]} for a in dens]
+                ps = known[x["lib"]]
+                pr = [{"name": n, "value": surface_value(ps[n], S[(q["colour"], s["key"])])} for n in q["leaf_surfaces"] if n in ps]
+                pr += [{"name": n, "value": v} for n, v in dict(q.get("always", {}), **(q.get("winter", {}) if s["key"] == "winter" else {})).items() if n in ps]
                 if pr:
                     o["parameters"] = pr
             data_.append(o)
