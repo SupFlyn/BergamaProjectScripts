@@ -21,7 +21,7 @@ import bergama_site_maps_v1 as S1
 import bergama_section_zones_v1 as Z
 from bergama_site_maps_v1 import INK, GREY, T, Sheet, arg, fr, legend, log, pen, rgb, rings_of, MM
 
-W, H = 192.8, 100.0                                                # mm, the box on the sheet
+W, H = 192.8, 91.0                                                 # mm, the box on the sheet without the 9 mm of its title, which the sheet prints
 AXO = fitz.Rect(63, 160, 1128, 670)                                # pt, the drawing on the booklet page
 K = W / AXO.width                                                  # mm per pt
 AX = dict(o=(191.743, 202.870), ux=(0.3283785, 0.13054478), uy=(-0.24034094, 0.17836665), a=-27.0, b=12.0)     # frame m -> page pt
@@ -217,8 +217,7 @@ def main():
             n_ = np.array([-d[1], d[0]])
             s.poly([[a, b]], None, wl, 0.5, close=False)
             s.poly([[b + d * 2.2, b + n_ * 1.1, b - n_ * 1.1]], wl)
-        y = H - 27
-        s.text(0, y, title, "drawing_title", bold=True)
+        y = H - 25
         for i, w in enumerate(words):
             s.text(0, y + 7 + 5.6 * i, w, "caption")
         y = 6

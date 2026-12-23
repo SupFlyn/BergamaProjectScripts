@@ -12,7 +12,7 @@ from PIL import Image
 import bergama_site_maps_v1 as S1
 from bergama_site_maps_v1 import INK, MM, Sheet, arg, log, pen, rgb
 
-W, H = 395.5, 130.0
+W, H = 395.5, 121.0                                                # the box without the 9 mm of its title
 VIEW = 150.0                                                       # mm, width of the view at the left
 OUTLINE = [(0.6, 0.7), (10.4, 0.7), (10.4, 3.5), (17.3, 3.5), (17.3, 11.2), (7.1, 11.2), (7.1, 8.4), (0.6, 8.4)]      # m, example of CAN-03
 
@@ -67,10 +67,10 @@ def main():
     steps = ["Outline from the plan", "%.0f m grid" % M, "Keep squares half inside", "Repeat in rows of three", "Trees carry the roof", ""]
     x0, gap = VIEW + 14.0, 9.0
     cw = (W - x0 - 2 * gap) / 3
-    k = min(cw / 18.4, 48.0 / 12.4)                                # mm per m
+    k = min(cw / 18.4, 46.0 / 12.4)                                # mm per m
     for n, lab in enumerate(steps):
-        ox, oy = x0 + (n % 3) * (cw + gap), (n // 3) * 66.0
-        P = lambda x, y: (ox + (x + 0.1) * k, oy + 58.0 - (y + 0.1) * k)
+        ox, oy = x0 + (n % 3) * (cw + gap), (n // 3) * 61.5
+        P = lambda x, y: (ox + (x + 0.1) * k, oy + 56.0 - (y + 0.1) * k)
         s.text(ox, oy + 5.0, "%d" % (n + 1), "drawing_title", bold=True)
         s.text(ox + 7.0, oy + 5.0, lab, "drawing_label")
         if n == 5:                                                 # the step is named by its three colours
