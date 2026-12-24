@@ -60,7 +60,7 @@ EMPTY = dict(sit=[], stand=[], sun=(-1.0, -0.42, 44.0))
 SUN = (-1.0, -0.42, 44.0)
 SCENE.update({
     "d2_high_seating": dict(auto=dict(sit=16, walk=5, pair=2, bike=1, bench=1, table=1, dog=1, pigeon=1, duck=5, heron=1, boulder=7, reed=4, planter=2, leaves=70), sun=SUN),
-    "a_low_terrace": dict(auto=dict(sit=5, walk=5, pair=2, bike=2, bench=2, table=2, dog=1, pigeon=1, duck=3, heron=1, boulder=4, reed=5, leaves=40), sun=SUN),
+    "a_low_terrace": dict(auto=dict(sit=5, walk=9, up=(5, 70.15), pair=2, bike=2, bench=2, table=2, dog=1, pigeon=1, duck=3, heron=1, boulder=4, reed=5, leaves=40), sun=SUN),
     "c1_quay_promenade": dict(auto=dict(deck=1, sit=5, walk=5, pair=2, bike=2, table=3, dog=1, pigeon=1, duck=4, heron=1, reed=5, planter=2, leaves=50), sun=SUN),
     "j_road_wall": dict(auto=dict(walk=5, pair=1, duck=5, heron=1, boulder=7, reed=7, leaves=90), sun=SUN),
     "d1_gravel_promenade": dict(auto=dict(walk=7, pair=2, bike=3, bench=2, dog=1, pigeon=1, duck=5, heron=1, boulder=10, reed=6, leaves=50), sun=SUN),

@@ -30,7 +30,7 @@ SPECIAL = {
     "h_old_bridge": dict(names={"pavers": None, "cycle": None, "lawn": "Lawn"}, at={"riverbed": (-9.2, 4.5), "quay": (7.5, 7.5)}, more=[("Üç Kemer Bridge {z}", -2.0, -6.5, 59.09)]),
     "i1_lawn_seats": dict(names={"lawn": "Lawn"}),
     "i2_seat_reeds": dict(names={"quay": None, "lawn": "Lawn"}),
-    "j_road_wall": dict(names={"quay": None, "wall": None}, at={"asphalt": (-11.6, -4.0)}, more=[("River wall", -0.95, -4.0, 66.5)]),
+    "j_road_wall": dict(names={"quay": "Paving along the road", "asphalt": None, "wall": None}, at={"quay": (-11.45, -1.0)}, more=[("River wall", -0.95, -4.0, 66.5)]),
 }
 
 
