@@ -162,7 +162,7 @@ def fill_box(pg, it, name, folder, sheet):
         if fp:
             strip = 0 if name.startswith("project_title") or it.get("title") else T["caption"] + 4       # caption line under or over it
             if pic:
-                picture(pg, fp, x, y, w, h - strip, True, tag)
+                picture(pg, fp, x, y, w, h - strip, not it.get("fit"), tag)
                 if strip:
                     text(pg, x, y + h - 1.2, (it["mark"] + "  " if it.get("mark") else "") + it["label"], "caption")
             else:
