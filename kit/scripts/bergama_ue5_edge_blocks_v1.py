@@ -30,10 +30,11 @@ LOOKS["edge"] = {"wb": 6400.0, "wb2": 6400.0, "ev1": LIGHT["ev"], "ev2": LIGHT["
 DIST = 900.0                                                       # camera distance, m: a long lens from far away = isometric to within 2 %
 MAT["step"] = MAT["terrace"]
 MAT["lawn"] = MAT["lawn"][:1] + ("A1B182", 0.92) + MAT["lawn"][3:]          # calm green like the trees (coordinator 23 Dec 22:51 UTC: about 7F8C62 in the picture; C1C7BB of the board table looked frosted between the blades)
-PATCH.update(lawn=0.2, ground=0.3)
+PATCH.update(lawn=0.2, ground=0.3, bank=0.35)
 CONTRAST.update(lawn=0.35, ground=0.6)
 MAT["cycle"] = MAT["cycle"][:1] + ("EBC8A8", 0.85) + MAT["cycle"][3:]      # board colour table kit/Data/element_pens_v7.json, 23 Dec: river and cycle path EBC8A8
 MAT["wall"] = MAT["concrete"][:1] + ("C9C3BC", 0.75) + MAT["concrete"][3:]     # walls without slab joints; colour of the check drawing
+MAT["bank"] = ("rock_ground_02", "B9AD9A", 0.6, 3.5, 1.0, 1.0, 0, 0.0)     # steep parts of the river bed: earth with loose stones, mapped from three sides
 MAT["cut"] = (None, "171614", 1.0, 1.0, 0.95, 0.0, 0, 0.0)
 MAT["water_side"] = (None, "4F636C", 1.0, 1.0, 0.25, 0.0, 0, 0.0)  # the cut face of the water, darker blue-grey than the surface
 WATER = ("7A9099", "BDCDD2")                                       # body colour, tint of the bed seen through it
@@ -132,7 +133,7 @@ def depth_map(key, S):
         c = a["count"] * {"VEC3": 3, "SCALAR": 1}[a["type"]]
         return struct.unpack_from("<%d%s" % (c, {5126: "f", 5125: "I", 5123: "H", 5121: "B"}[a["componentType"]]), b, o0 + v.get("byteOffset", 0) + a.get("byteOffset", 0))
     for nd in J["nodes"]:
-        if "mesh" not in nd or not re.match(r"site__(riverbed|ground|lawn|rock)", nd["name"]):      # the bed, not what is built in the water
+        if "mesh" not in nd or not re.match(r"site__(riverbed|bank|ground|lawn|rock)", nd["name"]):      # the bed, not what is built in the water
             continue
         for pr in J["meshes"][nd["mesh"]]["primitives"]:
             q = acc(pr["attributes"]["POSITION"])
