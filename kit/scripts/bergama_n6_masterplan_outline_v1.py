@@ -41,7 +41,7 @@ def rings(g):
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
     ap = argparse.ArgumentParser()
-    ap.add_argument('--data', default=os.path.join(here, '..', 'Data', 'zone_plans_n6_v26.json'))
+    ap.add_argument('--data', default=os.path.join(here, '..', 'Data', 'zone_plans_n6_v27.json'))
     ap.add_argument('--out', default='.')
     a = ap.parse_args()
     d = json.load(open(a.data, encoding='utf-8'))
