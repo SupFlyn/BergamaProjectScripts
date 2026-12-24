@@ -115,7 +115,7 @@ BLOCKS = {
     "b3_seating_corner": dict(at=(30603.07, 31260.71), water=26.0, season="winter"),
     "d2_high_seating": dict(at=(30815.76, 31182.35), water=-127.5, season="winter"),
     "a_low_terrace": dict(at=(29742.55, 32509.42), water=-146.0, season="summer"),
-    "c1_quay_promenade": dict(at=(29800.0, 32428.5), water=-165.4, season="winter"),
+    "c1_quay_promenade": dict(at=(29798.74, 32428.17), water=-165.4, season="winter"),
     "j_road_wall": dict(at=(30016.5, 32137.5), water=26.2, season="winter"),
     "d1_gravel_promenade": dict(at=(31109.0, 30920.0), water=-144.4, season="winter"),
     "e1_reed_bank": dict(at=(30999.0, 31060.0), water=-136.5, season="winter"),
@@ -339,6 +339,18 @@ def block(name, season=None, r_plants=True):
         if k.any():
             faces["bank"].append((v, t[k], e))
             faces["riverbed"] = [q for q in faces["riverbed"] if q[2] is not e] + [(v, t[~k], e)]
+    for v, t, e in list(faces.get("ground", [])):            # the corrected river slopes of the site file are "ground" there: steep parts = earth bank, flat parts stay green
+        if not (e.get("id") or "").startswith("MF-ground"):
+            continue
+        A = v[t]
+        nz = np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0])
+        k = nz[:, 2] < 0.94 * np.linalg.norm(nz, axis=1)
+        if k.any():
+            faces["bank"].append((v, t[k], e))
+            faces["ground"] = [q for q in faces["ground"] if q[2] is not e] + ([(v, t[~k], e)] if not k.all() else [])
+    if faces.get("bank"):                                    # the class map follows: dry earth slopes = bank
+        zk = G.raster([(v, t) for v, t, _ in faces["bank"]], -H, -H, n, st)[0]
+        RG = np.where(np.isin(RG, ("riverbed", "ground")) & (np.abs(zk - ZG) < 0.06) & ~((ZW > ZG + 0.05) & (ZW > -1e8)), "bank", RG)
     bed = ZG[ZG > -1e8].min()
     zb = float(math.floor((bed - BASE) * 10) / 10)
     for r in list(faces):                                   # nothing below the black base
