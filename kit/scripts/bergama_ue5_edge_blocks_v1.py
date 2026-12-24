@@ -35,6 +35,17 @@ CONTRAST.update(lawn=0.35, ground=0.6)
 MAT["cycle"] = MAT["cycle"][:1] + ("EBC8A8", 0.85) + MAT["cycle"][3:]      # board colour table kit/Data/element_pens_v7.json, 23 Dec: river and cycle path EBC8A8
 MAT["wall"] = MAT["concrete"][:1] + ("C9C3BC", 0.75) + MAT["concrete"][3:]     # walls without slab joints; colour of the check drawing
 MAT["bank"] = ("rock_ground_02", "B9AD9A", 0.6, 3.5, 1.0, 1.0, 0, 0.0)     # steep parts of the river bed: earth with loose stones, mapped from three sides
+# ---- one material per surface (Aras 24 Dec 15:44 UTC: "we cant use same material on every object ... promanade is too dark"); the building renders use the same rows
+# role: scan, colour, share of the colour, tile m, roughness, relief, turn, metal | share of the scan's stains | slab cm. Seating steps and low terrace keep their row ("this ground ... look better")
+for r_, row_, con_, slab_ in (
+        ("quay", ("concrete_floor_worn_001", "F4EDE0", 0.90, 3.0, 1.0, 0.7, 0, 0.0), 0.35, (120.0, 60.0)),          # promenade: pale warm limestone, large slabs
+        ("pavers", ("concrete_floor_worn_001", "DEDEDA", 0.85, 2.0, 1.1, 1.0, 0, 0.0), 0.50, (30.0, 15.0)),         # side paths and squares: light grey small pavers
+        ("kerb", ("concrete_floor_worn_001", "B4B3AF", 0.85, 2.0, 1.0, 0.8, 0, 0.0), 0.50, (0.0, 0.0)),             # kerbs: mid grey granite, no joints across
+        ("asphalt", ("asphalt_02", "A3A3A1", 0.80, 2.5, 1.0, 1.0, 0, 0.0), 0.50, (0.0, 0.0)),                       # car road
+        ("bridge", ("large_sandstone_blocks", "C9BCA4", 0.65, 3.0, 1.0, 1.0, 0, 0.0), 0.80, (0.0, 0.0)),            # Uc Kemer bridge: arches and parapet, old stone
+        ("bridge_road", ("concrete_floor_worn_001", "B9B3A8", 0.80, 2.0, 1.1, 1.2, 0, 0.0), 0.60, (20.0, 10.0)),    # its roadway: stone setts
+        ("railing", (None, "565A5E", 1.0, 1.0, 0.45, 0.0, 0, 0.6), 1.0, (0.0, 0.0))):                               # railings: dark grey steel
+    MAT[r_], CONTRAST[r_], JOINT[r_] = row_, con_, slab_
 MAT["riverbed"] = ("concrete_floor_worn_001", "BFBBB3", 0.72, 3.4, 0.95, 0.8, 0, 0.0)     # Aras 24 Dec 13:51 UTC "we gonna do concrete river bed": fine, light, slightly worn; same row in the river views of the building renders
 CONTRAST["riverbed"] = 0.75                                        # share of the scan's stains that stays
 MAT["cut"] = (None, "171614", 1.0, 1.0, 0.95, 0.0, 0, 0.0)
