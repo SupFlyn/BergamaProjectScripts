@@ -155,39 +155,33 @@ size(1,[-12,3,-3,11],[-12,3,-3,10.5],'w'); size(1,[-12,11,-3,18],[-12,10.5,-3,18
 # the two farmer workshops are one room (Aras 22:56 UTC "merge two workshops")
 q=[r for r in R if r['name']=='Farmer workshop']; assert sorted(r['rects'][0] for r in q)==[[21,9,27,18],[27,9,36,18]],[r['rects'] for r in q]
 R.remove(q[1]); q[0]['rects']=[[21,9,36,18]]; q[0].pop('label',None)
-# facade of education to the river shorter by CUT m (Aras 22:56 UTC "shorten the marked facade by taking the space from farmer workshop and lounge and shorten it 12meter")
-import sys
-CUT=int(sys.argv[1])
-if CUT==12:      # lounge and workshop storage out, the janitor room takes the storage behind the core, workshop 6 m
-    out=[r for r in R if r['floor']==0 and (r['name'].startswith('Foyer') or r['name']=='Janitor room' or r['rects'][0]==[18,13,21,18])]; assert len(out)==3,[(r['name'],r['rects']) for r in out]
-    for r in out: R.remove(r)
-mv=lambda q:[q[0]-CUT,q[1],q[2]-CUT,q[3]]
+# facade of education to the river 30 m instead of 36, building 105 m long (Aras 22:56 UTC "shorten the marked facade by taking the space from farmer workshop and lounge and shorten it 12meter", card 23:01 UTC "6 m shorter"):
+# workshop 15 -> 9 m, lounge 12 -> 6 m; everything left of them moves 6 m to the laboratory, so the roof terrace is 6 m wide
+mv=lambda q:[q[0]-6,q[1],q[2]-6,q[3]]
 for r in R:
     q=r['rects'][0]
-    if r['floor']==0 and r['name']=='Farmer workshop': r['rects']=[[18 if CUT==12 else 21,9,36-CUT,18]]
-    elif r['floor']==0 and r['name']=='Corridor' and q[0]==18: r['rects']=[[18,6,42-CUT,9]]
-    elif r['floor']==0 and r['name'].startswith('Foyer'): r['rects']=[[18,0,30-CUT,6]]; r.pop('label',None)
-    elif q[0]>=18 and not (r['floor']==0 and q[2]==21 and q[1]>=9):
+    if r['floor']==0 and r['name']=='Farmer workshop': r['rects']=[[21,9,30,18]]
+    elif r['floor']==0 and r['name']=='Corridor' and q[0]==18: r['rects']=[[18,6,36,9]]
+    elif r['floor']==0 and r['name'].startswith('Foyer'): r['rects']=[[18,0,24,6]]; r.pop('label',None)
+    elif q[0]>=18 and not (r['floor']==0 and q[2]==21 and q[1]>=9):      # janitor room and storage stay at the conference hall
         r['rects']=[mv(q) for q in r['rects']]
         if 'label' in r: r['label']=[mv(q) for q in r['label']]
-    if CUT==12 and r['floor']==0 and r['rects'][0]==[24,16,30,18]: r['name']='Janitor room'
-D['open']=[o for o in D['open'] if CUT<12 or o['name'] not in ('Gallery deck','Roof terrace')]
 for o in D['open']+D['void']:
-    if o['name']=='Roof terrace': o['rect']=[6,0,18-CUT,18]; o.pop('label',None)
-    elif o['name']=='Gallery deck': o['rect']=[12,-3,24-CUT,0]; o.pop('label',None)
+    if o['name']=='Roof terrace': o['rect']=[6,0,12,18]; o.pop('label',None)
+    elif o['name']=='Gallery deck': o['rect']=[12,-3,18,0]; o.pop('label',None)
     elif o['rect'][0]>=18:
         for k in ('rect','label'):
             if k in o: o[k]=mv(o[k])
 for d in D['doors']:
-    if d['at'][0]>=18: d['at'][0]-=CUT
-D['parts']=[[n,a-(CUT if n!='Lab' and a>6 else 0),b-(CUT if n!='Lab' else 0)] for n,a,b in D['parts']]
+    if d['at'][0]>=18: d['at'][0]-=6
+D['parts']=[[n,a-(6 if n!='Lab' and a>6 else 0),b-(6 if n!='Lab' else 0)] for n,a,b in D['parts']]
 # no two rooms overlap; outline change = the 6 m move, the roof terrace, the upper floor changes
 O=json.load(open('kit/Data/zone_plans_n6_v1.json',encoding='utf-8'))['rooms']
 for f in (0,1):
     B=[box(*q) for r in R if r['floor']==f for q in r['rects']]; A=[box(*q) for r in O if r['floor']==f for q in r['rects']]
     print(f,'overlap',round(sum(b.area for b in B)-unary_union(B).area,3),'outline change',round(unary_union(A).symmetric_difference(unary_union(B)).area,3))
 # areas inside the walls: outside walls 0.40, inside walls 0.20 (v115: 0.36 and 0.15), so that the clear sizes are round to 0.10 m too (Aras 21:24 UTC "4meter or 4.5 meter or 4.3 meter")
-JOINT={0:box(105-99.2,0,105-98.9,18),1:box(105-99.2,0,105-98.9,18 if CUT==12 else 0)}      # wall education / laboratory 0.30 (Aras 24 Dec 22:53 UTC, better insulation)
+JOINT={0:box(105-99.2,0,105-98.9,18),1:box(0,0,0,0)}      # wall education / laboratory 0.30 (Aras 24 Dec 22:53 UTC, better insulation)
 for f in (0,1):
     hull=unary_union([box(*q) for r in R if r['floor']==f for q in r['rects']]).buffer(-0.40,join_style=2)
     for r in [r for r in R if r['floor']==f]:
@@ -212,6 +206,6 @@ for o in D['open']+D['void']:
 for d in D['doors']:
     o=d.get('out') or ((0,1) if d['at'][1]==0 else (1,0)); d['at']=[round(105-d['at'][0],3),d['at'][1]]; d['out']=[-o[0],o[1]]
 D['parts']=[[n,105-b,105-a] for n,a,b in D['parts']][::-1]
-D['walls']=[{'floor':f,'line':[99,0,99,18]} for f in ((0,1) if CUT==12 else (0,))]
-D['legend_x']=15 if CUT==12 else 12; D['x_min']=6+CUT; D['title_up']=8; D['sheet_h']=468     # mm, room for the terrace below the first floor
-json.dump(D,open('/tmp/v26_%d.json'%CUT,'w',encoding='utf-8'),indent=0,ensure_ascii=False)
+D['walls']=[{'floor':0,'line':[99,0,99,18]}]
+D['legend_x']=D['x_min']=12; D['title_up']=8; D['sheet_h']=468     # mm, room for the terrace below the first floor
+json.dump(D,open('kit/Data/zone_plans_n6_v26.json','w',encoding='utf-8'),indent=0,ensure_ascii=False)

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Floor plans 1:200 of N6 from its layout table, before the Archicad model exists (24 Dec 2026).
 
-Rooms, doors, decks and rails come from bergama_n6_layout_v25.py; walls, windows and furniture are made by the same
+Rooms, doors, decks and rails come from bergama_n6_layout_v26.py; walls, windows and furniture are made by the same
 functions that build the Archicad model (bergama_n6_building_v121.py), so the model that follows shows the same plans.
 Pens and text sizes = kit/Data/element_pens_v7.json and text_sizes_v1.json, as in the 1:200 sheets.
 NOT drawn: roof line and slanted columns (they come with the model).
@@ -14,7 +14,7 @@ from shapely.geometry import LineString, MultiPolygon, Point, Polygon, box
 from shapely.ops import unary_union
 from shapely.prepared import prep
 
-VER = "v25"                         # layout table and zone plan of this version
+VER = "v26"                         # layout table and zone plan of this version
 LAY = importlib.import_module("bergama_n6_layout_" + VER)
 
 HERE = os.path.dirname(os.path.abspath(__file__))

@@ -5,7 +5,7 @@ Writes an SVG with the artboard of the masterplan (paste in place in Illustrator
 Place: turn and top right corner of the roof picture that Aras put into masterplan 124 (picture matrix below).
 Outline = outer faces of the outside walls, without roof overhang.
 
-python3 bergama_n6_masterplan_outline_v1.py [--data kit/Data/zone_plans_n6_v25.json] [--out folder]
+python3 bergama_n6_masterplan_outline_v1.py [--data kit/Data/zone_plans_n6_v26.json] [--out folder]
 """
 import argparse, json, math, os
 from shapely.geometry import box
@@ -41,7 +41,7 @@ def rings(g):
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
     ap = argparse.ArgumentParser()
-    ap.add_argument('--data', default=os.path.join(here, '..', 'Data', 'zone_plans_n6_v25.json'))
+    ap.add_argument('--data', default=os.path.join(here, '..', 'Data', 'zone_plans_n6_v26.json'))
     ap.add_argument('--out', default='.')
     a = ap.parse_args()
     d = json.load(open(a.data, encoding='utf-8'))
