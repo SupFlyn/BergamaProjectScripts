@@ -1,19 +1,117 @@
 {
  "what": "Fill colours of the building files as Archicad prints them -> pen of element_pens_v7.json. Used by bergama_building_drawings_v1.py (stage post), so every 1:200 drawing has the board's colours while the Archicad files stay as they are. Room colours = zone categories, same roles as in the exploded view: open to all = room_public, booked or staff only = room_lab, service = room_service.",
  "fills": {
-  "F6C85F": "room_public", "C39BD3": "room_lab", "9BD08A": "room_lab", "7FB8E0": "room_lab", "F4A3A3": "room_lab", "8FD3C8": "room_lab", "BDBDBD": "room_service",
-  "F0F7F3": "glass", "C4CAC7": "glass", "F5F6F7": "furniture", "FFFFEB": "furniture", "F8F8F8": "furniture", "B5B6C1": "furniture", "EBEBEB": "furniture", "EAECED": "furniture", "F5F5F5": "furniture",
-  "A8A99E": "shadow", "A8A9A0": "shadow", "898989": "shadow",
-  "A8A8A8": "people", "7F7F7F": "people"
+  "F6C85F": "room_public",
+  "C39BD3": "room_lab",
+  "9BD08A": "room_lab",
+  "7FB8E0": "room_lab",
+  "F4A3A3": "room_lab",
+  "8FD3C8": "room_lab",
+  "BDBDBD": "room_service",
+  "F0F7F3": "glass",
+  "C4CAC7": "glass",
+  "F5F6F7": "furniture",
+  "FFFFEB": "furniture",
+  "F8F8F8": "furniture",
+  "B5B6C1": "furniture",
+  "EBEBEB": "furniture",
+  "EAECED": "furniture",
+  "F5F5F5": "furniture",
+  "A8A99E": "shadow",
+  "A8A9A0": "shadow",
+  "898989": "shadow",
+  "A8A8A8": "people",
+  "7F7F7F": "people"
  },
- "by_building_what": "Colours that mean something else in one building's file. begum: 878786 and A8A8A8 are wall surfaces there, drawn in the lightest grey so the building stands out from the paper. n6: 7F7F7F is the open end of an outer wall (block layer) and C9C9C9 the white plaster of an inner wall in shade, both white like the walls.",
+ "by_building_what": "Colours that mean something else in one building's file. begum: 878786 and A8A8A8 are wall surfaces there, drawn in the lightest grey so the building stands out from the paper. n6: 7F7F7F is the open end of an outer wall (block layer) and C9C9C9 the white plaster of an inner wall in shade, both white like the walls. hub: the zone colours of begum; A8A8A8, C9C9C9, 9B9B9B and A3A3A3 are its white walls in light and shade. hub_elevation: only in its elevations, the white outer walls in the lightest grey, as at begum.",
  "by_building": {
-  "n6": {"7F7F7F": "proposed", "C9C9C9": "proposed"},
-  "begum": {"878786": "paving", "A8A8A8": "paving", "DED9D2": "room_public", "E2E1DC": "room_public", "BAC5BF": "room_lab", "D0BFBF": "room_lab", "CCCAC4": "room_service",
-   "8B8B8A": "shadow", "FFFFE4": "furniture", "C1BAB4": "furniture", "D4CDC6": "furniture", "A9AAAC": "furniture", "B2B2BB": "furniture",
-   "CCD2CF": "glass", "B4B9B6": "glass", "D5DAD7": "glass", "9CA09D": "glass"}
+  "n6": {
+   "7F7F7F": "proposed",
+   "C9C9C9": "proposed"
+  },
+  "begum": {
+   "878786": "paving",
+   "A8A8A8": "paving",
+   "DED9D2": "room_public",
+   "E2E1DC": "room_public",
+   "BAC5BF": "room_lab",
+   "D0BFBF": "room_lab",
+   "CCCAC4": "room_service",
+   "8B8B8A": "shadow",
+   "FFFFE4": "furniture",
+   "C1BAB4": "furniture",
+   "D4CDC6": "furniture",
+   "A9AAAC": "furniture",
+   "B2B2BB": "furniture",
+   "CCD2CF": "glass",
+   "B4B9B6": "glass",
+   "D5DAD7": "glass",
+   "9CA09D": "glass"
+  },
+  "hub": {
+   "878786": "paving",
+   "A8A8A8": "paving",
+   "DED9D2": "room_public",
+   "E2E1DC": "room_public",
+   "BAC5BF": "room_lab",
+   "D0BFBF": "room_lab",
+   "CCCAC4": "room_service",
+   "8B8B8A": "shadow",
+   "FFFFE4": "furniture",
+   "C1BAB4": "furniture",
+   "D4CDC6": "furniture",
+   "A9AAAC": "furniture",
+   "B2B2BB": "furniture",
+   "CCD2CF": "glass",
+   "B4B9B6": "glass",
+   "D5DAD7": "glass",
+   "9CA09D": "glass",
+   "C9C9C9": "paving",
+   "9B9B9B": "paving",
+   "A3A3A3": "paving",
+   "7F7F7F": "paving",
+   "2E2E2E": "shadow"
+  },
+  "hub_elevation": {
+   "FFFFFF": "paving"
+  }
  },
  "families_what": "Every other clear colour goes by its hue in degrees [from, to, pen]; blue = screens and other glass; timber, plants and glass keep light and shade, 1 = brightness 218 of 255 and is the brightest used.",
- "families": [[335, 360, "people"], [0, 8, "people"], [8, 75, "timber"], [75, 170, "tree"], [190, 260, "glass"]],
- "leave": ["2B357B"], "leave_what": "logo on the layout master, outside the drawings"
+ "families": [
+  [
+   335,
+   360,
+   "people"
+  ],
+  [
+   0,
+   8,
+   "people"
+  ],
+  [
+   8,
+   66,
+   "timber"
+  ],
+  [
+   66,
+   170,
+   "tree"
+  ],
+  [
+   190,
+   260,
+   "glass"
+  ]
+ ],
+ "leave": [
+  "2B357B"
+ ],
+ "leave_what": "logo on the layout master, outside the drawings",
+ "by_room_what": "Rooms whose zone colour in the file says another role than the board: the reading room is open to all, its file colour is the one of the study rooms.",
+ "by_room": {
+  "hub": {
+   "Reading room + library": "room_public"
+  }
+ }
 }
