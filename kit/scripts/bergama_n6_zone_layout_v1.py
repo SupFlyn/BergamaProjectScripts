@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""N6 room layout, version 24 (24 Dec 2026): every change Aras marked on the zone plans, applied to the rooms measured in v115 (zone_plans_n6_v1.json) -> zone_plans_n6_v24.json, drawn by bergama_zone_plans_v1.py.
+"""N6 room layout, version 26 (24 Dec 2026): every change Aras marked on the zone plans, applied to the rooms measured in v115 (zone_plans_n6_v1.json) -> zone_plans_n6_v26.json, drawn by bergama_zone_plans_v1.py.
 Run from the repository root. Coordinates: building metres, x along the building, y 0 = river side front, 18 = back; the last step mirrors x -> 105 - x."""
 import json
 from shapely.geometry import box
@@ -99,7 +99,7 @@ D['open'].append({'floor':1,'name':'Main terrace','rect':[-12,-30,6,-18],'big':4
 for o in D['open']:
     if o['name']=='Covered yard': o['name']='Entrance atrium, open to the roof'; o['big']=4.0; o['label']=[49,10,59,18]
 D['doors']=[d for d in D['doors'] if d['name'] not in ('Conference and teaching','Public entrance')]+[{'name':'Main entrance, education','at':[48.0,7.5],'out':[1,0]},{'name':'Main entrance, public wing','at':[60.0,7.5],'out':[-1,0]},{'name':'Lab, outer side','at':[-12.0,-13.5],'out':[-1,0]}]
-D['what']+=' v24: change of Aras, 24 Dec 2026 15:12 UTC (corridor to the covered yard, new core, storage) and 15:15 UTC (public wing: entrance + core, cafe + WCs + stores, exhibition), 15:15:48 UTC (yard open to the roof), 15:24 UTC (upper cafe, so that the bridge leads somewhere), 15:25 UTC (study lounge instead of gallery bridge + notch), 15:26 + 15:27 UTC (door from the lab to its outer long side, through a 1.5 m corridor where he drew it, space from the soil + water lab), 15:29 UTC (old public stairs out on both floors, upper cafe corner as plain rooms with a corridor), 15:33 UTC (ground floor cafe out, corridor on the line of the entrance door), 15:35 UTC (foyer + break lounge in one, janitor room split, inner half to the farmer workshop), 15:37 UTC (building mirrored left to right, as in masterplan 123-son), 19:44 UTC (emergency exit from the stage to the court out), 19:46 UTC (security + storage and the exhibition store where he drew them, line x 82.5; 19:47 UTC main exhibition grows up to that line), 19:51 UTC (upper floor of the public wing: library, library working area, cafe over the full depth, roof terrace; seminar rooms, upper exhibition and cafe kitchen crossed out), 19:52 UTC (roof terrace over the conference hall), 20:54 UTC (lab: changing rooms one place down, waste store beside the passage, entrance hall as one rectangle), 20:57 UTC (public stair core forward to the corridor, storage behind it, lobbies out), 20:58 UTC (storage at the atrium end of the library), 21:01 UTC (lab passage on the centre line of the entrance hall), 21:04 UTC (main terrace over the river end of the laboratory; staff lounge over the old staff terrace, kitchen to the back corner), 21:09 UTC (court between conference and laboratory 12 m wide; exhibition 6 m shorter, so that the building stays 123 m long), 21:10 UTC (cafe and its terrace 9 m each; exhibition terrace out), 21:23 UTC (library rooms 3 m shorter, given to the cafe; every wall line on whole or half metres, cafe 11 m, its terrace 10 m, walls 0.40 and 0.20), 22:47 UTC (court out, the two buildings in one, 111 m long). Areas of v24: calculated from the layout inside these walls. Rooms marked "proposal" are not in the Archicad model yet: area = outline less 0.36 m at outside and 0.075 m at inside walls.'
+D['what']+=' v26: change of Aras, 24 Dec 2026 15:12 UTC (corridor to the covered yard, new core, storage) and 15:15 UTC (public wing: entrance + core, cafe + WCs + stores, exhibition), 15:15:48 UTC (yard open to the roof), 15:24 UTC (upper cafe, so that the bridge leads somewhere), 15:25 UTC (study lounge instead of gallery bridge + notch), 15:26 + 15:27 UTC (door from the lab to its outer long side, through a 1.5 m corridor where he drew it, space from the soil + water lab), 15:29 UTC (old public stairs out on both floors, upper cafe corner as plain rooms with a corridor), 15:33 UTC (ground floor cafe out, corridor on the line of the entrance door), 15:35 UTC (foyer + break lounge in one, janitor room split, inner half to the farmer workshop), 15:37 UTC (building mirrored left to right, as in masterplan 123-son), 19:44 UTC (emergency exit from the stage to the court out), 19:46 UTC (security + storage and the exhibition store where he drew them, line x 82.5; 19:47 UTC main exhibition grows up to that line), 19:51 UTC (upper floor of the public wing: library, library working area, cafe over the full depth, roof terrace; seminar rooms, upper exhibition and cafe kitchen crossed out), 19:52 UTC (roof terrace over the conference hall), 20:54 UTC (lab: changing rooms one place down, waste store beside the passage, entrance hall as one rectangle), 20:57 UTC (public stair core forward to the corridor, storage behind it, lobbies out), 20:58 UTC (storage at the atrium end of the library), 21:01 UTC (lab passage on the centre line of the entrance hall), 21:04 UTC (main terrace over the river end of the laboratory; staff lounge over the old staff terrace, kitchen to the back corner), 21:09 UTC (court between conference and laboratory 12 m wide; exhibition 6 m shorter, so that the building stays 123 m long), 21:10 UTC (cafe and its terrace 9 m each; exhibition terrace out), 21:23 UTC (library rooms 3 m shorter, given to the cafe; every wall line on whole or half metres, cafe 11 m, its terrace 10 m, walls 0.40 and 0.20), 22:47 UTC (court out, the two buildings in one, 111 m long). Areas of v24: calculated from the layout inside these walls. Rooms marked "proposal" are not in the Archicad model yet: area = outline less 0.36 m at outside and 0.075 m at inside walls.'
 # staff lounge over the whole river end of the upper laboratory, the old staff terrace closed in (Aras 21:04:57 UTC); kitchen in the back corner, so that the whole front opens to the main terrace
 print('check Staff lounge',find(1,[-6,-15,6,-9])['area'],net(1,[[-6,-15,6,-9],[-1.5,-18,6,-15]],'wes'))
 drop(1,[-6,-15,6,-9]); drop(1,[-6,-18,-1.5,-15])
@@ -152,13 +152,36 @@ for d in D['doors']:
     if d['at'][0]>=18: d['at'][0]-=12
 D['parts']=[[n,a-12,b-12] if n!='Lab' else [n,-12,6] for n,a,b in D['parts']]
 size(1,[-12,3,-3,11],[-12,3,-3,10.5],'w'); size(1,[-12,11,-3,18],[-12,10.5,-3,18],'wn')     # room for the door of the administration
+# the two farmer workshops are one room (Aras 22:56 UTC "merge two workshops")
+q=[r for r in R if r['name']=='Farmer workshop']; assert sorted(r['rects'][0] for r in q)==[[21,9,27,18],[27,9,36,18]],[r['rects'] for r in q]
+R.remove(q[1]); q[0]['rects']=[[21,9,36,18]]; q[0].pop('label',None)
+# facade of education to the river 30 m instead of 36, building 105 m long (Aras 22:56 UTC "shorten the marked facade by taking the space from farmer workshop and lounge and shorten it 12meter", card 23:01 UTC "6 m shorter"):
+# workshop 15 -> 9 m, lounge 12 -> 6 m; everything left of them moves 6 m to the laboratory, so the roof terrace is 6 m wide
+mv=lambda q:[q[0]-6,q[1],q[2]-6,q[3]]
+for r in R:
+    q=r['rects'][0]
+    if r['floor']==0 and r['name']=='Farmer workshop': r['rects']=[[21,9,30,18]]
+    elif r['floor']==0 and r['name']=='Corridor' and q[0]==18: r['rects']=[[18,6,36,9]]
+    elif r['floor']==0 and r['name'].startswith('Foyer'): r['rects']=[[18,0,24,6]]; r.pop('label',None)
+    elif q[0]>=18 and not (r['floor']==0 and q[2]==21 and q[1]>=9):      # janitor room and storage stay at the conference hall
+        r['rects']=[mv(q) for q in r['rects']]
+        if 'label' in r: r['label']=[mv(q) for q in r['label']]
+for o in D['open']+D['void']:
+    if o['name']=='Roof terrace': o['rect']=[6,0,12,18]; o.pop('label',None)
+    elif o['name']=='Gallery deck': o['rect']=[12,-3,18,0]; o.pop('label',None)
+    elif o['rect'][0]>=18:
+        for k in ('rect','label'):
+            if k in o: o[k]=mv(o[k])
+for d in D['doors']:
+    if d['at'][0]>=18: d['at'][0]-=6
+D['parts']=[[n,a-(6 if n!='Lab' and a>6 else 0),b-(6 if n!='Lab' else 0)] for n,a,b in D['parts']]
 # no two rooms overlap; outline change = the 6 m move, the roof terrace, the upper floor changes
 O=json.load(open('kit/Data/zone_plans_n6_v1.json',encoding='utf-8'))['rooms']
 for f in (0,1):
     B=[box(*q) for r in R if r['floor']==f for q in r['rects']]; A=[box(*q) for r in O if r['floor']==f for q in r['rects']]
     print(f,'overlap',round(sum(b.area for b in B)-unary_union(B).area,3),'outline change',round(unary_union(A).symmetric_difference(unary_union(B)).area,3))
 # areas inside the walls: outside walls 0.40, inside walls 0.20 (v115: 0.36 and 0.15), so that the clear sizes are round to 0.10 m too (Aras 21:24 UTC "4meter or 4.5 meter or 4.3 meter")
-JOINT={0:box(105-99.2,0,105-98.9,18),1:box(0,0,0,0)}      # wall education / laboratory 0.30 on the ground floor (Aras 24 Dec 22:53 UTC, better insulation)
+JOINT={0:box(105-99.2,0,105-98.9,18),1:box(0,0,0,0)}      # wall education / laboratory 0.30 (Aras 24 Dec 22:53 UTC, better insulation)
 for f in (0,1):
     hull=unary_union([box(*q) for r in R if r['floor']==f for q in r['rects']]).buffer(-0.40,join_style=2)
     for r in [r for r in R if r['floor']==f]:
@@ -184,5 +207,5 @@ for d in D['doors']:
     o=d.get('out') or ((0,1) if d['at'][1]==0 else (1,0)); d['at']=[round(105-d['at'][0],3),d['at'][1]]; d['out']=[-o[0],o[1]]
 D['parts']=[[n,105-b,105-a] for n,a,b in D['parts']][::-1]
 D['walls']=[{'floor':0,'line':[99,0,99,18]}]
-D['legend_x']=6; D['x_min']=6; D['title_up']=8; D['sheet_h']=468     # mm, room for the terrace below the first floor
-json.dump(D,open('kit/Data/zone_plans_n6_v24.json','w',encoding='utf-8'),indent=0,ensure_ascii=False)
+D['legend_x']=D['x_min']=12; D['title_up']=8; D['sheet_h']=468     # mm, room for the terrace below the first floor
+json.dump(D,open('kit/Data/zone_plans_n6_v26.json','w',encoding='utf-8'),indent=0,ensure_ascii=False)
