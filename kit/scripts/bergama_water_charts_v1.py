@@ -58,9 +58,9 @@ def main():
     X = [i * (w + GAP) for i in range(4)]
     pk = lambda v: [v.index(max(v)), v.index(min(v))]
     chart(s, X[0], w, "It rains in winter", "Rain, mm a month", rain, MON, wf, wl, 104, lambda v: "%.0f" % v if v > 50 else "%.1f" % v, pk(rain))
-    chart(s, X[1], w, "The stream follows", "Average flow, m³ a second", flow, MON, wf, wl, 2.7, lambda v: "%.1f" % v if v >= 0.05 else "%.2f" % v, [flow.index(max(flow)), 7])
-    chart(s, X[2], w, "Fields need it in summer", "Irrigation, thousand m³ a month", need, MON, lf, ll, 110, lambda v: "%.0f" % v, [need.index(max(need))])
-    chart(s, X[3], w, "What a store would take", "Store size, thousand m³", [v for _, v in store], [k + " %" for k, _ in store], lf, ll, 385, lambda v: "%.0f" % v, range(len(store)))
+    chart(s, X[1], w, "The stream follows", "Average flow, m³ a second, calculated", flow, MON, wf, wl, 2.7, lambda v: "%.1f" % v if v >= 0.05 else "%.2f" % v, [flow.index(max(flow)), 7])
+    chart(s, X[2], w, "Fields need it in summer", "36 ha of fields, thousand m³ a month", need, MON, lf, ll, 110, lambda v: "%.0f" % v, [need.index(max(need))])
+    chart(s, X[3], w, "What a store would take", "Store size, thousand m³, calculated", [v for _, v in store], [k + " %" for k, _ in store], lf, ll, 385, lambda v: "%.0f" % v, range(len(store)))
     s.text(X[3], H - 2.5, "Share of the need met in a dry year", "drawing_label")
     s.save()
     log("RESULT ok")
