@@ -10,10 +10,11 @@ Works on ONE open Archicad with a COPY of the building file (its name must hold 
      Colours: archicad_colours_v1.json turns the file's colours into the board's pens; a colour it does not know is told.
 
 python bergama_building_drawings_v1.py --port P --project <exact file name without .pln> --name hub [--rot 310.094]
-       [--out DIR] [--cut-a M] [--cut-b M] [--reach M] [--mvo NAME] [--layers NAME] [--layers-cut NAME] [--overrides NAME] [--post-only] [--compact] [--left M]
+       [--out DIR] [--cut-a M] [--cut-b M] [--reach M] [--mvo NAME] [--layers NAME] [--layers-cut NAME] [--overrides NAME] [--post-only] [--compact] [--left M] [--right M]
 --compact (with --post-only): the same drawings with margins as narrow as the marks allow, for a full sheet.
 --reach: plans and elevations show M more on the left of the plan (low x), for a ramp or terrace far past the walls.
 --left (with --compact): left edge of the plans in file m, for a ramp or terrace that reaches far past the walls.
+--right (with --compact): metres right of the building in the plans (4 without it), for trees that stand there.
 Parts published one by one (plans, cuts, elevations): give each its own folder; in the plans' json the sections carry "elsewhere": true, only their marks are drawn.
 --layers-cut = another layer combination for sections and elevations (one without the zones: their colour blocks hide what stands behind).
 --rot = rotation of the building on the site (deg, counter-clockwise): gives north and the real names of the elevations.
@@ -629,6 +630,8 @@ def stage_post():
             z = [q[0] - m[0], q[1] - m[1], q[2] + m[2], q[3] + m[3]]
             if d["kind"] == "plan" and arg("--left"):
                 z[0] = float(arg("--left"))
+            if d["kind"] == "plan" and arg("--right"):       # m right of the building, when trees stand there
+                z[2] = q[2] + float(arg("--right"))
         sx = lambda x: (bb[0] * 1000 + (x - cb[0]) * mpm) * MM
         sy = lambda y: H - (bb[1] * 1000 + (y - cb[1]) * mpm) * MM
         clip = fitz.Rect(sx(z[0]), sy(z[3]), sx(z[2]), sy(z[1]))
