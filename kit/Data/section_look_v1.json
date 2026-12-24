@@ -34,5 +34,8 @@
  "tree_mid": {"alpha": 0.90, "saturation": 0.55, "lighten": 0.55, "gamma": 0.80, "contrast": 0.65, "soft_m": 0.045},
  "tree_far": {"alpha": 0.75, "saturation": 0.20, "lighten": 0.74, "gamma": 0.80, "contrast": 0.60, "soft_m": 0.06},
  "tree_tint": {"spring": [1.0, 1.05, 0.88], "summer": [0.93, 1.05, 0.86], "autumn": [1, 1, 1], "winter": [1, 1, 1]},
- "tree_depth_m": {"near": 32, "mid": 110}
+ "tree_depth_m": {"near": 32, "mid": 110},
+ "under_source": "earth, ticks and sign blue measured on the Guiniguada reference (library/examples/liked_2026-11-12, B02_board01 page 5); store: 1 m of water below 0.5 m of paving, slabs 0.3 m, walls 0.2 m = canopy_stores.json; bed_m, depth of earth and root zone, text size: own choice",
+ "under": {"earth_m": 4.6, "earth_alpha": 0.92, "px_per_m": 32, "root_zone_m": 1.3, "root_zone": "85715F", "root": "5E4B3C", "paving_m": 0.5, "bed_m": 0.4, "layer_tone": 0.58,
+  "store": {"slab_m": 0.3, "wall_m": 0.2, "water_m": 1.0, "wall": "C9C3BC"}, "sign": "2A428A", "sign_m": 1.9, "tick": "B4B4B8", "text_cap_m": 0.86, "text_leading_m": 1.55}
 }
