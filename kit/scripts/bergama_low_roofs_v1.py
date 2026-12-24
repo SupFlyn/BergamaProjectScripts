@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bergama_building_axo_v1 as axo
 
 SHIFT = {"n6": (17.0, 33.0), "begum": (-54.0, 77.0), "hub": (-14.0, -1.0)}      # model = file + shift
+LIMIT = {"hub": (3.0, 3.4)}      # lowest and highest point of a low roof above the first floor, m; the reading wing of the hub is a high single storey
 
 
 def main():
@@ -23,7 +24,7 @@ def main():
         lev, s = axo.SHEET[name]["levels"], np.array(SHIFT[name])
         rows = []
         for P, c, _k, _l, lo, hi, _f in axo.sort_parts(path, lev)[0]:
-            if c != "ROOF" or lo > lev[1] + 1 or hi > lev[1] + 2.6:
+            if c != "ROOF" or lo > lev[1] + LIMIT.get(name, (1, 2.6))[0] or hi > lev[1] + LIMIT.get(name, (1, 2.6))[1] or hi < lev[1] + 0.1:       # below: the plates of a ramp
                 continue
             n = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
             u = n / np.maximum(np.linalg.norm(n, axis=1), 1e-9)[:, None]

@@ -10,8 +10,11 @@ Works on ONE open Archicad with a COPY of the building file (its name must hold 
      Colours: archicad_colours_v1.json turns the file's colours into the board's pens; a colour it does not know is told.
 
 python bergama_building_drawings_v1.py --port P --project <exact file name without .pln> --name hub [--rot 310.094]
-       [--out DIR] [--cut-a M] [--cut-b M] [--mvo NAME] [--layers NAME] [--layers-cut NAME] [--overrides NAME] [--post-only] [--compact]
+       [--out DIR] [--cut-a M] [--cut-b M] [--reach M] [--mvo NAME] [--layers NAME] [--layers-cut NAME] [--overrides NAME] [--post-only] [--compact] [--left M]
 --compact (with --post-only): the same drawings with margins as narrow as the marks allow, for a full sheet.
+--reach: plans and elevations show M more on the left of the plan (low x), for a ramp or terrace far past the walls.
+--left (with --compact): left edge of the plans in file m, for a ramp or terrace that reaches far past the walls.
+Parts published one by one (plans, cuts, elevations): give each its own folder; in the plans' json the sections carry "elsewhere": true, only their marks are drawn.
 --layers-cut = another layer combination for sections and elevations (one without the zones: their colour blocks hide what stands behind).
 --rot = rotation of the building on the site (deg, counter-clockwise): gives north and the real names of the elevations.
 --cut-a / --cut-b = position of the cut (model y for the long one along x, model x for the other); without them the cut
@@ -260,22 +263,23 @@ def drawings_plan(M):
             a, b, dep = (c, y0 - CTX_CUT), (c, y1 + CTX_CUT), c - x0 + CTX_CUT
         D.append({"key": "section_" + ch, "kind": "section", "letter": ch, "along": al, "at": c, "a": a, "b": b, "depth": dep,
                   "title": "Section %s-%s" % (ch, ch)})
-    o = CTX_CUT + 1.0
-    for nx, ny, a, b, dep in ((0, -1, (x0 - o, y0 - o), (x1 + o, y0 - o), y1 - y0 + 2 * o), (0, 1, (x1 + o, y1 + o), (x0 - o, y1 + o), y1 - y0 + 2 * o),
-                              (1, 0, (x1 + o, y0 - o), (x1 + o, y1 + o), x1 - x0 + 2 * o), (-1, 0, (x0 - o, y1 + o), (x0 - o, y0 - o), x1 - x0 + 2 * o)):
+    o, far = CTX_CUT + 1.0, float(arg("--reach", 0))
+    for nx, ny, a, b, dep in ((0, -1, (x0 - o - far, y0 - o), (x1 + o, y0 - o), y1 - y0 + 2 * o), (0, 1, (x1 + o, y1 + o), (x0 - o - far, y1 + o), y1 - y0 + 2 * o),
+                              (1, 0, (x1 + o, y0 - o), (x1 + o, y1 + o), x1 - x0 + 2 * o + far), (-1, 0, (x0 - o - far, y1 + o), (x0 - o - far, y0 - o), x1 - x0 + 2 * o + far)):
         nm = compass(nx, ny)
         D.append({"key": "elevation_" + nm.split(" (")[0].lower().replace("-", ""), "kind": "elevation", "a": a, "b": b, "depth": dep,
                   "title": nm + " elevation"})
     for d in D:
         if d["kind"] == "plan":
             d["body"] = [x0, y0, x1, y1]
-            d["zoom"] = [x0 - CTX_PLAN, y0 - CTX_PLAN, x1 + CTX_PLAN, y1 + CTX_PLAN]
+            d["zoom"] = [x0 - CTX_PLAN - far, y0 - CTX_PLAN, x1 + CTX_PLAN, y1 + CTX_PLAN]
         else:                                            # section window: horizontal = along the line, vertical = height
             L = math.hypot(d["b"][0] - d["a"][0], d["b"][1] - d["a"][1])
             u = ((d["b"][0] - d["a"][0]) / L, (d["b"][1] - d["a"][1]) / L)
             h = sorted([x * u[0] + y * u[1] for x in (x0, x1) for y in (y0, y1)])
             d["body"] = [h[0], z0, h[-1], z1]
-            d["zoom"] = [h[0] - CTX_CUT, z0 - 1.5, h[-1] + CTX_CUT, z1 + 2.0]
+            more = far if d["kind"] == "elevation" else 0.0
+            d["zoom"] = [h[0] - CTX_CUT - (more if u[0] > 0.5 else 0), z0 - 1.5, h[-1] + CTX_CUT + (more if u[0] < -0.5 else 0), z1 + 2.0]
     return D
 
 
@@ -547,12 +551,19 @@ def stage_post():
         LOW = []
         log("FLAG shapely is not installed here: low roofs keep the hatch, finish this drawing in the cloud")
 
-    def recolour(doc, key):
-        """the file's fill colours -> the board's pens, in the drawing's own code"""
+    def recolour(doc, key, rooms):
+        """the file's fill colours -> the board's pens, in the drawing's own code; rooms = (name, width, height on paper in mm, pen) of rooms with a pen of their own"""
+        face = AC.get("by_building", {}).get(NAME + "_elevation", {}) if key.startswith("elevation") else {}
         def new(m):
             c = [float(v) for v in m.group(1).split()]
             h = "%02X%02X%02X" % tuple(int(round(v * 255)) for v in c)
-            pen, k = AC["fills"].get(h), 1.0
+            pen, k = face.get(h) or AC["fills"].get(h), 1.0
+            if rooms and (pen or "").startswith("room_"):
+                q = [tuple(map(float, v)) for v in re.findall(rb"([\d.-]+) ([\d.-]+) [ml]\b", m.string[m.end():m.end() + 4000].split(b"f")[0])]
+                for r in list(rooms):
+                    if q and max(abs(max(v[i] for v in q) - min(v[i] for v in q) - r[1 + i]) for i in (0, 1)) < 0.5:
+                        pen = r[3]
+                        rooms.remove(r)
             if not pen and h not in AC["leave"] and max(c) > 0 and (max(c) - min(c)) / max(c) > 0.1:
                 hue = colorsys.rgb_to_hsv(*c)[0] * 360
                 pen = next((q for a, b, q in AC["families"] if a <= hue < b), None)
@@ -592,6 +603,8 @@ def stage_post():
     numbers, removed, sizes = {}, set(), {}
     mpm = 1000.0 / J["scale"]                             # paper mm per model m
     for d in J["drawings"]:
+        if d.get("elsewhere"):
+            continue
         if d.get("tag") not in pages or not d.get("cb") or not d.get("bb"):
             log("FLAG %s: no page in the published PDF" % d["key"])
             continue
@@ -614,6 +627,8 @@ def stage_post():
             q = [d["body"][0], low] + d["body"][2:] if d["kind"] == "plan" else [d["cb"][0], min(0.0, d["cb"][1]), d["cb"][2], d["cb"][3]]
             m = (5.0, 3.1, 4.0, 4.0) if d["kind"] == "plan" else (0.2, 0.4, 0.2, 1.0)
             z = [q[0] - m[0], q[1] - m[1], q[2] + m[2], q[3] + m[3]]
+            if d["kind"] == "plan" and arg("--left"):
+                z[0] = float(arg("--left"))
         sx = lambda x: (bb[0] * 1000 + (x - cb[0]) * mpm) * MM
         sy = lambda y: H - (bb[1] * 1000 + (y - cb[1]) * mpm) * MM
         clip = fitz.Rect(sx(z[0]), sy(z[3]), sx(z[2]), sy(z[1]))
@@ -628,7 +643,11 @@ def stage_post():
                 removed.add(w[4])
                 one[0].add_redact_annot(fitz.Rect(w[:4]), fill=False, cross_out=False)
         one[0].apply_redactions(images=0, graphics=0, text=0)
-        recolour(one, d["key"])
+        own = [(q["name"], (max(p[0] for p in q["poly"]) - min(p[0] for p in q["poly"])) * mpm, (max(p[1] for p in q["poly"]) - min(p[1] for p in q["poly"])) * mpm, by[q["name"]])
+               for by in [AC.get("by_room", {}).get(NAME, {})] if d["kind"] == "plan" for q in M["zones"] if q["story"] == d["story"] and q["name"] in by]
+        recolour(one, d["key"], own)
+        for q in own:
+            log("FLAG %s: room %s keeps the file's colour, its fill was not found" % (d["key"], q[0]))
         lm = 30 * MM if d["kind"] != "plan" else 0.0      # room for the levels
         strip = (12 if d["kind"] == "plan" else 10) * MM if TIGHT else 24 * MM
         # rooms that take a number instead of a name
@@ -704,7 +723,7 @@ def stage_post():
                 if left:
                     log("note %s: %d column axes closer than 2.6 m left out of the %s dimensions" % (d["key"], left, ax))
                 for off, pos in ((1.0 if TIGHT and ax == "x" else 1.7, ax_), (2.5 if TIGHT and ax == "x" else 3.3, [lo, hi])):
-                    if len(pos) < (5 if TIGHT and pos is ax_ and ax == "x" else 2):       # a few loose columns are no grid
+                    if len(pos) < ((5 if ax == "x" else 4) if TIGHT and pos is ax_ else 2):       # a few loose columns are no grid
                         continue
                     if ax == "x":
                         q = Y(low - off)
@@ -721,6 +740,7 @@ def stage_post():
                         for u, v in zip(pos, pos[1:]):
                             m = (Y(u) + Y(v)) / 2
                             m -= 14 * MM if any(s["kind"] == "section" and s["along"] == "x" and abs(Y(s["at"]) - m) < 11 * MM for s in J["drawings"]) and off > 2 else 0
+                            m += (Y(u) - Y(v)) / 4 if arg("--left") and off > 2 else 0       # clear of the ramp
                             text(pg, q - 2.7 * MM, m, "%.2f" % (v - u), fl, rot=90)
             # level of the floor, bottom right of the building
             level = ("%+.2f" % lv) if abs(lv) > 0.004 else u"±0.00"
