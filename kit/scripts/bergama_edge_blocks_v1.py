@@ -290,7 +290,7 @@ def block(name, season=None, r_plants=True):
                     faces["metal"].append((np.asarray(c.vertices), np.asarray(c.faces), dict(ed, id="post")))
                     posts += 1
         used[("masterplan", "timber deck %.0f m2 in the block, top %.2f to %.2f, on %d added steel posts" % (pg.area, top(P[:, 1]).min(), top(P[:, 1]).max(), posts), "")] += 1
-    paved = []                                              # open joints up to 0.2 m between two pavings are closed with a stone strip
+    paved = []                                              # open joints and notches up to 0.35 m wide between two pavings are closed with a stone strip
     for r in ("quay", "terrace", "pavers", "deck", "wall"):
         for v, t, e in faces.get(r, []):
             A = v[t]
@@ -300,7 +300,7 @@ def block(name, season=None, r_plants=True):
                 paved.append(unary_union(shapely.make_valid(shapely.polygons(A[k][:, :, :2]))).buffer(0.002))
     if paved:
         U = unary_union(paved)
-        gap = U.buffer(0.1, join_style=2).buffer(-0.1, join_style=2).intersection(shapely.box(-H, -H, H, H)).difference(U)
+        gap = U.buffer(0.175, join_style=2).buffer(-0.175, join_style=2).intersection(shapely.box(-H, -H, H, H)).difference(U)
         area, PZ = 0, np.where(np.isin(RG, ("quay", "terrace", "pavers", "deck", "wall")), ZG, 1e9)
         for g in getattr(gap, "geoms", [gap]):
             if g.geom_type != "Polygon" or g.area < 0.02:
@@ -340,7 +340,15 @@ def block(name, season=None, r_plants=True):
     for v, t, e in list(faces.get("riverbed", [])):         # steep parts of the gravel = bank: own surface in Unreal
         A = v[t]
         nz = np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0])
-        k = nz[:, 2] < 0.78 * np.linalg.norm(nz, axis=1)
+        ar = np.linalg.norm(nz, axis=1)
+        k = nz[:, 2] < 0.78 * ar
+        if k.any():                                         # small scraps stay river bed
+            m = trimesh.Trimesh(np.round(v, 3), t[k], process=False)
+            m.merge_vertices()
+            j = np.flatnonzero(k)
+            for c in trimesh.graph.connected_components(m.face_adjacency, nodes=np.arange(len(j)), min_len=1):
+                if ar[j[c]].sum() / 2 < 2.0:
+                    k[j[c]] = False
         if k.any():
             faces["bank"].append((v, t[k], e))
             faces["riverbed"] = [q for q in faces["riverbed"] if q[2] is not e] + [(v, t[~k], e)]
