@@ -1,6 +1,74 @@
 # -*- coding: utf-8 -*-
-"""Bergama N6 research centre, building script v112 (23 Dec 2026): guard rail ends and tail wall ends no longer run into
-other walls and slabs.
+"""v120 (24 Dec 2026): v119 with the roof infill piece over each tail wall that ends on y -18 pulled back to
+y -18.077 together with the wall under it (laptop check of v119: at the corner x 6, y -18 the upper piece reached
+y -17.64 and showed as a loose dark sliver 0.09 x 0.24 x 0.80 m beside the rail end; up to v118 the rail glass had
+cut it away). Rails are unchanged from v119 (all 19 match). Nothing else changed.
+
+v119 (24 Dec 2026): v118 with the rail GLASS on its own low-priority material too (laptop check of v118: metal
+clean, but on 5 of 19 rails the pane ran 0.09..0.46 m into the outer wall: Glass has junction priority 550 and cuts
+plaster 100 + EPS 200 until the block 600 stops it). Rail panes now use "Bergama rail glass" = copy of the template
+glass with junction priority 1; the glass WALLS keep the template glass. Nothing else changed.
+
+v118 (24 Dec 2026): v117 with the rail ends solved by material priority instead of geometry (laptop check of v117:
+7 of 19 rails still had metal running 0.12..0.27 m further than the glass, and one rail end moved into a glass wall).
+- the v117 pull-back of rail ends is taken out again (rail geometry = v116 = v115);
+- shoe + cap use their own building material "Bergama rail metal" = copy of the template metal with junction
+  priority 1 (lowest), so a wall cuts the metal where it cuts the glass pane. If it cannot be made: FLAG.
+- kept from v117: storey wall ends do not snap to the line of the rail on y 10.54.
+
+v117 (24 Dec 2026): v116 with two faults of its build fixed (laptop check 24 Dec):
+- the new rail on y 10.54 pulled the end of the wall on x 93 from y 10.24 to y 10.54 (wall end snap): storey wall
+  ends no longer snap to the line of that rail (pier with the terrace door back to y 9..10.24);
+- on 10 of 19 rails the metal shoe + cap ran 0.15..0.34 m into the wall the rail meets while the glass pane was cut
+  at the wall face (Archicad material priority): a guard rail end that lies on a solid wall's line is now pulled back
+  to that wall's near face before the rail is split in three (same step as the v101 glass ends).
+
+v116 (24 Dec 2026): v115 with ONE guard rail added on the first floor of the public part: the gallery strip
+x 88.69..93 had an open north edge on y 10.54 beside the arriving stair flight (drop 0.5..1.1 m to the flight, found
+in the entrance hall render check). Rail on y 10.54, x 88.69..93, body on the slab side. Nothing else changed.
+The lift front on x 88.69 stays open (Aras's own core: lift object without doors).
+Also (Aras's render pins "railings needs to be more like railings", "this glass should have covers on the thickness"):
+every guard rail is now three walls stacked on one line: base shoe 0.10 m (metal) + glass pane 0.96 m + cap / handrail
+0.04 m (metal), total 1.10 m, 0.10 m thick as before. Sizes are DESIGN values (Claude). Metal = first building
+material whose name holds steel / metal / alumin; if none, a FLAG is logged and the default material stays.
+
+Bergama N6 research centre, building script v115 (23 Dec 2026): FORM ALTERNATIVE to v112 (third step after v113, v114):
+the stair hall behind the gable is glazed towards the roof terrace too.
+
+v115 (review of the v114 pictures on the laptop, 23 Dec, eye view from the cafe roof terrace: "on the right (y 9..18)
+a large solid grey wall about 9 m wide and 7 m high ... a blank end wall beside a shop window"). DESIGN (mine): the
+first floor "Vertical circulation" (stair round the lift, x 88.69..93, y 10.24..18) gets glass on its EAST side, so
+the wall on x 93 is glass from y 0 to y 18 except the short solid piece with the gallery door (y 9..10.24): the
+stair is daylit and seen from the terrace. Nothing else changes.
+
+v114 (23 Dec 2026): FORM ALTERNATIVE to v112 (second step after v113):
+glass gable of the entrance hall towards the roof terrace, softer east end of the roof.
+
+v114 (review of the v113 pictures on the laptop, 23 Dec: the hall reads as the high point from the south, but "the
+7 m gable" on x 93 is a blank wall and "the east tip now drops 2.5 m from the atrium, which looks sudden"). DESIGN
+(mine, for Aras to choose against v112):
+- the void over the entrance hall gets glass on its EAST side too (glass="SE"): the tall wall on x 93 between the
+  hall and the cafe roof terrace is glass up to the roof (roof language R8: public gables glazed), so the terrace
+  looks into the hall and the height is light, not wall;
+- the roof falls less to the east: fold x 111 +7.60 -> +8.20, tip x 115 +8.10 -> +8.70 (x 93..111 now 1 in 7.5).
+- the roof rule log line prints the fold levels from the profile itself (its text was stale since v107).
+
+v113 (23 Dec 2026): FORM ALTERNATIVE to v112, the roof gets a high point over the public entrance hall.
+
+v113 (review of the v112 pictures on the laptop, 23 Dec: "one unbroken roof over a 127 m bar ... a long, even zig-zag
+of nearly the same pitch; no hierarchy that tells you where the entrance or the public part is"). DESIGN (mine, for
+Aras to choose against v112; rooms, walls, floors and stairs are unchanged, only the roof profile on y = 9):
+- the ridge over the entrance hall / atrium (x 93) rises from +9.30 to +10.60: the highest line of the building, 1.6 m
+  over the west tip, so the public entrance reads from far (roof language R5 "gathering bays stand out in the
+  skyline" and R7 "public body = long shallow plane + short steep plane": x 78..93 rises 1 in 4.2, x 93..111 falls
+  1 in 6);
+- the valley before it (x 78) drops from +7.30 to +7.00 and the two ridges west of it are calmed (x 33 +8.80 -> +8.40,
+  x 60 +8.70 -> +8.10), so the work bodies read as the quiet part and the pitch is no longer the same everywhere.
+  Lowest clear height under the roof on the first floor stays over 3.10 m (x 78, y 18: 7.00 - 0.36 - 3.50, CALC).
+Walls, roof infill pieces, V columns, window heads and zones follow the roof by the existing rules.
+NOT changed (left for Aras): V post rhythm, the research tail and its low roof (rule R12 is an open question), facades.
+
+v112 (23 Dec 2026): guard rail ends and tail wall ends no longer run into other walls and slabs.
 
 v112 (overlap audit data of the v110 / v111 builds, laptop, 22-23 Dec; Aras's rule: nothing overlaps):
 - four guard rails touched the end of a storey wall on the same line and Archicad's wall join pushed the rail 0.43..0.46 m
@@ -647,7 +715,7 @@ Keep Archicad free of clicks while it runs (SaveProject fails on "ongoing user i
 """
 import colorsys, json, math, os, shutil, sys, time, urllib.request
 
-VERSION = "v112"
+VERSION = "v120"
 HOME = os.path.expanduser("~")
 ROOT = os.path.join(HOME, "Downloads", "Bergama")
 OUT_DIR = os.path.join(ROOT, "output", "n6_building")
@@ -905,6 +973,9 @@ LIFT_S, STAIR_W = 2.24, 2.0                     # v57 Aras's stair: lift shaft s
 LIFT = 1.0                                    # v51 roof rule, v53: public atrium only: the chain is this much higher there
 LANT_RISE = 3.0                               # v53 lantern over a gathering bay: +7.00 -> +10.00 over one 6 m bay (1 in 2)
 RAIL_H = 1.1                                  # guard rails (ASSUMED)
+RAIL_GLASS = u"Bergama rail glass"                # v119: copy of the template glass with junction priority 1
+RAIL_MAT = u"Bergama rail metal"                # v118: copy of the template metal with junction priority 1
+RAIL_SHOE_H, RAIL_CAP_H = 0.10, 0.04          # v116: metal base shoe + metal cap / handrail of every guard rail (DESIGN, Claude)
 Z_RDG = Z_VAL + S10 * GRID                    # every plane is one 6 m bay wide: ridge 1.00 m over the valley
 Z1V, Z1R = FLOOR_H + Z_VAL, FLOOR_H + Z_RDG   # first floor bodies: roof underside +7.00 valley / +8.00 ridge
 ROOMS = []
@@ -967,6 +1038,7 @@ FOLDW = [(1, "v", 39.0, 9.0, 18.0), (1, "v", 52.5, 9.0, 18.0), (0, "v", 42.0, 9.
 RAILS = [("v", 6.0, -17.638, -10.5), ("v", 27.0, 0.0, 6.0), ("h", 6.0, 27.0, 30.0), ("v", -12.0, -18.0, -9.002), ("h", -18.0, -12.0, -6.002), ("v", 1.3, -4.5, -2.5), ("h", -9.0, 1.3, 5.6), ("h", 0.0, 6.0, 12.0), ("v", 12.0, -10.5, -3.0),
          ("h", -3.0, 12.0, 30.0), ("v", 30.0, -3.0, 0.0), ("v", 25.6, 15.62, 17.5), ("h", 11.3, 25.6, 29.9),
          ("v", 88.69, 15.64, 17.6), ("h", 9.0, 81.0, 93.0),   # v107
+         ("h", 10.54, 88.69, 93.0),   # v116: gallery edge beside the arriving stair flight (was open, drop to the flight)
          ("h", 18.0, 93.002, 111.0), ("v", 111.0, 0.0, 18.0), ("h", 0.0, 93.0, 111.0)]
 # outdoor seating (Aras 13:14 UTC): (name, floor, x0, y0, x1, y1, furniture kind)
 OUTSEAT = [("staff terrace", 1, -11.6, -17.6, -6.4, -9.4, "terrace"), ("gallery deck", 1, 12.3, -2.8, 27.0, -0.2, "bench"), ("cafe terrace on the roof", 1, 93.4, 0.4, 110.6, 17.6, "terrace"),
@@ -1089,10 +1161,10 @@ def layout():
     R(b, 1, "ex1b", "Exhibition, first floor", 60, 0, 63, 18, "pub", "2.1", grp="ex1", win="high", free=True)
     R(b, 1, "ex1", "Exhibition, first floor", 63, 0, 81, 18, "pub", "2.1", [("E", 13.5, W)], grp="ex1", kind="exh",
       win="high")
-    R(b, 1, "void", "Void over the entrance hall", 81, 0, 93, 9, grp="gal", kind="void", glass="S")
+    R(b, 1, "void", "Void over the entrance hall", 81, 0, 93, 9, grp="gal", kind="void", glass="SE")   # v114: glass gable to the roof terrace
     R(b, 1, "galA", "Gallery + visitors' lounge", 81, 9, 88.69, 18, "pub", "1.3", grp="gal", kind="lounge")
     R(b, 1, "galC", "Gallery + visitors' lounge", 88.69, 9, 93, 10.24, "pub", "1.3", [("E", None, 1.0)], grp="gal", free=True)
-    R(b, 1, "pst1", "Vertical circulation", 88.69, 10.24, 93, 18, grp="gal", kind="stair")
+    R(b, 1, "pst1", "Vertical circulation", 88.69, 10.24, 93, 18, grp="gal", kind="stair", glass="E")   # v115: glass to the roof terrace
 
 
 # ====================================================================== geometry from the rooms
@@ -1422,7 +1494,7 @@ def _chain(a, b, z_first, zv):
 
 
 # v75 main roof (DESIGN, mine): underside along x on the line y = 9, cross slope, the x where the south eave steps
-N6_RP = [(-16.0, 9.0), (-11.0, 8.5), (15.0, 6.0), (33.0, 8.8), (48.0, 7.3), (60.0, 8.7), (78.0, 7.3), (93.0, 9.3), (111.0, 7.6), (115.0, 8.1)]   # v103: one roof, on over the public wing; v107: valley x 48, ridge x 60
+N6_RP = [(-16.0, 9.0), (-11.0, 8.5), (15.0, 6.0), (33.0, 8.4), (48.0, 7.3), (60.0, 8.1), (78.0, 7.0), (93.0, 10.6), (111.0, 8.2), (115.0, 8.7)]   # v113: high point over the entrance hall (x 93), calmer ridges west of it; v114: softer east end
 N6_CS, N6_XK, N6_VH = 0.04, 14.4, 1.6
 # v83 public roof (DESIGN, mine): the same kind of profile
 PUB_RP = N6_RP            # v103: no roof of its own
@@ -2444,7 +2516,8 @@ def build(ac):
         "up to the folds (one per roof plane, trimmed to ONE plate), %d roof step glass strips, %d guard rails" % (
             n_f1, FLOOR_H, FLOOR_H - SLAB_T, n_roof, n_inf, sum(1 for s in XW if s.get("tag") == "roof step glass strip"),
             sum(1 for s in XW if s.get("tag") == "guard rail")))
-    log("roof rule v77: ONE folded roof over research + gate + education: 5 planes, folds on x -11 / 15 (valley +6.00) / 33 (ridge +8.80) / 60, "
+    log("roof profile on y = 9 (x underside): " + " | ".join("%.0f %+.2f" % q for q in N6_RP))
+    log("roof rule v77: ONE folded roof over all bodies (fold levels: see the profile line above), "
         "rising 0.04 per m to the south, eaves 2.40 (4.80 education south, tips 4.00); tail roof +4.60 on the research end wall -> +3.64; "
         "no gate, the court x 6..12 is open; storey height %.2f; public "
         "= asymmetric fold + one steep atrium roof with a glazed wall, glass gable triangles; %d plate pieces (%d glass), "
@@ -2464,7 +2537,7 @@ def build(ac):
     if comp is None:
         comp = {"guid": EXT_COMP_GUID}
         log("FLAG composite missing: template guid %s used" % EXT_COMP_GUID)
-    glass = wood = None
+    glass = wood = metal = None
     try:
         for at in ac.t("GetAttributesByType", {"attributeType": "BuildingMaterial"}).get("attributes") or []:
             nm_ = (at.get("name") or "").lower()
@@ -2475,8 +2548,45 @@ def build(ac):
             if wood is None and ("timber" in nm_ or "wood" in nm_):
                 wood = aid
                 log("timber: building material %s" % at.get("name"))
+            if metal is None and ("steel" in nm_ or "metal" in nm_ or "alumin" in nm_):
+                metal = aid
+                log("rail shoe + cap: building material %s" % at.get("name"))
     except Exception as ex:
         log("materials not read (%s): defaults" % ex)
+    # ---- v118: rail shoe + cap get their own building material = a copy of the metal found above with the LOWEST
+    # junction priority, so every wall a rail end runs into cuts the metal exactly as it cuts the glass pane
+    rail_glass = glass                                  # v119: the rail panes get a low-priority copy of the glass too
+    def low_copy(src, name):
+        """v118/v119: building material name = copy of src (fill, pens, surface) with junction priority 1; its id or None"""
+        try:
+            row = None
+            for fields_ in (["cutFillIndex", "cutFillPen", "cutFillBackgroundPen", "cutSurfaceIndex"], ["cutFillIndex", "cutFillPen", "cutFillBackgroundPen"]):
+                try:
+                    det_ = ac.t("GetBuildingMaterials", {"attributeIds": [{"attributeId": src}], "fields": fields_})
+                    rows_ = det_.get("attributes") or det_.get("buildingMaterials") or []
+                    row = (rows_[0].get("buildingMaterial") or rows_[0]) if rows_ else None
+                    if row:
+                        break
+                except Exception:
+                    row = None
+            bm_ = {"name": name, "connPriority": 1}
+            for k_ in ("cutFillIndex", "cutFillPen", "cutFillBackgroundPen", "cutSurfaceIndex"):
+                if row and row.get(k_) is not None:
+                    bm_[k_] = row[k_]
+            ac.t("CreateBuildingMaterials", {"overwriteExisting": True, "buildingMaterialDataArray": [bm_]})
+            got_ = next((at for at in ac.t("GetAttributesByType", {"attributeType": "BuildingMaterial"}).get("attributes") or []
+                         if at.get("name") == name), None)
+            if got_:
+                log("guard rails: own building material %s, junction priority 1 (%s)" % (name, ", ".join(sorted(k for k in bm_ if k not in ("name", "connPriority"))) or "no fill / surface copied  FLAG"))
+                return got_.get("attributeId") or {"guid": got_.get("guid")}
+            log("FLAG %s not found after creating it: the template material stays (rail ends may run into walls)" % name)
+        except Exception as ex:
+            log("FLAG %s not made (%s): the template material stays (rail ends may run into walls)" % (name, str(ex)[:160]))
+        return None
+    if metal:
+        metal = low_copy(metal, RAIL_MAT) or metal
+    if glass:
+        rail_glass = low_copy(glass, RAIL_GLASS) or glass
     if not glass:
         log("FLAG no glass building material in the file: glass walls + skylights take the defaults")
     if not wood:
@@ -2557,13 +2667,21 @@ def build(ac):
     # ---- walls (zCoordinate = height over the wall's HOME storey, proven on v29; tops in this script are absolute)
     W, WS = [], []
     n_pull = 0
+    pulled_c = []
     for s in SEG:       # v112: tail walls that end on y -18 stop 2 mm clear of the wall on y -18 (no join into the slab)
         if s["fl"] == 0 and s["ax"] == "v" and abs(s["b"] + 18.0) < 1e-6 and s["a"] < -18.5 and not any(
                 q is not s and q["fl"] == 0 and q["ax"] == "v" and abs(q["c"] - s["c"]) < 1e-6 and abs(q["a"] + 18.0) < 1e-6
                 and q["k"][0] == s["k"][0] == "ex" for q in SEG):      # not where the same outer wall runs on north of y -18
             s["b"] = -18.077
             n_pull += 1
-    log("tail walls ending on y -18 pulled back to y -18.077: %d" % n_pull)
+            pulled_c.append(s["c"])
+    n_pull_up = 0
+    for x_ in XW:       # v120: the roof infill piece over such a tail wall ends with it (was left at y -18 and ran on to -17.64)
+        if x_.get("tag") == "roof infill" and x_["fl"] == 0 and x_["ax"] == "v" and abs(x_["b"] + 18.0) < 1e-6 and x_["a"] < -18.1 \
+                and any(abs(x_["c"] - c_) < 1e-6 for c_ in pulled_c):
+            x_["b"] = -18.077
+            n_pull_up += 1
+    log("tail walls ending on y -18 pulled back to y -18.077: %d (+ %d roof infill pieces over them)" % (n_pull, n_pull_up))
     for s in SEG + XW:
         typ, t_, inside = s["k"][:3]
         fl = s["fl"]
@@ -2607,6 +2725,8 @@ def build(ac):
                 for d_j in lines_:
                     if d_j is d_i or d_j["floorIndex"] != d_i["floorIndex"]:
                         continue
+                    if id(d_j) in NOLINE and id(d_i) not in RAIL_IDS:
+                        continue                        # v117: a storey wall end never moves to the line of this rail
                     bj, ej = d_j["begCoordinate"], d_j["endCoordinate"]
                     vx, vy = ej["x"] - bj["x"], ej["y"] - bj["y"]
                     lj = math.hypot(vx, vy) or 1.0
@@ -2626,6 +2746,8 @@ def build(ac):
                     d_i[end_] = P(*best[1])
                     n_ += 1
         return shifts, n_
+    RAIL_IDS = set(id(d_) for d_, s_ in zip(W, WS) if s_.get("tag") == "guard rail")
+    NOLINE = set(id(d_) for d_, s_ in zip(W, WS) if s_.get("tag") == "guard rail" and s_["ax"] == "h" and abs(s_["c"] - 10.54) < 1e-6)
     sh_, n_snap = snap_ends(W, W)                       # v99: ALL walls (runs, roof infill, rails, lift core)
     # ---- v101 (Aras 22:03 UTC): a glass end on another (solid) wall's line stops at that wall's near face
     def body_band(d_j, s_j):
@@ -2639,7 +2761,7 @@ def build(ac):
         return bj, (vx, vy), lj, (nx, ny), s_j["k"][1]
     n_gl = 0
     for i_, (d_i, s_i) in enumerate(zip(W, WS)):
-        if s_i["k"][0] != "gl":
+        if s_i["k"][0] != "gl":        # v118: glass walls only again (the v117 rail pull-back is taken out)
             continue
         for end_, oth_ in (("begCoordinate", "endCoordinate"), ("endCoordinate", "begCoordinate")):
             E_, O_ = d_i[end_], d_i[oth_]
@@ -2671,6 +2793,28 @@ def build(ac):
             s_["_db"] = s_.get("_db", 0.0) + d_
     log("reference lines: %d wall ends moved to the crossing of their lines (Outside body: composite %s, basic %s)" % (
         n_snap, BODY["Composite"], BODY["Basic"]))
+    # ---- v116 (Aras's render pins 24 Dec: "railings needs to be more like railings", glass needs covers): every guard
+    # rail = base shoe (metal) + glass pane + cap / handrail (metal), three walls stacked on the same line, no overlap
+    n_rp = 0
+    for d_, s_ in list(zip(W, WS)):
+        if s_.get("tag") != "guard rail":
+            continue
+        z_, h_ = d_["zCoordinate"], d_["height"]
+        for zz_, hh_, part_ in ((z_, RAIL_SHOE_H, "shoe"), (z_ + h_ - RAIL_CAP_H, RAIL_CAP_H, "cap")):
+            e_ = dict(d_)
+            e_["zCoordinate"], e_["height"] = round(zz_, 4), hh_
+            if metal:
+                e_["buildingMaterialId"] = metal
+            q_ = dict(s_)
+            q_["ops"], q_["part"] = [], part_
+            W.append(e_)
+            WS.append(q_)
+            n_rp += 2 if part_ == "cap" else 0
+        d_["zCoordinate"], d_["height"] = round(z_ + RAIL_SHOE_H, 4), round(h_ - RAIL_SHOE_H - RAIL_CAP_H, 4)
+        if rail_glass:
+            d_["buildingMaterialId"] = rail_glass
+    log("guard rails: %d rails = shoe %.2f m + glass %.2f m + cap %.2f m (%d extra walls)%s" % (
+        n_rp // 2, RAIL_SHOE_H, RAIL_H - RAIL_SHOE_H - RAIL_CAP_H, RAIL_CAP_H, n_rp, "" if metal else "  FLAG no steel / metal / aluminium building material found: shoe + cap keep the default material"))
     wg = ac.create("CreateWalls", "wallsData", W, "walls (%d runs + %d upper pieces and rails)" % (len(SEG), len(XW)))
     for s, g in zip(WS, wg):
         s["guid"] = g
