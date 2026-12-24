@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""N6 room layout, version 10 (24 Dec 2026): every change Aras marked on the zone plans, applied to the rooms measured in v115 (zone_plans_n6_v1.json) -> zone_plans_n6_v10.json, drawn by bergama_zone_plans_v1.py.
+"""N6 room layout, version 11 (24 Dec 2026): every change Aras marked on the zone plans, applied to the rooms measured in v115 (zone_plans_n6_v1.json) -> zone_plans_n6_v11.json, drawn by bergama_zone_plans_v1.py.
 Run from the repository root. Coordinates: building metres, x along the building, y 0 = river side front, 18 = back; the last step mirrors x -> 105 - x."""
 import json
 from shapely.geometry import box
@@ -57,19 +57,19 @@ add('Passage',0,'circ',[[-12,-15,-3,-13.5]],'w')
 # ---- public wing (Aras 15:15 UTC): x 60..66 entrance + core, x 66..87 cafe, WCs, stores, x 87..111 exhibition
 for q in ([63,0,78,18],[78,0,81,6],[78,12,81,18],[81,0,93,10.24],[93,10.315,105,11.965],[93,11.965,96,18],[96,11.965,99,18],[99,11.965,102,18],[102,11.965,105,18],[105,11.965,111,15],[105,15,111,18],[93,0,111,9]): drop(0,q)
 for q in ([63,0,81,18],[81,9,88.69,18]): drop(1,q)
-add('Corridor',0,'circ',[[60,6,87,9]],'w')
+add('Corridor',0,'circ',[[60,6,82.5,9]],'w')
 add('Entrance hall',0,'calm',[[60,0,72,6]],'ws')
-add('Temporary exhibition',0,'calm',[[72,0,87,6]],'s')
+add('Exhibition store',0,'service',[[72,0,82.5,6]],'s')
 add('Lobby',0,'circ',[[60,9,66,11.3]],'w')
 add('Stair core',0,'circ',[[60,11.3,66,18]],'wn')
 add('WC women',0,'service',[[66,9,70.5,18]],'n')
 add('WC men',0,'service',[[70.5,9,75,18]],'n')
 add('First aid + baby room',0,'calm',[[75,9,78,18]],'n')
-add('Storage',0,'service',[[78,9,81,18]],'n')
-add('Exhibition store',0,'service',[[81,9,87,18]],'n')
+add('Security',0,'service',[[78,9,82.5,10.5]],'')
+add('Storage',0,'service',[[78,10.5,82.5,18]],'n')
 for f in (0,1):
     s=[r for r in R if r['floor']==f and r['role']=='circ' and any(abs(q[0]-88.69)<.01 and abs(q[2]-93)<.01 for q in r['rects'])]; assert len(s)==1,s; print('old stairs out',f,s[0]['name'],s[0]['rects']); R.remove(s[0])
-add('Exhibition',0,'calm',[[87,0,111,18]],'sne')
+add('Exhibition',0,'calm',[[82.5,0,111,18]],'sne')
 add('Corridor',1,'circ',[[60,6,87,9]],'we')
 add('Lobby',1,'circ',[[60,9,66,11.3]],'w')
 add('Stair core',1,'circ',[[60,11.3,66,18]],'wn')
@@ -90,7 +90,7 @@ for o in D['void']:
 for o in D['open']:
     if o['name']=='Covered yard': o['name']='Entrance atrium, open to the roof'; o['big']=4.0; o['label']=[49,10,59,18]
 D['doors']=[d for d in D['doors'] if d['name'] not in ('Conference and teaching','Public entrance')]+[{'name':'Main entrance, education','at':[48.0,7.5],'out':[1,0]},{'name':'Main entrance, public wing','at':[60.0,7.5],'out':[-1,0]},{'name':'Lab, outer side','at':[-12.0,-14.25],'out':[-1,0]}]
-D['what']+=' v10: change of Aras, 24 Dec 2026 15:12 UTC (corridor to the covered yard, new core, storage) and 15:15 UTC (public wing: entrance + core, cafe + WCs + stores, exhibition), 15:15:48 UTC (yard open to the roof), 15:24 UTC (upper cafe, so that the bridge leads somewhere), 15:25 UTC (study lounge instead of gallery bridge + notch), 15:26 + 15:27 UTC (door from the lab to its outer long side, through a 1.5 m corridor where he drew it, space from the soil + water lab), 15:29 UTC (old public stairs out on both floors, upper cafe corner as plain rooms with a corridor), 15:33 UTC (ground floor cafe out, corridor on the line of the entrance door), 15:35 UTC (foyer + break lounge in one, janitor room split, inner half to the farmer workshop), 15:37 UTC (building mirrored left to right, as in masterplan 123-son), 19:44 UTC (emergency exit from the stage to the court out). Rooms marked "proposal" are not in the Archicad model yet: area = outline less 0.36 m at outside and 0.075 m at inside walls.'
+D['what']+=' v11: change of Aras, 24 Dec 2026 15:12 UTC (corridor to the covered yard, new core, storage) and 15:15 UTC (public wing: entrance + core, cafe + WCs + stores, exhibition), 15:15:48 UTC (yard open to the roof), 15:24 UTC (upper cafe, so that the bridge leads somewhere), 15:25 UTC (study lounge instead of gallery bridge + notch), 15:26 + 15:27 UTC (door from the lab to its outer long side, through a 1.5 m corridor where he drew it, space from the soil + water lab), 15:29 UTC (old public stairs out on both floors, upper cafe corner as plain rooms with a corridor), 15:33 UTC (ground floor cafe out, corridor on the line of the entrance door), 15:35 UTC (foyer + break lounge in one, janitor room split, inner half to the farmer workshop), 15:37 UTC (building mirrored left to right, as in masterplan 123-son), 19:44 UTC (emergency exit from the stage to the court out), 19:46 UTC (security + storage and the exhibition store where he drew them, line x 82.5; 19:47 UTC main exhibition grows up to that line). Rooms marked "proposal" are not in the Archicad model yet: area = outline less 0.36 m at outside and 0.075 m at inside walls.'
 # no two rooms overlap, floor outline the same as before
 O=json.load(open('kit/Data/zone_plans_n6_v1.json',encoding='utf-8'))['rooms']
 for f in (0,1):
@@ -111,4 +111,4 @@ for d in D['doors']:
     o=d.get('out') or ((0,1) if d['at'][1]==0 else (1,0)); d['at']=[round(105-d['at'][0],3),d['at'][1]]; d['out']=[-o[0],o[1]]
 D['parts']=[[n,105-b,105-a] for n,a,b in D['parts']][::-1]
 D['legend_x']=-6; D['title_up']=8
-json.dump(D,open('kit/Data/zone_plans_n6_v10.json','w',encoding='utf-8'),indent=0,ensure_ascii=False)
+json.dump(D,open('kit/Data/zone_plans_n6_v11.json','w',encoding='utf-8'),indent=0,ensure_ascii=False)

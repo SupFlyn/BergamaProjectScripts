@@ -2,7 +2,7 @@
 """bergama_zone_plans_v1.py (24 Dec 2026): zone diagram of a whole building, floor by floor: every room as a plain coloured area with its name
 and m2, no furniture, no people, no dimensions; legend with the area of each group, north arrow, river side.
 Rooms with "changed" in the data get an orange line, and the legend shows the change against "before"; --clean leaves both out.
-  python bergama_zone_plans_v1.py --data zone_plans_n6_v10.json --out DIR      -> <name>_zones.pdf (A2 landscape, 1:250) + <name>_zones.png
+  python bergama_zone_plans_v1.py --data zone_plans_n6_v11.json --out DIR      -> <name>_zones.pdf (A2 landscape, 1:250) + <name>_zones.png
 Colours = the six zone colours of 13 Dec 2026 (palette_final_2026-12-13/v4/zone_interior_v4_roles.png);
 halls are white as on the 1:200 plans, because E2E1DC can hardly be told from the public DED9D2. Letters 2.5 mm or bigger.
 Works when the log ends with "RESULT ok". Needs PyMuPDF and shapely."""
@@ -17,7 +17,7 @@ from shapely.ops import unary_union
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 arg = lambda k, d=None: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d
-SRC = arg("--data", "zone_plans_n6_v10.json")
+SRC = arg("--data", "zone_plans_n6_v11.json")
 D = json.load(open(SRC if os.path.isfile(SRC) else os.path.join(HERE, "..", "Data", SRC), encoding="utf-8"))
 OUT = arg("--out", ".")
 if "--clean" in sys.argv:                                          # the plan alone, without the marks of what changed
@@ -88,6 +88,9 @@ def label(rects, name, area, big=4.0, edge=1.0):
                         else:
                             text((x0 + x1) / 2, (y0 + y1) / 2 + off, r, mm, 0, "c")
                     return
+    if area:                                                       # a very small room: its name alone
+        print("NOTE %s: only the name fits, %s left out" % (name, area))
+        return label(rects, name, "", big, edge)
     FLAGS.append("no room for the name %s" % name)
 
 
