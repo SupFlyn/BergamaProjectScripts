@@ -11,6 +11,12 @@
 "Ground floor",
 "First floor"
 ],
+"why": {
+"Residents": "Meet, make and move",
+"Students": "Quiet, away from the noise",
+"Youth": "Their own corner upstairs",
+"Visitors": "Open right at the way in"
+},
 "words": {
 "booked": "Studios, events"
 },

@@ -31,9 +31,13 @@ W, H = 152.2, 76.0
 VB = 7228.3823513                                                   # width of the masterplan drawing in its units
 # place on the site (MB_TABLE of the site model script), offset of the render model, court (or another starting point: say = its name; at = its place in the window, win = width of the window in m) in model m
 PLACE = {"begum": {"origin": (30523.937, 31516.079), "rot": 321.588, "offset": (54, -77), "court": (44.0, 10.0), "file": "link_to_the_river"},
-         "hub": {"origin": (29695.203, 32668.687), "rot": 310.094, "offset": (14, 1), "court": (44.5, 18.5), "say": "Entrance", "at": (0.62, 0.39), "win": 235.0, "file": "link_to_the_river",
+         "hub": {"origin": (29695.203, 32668.687), "rot": 310.094, "offset": (14, 1), "court": (44.5, 18.5), "say": "Entrance", "at": (0.58, 0.315), "win": 261.0, "file": "link_to_the_river",
                  # two ways in, drawn as one figure: the space between the blocks and the ramp that starts there; the way to the stream is measured from the foot of the ramp
-                 "figure": [(39.6, 14.0, 49.6, 28.0), (1.0, 11.4, 47.5, 14.2)], "tip": ((47.5, 12.8), (52.0, 12.8)), "from": {"stream": (-1.5, 12.8)}, "under": ("Ramp to first floor", (24.0, 7.5))}}
+                 "figure": [(39.6, 14.0, 49.6, 28.0), (1.0, 11.4, 47.5, 14.2)], "tip": ((47.5, 12.8), (52.0, 12.8)), "from": {"stream": (-1.5, 12.8)}, "under": ("Ramp to first floor", (24.0, 5.5)),
+                 # places around the building; levels as the masterplan writes them, floor 0 = PLACE of the render script; views = cameras of the pictures on the sheet (place, looks to)
+                 "names": [("Market square", (-32.0, 44.0)), ("Play area", (117.0, 8.0)), ("River walk", (66.0, -57.5))],
+                 "levels": [("+89.22", (-17.0, 61.0)), ("+76.59", (50.0, -49.5)), ("±0.00 = +81.92", (85.0, 27.5))],
+                 "views": [("Title", (62, -97), (50, 0)), ("1", (-38, 24), (6, 24)), ("2", (69.5, -15.8), (52, -4.5))]}}
 CELL = 0.5                                                          # m, raster of the ways
 
 
@@ -165,6 +169,22 @@ def main():
         s.text(t[0] + (3 if name == "stream" else -3), t[1] + 1.5, "%.0f m" % m, "drawing_label", al="l" if name == "stream" else "r", halo=True)
         t = on(p[-1:])[0]
         s.text(t[0] + 4, t[1] + (4.5 if name == "stream" else 2.5), "Stream" if name == "stream" else "Street", "drawing_label", bold=True, halo=True)
+    for t, p in P.get("names", []):
+        x, y = on(plan([p]))[0]
+        s.text(x, y, t, "drawing_label", al="c", halo=True)
+    for t, p in P.get("levels", []):
+        x, y = on(plan([p]))[0]
+        s.text(x, y, t, "small_room", al="c", halo=True)
+    for t, p, to in P.get("views", []):                             # eye point with its opening, number of the picture beside it
+        a, b = on(plan([p, to]))
+        d = (b - a) / np.linalg.norm(b - a)
+        n = np.array((-d[1], d[0]))
+        s.poly([[a, a + d * 7 + n * 3.6, a + d * 7 - n * 3.6]], INK)
+        s.dot(*a, 1.0, INK, INK)
+        q = a - d * 3.6
+        s.text(q[0], q[1] + 1.75, t, "drawing_label", bold=True, al="c", halo=True)
+        if not (3 < q[0] < W - 3 and 3 < q[1] < H - 1):
+            log("FLAG viewpoint %s is outside the window" % t)
     s.box(0, 0, W, H, pen("edge")[1])
     S1.scale_north(s, W - 2, H - 3, WIN * 1000 / W, 20)
     S1.north(s, W - 8, 11)

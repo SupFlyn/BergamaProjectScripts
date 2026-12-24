@@ -818,16 +818,16 @@
    },
    {
     "x": 550,
-    "y": 115,
+    "y": 154,
     "w": 160,
-    "h": 155,
+    "h": 116,
     "kind": "diagram",
     "label": "Link to the river",
     "detail": ""
    },
    {
     "x": 720,
-    "y": 115,
+    "y": 113,
     "w": 101,
     "h": 155,
     "kind": "diagram",
@@ -959,6 +959,15 @@
     "kind": "scaled",
     "label": "Section C-C 1:200",
     "detail": ""
+   },
+   {
+    "x": 550,
+    "y": 113,
+    "w": 160,
+    "h": 39,
+    "kind": "diagram",
+    "label": "Location in the masterplan",
+    "detail": "N1 to N6, own place filled"
    },
    {
     "x": 20,

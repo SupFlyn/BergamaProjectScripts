@@ -212,6 +212,29 @@ def main():
             sec.poly([(x, z), (x + 3.4, z)], None, "808080", close=False)
             sec.poly([(x + 0.4, z), (x + 0.1, z + 0.4), (x + 0.7, z + 0.4)], "FFFFFF", "4A4A4A")
             text(x + 0.95, z + 0.18, t, SIZES["drawing_label"])
+        for q in s.get("tops", []):                                 # highest cut point of one part of the building, read from the cut
+            z = max(p[1] for c in U for p in c.exterior.coords if q["in"][0] <= p[0] <= q["in"][1])
+            x = q["x"]
+            sec.poly([(x, z), (x + 3.4, z)], None, "808080", close=False)
+            sec.poly([(x + 0.4, z), (x + 0.1, z + 0.4), (x + 0.7, z + 0.4)], "FFFFFF", "4A4A4A")
+            text(x + 0.95, z + 0.18, "%+.2f" % z, SIZES["drawing_label"])
+        for q in s.get("names", []):                                # name of a building part, thin line to it
+            (x, z), (u, v) = q["at"], q["to"]
+            w = font.text_length(q["t"], SIZES["drawing_label"] / 0.716 * MM) / sec.k
+            level = abs(u - x) > w / 2                               # beside the part: the line starts at the end of the word
+            sec.poly([(x + (w / 2 + 0.2) * np.sign(u - x), z + 0.35), (u, v)] if level else [(x, z - 0.2), (u, v)], None, "4A4A4A", close=False)
+            text(x - w / 2, z, q["t"], SIZES["drawing_label"])
+        if s.get("sun"):                                            # noon sun on the shortest day, turned into the plane of the section
+            q = s["sun"]
+            out_, in_, sill, head = q["window"]
+            d = q["side"]
+            steep = lambda tilt: np.tan(np.radians(90 - 39.11952 + tilt)) / q["turn"]
+            t = steep(-23.44)
+            a_, b_ = out_ - d * (head - q["floor"]) / t, in_ - d * (sill - q["floor"]) / t
+            sec.poly([(out_ + d * 2, head + 2 * t), (out_, head), (a_, q["floor"]), (b_, q["floor"]), (in_, sill), (out_ + d * 2, sill + (2 + abs(out_ - in_)) * t)], "EBC8A8", None)
+            print("%s: December sun reaches %.1f m into the room" % (s["name"], abs(in_ - a_)))
+            x, z = q["text_at"]
+            text(x, z, "21 December, noon", SIZES["drawing_label"])
         x, z = s["title_at"]
         text(x, z, "Section %s  1:%d" % (s["title"], J["scale"]), SIZES["drawing_title"])
         if s.get("bar_at"):
