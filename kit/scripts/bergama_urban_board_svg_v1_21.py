@@ -344,7 +344,7 @@ def main():
     north(p1, x + w - 40, y + 24, 14)
     x, y, w, h = I["Sources"]
     line, n = "", 0
-    for s in (TX["sources"], TX["ai_note"]):
+    for s in (TX["sources"].get("B1", ""), TX["ai_note"]):
         for q in s.split() + [None]:                           # wrapped to the box
             if q and F[False].text_length(line + " " + q, T["caption"] / 0.716 * MM) / MM <= w:
                 line = (line + " " + q).strip()
@@ -352,7 +352,7 @@ def main():
                 txt(p1, x, y + 8 + 7 * n, line, "caption")
                 line, n = q or "", n + 1
     for k in ("sources", "ai_note"):
-        if not TX[k]:
+        if not (TX[k].get("B1") if k == "sources" else TX[k]):
             log("FLAG %s is still empty (board_texts_v1.json)" % k)
     for k, v in NODE_SLIDE.items():
         if v:
