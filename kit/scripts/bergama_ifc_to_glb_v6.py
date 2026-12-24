@@ -635,7 +635,7 @@ def close_edges(S, foot=None, down=0.3, floor=0.0):
         print("FLAG close_edges: no building footprint: faces inside the building are not held back")
     else:
         shapely.prepare(core)
-    K = [k for k in S if k[0].startswith("SITE-Terrain") and not re.search("water|brown|stonework - 13", k[1], re.I)]
+    K = [k for k in S if k[0].startswith("SITE-Terrain") and not re.search("water|brown|stonework - 13|river bed|earth bank", k[1], re.I)]
     r3 = lambda q: (round(q[0], 2), round(q[1], 2))
     n, m, held = collections.Counter(), 0, 0.0
     for k in K:
@@ -713,6 +713,22 @@ def convert(src, dst, site_only=False):
             a = F.a(k)
             for c in refs(a[5]):
                 agg[c] = refs(a[4])[0]
+    bm = collections.defaultdict(str)                    # building material names of the site ground (24 Dec 2026)
+    for k, (t, _) in E.items():
+        if t == "IFCRELASSOCIATESMATERIAL":
+            a = F.a(k)
+            todo, seen = refs(a[5]), []
+            while todo:
+                x = todo.pop()
+                if x in seen or not E[x][0].startswith("IFCMATERIAL"):
+                    continue
+                seen.append(x)
+                if E[x][0] == "IFCMATERIAL":
+                    nm = txt(F.a(x)[0])
+                    for c in refs(a[4]):
+                        bm[c] += "|" + nm
+                else:
+                    todo += [int(q) for q in re.findall(r"#(\d+)", str(E[x][1]))]
     lay = {}                                             # v3: Archicad layer of every representation / item
     for k, (t, _) in E.items():
         if t == "IFCPRESENTATIONLAYERASSIGNMENT":
@@ -768,6 +784,10 @@ def convert(src, dst, site_only=False):
                         mine += [tuple(q * scale for q in app(mm, p)) for out, _h in F.faces(it) for p in out]
                         continue
                     sf = txt(a[2]) if t == "IFCBUILDINGELEMENTPART" and a[2] != "$" else sty.get(it) or "no surface"
+                    if t == "IFCSITE" and re.search("river bed concrete", bm[k] + "|" + sf, re.I) and not re.search("water", sf, re.I):
+                        sf = "River bed"                     # the concrete bed has its own building material
+                    elif t == "IFCSITE" and "bergama ground" in bm[k].lower() and sf == "Stonework - 13":
+                        sf = "Earth bank"
                     fs = []
                     for out, holes in F.faces(it):
                         n, tr = triang([tuple(q * scale for q in app(mm, p)) for p in out], [[tuple(q * scale for q in app(mm, p)) for p in h] for h in holes], F.bad)
