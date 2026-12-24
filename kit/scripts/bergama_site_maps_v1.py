@@ -28,7 +28,7 @@ SECTIONS = {"S1": (((29552.11, 32345.6), (29945.02, 32700.41)), 67.80),
             "S8": (((30157.18, 31626.92), (30629.14, 31887.84)), 55.13),
             "S4": (((30901.21, 30743.18), (31333.72, 31050.96)), 43.59)}   # the booklet's cuts that cross the stream: ends (survey m), bed level; from kit/Data/bergama_12sectionsRhino_data.py
 PHOTOS = [("1", (29770.11, 32334.38)), ("2", (29808.10, 32265.92)), ("3", (30030.37, 32115.50)), ("4", (29685.49, 32516.00))]   # GPS of the four photos on the sheet, site_photos.tsv
-BRIDGES = [("Ulucami bridge", 496), ("Tabak bridge", 738), ("Üç Kemer", 1155), ("Adnan Menderes road bridge", 1797)]            # m along the frame, survey layer "bridges"
+BRIDGES = [("Ulucami Köprüsü", 496), ("Tabak Köprüsü", 738), ("Üç Kemer Köprüsü", 1155), ("Adnan Menderes Bulvarı", 1797)]            # m along the frame, survey layer "bridges"
 LOG = []
 
 
@@ -350,9 +350,9 @@ def main():
     m = Map(SMALL)
     base(m, False)
     m.put(others, "existing", mm=0.06)
-    L = [("Homes and others", pen("existing")[0]), ("Shops", pen("marker")[0]), ("Shop below, home above", pen("route")[0]), ("Civic", GREY), ("Heritage and worship", INK)]
+    L = [("Homes and others", pen("existing")[0]), ("Shops", pen("marker")[0]), ("Shop below, home above", pen("route")[0]), ("Civic", GREY), ("Heritage and mosques", pen("heritage")[0])]
     for sh, (_, f) in zip((shops, mixed, civic, sacred + heritage), L[1:]):
-        m.put(sh, None, f, GREY, 0.06)
+        m.put(sh, None, f, pen("heritage")[1] if f == pen("heritage")[0] else GREY, 0.06)
     strip("land_use_heritage", "Land use and heritage", [("area", f, GREY, n) for n, f in L], m)
 
     # 3 public spaces and open ground
@@ -360,7 +360,8 @@ def main():
     base(m, False)
     ground = edge.get("E9DEC8", "D5D3D0", "F2E6E5")
     m.put(ground, None, pen("paving")[0], GREY, 0.1)
-    m.put(others + shops + mixed + civic + sacred + heritage, "existing", mm=0.06)
+    m.put(others + shops + mixed + civic, "existing", mm=0.06)
+    m.put(sacred + heritage, "heritage", mm=0.06)
     m.put([([q], False) for q in osm["park"] if len(q) > 2], "lawn", mm=0.1)
     m.put([([q], False) for q in osm["play"] if len(q) > 2], None, pen("route")[0], pen("route")[1], 0.18)
     pts = [q.mean(0) for q in osm["cafe"] if inside(q)]
@@ -388,7 +389,8 @@ def main():
     log("walking map: %d street pieces, index %.0f to %.0f" % (sum(len(q) for _, q in streets), streets[0][0], streets[-1][0]))
     m = Map(SMALL)
     base(m, False)
-    m.put(others + shops + mixed + civic + sacred + heritage, "existing", mm=0.06)
+    m.put(others + shops + mixed + civic, "existing", mm=0.06)
+    m.put(sacred + heritage, "heritage", mm=0.06)
     tone = [(5, pen("paving")[0], "Few"), (15, pen("route")[0], "Some"), (35, pen("marker")[0], "Many"), (101, INK, "Most")]
     for v, sh in streets:
         m.put(sh, None, next(f for t, f, _ in tone if v < t), None)
@@ -412,7 +414,7 @@ def main():
     m = Map(BIG)
     base(m)
     m.put(others + shops + mixed + civic, "existing", mm=0.08)
-    m.put(sacred + heritage, None, INK, INK, 0.08)
+    m.put(sacred + heritage, "heritage", mm=0.08)
     m.put(use.get("5D808E"), None, None, pen("water")[1], 0.35)
     bands = dict((n, [(rs, eo) for rs, eo in edge.get(c) if max(np.asarray(q)[:, 1].max() for q in rs) < D0 - 3 or n != "Buildings"]) for n, c, _, _ in kinds)
     for n, _, f, _ in kinds:
@@ -439,7 +441,7 @@ def main():
     s.text(m.w, T["drawing_title"], "The water flows from left to right", al="r")
     m.onto(s, 0, GAP)
     x0, y = m.w + 7, GAP + 4
-    rows = [("area", *pen("water"), "Stream"), ("area", *pen("tree"), "Trees"), ("area", *pen("lawn"), "Grass"), ("area", *pen("existing"), "Building"), ("area", INK, INK, "Heritage"),
+    rows = [("area", *pen("water"), "Stream"), ("area", *pen("tree"), "Trees"), ("area", *pen("lawn"), "Grass"), ("area", *pen("existing"), "Building"), ("area", *pen("heritage"), "Heritage and mosques"),
             ("line 0.25 [4 1.5 1 1.5] 0", None, INK, "Study area"), ("dot", (1, 1, 1), INK, "Photo below")]
     for q in rows:
         legend(s, x0, y, [q], 90)

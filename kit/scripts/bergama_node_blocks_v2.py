@@ -411,12 +411,13 @@ def block(name, L, P, T, out):
             for c, parts in T["real"].items():                         # the model's own canopy, where it stands on the outline of the plan
                 p = b.local(np.concatenate([t.reshape(-1, 3) for t, k, f_ in parts if k != "steel"])[:, :2])
                 high = np.median([np.ptp(t[:, :, 2]) for t, k, f_ in parts if f_])
-                if MultiPoint(p).convex_hull.intersection(q).area > .5 * q.area and (np.abs(p).max() > SIZE / 2 or high > 6):
-                    log("%s: canopy %d of the model %s, drawn by the module rule" % (name, c, "is cut by the edge" if high <= 6 else "stands on %.1f m columns" % high))
+                if MultiPoint(p).convex_hull.intersection(q).area > .5 * q.area and (np.abs(p).max() > SIZE / 2 or high > 8):
+                    log("%s: canopy %d of the model %s, drawn by the module rule" % (name, c, "is cut by the edge" if high <= 8 else "stands on %.1f m columns" % high))
                 elif MultiPoint(p).convex_hull.intersection(q).area > .5 * q.area:
                     p = [(np.concatenate([b.local(t.reshape(-1, 3)[:, :2]), t.reshape(-1, 3)[:, 2:]], 1).reshape(-1, 3, 3), k, f_) for t, k, f_ in parts]
                     feet = [t.reshape(-1, 3)[t.reshape(-1, 3)[:, 2].argmin()] for t, k, f_ in p if f_]
-                    dz = np.median([zat(v[:2]) - v[2] for v in feet if np.abs(v[:2]).max() < SIZE / 2])
+                    feet = [v for v in feet if v[2] >= np.median([w[2] for w in feet])]                    # those on the bank; columns in the river run down to the bed
+                    dz = np.median([zat(v[:2]) - v[2] for v in feet])
                     p = [(t[(np.abs(t[:, :, :2]) < SIZE / 2).all((1, 2))], k) for t, k, f_ in p]
                     use = [(t + (0, 0, dz), k) for t, k in p if len(t)]
                     log("%s: canopy %d of the model used, moved %.2f m in height onto this ground" % (name, c, dz))
