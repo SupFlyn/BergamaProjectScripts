@@ -116,7 +116,7 @@ BLOCKS = {
     "d2_high_seating": dict(at=(30815.76, 31182.35), water=-127.5, season="winter"),
     "a_low_terrace": dict(at=(29742.55, 32509.42), water=-146.0, season="summer"),
     "c1_quay_promenade": dict(at=(29798.74, 32428.17), water=-165.4, season="winter"),
-    "j_road_wall": dict(at=(30016.5, 32137.5), water=26.2, season="winter"),
+    "j_road_wall": dict(at=(30012.01, 32135.29), water=26.2, season="winter"),
     "d1_gravel_promenade": dict(at=(31109.0, 30920.0), water=-144.4, season="winter"),
     "e1_reed_bank": dict(at=(30999.0, 31060.0), water=-136.5, season="winter"),
     "e2_natural_bank": dict(at=(29676.0, 32563.0), water=24.6, season="winter"),
