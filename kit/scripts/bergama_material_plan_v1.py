@@ -1,7 +1,7 @@
 """Material plan: the surfaces along a section line seen from above, with real textures and a table of widths.
 Lies below the section at the same scale and with the same x, so both line up.
 Runs in the cloud:  python3 bergama_material_plan_v1.py DATA.json --textures DIR --out FILE.pdf
-DATA.json: scale, x [from, to], v [from, to], surfaces [{texture, outline, holes}], water [{o, h}], kerbs, houses [{o, h, n}], cut_mark, hub {PAVING, SLAB (upper floor edge), ROOF: each [{o, h, n = roof slope}]},
+DATA.json: scale, x [from, to], v [from, to], surfaces [{texture, outline, holes}], water [{o, h}], kerbs, treads (stair steps) [[x, v] ...], houses [{o, h, n}], cut_mark, hub {PAVING, SLAB (upper floor edge), ROOF: each [{o, h, n = roof slope}]},
            objects [{x, v, lib, dim, angle}], people [[x, v, heading]], names {texture: text}, named_at [[x, text]], places [[text, from, to]]
 Widths are measured along the cut (v = 0) out of the surfaces, never typed in. PNG preview beside the PDF."""
 import argparse, io, json, math, os
@@ -181,6 +181,7 @@ def main():
         for q in getattr(g, "geoms", [g]):
             if not q.is_empty: thin.draw_polyline([P(p) for p in q.coords])
     for q in d.get("water", []): thin.draw_polyline([P(p) for p in q["o"]])
+    for q in d.get("treads", []): thin.draw_polyline([P(p) for p in q])
     roof = unary_union([Polygon(q["o"]) for q in hub.get("ROOF", [])])
     for r in hub.get("PAVING", []):
         g = LineString(r["o"]).difference(roof)
