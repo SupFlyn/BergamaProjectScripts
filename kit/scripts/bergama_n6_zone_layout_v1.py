@@ -1,0 +1,114 @@
+# -*- coding: utf-8 -*-
+"""N6 room layout, version 9 (24 Dec 2026): every change Aras marked on the zone plans, applied to the rooms measured in v115 (zone_plans_n6_v1.json) -> zone_plans_n6_v9.json, drawn by bergama_zone_plans_v1.py.
+Run from the repository root. Coordinates: building metres, x along the building, y 0 = river side front, 18 = back; the last step mirrors x -> 105 - x."""
+import json
+from shapely.geometry import box
+from shapely.ops import unary_union
+D=json.load(open('kit/Data/zone_plans_n6_v1.json',encoding='utf-8'))
+R=D['rooms']
+def find(f,rect): 
+    m=[r for r in R if r['floor']==f and rect in r['rects']]; assert len(m)==1,(f,rect,[x['name'] for x in m]); return m[0]
+E=0.36; I=0.075
+def net(f,rects,outer):
+    """inside the walls: 0.36 m off at an outside wall, 0.075 m at an inside wall, as the model's own rooms"""
+    g=unary_union([box(*r) for r in rects])
+    x0,y0,x1,y1=g.bounds
+    g=g.buffer(-I,join_style=2)
+    a=g.bounds
+    cut=box(x0+(E if 'w' in outer else I),y0+(E if 's' in outer else I),x1-(E if 'e' in outer else I),y1-(E if 'n' in outer else I))
+    return round(g.intersection(cut).area,1)
+# the rule checked against measured rooms
+for f,r,o in ((0,[42,9,48,18],'ne'),(0,[36,0,42,6],'s'),(1,[30,9,39,18],'n'),(1,[39,9,48,18],'n'),(0,[24,0,27,3],'s'),(0,[30,6,42,9],''),(0,[42,0,48,9],'se'),(1,[24,6,30,9],'')):
+    print('check',find(f,r)['name'],find(f,r)['area'],net(f,[r],o))
+def drop(f,rect): R.remove(find(f,rect))
+def add(name,f,role,rects,outer): R.append({'name':name,'model_name':'proposal, not in the model yet','floor':f,'role':role,'area':net(f,rects,outer),'rects':rects,'changed':True}); print('new',name,f,R[-1]['area'])
+for q in ([24,0,27,3],[27,0,30,9],[24,9,30,11.3],[24,11.3,30,18],[30,6,42,9],[42,9,48,18],[42,0,48,9]): drop(0,q)
+for q in ([24,6,30,9],[24,9,30,11.3],[24,11.3,30,18],[30,9,39,18],[39,9,48,18]): drop(1,q)
+c=find(1,[30,6,42,9]); R.remove(c)
+for q in ([30,9,33,12],[30,12,33,18]): drop(0,q)
+add('Corridor',0,'circ',[[24,6,48,9]],'e')
+add('Stair core',0,'circ',[[42,9,48,15.6]],'e')
+add('Storage',0,'service',[[42,15.6,48,18]],'ne')
+add('Farmer workshop',0,'quiet',[[27,9,33,18]],'n')
+add('Storage',0,'service',[[24,13,27,18]],'n')
+add('Janitor room',0,'service',[[24,9,27,13]],'')
+for q in ([30,0,33,6],[33,0,36,6],[36,0,42,6]): drop(0,q)
+add('Foyer + break lounge',0,'calm',[[24,0,36,6]],'s')
+add('WC women',0,'service',[[36,0,39,6]],'s')
+add('WC men',0,'service',[[39,0,42,6]],'s')
+add('Workshop store',0,'service',[[42,0,45,6],[45,0,48,3]],'se')
+add('Info',0,'service',[[45,3,48,6]],'e')
+for q in ([48,0,60,6],[48,9,52.5,18],[52.5,9,57,18],[57,9,60,12],[57,12,60,18],[39,0,48,6]): drop(1,q)
+drop(1,[24,0,27,6])
+add('Study lounge',1,'quiet',[[24,0,30,6]],'s')
+add('Teaching lab',1,'quiet',[[39,0,48,6]],'se')
+add('Corridor',1,'circ',[[24,6,48,9]],'e')
+add('Bridge',1,'circ',[[48,6,60,9]],'')
+add('Stair core',1,'circ',[[42,9,48,15.6]],'e')
+add('Store',1,'service',[[42,15.6,48,18]],'ne')
+add('Classroom A',1,'quiet',[[24,9,33,18]],'n')
+add('Classroom B',1,'quiet',[[33,9,42,18]],'n')
+for q in ([-12,3,-3,18],[-12,-3,-3,3],[-12,-9,-3,-3],[-12,-15,-3,-9]): drop(0,q)
+add('Soil + water lab',0,'controlled',[[-12,4.5,-3,18]],'wn')
+add('Instrument + balance room',0,'controlled',[[-12,-1.5,-3,4.5]],'w')
+add('Wash-up + drying room',0,'controlled',[[-12,-7.5,-3,-1.5]],'w')
+add('Growth chambers + seed suite',0,'controlled',[[-12,-13.5,-3,-7.5]],'w')
+add('Passage',0,'circ',[[-12,-15,-3,-13.5]],'w')
+# ---- public wing (Aras 15:15 UTC): x 60..66 entrance + core, x 66..87 cafe, WCs, stores, x 87..111 exhibition
+for q in ([63,0,78,18],[78,0,81,6],[78,12,81,18],[81,0,93,10.24],[93,10.315,105,11.965],[93,11.965,96,18],[96,11.965,99,18],[99,11.965,102,18],[102,11.965,105,18],[105,11.965,111,15],[105,15,111,18],[93,0,111,9]): drop(0,q)
+for q in ([63,0,81,18],[81,9,88.69,18]): drop(1,q)
+add('Corridor',0,'circ',[[60,6,87,9]],'w')
+add('Entrance hall',0,'calm',[[60,0,72,6]],'ws')
+add('Temporary exhibition',0,'calm',[[72,0,87,6]],'s')
+add('Lobby',0,'circ',[[60,9,66,11.3]],'w')
+add('Stair core',0,'circ',[[60,11.3,66,18]],'wn')
+add('WC women',0,'service',[[66,9,70.5,18]],'n')
+add('WC men',0,'service',[[70.5,9,75,18]],'n')
+add('First aid + baby room',0,'calm',[[75,9,78,18]],'n')
+add('Storage',0,'service',[[78,9,81,18]],'n')
+add('Exhibition store',0,'service',[[81,9,87,18]],'n')
+for f in (0,1):
+    s=[r for r in R if r['floor']==f and r['role']=='circ' and any(abs(q[0]-88.69)<.01 and abs(q[2]-93)<.01 for q in r['rects'])]; assert len(s)==1,s; print('old stairs out',f,s[0]['name'],s[0]['rects']); R.remove(s[0])
+add('Exhibition',0,'calm',[[87,0,111,18]],'sne')
+add('Corridor',1,'circ',[[60,6,87,9]],'we')
+add('Lobby',1,'circ',[[60,9,66,11.3]],'w')
+add('Stair core',1,'circ',[[60,11.3,66,18]],'wn')
+add('Library',1,'quiet',[[60,0,72,6]],'ws')
+add('Seminar room 1',1,'quiet',[[66,9,70.5,18]],'n')
+add('Seminar room 2',1,'quiet',[[70.5,9,75,18]],'n')
+add('Café kitchen',1,'service',[[75,9,78,18]],'n')
+add('Exhibition',1,'calm',[[72,0,87,6]],'se')
+add('Café',1,'calm',[[78,9,93,18]],'ne')
+for o in D['open']:
+    if o['rect']==[81,-3,117,0]: o['rect']=[72,-3,87,0]; o['name']='River terrace'
+    if o['rect']==[111,0,117,9]: o['name']='Exhibition terrace'
+    if o['rect']==[93,0,111,18]: o['name']='Café roof terrace'
+D['void']+=[{'floor':1,'name':'Atrium, open to the roof','rect':[48,9,60,18]},{'floor':1,'name':'Atrium','rect':[48,0,60,6]}]
+D['void']=[o for o in D['void'] if o['rect']!=[27,0,30,6]]
+for o in D['void']:
+    if o['rect']==[81,0,93,9]: o['rect']=[87,0,93,9]; o['name']='Above the exhibition'
+for o in D['open']:
+    if o['name']=='Covered yard': o['name']='Entrance atrium, open to the roof'; o['big']=4.0; o['label']=[49,10,59,18]
+D['doors']=[d for d in D['doors'] if d['name'] not in ('Conference and teaching','Public entrance')]+[{'name':'Main entrance, education','at':[48.0,7.5],'out':[1,0]},{'name':'Main entrance, public wing','at':[60.0,7.5],'out':[-1,0]},{'name':'Lab, outer side','at':[-12.0,-14.25],'out':[-1,0]},{'name':'Emergency exit from the stage','at':[12.0,15.0],'out':[-1,0],'small':True}]
+D['what']+=' v9: change of Aras, 24 Dec 2026 15:12 UTC (corridor to the covered yard, new core, storage) and 15:15 UTC (public wing: entrance + core, cafe + WCs + stores, exhibition), 15:15:48 UTC (yard open to the roof), 15:24 UTC (upper cafe, so that the bridge leads somewhere), 15:25 UTC (study lounge instead of gallery bridge + notch), 15:26 + 15:27 UTC (door from the lab to its outer long side, through a 1.5 m corridor where he drew it, space from the soil + water lab), 15:29 UTC (old public stairs out on both floors, upper cafe corner as plain rooms with a corridor), 15:33 UTC (ground floor cafe out, corridor on the line of the entrance door), 15:35 UTC (foyer + break lounge in one, janitor room split, inner half to the farmer workshop), 15:37 UTC (building mirrored left to right, as in masterplan 123-son). Rooms marked "proposal" are not in the Archicad model yet: area = outline less 0.36 m at outside and 0.075 m at inside walls.'
+# no two rooms overlap, floor outline the same as before
+O=json.load(open('kit/Data/zone_plans_n6_v1.json',encoding='utf-8'))['rooms']
+for f in (0,1):
+    B=[box(*q) for r in R if r['floor']==f for q in r['rects']]; A=[box(*q) for r in O if r['floor']==f for q in r['rects']]
+    print(f,'overlap',round(sum(b.area for b in B)-unary_union(B).area,3),'outline change',round(unary_union(A).symmetric_difference(unary_union(B)).area,3))
+S=lambda L:{k:round(sum(r['area'] for r in L if r['role']==k),1) for k in ('calm','active','quiet','controlled','circ','service')}
+D['before']=S(O); print(S(O),S(R)); print('exhibition',sum(r['area'] for r in O if r['name'] in ('Exhibition','Temporary exhibition')),sum(r['area'] for r in R if r['name'] in ('Exhibition','Temporary exhibition'))); print(round(sum(S(O).values()),1),round(sum(S(R).values()),1))
+# mirrored left to right as masterplan 123-son draws the laboratory (tail at its right end, towards the river): x -> 105 - x, the river stays below, north stays as it was
+f=lambda q:[105-q[2],q[1],105-q[0],q[3]]
+c=lambda q:[round(v,3) for v in f(q)]
+for r in R:
+    r['rects']=[c(q) for q in r['rects']]
+    if 'label' in r: r['label']=[c(q) for q in r['label']]
+for o in D['open']+D['void']:
+    o['rect']=c(o['rect'])
+    if 'label' in o: o['label']=c(o['label'])
+for d in D['doors']:
+    o=d.get('out') or ((0,1) if d['at'][1]==0 else (1,0)); d['at']=[round(105-d['at'][0],3),d['at'][1]]; d['out']=[-o[0],o[1]]
+D['parts']=[[n,105-b,105-a] for n,a,b in D['parts']][::-1]
+D['legend_x']=-6; D['title_up']=8
+json.dump(D,open('kit/Data/zone_plans_n6_v9.json','w',encoding='utf-8'),indent=0,ensure_ascii=False)
