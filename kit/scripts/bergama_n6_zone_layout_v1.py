@@ -158,10 +158,11 @@ for f in (0,1):
     B=[box(*q) for r in R if r['floor']==f for q in r['rects']]; A=[box(*q) for r in O if r['floor']==f for q in r['rects']]
     print(f,'overlap',round(sum(b.area for b in B)-unary_union(B).area,3),'outline change',round(unary_union(A).symmetric_difference(unary_union(B)).area,3))
 # areas inside the walls: outside walls 0.40, inside walls 0.20 (v115: 0.36 and 0.15), so that the clear sizes are round to 0.10 m too (Aras 21:24 UTC "4meter or 4.5 meter or 4.3 meter")
+JOINT={0:box(105-99.2,0,105-98.9,18),1:box(0,0,0,0)}      # wall education / laboratory 0.30 on the ground floor (Aras 24 Dec 22:53 UTC, better insulation)
 for f in (0,1):
     hull=unary_union([box(*q) for r in R if r['floor']==f for q in r['rects']]).buffer(-0.40,join_style=2)
     for r in [r for r in R if r['floor']==f]:
-        g=unary_union([box(*q) for q in r['rects']]).buffer(-0.10,join_style=2); g=g if r['name']=='Bridge' else g.intersection(hull); r['area']=round(g.area,1)
+        g=unary_union([box(*q) for q in r['rects']]).buffer(-0.10,join_style=2); g=g if r['name']=='Bridge' else g.intersection(hull).difference(JOINT[f]); r['area']=round(g.area,1)
         e=sorted({round(v,3) for v in g.exterior.coords.xy[0]}),sorted({round(v,3) for v in g.exterior.coords.xy[1]})
         ok=all(abs(v*10-round(v*10))<1e-6 for k in e for v in k)
         print('clear %-30s %d %5.2f x %5.2f  %6.1f m2%s'%(r['name'],f,e[0][-1]-e[0][0],e[1][-1]-e[1][0],r['area'],'' if ok else '  FLAG not round'))
@@ -182,5 +183,6 @@ for o in D['open']+D['void']:
 for d in D['doors']:
     o=d.get('out') or ((0,1) if d['at'][1]==0 else (1,0)); d['at']=[round(105-d['at'][0],3),d['at'][1]]; d['out']=[-o[0],o[1]]
 D['parts']=[[n,105-b,105-a] for n,a,b in D['parts']][::-1]
+D['walls']=[{'floor':0,'line':[99,0,99,18]}]
 D['legend_x']=6; D['x_min']=6; D['title_up']=8; D['sheet_h']=468     # mm, room for the terrace below the first floor
 json.dump(D,open('kit/Data/zone_plans_n6_v24.json','w',encoding='utf-8'),indent=0,ensure_ascii=False)

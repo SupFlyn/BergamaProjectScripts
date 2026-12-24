@@ -7,6 +7,9 @@ v24 = v23 without the court: education and public wing stand 12 m further right,
 "lets get rid of this court", "merge two buildings together"); building 111 m long.
 """
 WALL_IN, WALL_OUT = 0.20, 0.40
+# thicker inside walls: floor, direction, line, from, to, low face, high face. Education / laboratory, Aras 24 Dec 22:53 UTC "a little bit
+# thicker than regular inside walls for better insulation"; the 0.10 m goes to the laboratory rooms, stage and backstage keep their size
+THICK = [(0, "v", 99, 0, 18, 98.90, 99.20)]
 W = 1.6
 LIFT, FLIGHT = 2.24, 2.0
 BLANK = {"clsA": "E"}                                   # board wall without windows
