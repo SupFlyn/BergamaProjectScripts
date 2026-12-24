@@ -159,24 +159,24 @@
    {
     "x": 20,
     "y": 20,
-    "w": 520,
-    "h": 285,
+    "w": 395.5,
+    "h": 235,
     "kind": "picture",
     "label": "SELINOS, LAYERS OF FLOW",
     "detail": "over a view of the whole corridor, 52 cm wide"
    },
    {
-    "x": 550,
+    "x": 425.5,
     "y": 20,
-    "w": 271,
-    "h": 285,
+    "w": 395.5,
+    "h": 95,
     "kind": "text",
     "label": "Concept text",
     "detail": "Reconnecting Water, Heritage and Urban Life"
    },
    {
     "x": 20,
-    "y": 315,
+    "y": 265,
     "w": 192.8,
     "h": 100,
     "kind": "diagram",
@@ -185,7 +185,7 @@
    },
    {
     "x": 222.8,
-    "y": 315,
+    "y": 265,
     "w": 192.8,
     "h": 100,
     "kind": "diagram",
@@ -194,7 +194,7 @@
    },
    {
     "x": 425.5,
-    "y": 315,
+    "y": 265,
     "w": 192.8,
     "h": 100,
     "kind": "diagram",
@@ -203,7 +203,7 @@
    },
    {
     "x": 628.2,
-    "y": 315,
+    "y": 265,
     "w": 192.8,
     "h": 100,
     "kind": "diagram",
@@ -212,7 +212,7 @@
    },
    {
     "x": 20,
-    "y": 425,
+    "y": 375,
     "w": 125.2,
     "h": 120,
     "kind": "diagram",
@@ -221,7 +221,7 @@
    },
    {
     "x": 155.2,
-    "y": 425,
+    "y": 375,
     "w": 125.2,
     "h": 120,
     "kind": "diagram",
@@ -230,7 +230,7 @@
    },
    {
     "x": 290.3,
-    "y": 425,
+    "y": 375,
     "w": 125.2,
     "h": 120,
     "kind": "diagram",
@@ -239,7 +239,7 @@
    },
    {
     "x": 425.5,
-    "y": 425,
+    "y": 375,
     "w": 125.2,
     "h": 120,
     "kind": "diagram",
@@ -248,7 +248,7 @@
    },
    {
     "x": 560.7,
-    "y": 425,
+    "y": 375,
     "w": 125.2,
     "h": 120,
     "kind": "diagram",
@@ -257,7 +257,7 @@
    },
    {
     "x": 695.8,
-    "y": 425,
+    "y": 375,
     "w": 125.2,
     "h": 120,
     "kind": "diagram",
@@ -266,7 +266,7 @@
    },
    {
     "x": 20,
-    "y": 695,
+    "y": 585,
     "w": 152.2,
     "h": 150,
     "kind": "edge",
@@ -275,7 +275,7 @@
    },
    {
     "x": 182.2,
-    "y": 695,
+    "y": 585,
     "w": 152.2,
     "h": 150,
     "kind": "edge",
@@ -284,7 +284,7 @@
    },
    {
     "x": 344.4,
-    "y": 695,
+    "y": 585,
     "w": 152.2,
     "h": 150,
     "kind": "edge",
@@ -293,7 +293,7 @@
    },
    {
     "x": 506.6,
-    "y": 695,
+    "y": 585,
     "w": 152.2,
     "h": 150,
     "kind": "edge",
@@ -302,7 +302,7 @@
    },
    {
     "x": 668.8,
-    "y": 695,
+    "y": 585,
     "w": 152.2,
     "h": 150,
     "kind": "edge",
@@ -311,16 +311,16 @@
    },
    {
     "x": 20,
-    "y": 855,
-    "w": 395.5,
-    "h": 130,
+    "y": 745,
+    "w": 801,
+    "h": 240,
     "kind": "diagram",
     "label": "Water balance",
     "detail": "4 charts, new colours"
    },
    {
     "x": 425.5,
-    "y": 855,
+    "y": 125,
     "w": 395.5,
     "h": 130,
     "kind": "diagram",
@@ -346,58 +346,60 @@
     "detail": ""
    },
    {
-    "x": 20,
-    "y": 555,
-    "w": 270,
-    "h": 62,
+    "x": 20.0,
+    "y": 505,
+    "w": 125.2,
+    "h": 70,
     "kind": "picture",
     "label": "1  October: an ecological corridor",
     "detail": "#st1"
    },
    {
-    "x": 300,
-    "y": 555,
-    "w": 270,
-    "h": 62,
+    "x": 155.2,
+    "y": 505,
+    "w": 125.2,
+    "h": 70,
     "kind": "picture",
     "label": "2  November, Panel II: six nodes",
     "detail": "#st2"
    },
    {
-    "x": 20,
-    "y": 623,
-    "w": 270,
-    "h": 62,
+    "x": 290.3,
+    "y": 505,
+    "w": 125.2,
+    "h": 70,
     "kind": "picture",
     "label": "3  December, Panel III: the masterplan",
     "detail": "#st3"
    },
    {
-    "x": 300,
-    "y": 623,
-    "w": 270,
-    "h": 62,
+    "x": 695.8,
+    "y": 505,
+    "w": 125.2,
+    "h": 70,
     "kind": "picture",
     "label": "5  Today: new colours, N6 follows",
     "detail": "#st5"
    },
    {
-    "x": 580,
-    "y": 555,
-    "w": 115.5,
-    "h": 130,
+    "x": 425.5,
+    "y": 505,
+    "w": 125.2,
+    "h": 70,
     "kind": "picture",
     "label": "4  N6 before: two buildings",
-    "detail": "#st4a"
+    "detail": "#st4a",
+    "fit": true
    },
    {
-    "x": 705.5,
-    "y": 555,
-    "w": 115.5,
-    "h": 130,
+    "x": 560.7,
+    "y": 505,
+    "w": 125.2,
+    "h": 70,
     "kind": "picture",
     "label": "N6 now: one building",
-    "detail": "#st4b"
+    "detail": "#st4b",
+    "fit": true
    }
   ]
  },
