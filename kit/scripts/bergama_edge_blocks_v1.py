@@ -115,15 +115,15 @@ BLOCKS = {
     "b2_seating_reeds": dict(at=(30896.78, 31084.92), water=70.1, season="winter"),
     "b3_seating_corner": dict(at=(30603.07, 31260.71), water=26.0, season="winter"),
     "d2_high_seating": dict(at=(30815.76, 31182.35), water=-127.5, season="winter"),
-    "a_low_terrace": dict(at=(29742.55, 32509.42), water=-146.0, season="summer"),
+    "a_low_terrace": dict(at=(29742.55, 32509.42), water=-146.0, season="summer", bank=False),
     "c1_quay_promenade": dict(at=(29800.0, 32428.5), water=-165.4, season="winter"),
     "j_road_wall": dict(at=(30016.5, 32137.5), water=26.2, season="winter"),
     "d1_gravel_promenade": dict(at=(31109.0, 30920.0), water=-144.4, season="winter"),
     "e1_reed_bank": dict(at=(30999.0, 31060.0), water=-136.5, season="winter"),
     "e2_natural_bank": dict(at=(29676.0, 32563.0), water=24.6, season="winter"),
     "g_inlet": dict(at=(31188.0, 30674.0), water=62.2, season="winter"),
-    "h_old_bridge": dict(at=(30295.25, 31784.61), water=-159.1, season="winter"),
-    "i1_lawn_seats": dict(at=(30484.59, 31425.65), water=-145.3, season="winter"),
+    "h_old_bridge": dict(at=(30295.25, 31784.61), water=-159.1, season="winter", bank=False),
+    "i1_lawn_seats": dict(at=(30484.59, 31425.65), water=-145.3, season="winter", bank=False),
     "i2_seat_reeds": dict(at=(29783.15, 32482.0), water=-154.2, season="winter"),
     "f1_timber_deck": dict(at=(31026.5, 30911.0), water=-172.8, season="winter"),
 }
@@ -341,13 +341,13 @@ def block(name, season=None, r_plants=True):
         A = v[t]
         nz = np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0])
         ar = np.linalg.norm(nz, axis=1)
-        k = nz[:, 2] < 0.78 * ar
-        if k.any():                                         # small scraps stay river bed
+        k = (nz[:, 2] < 0.94 * ar) & B.get("bank", True)
+        if k.any():                                         # one piece from 20 degrees on, if at least 2 m2 of it are steeper than 39 degrees; the rest stays river bed
             m = trimesh.Trimesh(np.round(v, 3), t[k], process=False)
             m.merge_vertices()
             j = np.flatnonzero(k)
             for c in trimesh.graph.connected_components(m.face_adjacency, nodes=np.arange(len(j)), min_len=1):
-                if ar[j[c]].sum() / 2 < 2.0:
+                if ar[j[c]][nz[j[c], 2] < 0.78 * ar[j[c]]].sum() / 2 < 2.0:
                     k[j[c]] = False
         if k.any():
             faces["bank"].append((v, t[k], e))
