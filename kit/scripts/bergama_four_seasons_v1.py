@@ -9,6 +9,7 @@ exaggarate the heights"; "one season at least it should overflow to the stepped 
 Works ONLY in a COPY of the proposal file whose name holds "four_seasons" (its own Archicad window). The master and its
 linked files are never touched.
   py -3 bergama_four_seasons_v1.py --port N            everything: read ground, levels, plants, sections, PDF
+  py -3 bergama_four_seasons_v1.py --port N --lines    only the clean lines per season for the water diagram (geometry.json + SVG, changes nothing)
   py -3 bergama_four_seasons_v1.py --port N --probe    only prints the plants on the cut and their settings (changes nothing)
   py -3 bergama_four_seasons_v1.py --port N --only winter    only this cut (winter, spring, summer, autumn, true), the others stay as published
   py -3 bergama_four_seasons_v1.py --sheet             only puts the published cuts together again (no Archicad)
@@ -588,6 +589,85 @@ def season_plants(C, K, P, LAY):
     return made
 
 
+# ------------------------------------------------------------------ clean lines for the water diagram
+def treads(D, Z, i1):
+    """the terrace rows above the river bed: level stretches of 0.4 to 3 m between two steps of 0.2 m or more"""
+    out, a = [], None
+    for i in range(i1, len(D) - 1):
+        if abs(Z[i + 1] - Z[i]) >= 0.2:
+            if a is not None and 0.4 <= D[i] - D[a] <= 3.0:
+                out.append({"from_m": round(D[a], 2), "to_m": round(D[i], 2), "level": round(Z[i], 2)})
+            a = i + 1
+    return out
+
+
+def lines_out(C, K, LN, D, Z, i0, bed, W, P, src):
+    """geometry.json + an SVG with one group per season and one layer per kind of line; no styling"""
+    G = [(round(d, 3), round(z, 3)) for d, z in outline(D, Z)]
+    T = treads(D, Z, i0)
+    plants = []
+    for x in P:
+        d, v = LN.at(x["o"]["x"], x["o"]["y"])
+        kind = (C["plants"].get(x["lib"]) or {}).get("colour") or "other"
+        plants.append({"kind": kind, "part": x["lib"], "at_m": round(d, 2), "behind_m": round(v, 2), "foot": round(x["o"]["z"], 2),
+                       "height": round(x["dim"].get("z", 0), 2), "width": round(max(x["dim"].get("x", 0), x["dim"].get("y", 0)), 2)})
+    plants.sort(key=lambda q: -q["behind_m"])
+    S = []
+    for w in W:
+        a, b = wet(D, Z, i0, w["level"])
+        q = {k: w[k] for k in ("key", "name", "months", "q_m3s", "source")}
+        q.update(level=round(w["level"], 3), depth=round(w["depth"], 3), above_summer=round(w["above_summer"], 3), wet_from_to_m=[round(D[a], 2), round(D[b], 2)],
+                 water=[[round(d, 3), round(z, 3)] for d, z in water_ring(D, Z, i0, w["level"])])
+        if w["key"] != "flood":
+            q.update(drawn_level=round(w["drawn"], 3), water_drawn=[[round(d, 3), round(z, 3)] for d, z in water_ring(D, Z, i0, w["drawn"])],
+                     tree_colour=K.fill("tree_" + w["key"]), reed_colour=K.fill("reed_" + w["key"]))
+        S.append(q)
+    json.dump({"source": src, "made": time.strftime("%Y-%m-%d %H:%M"),
+               "axes": "first number = metres along the cut from its left (north) end, second = height above sea level in metres; view looks downstream",
+               "cut_survey": {"left": C["line"]["north"], "right": C["line"]["south"]}, "length_m": round(LN.L, 2), "bed": round(bed, 3),
+               "depth_factor_of_drawn_levels": C["factor"], "ground": G, "terrace_rows": T, "seasons": S, "plants": plants},
+              open(os.path.join(OUT, "geometry.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+    m = 10.0                                              # SVG units (mm) per metre = 1:100
+    top, high = C["strip"]["z"][1], (C["strip"]["z"][1] - C["strip"]["z"][0]) * 10.0 + 10.0
+    ln = [s for s in S if s["key"] != "flood"]
+    o = ['<svg xmlns="http://www.w3.org/2000/svg" width="%gmm" height="%gmm" viewBox="0 0 %g %g">' % (LN.L * m, high * len(ln), LN.L * m, high * len(ln))]
+    for n, s in enumerate(ln):
+        def pt(q, n=n):
+            return "%.2f,%.2f" % (q[0] * m, (top - q[1]) * m + n * high)
+
+        def path(id_, pts, fill, line, mm):
+            return '<polyline id="%s" points="%s" fill="%s" stroke="%s" stroke-width="%g" stroke-linejoin="round"/>' % (
+                id_, " ".join(pt(q) for q in pts), fill, line, mm)
+        k = s["key"]
+        o.append('<g id="%s">' % k)
+        for kind in ("tree", "reed"):
+            c = s[kind + "_colour"]
+            o.append('<g id="%s_%ss" fill="none" stroke="#%s" stroke-width="0.18">' % (k, kind, c))
+            for q in plants:
+                if q["kind"] != kind:
+                    continue
+                x, z0, h, r_ = q["at_m"], q["foot"], q["height"], q["width"] / 2.0
+                if kind == "tree":
+                    zc, ry = z0 + h * 0.6, h * 0.4
+                    a, b = pt((x, zc)).split(",")
+                    o.append('<g><polyline points="%s %s"/><ellipse cx="%s" cy="%s" rx="%.2f" ry="%.2f"/></g>' % (pt((x, z0)), pt((x, z0 + h * 0.3)), a, b, r_ * m, ry * m))
+                else:
+                    o.append('<polyline points="%s %s"/>' % (pt((x, z0)), pt((x, z0 + h))))
+            o.append("</g>")
+        o.append(path(k + "_water_drawn", s["water_drawn"], "#" + K.fill("water"), "none", 0))
+        o.append(path(k + "_level_drawn", [s["water_drawn"][0], s["water_drawn"][-1]], "none", "#" + K.line("level"), 0.5))
+        o.append(path(k + "_water_true", s["water"], "none", "#" + K.line("level"), 0.18))
+        o.append(path(k + "_ground", G, "none", "#" + K.line("ground"), 0.5))
+        if T:
+            a, b = T[0]["from_m"], T[-1]["to_m"]
+            o.append(path(k + "_terraces", [q for q in G if a - 0.05 <= q[0] <= b + 0.05], "none", "#" + K.line("ground"), 0.5))
+        o.append("</g>")
+    o.append("</svg>")
+    open(os.path.join(OUT, "four_seasons_lines.svg"), "w", encoding="utf-8").write("\n".join(o))
+    log("lines: %d ground points, terrace rows %s, %d trees, %d reeds" % (
+        len(G), ", ".join("+%.2f" % q["level"] for q in T) or "FLAG none", sum(q["kind"] == "tree" for q in plants), sum(q["kind"] == "reed" for q in plants)))
+
+
 # ------------------------------------------------------------------ layers, sections, views
 def layers(C):
     want = ["drawing"] + ["plants " + s["key"] for s in C["seasons"]]
@@ -819,12 +899,17 @@ def main():
         if "--probe" in sys.argv:
             probe(C, plants_near(LN))
             return
-        clean()
+        if "--lines" not in sys.argv:
+            clean()
         D, Z = ground(LN)
         i0, bed, W = levels(C, D, Z)
         methods(C, LN, bed, W, nm)
+        P = plants_near(LN)
+        lines_out(C, K, LN, D, Z, i0, bed, W, P, nm)
+        if "--lines" in sys.argv:
+            return
         LAY = layers(C)
-        made = season_plants(C, K, plants_near(LN), LAY)
+        made = season_plants(C, K, P, LAY)
         json.dump({"elements": made}, open(STATE, "w"))
         made += make_sections(C, LN)
         json.dump({"elements": made}, open(STATE, "w"))
