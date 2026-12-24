@@ -45,8 +45,9 @@ def view(az=-45.0):
 # box, columns, drawn mm per m, open ground between the volumes (x0 y0 x1 y1, model m; a ramp also has its height at x0 and x1), words of the three steps
 IDEA = {"n6": {"box": (88.25, 105.0), "cols": 1, "k": 0.45, "open": [(23.2, 33.0, 28.8, 51.0), (65.2, 33.0, 76.8, 51.0)], "h": 3.3,
                "say": ["Research, teaching, public", "Open ground between", "One roof over all three"]},
-        "begum": {"box": (152.2, 76.0), "cols": 3, "k": 0.56, "open": [(31.8, 3.0, 56.8, 21.2)], "h": 2.9, "upper": "roof",
-                  "say": ["Four houses", "One shared court", "Folded roofs"]},
+        # court = open ground between the houses; ways = lines from it to the street and to the stream, m; lift = roofs drawn lifted
+        "begum": {"box": (341.0, 76.0), "k": 0.98, "h": 2.9, "court": (28.5, 3.5, 56.5, 21.4), "ways": [[(42.5, 12.5), (25.6, 18.5), (25.6, 44.0)], [(42.5, 12.5), (42.5, -14.0)]], "lift": 9.0,
+                  "say": ["1  Four houses", "2  They make room for a court", "3  Street and stream meet in it", "4  Folded roofs shelter it all"]},
         # moves: each step shows its own move in the marker colour, the earlier ones pale. split = x between the two blocks; path = way through the gap (x, street end y, stream end y)
         "hub": {"box": (341.0, 76.0), "k": 1.1, "h": 3.2, "split": 45.0, "ramp": (1.0, 11.6, 47.5, 14.0, 0.1, 3.6), "path": (44.5, 46.0, -14.0),
                 "lift": 11.0, "drop": [(14.6, 11.4), (49.6, 0.2), (90.5, 0.2), (90.5, 25.4)],   # roof drawn lifted, dashed lines from its corners down
@@ -293,6 +294,61 @@ def moves(key, todo, out, px):
     doc.save(os.path.join(out, "idea.pdf"), garbage=4, deflate=True)
 
 
+def court(key, todo, out, px):
+    """the idea as four moves for houses around a court: houses, court, ways through it, lifted roofs"""
+    O = IDEA[key]
+    W, H = O["box"]
+    R, v = view()
+    sun = -v * 0.35 + R[0] * -0.80
+    sun = np.array([sun[0], sun[1], math.tan(math.radians(48)) * math.hypot(sun[0], sun[1])])
+    sun /= np.linalg.norm(sun)
+    new, old, white = A.fill("marker"), A.fill("route"), A.fill("proposed")
+    solid = lambda g, h, z: [np.asarray(m.vertices)[m.faces] + (0, 0, z) for q in getattr(g, "geoms", [g]) for m in [trimesh.creation.extrude_polygon(A.Polygon(q.exterior), h)]]
+    house = []
+    for i, z in enumerate(A.SHEET[key]["levels"]):
+        g = A.unary_union([A.rect_of(*q["rect"]) for q in A.load("rooms_%s.json" % key)["rooms"] if q["floor"] == i]).buffer(0.4, join_style=2).buffer(-0.2, join_style=2)
+        if i:                                                       # upstairs the high roofs give the outline, their voids belong to the house
+            g = A.unary_union([A.rect_of(*q["box"]) for q in roof_planes(todo) if q["low"] > z + 2]).buffer(-0.3, join_style=2)
+        else:
+            g = g.buffer(1.7, join_style=2).buffer(-1.7, join_style=2)
+        house += solid(g, O["h"], z)
+    a, b, c, d = O["court"]
+    free = A.rect_of(a, b, c, d)
+    yard = solid(free, 0.12, 0)
+    ways = []
+    for w in O["ways"]:
+        q, e = np.array(w, float), np.array(w[-1], float)
+        u = (q[-1] - q[-2]) / np.linalg.norm(q[-1] - q[-2])
+        n = np.array((-u[1], u[0]))
+        ways += solid(A.unary_union([A.LineString(w).buffer(1.5, cap_style=2, join_style=2), A.Polygon([e + n * 4, e - n * 4, e + u * 6])]), 0.16, 0)
+    roofs = [(P + (0, 0, O["lift"]), new, False, "lifted") for P, k, q, loose, lo, _h, _f in todo if k == "ROOF"]
+    tone = lambda L, col, name="proposed": [(q, col, False, name) for q in L]
+    S = [tone(house, new), tone(house, white) + tone(yard, new, "court"), tone(house, white) + tone(yard, old, "court") + tone(ways, new, "court"), tone(house, old) + tone(yard, old, "court") + roofs]
+    q = np.concatenate([p.reshape(-1, 3) for s in S for p, *_ in s]) @ R.T
+    lo, hi = q.min(0), q.max(0)
+    n, gap = len(S), 5.0
+    w, h = (W - gap * (n - 1)) / n, H - 9
+    doc = fitz.open()
+    p = doc.new_page(width=W * MM, height=H * MM)
+    A.BOLD = 3.0
+    k = min(O["k"], w / (hi - lo)[0], h / (hi - lo)[1])
+    at = lambda q, x: (x + w / 2 + (R[0] @ q - (lo[0] + hi[0]) / 2) * k, 9 + (hi[1] - R[1] @ q) * k)
+    for i, (parts, say) in enumerate(zip(S, O["say"])):
+        x_ = i * (w + gap)
+        I, *_ = A.render(say, [parts], R, sun, k, w, h, px, ground=0.0, frame=(lo, hi))
+        put(p, I, x_, 9, w, h, out, "_move%d" % (i + 1))
+        text(p, x_, 4.5, say, "caption", 1)
+        if width(say, "caption", 1) > w + gap - 2:
+            A.log("FLAG the words '%s' are wider than their picture" % say)
+        if i == 2:
+            for word, q in (("Street", O["ways"][0]), ("Stream", O["ways"][1])):
+                e, f = np.array(q[-1], float), np.array(q[-2], float)
+                u = at(np.append(e + (e - f) / np.linalg.norm(e - f) * 6, 0.0), x_)
+                text(p, u[0] + (2 if word == "Street" else -2), u[1] + (3 if word == "Street" else 1), word, "drawing_label", 0, "l" if word == "Street" else "r")
+    A.log("%.0f x %.0f mm drawn per step, room for %.0f x %.0f" % ((hi - lo)[0] * k, (hi - lo)[1] * k, w, h))
+    doc.save(os.path.join(out, "idea.pdf"), garbage=4, deflate=True)
+
+
 def sun(key, todo, out, px):
     W, H = [float(v) for v in A.arg("--box", "152.2x76").split("x")]
     R, _v = view()
@@ -350,5 +406,5 @@ if __name__ == "__main__":
     key, out = A.arg("--building"), os.path.abspath(A.arg("--out", "building_systems"))
     os.makedirs(out, exist_ok=True)
     todo, _low = A.sort_parts(A.arg("--model"), A.SHEET[key]["levels"])
-    {"roof": roof, "sun": sun, "idea": moves if "path" in IDEA.get(key, {}) else idea, "whole": whole}[A.arg("--what")](key, todo, out, 2 * float(A.arg("--dpi", 300)) / 25.4)
+    {"roof": roof, "sun": sun, "idea": moves if "path" in IDEA.get(key, {}) else court if "ways" in IDEA.get(key, {}) else idea, "whole": whole}[A.arg("--what")](key, todo, out, 2 * float(A.arg("--dpi", 300)) / 25.4)
     A.log("RESULT ok, %.0f s" % (time.time() - t0) if not A.FLAGS else "RESULT %d flags" % len(A.FLAGS))

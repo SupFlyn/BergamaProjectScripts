@@ -39,9 +39,9 @@ TONE = {"open": "room_public", "booked": "room_lab", "staff": "room_lab", "servi
 # name of the sheet box -> mm, layers in it from top to bottom; high = a one-storey part is higher than the first floor; lift = m on the page between two layers; k = mm per m; shift = rooms file -> model
 SHEET = {"n6": {"levels": [0.0, 3.5], "k": 1.04, "lift": 57.0, "shift": (17, 33),
                 "boxes": {"exploded_axonometry": ((136, 255), ["Roof", "Timber structure", "First floor", "Ground floor"])}},
-         "begum": {"levels": [0.0, 3.0], "k": 2.6, "lift": 29.0, "shift": (0, 0),
-                   "boxes": {"exploded_axonometry_upper_part": ((291, 196), ["Roof", "Timber structure"]),
-                             "exploded_axonometry_lower_part": ((291, 191), ["First floor", "Ground floor"])}},
+         "begum": {"levels": [0.0, 3.0], "k": 2.6, "lift": 34.0, "shift": (0, 0),
+                   "corners": [(0.5, 6.4), (0.5, 22.3), (68.2, 32.4), (87.7, 16.0)],
+                   "boxes": {"exploded_axonometry": ((291, 391), ["Roof", "Timber structure", "First floor", "Ground floor"])}},
          # corners = points of the plan where a dashed line runs through all layers; stand = the columns stand on the outline of the roof
          "hub": {"levels": [0.0, 3.5], "k": 2.9, "lift": 27.0, "shift": (0, 0), "say": {"Timber structure": "Columns"}, "high": True, "stand": True,
                  "corners": [(50.1, 1.9), (90.2, 1.9), (90.2, 25.1), (15.2, 15.0)],
