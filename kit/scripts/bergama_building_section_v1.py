@@ -41,6 +41,8 @@ def tone_of(name):
         return "glass"
     if c.startswith("FURN") or c == "OBJECT":
         return "furniture"
+    if c == "BUILDINGELEMENTPROXY":                                 # roofs, slabs and railings that came without their kind: told by the material
+        return next((t for k, t in (("Ah\u015fap", "timber"), ("\u00c7elik", "rail"), ("Beton", "slab")) if s.startswith(k)), "wall")
     return {"WALL": "wall", "ROOF": "roof", "SLAB": "slab", "CEILING": "slab", "COLUMN": "column", "DOOR": "timber", "WINDOW": "timber", "STAIR": "slab", "RAILING": "rail"}.get(c, "wall")
 
 
@@ -162,19 +164,19 @@ def main():
             h = [t[i][:2] + (t[i - 1][:2] - t[i][:2]) * t[i][2] / (t[i][2] - t[i - 1][2]) for i in range(3) if (t[i][2] < 0) != (t[i - 1][2] < 0)]
             if len(h) == 2:
                 E.append(sorted(map(tuple, h)))
-        la, lb = s["paving"]
+        floors = s["paving"] if isinstance(s["paving"][0], list) else [s["paving"]]      # several houses: one stretch each
         for x in xs:
             z = max([p[1] + (q[1] - p[1]) * (x - p[0]) / max(q[0] - p[0], 1e-9) for p, q in E if p[0] <= x <= q[0]], default=None)
-            if la <= x <= lb:
+            if any(la <= x <= lb for la, lb in floors):
                 z = 0.0
             if z is not None:
                 g.append((round(float(x), 2), round(float(z), 3)))
-        for v in (la, lb):                                          # the edge of the paving stands upright
-            o = sorted(q for q in g if (v - 0.9 < q[0] < v - 0.15 if v == la else v + 0.15 < q[0] < v + 0.9))
+        for v, left in [(v, i == 0) for f in floors for i, v in enumerate(f)]:      # the edge of the paving stands upright
+            o = sorted(q for q in g if (v - 0.9 < q[0] < v - 0.15 if left else v + 0.15 < q[0] < v + 0.9))
             if o:                                                   # level beside the edge: the middle value of the first metre, without its kerb
                 h = float(np.median([q[1] for q in o]))
                 g = [q for q in g if q not in o and not min(v, o[0][0]) < q[0] < max(v, o[-1][0])]
-                g += [(v, 0.0), (v + (-0.001 if v == la else 0.001), h)]
+                g += [(v, 0.0), (v + (-0.001 if left else 0.001), h)]
         g.sort()
         gx = np.array(g)
         tr = []

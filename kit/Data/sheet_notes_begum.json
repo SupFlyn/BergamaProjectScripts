@@ -1,0 +1,351 @@
+{
+ "what": "notes on Begum's 1:200 drawings; plans: metres of the render model begum.glb, elevations: metres from the left end of the drawn house, height over floor 0. Doors read from the plans, cameras from bergama_ue5_render_v1_92.py and bergama_ue5_people_v6.py",
+ "building": "begum",
+ "drawings": {
+  "plan_0": {
+   "views": [
+    [
+     "1",
+     [
+      42.5,
+      13
+     ],
+     [
+      29.3,
+      20
+     ]
+    ],
+    [
+     "2",
+     [
+      6.8,
+      9.6
+     ],
+     [
+      30,
+      9
+     ]
+    ],
+    [
+     "4",
+     [
+      42.95,
+      25.4
+     ],
+     [
+      50.3,
+      30.6
+     ]
+    ]
+   ],
+   "entrances": [
+    [
+     [
+      24.3,
+      14.2
+     ],
+     [
+      -1,
+      0
+     ]
+    ],
+    [
+     [
+      26.9,
+      27.5
+     ],
+     [
+      1,
+      0
+     ]
+    ],
+    [
+     [
+      67.0,
+      22.9
+     ],
+     [
+      1,
+      0
+     ]
+    ],
+    [
+     [
+      57.0,
+      10.9
+     ],
+     [
+      1,
+      0
+     ]
+    ],
+    [
+     [
+      48.3,
+      21.5
+     ],
+     [
+      0,
+      1
+     ]
+    ],
+    [
+     [
+      15.2,
+      5.7
+     ],
+     [
+      0,
+      1
+     ]
+    ]
+   ],
+   "ways": [
+    [
+     "Street",
+     [
+      21.2,
+      29.6
+     ],
+     [
+      0,
+      1
+     ]
+    ],
+    [
+     "Stream",
+     [
+      42,
+      4.6
+     ],
+     [
+      0,
+      -1
+     ]
+    ]
+   ],
+   "words": [
+    [
+     "Shared court",
+     [
+      46,
+      17
+     ]
+    ]
+   ],
+   "chains": [
+    [
+     [
+      15.89,
+      32.45
+     ],
+     89.6,
+     "y"
+    ],
+    [
+     [
+      21.88,
+      32.45
+     ],
+     65.4,
+     "y"
+    ],
+    [
+     [
+      6.19,
+      22.35
+     ],
+     -0.9,
+     "y"
+    ]
+   ],
+   "key": {
+    "mm": [
+     4,
+     11
+    ],
+    "rows": [
+     [
+      "room_public",
+      "Open to all"
+     ],
+     [
+      "room_lab",
+      "Workshops, events"
+     ],
+     [
+      "room_service",
+      "Service"
+     ],
+     [
+      "room_circ",
+      "Halls, stairs"
+     ]
+    ]
+   }
+  },
+  "plan_1": {
+   "chains": [
+    [
+     [
+      21.88,
+      32.45
+     ],
+     65.4,
+     "y"
+    ],
+    [
+     [
+      6.19,
+      22.35
+     ],
+     -0.9,
+     "y"
+    ]
+   ],
+   "words": [
+    [
+     "Open to the dining hall below",
+     [
+      15,
+      9.5
+     ]
+    ]
+   ],
+   "key": {
+    "mm": [
+     4,
+     11
+    ],
+    "rows": [
+     [
+      "room_public",
+      "Open to all"
+     ],
+     [
+      "room_lab",
+      "Workshops, events"
+     ],
+     [
+      "room_service",
+      "Service"
+     ],
+     [
+      "room_circ",
+      "Halls, stairs"
+     ]
+    ]
+   }
+  },
+  "elevation_southwest": {
+   "names": [
+    [
+     "Timber roof",
+     [
+      82.9,
+      6.0
+     ],
+     [
+      82.9,
+      4.2
+     ]
+    ],
+    [
+     "Timber columns",
+     [
+      29.0,
+      -1.9
+     ],
+     [
+      28.6,
+      0.7
+     ]
+    ],
+    [
+     "Folding doors",
+     [
+      47.7,
+      -1.9
+     ],
+     [
+      47.7,
+      0.6
+     ]
+    ]
+   ]
+  },
+  "elevation_northeast": {
+   "names": [
+    [
+     "Timber roof",
+     [
+      11.3,
+      6.4
+     ],
+     [
+      11.3,
+      4.5
+     ]
+    ],
+    [
+     "Painted plaster",
+     [
+      10.3,
+      1.2
+     ],
+     [
+      10.3,
+      2.7
+     ]
+    ],
+    [
+     "Steel railing",
+     [
+      69.2,
+      0.8
+     ],
+     [
+      64.1,
+      3.6
+     ]
+    ]
+   ]
+  }
+ },
+ "key_map": {
+  "own": "N5",
+  "w_mm": 160,
+  "window": [
+   106.3,
+   46.9,
+   6333.0,
+   1204.9
+  ],
+  "nodes": {
+   "N1": [
+    29765.68,
+    32609.39
+   ],
+   "N2": [
+    29837.03,
+    32320.73
+   ],
+   "N3": [
+    29996.78,
+    32215.35
+   ],
+   "N4": [
+    30215.83,
+    31892.75
+   ],
+   "N5": [
+    30541.72,
+    31403.05
+   ],
+   "N6": [
+    31244.93,
+    30881.12
+   ]
+  }
+ }
+}

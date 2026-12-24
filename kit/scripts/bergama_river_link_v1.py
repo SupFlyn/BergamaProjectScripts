@@ -30,7 +30,9 @@ from bergama_site_maps_v1 import INK, MM, T, Sheet, arg, log, pen
 W, H = 152.2, 76.0
 VB = 7228.3823513                                                   # width of the masterplan drawing in its units
 # place on the site (MB_TABLE of the site model script), offset of the render model, court (or another starting point: say = its name; at = its place in the window, win = width of the window in m) in model m
-PLACE = {"begum": {"origin": (30523.937, 31516.079), "rot": 321.588, "offset": (54, -77), "court": (44.0, 10.0), "file": "link_to_the_river"},
+PLACE = {"begum": {"origin": (30523.937, 31516.079), "rot": 321.588, "offset": (54, -77), "court": (44.0, 10.0), "file": "link_to_the_river", "at": (0.5, 0.40), "win": 230.0, "left": ("stream",),
+                   # views = cameras of the pictures on the sheet (place, looks to)
+                   "levels": [("±0.00 = +54.48", (76.0, 38.0))], "views": [("Title", (38, -61.5), (40, 6)), ("3", (68, -52.5), (29, -9))]},
          "hub": {"origin": (29695.203, 32668.687), "rot": 310.094, "offset": (14, 1), "court": (44.5, 18.5), "say": "Entrance", "at": (0.58, 0.315), "win": 261.0, "file": "link_to_the_river",
                  # two ways in, drawn as one figure: the space between the blocks and the ramp that starts there; the way to the stream is measured from the foot of the ramp
                  "figure": [(39.6, 14.0, 49.6, 28.0), (1.0, 11.4, 47.5, 14.2)], "tip": ((47.5, 12.8), (52.0, 12.8)), "from": {"stream": (-1.5, 12.8)}, "under": ("Ramp to first floor", (24.0, 5.5)),
@@ -168,7 +170,8 @@ def main():
         t = on(p[i:i + 1])[0]
         s.text(t[0] + (3 if name == "stream" else -3), t[1] + 1.5, "%.0f m" % m, "drawing_label", al="l" if name == "stream" else "r", halo=True)
         t = on(p[-1:])[0]
-        s.text(t[0] + 4, t[1] + (4.5 if name == "stream" else 2.5), "Stream" if name == "stream" else "Street", "drawing_label", bold=True, halo=True)
+        left = name in P.get("left", ())
+        s.text(t[0] + (-4 if left else 4), t[1] + (4.5 if name == "stream" else 2.5), "Stream" if name == "stream" else "Street", "drawing_label", bold=True, al="r" if left else "l", halo=True)
     for t, p in P.get("names", []):
         x, y = on(plan([p]))[0]
         s.text(x, y, t, "drawing_label", al="c", halo=True)

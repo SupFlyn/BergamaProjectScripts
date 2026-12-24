@@ -10,6 +10,11 @@
 "Ground floor",
 "First floor"
 ],
+"why": {
+"Craftspeople": "Work and teach in the open",
+"Residents": "Eat and meet together",
+"Visitors": "See the work, join in"
+},
 "words": {
 "booked": "Workshops, events",
 "legend": "Workshops, events"
@@ -1262,5 +1267,35 @@
 ]
 }
 ],
-"doors": []
+"doors": [
+{
+"name": "Dining, cafe",
+"at": [
+24.1,
+14.2
+]
+},
+{
+"name": "Exhibition",
+"at": [
+27.0,
+27.5
+]
+},
+{
+"name": "Events",
+"at": [
+67.2,
+22.9
+]
+},
+{
+"name": "Textile workshop",
+"at": [
+57.2,
+10.9
+]
+}
+],
+"less_mm": 6
 }

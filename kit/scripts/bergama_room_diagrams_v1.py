@@ -396,7 +396,7 @@ def exploded(D, out, w, h, name):
     """access in one picture: the first floor lifted straight up until it leaves the whole ground floor free"""
     p, step, up = Page(w, h), 6.2, lift(D)
     pens = {a: k for a, _, k in ACCESS}
-    v = fit(p, D, 0, 0, w, h, (0, up))
+    v = fit(p, D, 0, 0, w, h - D.get("less_mm", 0), (0, up))         # less_mm = drawn a little smaller, so the floor names fit at the left
     v.o = (v.o[0] + w - 0.2 - v.size()[2], v.o[1])                    # to the right: the key stands at the left
     v.floors(lambda r: fill(pens[r["access"]]), GREY, guides=(INK, 0.15))
     log("%s: first floor lifted by %.1f m, %.2f mm per m" % (name, up, v.k))
