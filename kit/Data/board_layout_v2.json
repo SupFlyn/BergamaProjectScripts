@@ -313,7 +313,7 @@
     "x": 20,
     "y": 745,
     "w": 801,
-    "h": 240,
+    "h": 402,
     "kind": "diagram",
     "label": "Water balance",
     "detail": "4 charts, new colours"
@@ -326,15 +326,6 @@
     "kind": "diagram",
     "label": "Canopy system",
     "detail": "slim version, view + rule steps"
-   },
-   {
-    "x": 20,
-    "y": 995,
-    "w": 801,
-    "h": 152,
-    "kind": "scaled",
-    "label": "Four seasons section",
-    "detail": "full width, dusk sky, black ground"
    },
    {
     "x": 20,
