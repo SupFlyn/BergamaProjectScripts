@@ -10,6 +10,7 @@ Works ONLY in a COPY of the proposal file whose name holds "four_seasons" (its o
 linked files are never touched.
   py -3 bergama_four_seasons_v1.py --port N            everything: read ground, levels, plants, sections, PDF
   py -3 bergama_four_seasons_v1.py --port N --probe    only prints the plants on the cut and their settings (changes nothing)
+  py -3 bergama_four_seasons_v1.py --port N --only winter    only this cut (winter, spring, summer, autumn, true), the others stay as published
   py -3 bergama_four_seasons_v1.py --sheet             only puts the published cuts together again (no Archicad)
 Running it again removes what the last run made and makes it new.
 
@@ -630,11 +631,13 @@ def find_id(o, key):
     return None
 
 
-def cuts(C, LN):
+def cuts(C, LN, every=False):
     """name -> scale, season of the plants, part of the line in m, height range"""
     s, q = C["strip"], C["true"]
     K = [(x["key"], dict(scale=s["scale"], plants=x["key"], span=(0.0, LN.L), z=s["z"])) for x in C["seasons"]]
-    return K + [("true heights", dict(scale=q["scale"], plants="summer", span=tuple(q["from_to_m"]), z=q["z"]))]
+    K.append(("true heights", dict(scale=q["scale"], plants="summer", span=tuple(q["from_to_m"]), z=q["z"])))
+    only = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv and not every else None
+    return [k for k in K if not only or k[0].split()[0] in only]
 
 
 def make_sections(C, LN):
@@ -758,7 +761,7 @@ def sheet(C, LN):
     MM = 72.0 / 25.4
     out = fitz.open()
     pg = out.new_page(width=1189 * MM, height=841 * MM)
-    for i, (n, c) in enumerate(cuts(C, LN)):
+    for i, (n, c) in enumerate(cuts(C, LN, True)):
         raw = os.path.join(OUT, "raw_%s.pdf" % n.replace(" ", "_"))
         if not os.path.exists(raw):
             log("FLAG %s is missing on the sheet" % n)
