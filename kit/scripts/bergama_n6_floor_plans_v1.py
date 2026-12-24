@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Floor plans 1:200 of N6 from its layout table, before the Archicad model exists (24 Dec 2026).
 
-Rooms, doors, decks and rails come from bergama_n6_layout_v26.py; walls, windows and furniture are made by the same
+Rooms, doors, decks and rails come from bergama_n6_layout_v27.py; walls, windows and furniture are made by the same
 functions that build the Archicad model (bergama_n6_building_v121.py), so the model that follows shows the same plans.
 Pens and text sizes = kit/Data/element_pens_v7.json and text_sizes_v1.json, as in the 1:200 sheets.
 NOT drawn: roof line and slanted columns (they come with the model).
@@ -14,7 +14,7 @@ from shapely.geometry import LineString, MultiPolygon, Point, Polygon, box
 from shapely.ops import unary_union
 from shapely.prepared import prep
 
-VER = "v26"                         # layout table and zone plan of this version
+VER = "v27"                         # layout table and zone plan of this version
 LAY = importlib.import_module("bergama_n6_layout_" + VER)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -176,9 +176,10 @@ def main():
         shafts = []
         for c in LAY.CORES:
             x, y = c[1], c[2]
-            o = box(x, y, x + LAY.LIFT, y + LAY.LIFT)
-            dx = (x - 0.01, x + 0.21) if c[3] == "W" else (x + LAY.LIFT - 0.21, x + LAY.LIFT + 0.01)
-            shafts.append((c, o, o.difference(o.buffer(-0.20, join_style=2)).difference(box(dx[0], y + LAY.LIFT / 2 - 0.5, dx[1], y + LAY.LIFT / 2 + 0.5))))
+            L_ = c[4]
+            o = box(x, y, x + L_, y + L_)
+            at_, h_ = {"W": (x, y + L_ / 2), "E": (x + L_, y + L_ / 2), "S": (x + L_ / 2, y)}[c[3]], (0.5, 0.21) if c[3] == "S" else (0.21, 0.5)
+            shafts.append((c, o, o.difference(o.buffer(-0.20, join_style=2)).difference(box(at_[0] - h_[0], at_[1] - h_[1], at_[0] + h_[0], at_[1] + h_[1]))))
         W = unary_union(solid).difference(H).union(unary_union([s[2] for s in shafts]))
         Gl = unary_union(glass).difference(H).difference(unary_union(solid))
         allw = unary_union(solid + glass + [s[2] for s in shafts])
@@ -265,27 +266,25 @@ def main():
         # ------------------------------------------------ stairs and lifts: 8 steps on each side of the shaft, landings in the corners
         stairs = []
         for c, o, sh in shafts:
-            _n, x, y, side = c
-            L_, Fw = LAY.LIFT, LAY.FLIGHT
+            _n, x, y, side, L_, Fw = c
             x0, y0, x1, y1 = LAY.box_of(c)
             stairs.append(box(x0, y0, x1, y1))
-            far = (x + L_, x1) if side == "W" else (x0, x)
-            sx = (lambda t: x + t * L_) if side == "W" else (lambda t: x + L_ - t * L_)      # t 0 = the open side
+            # a = depth from the open side, b = across, from the upper flight (0) to the flight that starts on the floor below
+            to = {"W": lambda a, b: (x + a, y0 + b), "E": lambda a, b: (x + L_ - a, y1 - b), "S": lambda a, b: (x1 - b, y + a)}[side]
             ring = box(x0, y0, x1, y1).difference(o)
             poly(ring, (1, 1, 1), ln("edge"), wd("edge"))
-            # walked clockwise as his stair: W opens at the lower left side going up on the upper flight, E on the lower one
-            up_y, dn_y = ((y + L_, y1), (y0, y)) if side == "W" else ((y0, y), (y + L_, y1))
+            # walked clockwise as his stair
+            up0, up1, um, dm, fm = Fw + L_, 2 * Fw + L_, 1.5 * Fw + L_, Fw / 2, L_ + Fw / 2
             for i in range(9):
                 t = i / 8.0
-                line([(sx(t), up_y[0]), (sx(t), up_y[1])], "opening", dash="[2 1.5] 0" if fl == 0 and i > 7 else None)
-                line([(far[0], y + t * L_), (far[1], y + t * L_)], "opening", dash="[2 1.5] 0" if fl == 0 else None)
-                line([(sx(t), dn_y[0]), (sx(t), dn_y[1])], "opening", dash="[2 1.5] 0" if fl == 0 else None)
-            um, dm, fm = sum(up_y) / 2, sum(dn_y) / 2, sum(far) / 2
+                line([to(t * L_, up0), to(t * L_, up1)], "opening", dash="[2 1.5] 0" if fl == 0 and i > 7 else None)
+                line([to(L_, Fw + t * L_), to(L_ + Fw, Fw + t * L_)], "opening", dash="[2 1.5] 0" if fl == 0 else None)
+                line([to(t * L_, 0), to(t * L_, Fw)], "opening", dash="[2 1.5] 0" if fl == 0 else None)
             if fl == 0:                                         # cut line about 1.2 m over the floor
-                line([(sx(0.86), up_y[0]), (sx(1.0), um - 0.1), (sx(0.86), um + 0.1), (sx(1.0), up_y[1])], "opening", w=wd("proposed"))
-                walk = [(sx(0.02), um), (sx(0.8), um)]
+                line([to(0.86 * L_, up0), to(L_, um - 0.1), to(0.86 * L_, um + 0.1), to(L_, up1)], "opening", w=wd("proposed"))
+                walk = [to(0.02 * L_, um), to(0.8 * L_, um)]
             else:
-                walk = [(sx(0.02), um), (fm, um), (fm, dm), (sx(0.02), dm)]
+                walk = [to(0.02 * L_, um), to(fm, um), to(fm, dm), to(0.02 * L_, dm)]
             line(walk, "proposed", w=wd("dim"))
             poly(Point(*walk[0]).buffer(0.09), ln("proposed"))
             (px, py), (qx, qy) = walk[-2], walk[-1]
@@ -297,9 +296,9 @@ def main():
             line([(i_[0], i_[1]), (i_[2], i_[3])], "opening")
             line([(i_[0], i_[3]), (i_[2], i_[1])], "opening")
             if fl == 1:                                         # guard rails of the stair well, except where the stair arrives
-                ex = sx(0)
-                line([(ex, up_y[0]), (ex, up_y[1])], "proposed", w=wd("proposed"))
-                line([(x0, y0), (x1, y0)], "proposed", w=wd("proposed"))
+                line([to(0, up0), to(0, up1)], "proposed", w=wd("proposed"))
+                if side != "S":
+                    line([(x0, y0), (x1, y0)], "proposed", w=wd("proposed"))
         # ------------------------------------------------ WC partitions
         cubs = []
         for c in m.CUB:
