@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """bergama_zone_plans_v1.py (24 Dec 2026): zone diagram of a whole building, floor by floor: every room as a plain coloured area with its name
 and m2, no furniture, no people, no dimensions; legend with the area of each group, north arrow, river side.
-Rooms with "changed" in the data get an orange line, and the legend shows the change against "before".
+Rooms with "changed" in the data get an orange line, and the legend shows the change against "before"; --clean leaves both out.
   python bergama_zone_plans_v1.py --data zone_plans_n6_v3.json --out DIR      -> <name>_zones.pdf (A2 landscape, 1:250) + <name>_zones.png
 Colours = the six zone colours of 13 Dec 2026 (palette_final_2026-12-13/v4/zone_interior_v4_roles.png);
 halls are white as on the 1:200 plans, because E2E1DC can hardly be told from the public DED9D2. Letters 2.5 mm or bigger.
@@ -20,6 +20,10 @@ arg = lambda k, d=None: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d
 SRC = arg("--data", "zone_plans_n6_v3.json")
 D = json.load(open(SRC if os.path.isfile(SRC) else os.path.join(HERE, "..", "Data", SRC), encoding="utf-8"))
 OUT = arg("--out", ".")
+if "--clean" in sys.argv:                                          # the plan alone, without the marks of what changed
+    D.pop("before", None)
+    for r in D["rooms"]:
+        r.pop("changed", None)
 rgb = lambda h: tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
 ROLE = [("calm", "Public", "DED9D2"), ("active", "Conference", "D0BFBF"), ("quiet", "Teaching, workshops", "BAC5BF"),
         ("controlled", "Labs, offices, staff", "B9C2C9"), ("circ", "Halls, corridors, stairs", "FFFFFF"), ("service", "Service, WC, stores", "CCCAC4")]
