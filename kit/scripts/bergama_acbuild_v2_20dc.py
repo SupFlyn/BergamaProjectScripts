@@ -4711,7 +4711,7 @@ CAN_SAMPLE_M = 6.0         # v2.20ci: m, ground tiles overlapping the sample can
 SAMPLE_DEFER = []          # v2.20ci: ground tile creates held until the sample canopy is known
 SAMPLE_GO = [False]        # v2.20ci: True while the held tiles under the sample are sent
 CAN_SQ_STEP_GAP = 0.0      # v2.20cj (Aras 15:04 UTC "modules dont connect they do float"): the higher frame bears on the lower roof (was 0.05). v2.20bn: m, the higher group's frame bottom over the lower group's roof top at a step
-CAN_FEET_FILE = ("cached", "canopy_feet", "canopy_feet_new_levels.json")   # v2.20dc: under BERGAMA_ROOT: {"columns": [{x, y, new_level}]}, survey m; new_level = finished paving at a column, null = over water (column keeps the built ground, the roof takes the nearest levels)
+CAN_FEET_FILE = ("cached", "canopy_feet", "canopy_feet_new_levels.json")   # v2.20dc: under BERGAMA_ROOT: {"columns": [{x, y, new_level, foot_level}]}, survey m; new_level = finished paving, the roof follows it; foot_level (only where given) = bank or river bed beside the deck, the column stands on it
 CAN_DRAIN_W, CAN_DRAIN_UP = 0.10, 0.01   # v2.20dc: m, slot drain 10 x 10 cm, top 1 cm over the paving so it shows (ASSUMED); 0 = none
 CAN_SPIKE_M = 1.0          # v2.20dc: m, a ground point this far over all its neighbours is a wrong point: the roof does not follow it (ASSUMED)
 CAN_SQ_ZX = True           # v2.20cr (Aras 12 Dec 21:20 UTC "the canopy sample has really good z height differences however this doesnt reflects to other canopies ... please change the smaller ones")
@@ -5297,13 +5297,16 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
         return reed_dig_z(p, z_) if (CAN_ON_GROUND and z_ is not None) else z_   # 65BE97CD stood 0.56 m under them)
     groups_ = canopy_groups(log)
     CAN_WALK_N[:] = [0, 0.0, 0, 0]
-    wet_ = []                                             # columns over water: no paving, no drain
+    stand_, wet_ = [], []                                 # the level every column stands on; columns beside the deck: no drain there
     feet_ = []                                            # v2.20dc CAN_FEET_FILE: (x, y, finished paving) at the columns
     fp_ = os.path.join(BERGAMA_ROOT, *CAN_FEET_FILE)
     if os.path.exists(fp_):
         with open(fp_, encoding="utf-8") as f_:
             for q_ in json.load(f_)["columns"]:
-                (wet_ if q_["new_level"] is None else feet_).append((q_["x"], q_["y"], q_["new_level"]))
+                feet_.append((q_["x"], q_["y"], q_["new_level"]))
+                stand_.append((q_["x"], q_["y"], q_.get("foot_level", q_["new_level"])))
+                if "foot_level" in q_:
+                    wet_.append(feet_[-1])
     log.append(u"%scanopies (v2.20dc CAN_FEET_FILE): %d column levels read from %s" % (u"" if feet_ else u"FLAG ", len(feet_), fp_))
     CAN_SQ_COLS[:] = []
     CAN_TREE_N.clear()
@@ -5525,7 +5528,7 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
         if CAN_DRAIN_W and len(own_) >= 3 and "ptype" in sp_:      # v2.20dc: slot drains in the paving under the drip edges
             dw_ = lambda p, L: min([math.hypot(q_[0] - p[0], q_[1] - p[1]) for q_ in L] or [1e9])
             for i_, j_ in _drip_edges(V, zv, tris, sp_["ptype"]):
-                if all(dw_(V[k], own_) <= dw_(V[k], wet_) for k in (i_, j_)):
+                if all(dw_(V[k], own_) < dw_(V[k], wet_) for k in (i_, j_)):
                     drains.append(_beam(xy, z0, V[i_], V[j_], gz[i_] + CAN_DRAIN_UP, gz[j_] + CAN_DRAIN_UP, CAN_DRAIN_W, CAN_DRAIN_W))
         zu = [z_ - CAN_T for z_ in zv]                             # skin underside at each corner
         zf = [z_ - (0.0 if CAN_FRAME_FACE else CAN_SLAT_H) for z_ in zu]   # frame top at each corner (louvres rest
@@ -5960,7 +5963,7 @@ def build_canopies(ac, miss, log, rects, inside, tin, ox, oy, z0, xy, q500_at, w
                     CAN_SQ_N["foot_up"] = max(CAN_SQ_N.get("foot_up", 0.0), max(gf_) - top0)
                     CAN_SQ_N["foot_n"] = CAN_SQ_N.get("foot_n", 0) + 1
                     top0 = max(gf_)
-            top0 = next((z_ for x_, y_, z_ in list(CAN_FOOT_SET) + feet_ if math.hypot(x_ - base[0], y_ - base[1]) < 1.0), top0)   # v2.20db, v2.20dc + feet_
+            top0 = next((z_ for x_, y_, z_ in list(CAN_FOOT_SET) + stand_ if math.hypot(x_ - base[0], y_ - base[1]) < 1.0), top0)   # v2.20db, v2.20dc + stand_
             if sq_:                                            # v2.20bi: one round column from the ground to the frame
                 fb_ = top_ - frh_                              # bottom at the X centre; no plate, pier or arm
                 if fb_ - top0 < 1.5:
