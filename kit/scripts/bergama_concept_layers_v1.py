@@ -47,8 +47,26 @@ def on(p):
 
 
 LEFT = {"access": 72}                                               # mm from the right edge to the legend
-TAGS = {"public_life": [("Connection Hub", (465, 476), (14, -7), "l"), ("Community Production Center", (3670, 825), (12, -17), "l"), ("Research + Education Centre", (4648, 345), (3, -12), "l")],
-        "landscape_heritage": [("Red Hall", (2190, 700), (16, -8), "l"), ("Ulu Cami", (1140, 640), (13, -9), "l")]}
+TAGS = {"public_life": [("Connection Hub", (465, 476), (14, -7), "l"), ("Community Production Center", (3670, 825), (12, -17), "l"), ("Research + Education Centre", (4800, 350), (0, -9), "l")],
+        "landscape_heritage": [("Kızıl Avlu", (2190, 700), (16, -8), "l"), ("Ulu Cami", (1140, 640), (13, -9), "l")]}
+
+
+def bank_to_bank(g, stream):
+    """the part of a drawn bridge between the two banks, 3 m further at each end; None = a texture line, not a deck"""
+    if g.area < 300:
+        return None
+    r = np.array(g.minimum_rotated_rectangle.exterior.coords)[:4]
+    e = [np.hypot(*(r[(i + 1) % 4] - r[i])) for i in range(2)]
+    i = int(np.argmax(e))
+    a, b, w = (r[i] + r[(i + 3) % 4]) / 2, (r[i + 1] + r[(i + 2) % 4]) / 2, min(e)
+    near = stream.buffer(max(w, 12)).intersection(LineString([a, b]))        # the water shape stops under some decks
+    wet = near if not near.is_empty else LineString([a, b])
+    u = (b - a) / np.hypot(*(b - a))
+    t = [np.dot(np.array(p) - a, u) for q in getattr(wet, "geoms", [wet]) for p in q.coords]
+    t0, t1 = min(t) + max(w, 12) - 6.6, max(t) - max(w, 12) + 6.6
+    if t1 - t0 < 10:
+        t0, t1 = min(t), max(t)
+    return LineString([a + u * t0, a + u * t1]).buffer(w / 2, cap_style=2)
 
 
 def gap(stream):
@@ -141,30 +159,36 @@ def main():
     root = etree.parse(arg("--svg"), etree.XMLParser(huge_tree=True)).getroot()
     sh = lambda l, a=3, t=None: Z.shapes(root, l, a, t)
     water, bike, pave, road = sh("su_outline", 20), sh("bisiklet_yolu", 2), sh("hardscape_general_circulation", 4), sh("araba_yolu", 20)
-    green, houses = Z.lawns(root), sh("_proposed_buildings", 50, lambda i, f: i.startswith("bina") or i in ("nil", "begum", "aras", "n6_roof"))
+    from shapely.geometry import Polygon
+    green, houses = Z.lawns(root), sh("_proposed_buildings", 50, lambda i, f: i.startswith("bina") or i in ("nil", "begum", "n6_roof"))
+    n6 = Polygon(json.load(open(os.path.join(Z.KDATA, "n6_outline_v1.json"), encoding="utf-8"))["outline"])       # one building; the masterplan still draws the two older ones
+    houses.append(n6)
     canopy, bridge = sh("kanopi", 4), sh("kopruler", 10)
     drawn = lambda i, f: f not in (None, "none")                   # the court of the Red Hall is an outline without a fill
     heritage = sh("heritage", 10, drawn) + sh("kizil_avlu", 10, drawn)
     plots, steps, courts = sh("sera", 4), sh("begum_su_merdiven", 3), sh("sport_courts", 150) + sh("oyun_ve_spor_alani", 30) + sh("tea_area", 30) + sh("pazar", 60)
     parks = json.load(open(os.path.join(Z.KDATA, "existing_parks_v1.json"), encoding="utf-8"))["parks"]
-    from shapely.geometry import Polygon
     parks = unary_union([Polygon(p["ring"]).buffer(4) for p in parks])
     ours = [g for g in green if not parks.contains(g.representative_point())]
     walk = unary_union(pave).buffer(0).difference(unary_union([g.buffer(0.05) for g in green] + houses + water).buffer(0))
     log("masterplan: %d lawns (%d existing parks), %d buildings, %d canopy pieces, %d heritage pieces" % (len(green), len(green) - len(ours), len(houses), len(canopy), len(heritage)))
     base, trees, decks = ghost(), pictures(root, "agac", pen("tree")[0]), sum([pictures(root, q, pen("deck")[0], 1.0, "tan") for q in ("teraslar", "iskele_kenari", "mediven_areas", "nil")], [])
-    roofs = sum([pictures(root, q, INK, 1.0, "roof") for q in ("begum", "aras")], [])
+    roofs = sum([pictures(root, q, INK, 1.0, "roof") for q in ("begum",)], [])
     over = lambda s, pics: (s.flush(), [s.pg.insert_image(fitz.Rect(0, 0, W * MM, H * MM), stream=q) for q in pics])
     j = json.load(open(os.path.join(Z.KDATA, "section_lines.json"), encoding="utf-8"))["nodes"]
     # node marks: on the stream line at each node, the name above it
     marks = {}
     stream = unary_union(water)
+    # a bridge reaches from bank to bank: 3 m past the water at each end, no ramps
+    spans = unary_union(bridge).buffer(0)
+    spans = [q for g in getattr(spans, "geoms", [spans]) for q in [bank_to_bank(g, stream)] if q is not None]
     for n, v in j.items():
         if n in dict(NODES):
             c = np.linalg.inv(Z.M) @ (np.array(v["pin"], float) - Z.E0)
             cut = LineString([(c[0], c[1] - 900), (c[0], c[1] + 900)]).intersection(stream)
             y = cut.centroid.y if not cut.is_empty else c[1]
             marks[n] = on([(c[0], y)])[0]
+    marks["N6"] = on([(n6.centroid.x - 60, n6.bounds[3] + 14)])[0]       # beside its building (Aras 24 Dec)
     only = arg("--only", "").split(",") if arg("--only") else None
     for name, (title, words) in SAY.items():
         if only and name not in only:
@@ -195,14 +219,14 @@ def main():
             put([walk], pen("bike")[0], None)
             put(road, pen("existing")[0], None)
             put(bike, pen("marker")[0], pen("marker")[0], 0.45)
-            put(bridge, INK, INK, 0.2)
+            put(spans, INK, INK, 0.2)
             leg = [("area", pen("marker")[0], None, "Cycle and walking route"), ("area", pen("bike")[0], None, "Paths"), ("area", INK, None, "Bridges")]
         else:
             put(water, tuple(0.45 + 0.55 * v for v in wf))
             put(ours, pen("lawn")[0], None)
             over(s, trees)
-            put(heritage, INK, INK, 0.1)
-            leg = [("area", pen("lawn")[0], None, "New green"), ("area", pen("tree")[0], None, "Trees"), ("area", INK, None, "Heritage")]
+            put(heritage, *pen("heritage"), 0.15)
+            leg = [("area", pen("lawn")[0], None, "New green"), ("area", pen("tree")[0], None, "Trees"), ("area", *pen("heritage"), "Heritage")]
         for n, (x, y) in marks.items():
             s.poly([[(x, y), (x, y - 11)]], None, INK, 0.2, close=False)
             s.dot(x, y, 0.7, None, INK)

@@ -83,6 +83,14 @@
   "parktree": {
    "hex": "CDD0CA",
    "sampled": "not in the reference: the tree tone mixed 70 % toward the city grey F0F0F0"
+  },
+  "heritage": {
+   "hex": "E4877A",
+   "sampled": "not in the reference: fill of the heritage layer in Aras's masterplan 123-son (his words 24 Dec 2026 11:48 and 11:52 UTC)"
+  },
+  "heritageline": {
+   "hex": "B8483A",
+   "sampled": "line of the same layer"
   }
  },
  "elements": [
@@ -122,7 +130,7 @@
   },
   {
    "key": "existing",
-   "element": "Existing and heritage building",
+   "element": "Existing building",
    "group": "Building",
    "fill": [
     "D7D7D7"
@@ -136,6 +144,23 @@
    "archicad_pens": "81",
    "note": "grey with thin grey line = existing",
    "missing_in_reference": false
+  },
+  {
+   "key": "heritage",
+   "element": "Heritage building",
+   "group": "Building",
+   "fill": [
+    "E4877A"
+   ],
+   "line": "B8483A",
+   "mm": {
+    "1:1000": 0.1,
+    "1:500": 0.1,
+    "1:200": 0.1
+   },
+   "archicad_pens": "",
+   "note": "red of Aras's masterplan, the same on every sheet",
+   "missing_in_reference": true
   },
   {
    "key": "edge",
