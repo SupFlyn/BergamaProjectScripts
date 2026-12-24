@@ -2,7 +2,7 @@
 """bergama_zone_plans_v1.py (24 Dec 2026): zone diagram of a whole building, floor by floor: every room as a plain coloured area with its name
 and m2, no furniture, no people, no dimensions; legend with the area of each group, north arrow, river side.
 Rooms with "changed" in the data get an orange line, and the legend shows the change against "before"; --clean leaves both out.
-  python bergama_zone_plans_v1.py --data zone_plans_n6_v19.json --out DIR      -> <name>_zones.pdf (A2 landscape, 1:250) + <name>_zones.png
+  python bergama_zone_plans_v1.py --data zone_plans_n6_v20.json --out DIR      -> <name>_zones.pdf (A2 landscape, 1:250) + <name>_zones.png
 Colours = the six zone colours of 13 Dec 2026 (palette_final_2026-12-13/v4/zone_interior_v4_roles.png);
 halls are white as on the 1:200 plans, because E2E1DC can hardly be told from the public DED9D2. Letters 2.5 mm or bigger.
 Works when the log ends with "RESULT ok". Needs PyMuPDF and shapely."""
@@ -17,7 +17,7 @@ from shapely.ops import unary_union
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 arg = lambda k, d=None: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d
-SRC = arg("--data", "zone_plans_n6_v19.json")
+SRC = arg("--data", "zone_plans_n6_v20.json")
 D = json.load(open(SRC if os.path.isfile(SRC) else os.path.join(HERE, "..", "Data", SRC), encoding="utf-8"))
 OUT = arg("--out", ".")
 if "--clean" in sys.argv:                                          # the plan alone, without the marks of what changed
@@ -125,7 +125,8 @@ def floor(f, X, Y):
             pg.draw_polyline([(u * MM, v * MM) for u, v in q], color=INK, fill=None if d.get("small") else INK, width=0.8 if d.get("small") else 0.1, closePath=True)
 
 
-X0 = (W - 129 * K) / 2 + 12 * K                                     # x -12 .. 117 in the middle of the sheet
+XM = D.get("x_min", -12)                                           # left end of the building with its terrace
+X0 = (W - (117 - XM) * K) / 2 - XM * K                              # XM .. 117 in the middle of the sheet
 Y0 = [30 + 18 * K, 30 + 48 * K + 36 + 18 * K]
 for i, fl in enumerate(D["floors"]):
     floor(i, X0, Y0[i])
