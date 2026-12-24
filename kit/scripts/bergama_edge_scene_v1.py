@@ -7,6 +7,7 @@ Writes cached/edge_blocks/<block>/ : *.glb (local block frame, metres), scene.js
 import collections, json, math, os, pickle, random, struct
 import numpy as np
 import trimesh
+from scipy import ndimage
 import bergama_edge_geo_v1 as G
 
 WORK = G.WORK
@@ -48,7 +49,6 @@ SCENE = {
         planter=[(-6.05, -5.6, 90), (-6.55, 1.6, 90), (-7.0, 9.9, 90)],
         tree=[(-11.35, -8.6, 7.4), (-11.55, -1.2, 6.6)],
         reeds=[(3.1, 10.1, 1.1, 0.95, 16), (4.6, 11.1, 0.9, 0.7, 10), (8.3, 11.2, 1.7, 0.75, 20), (11.1, 10.0, 0.8, 1.5, 14), (11.3, -2.6, 0.55, 1.3, 9)],                            # x, y, half width x, half width y, clumps
-        stones=[(2.75, -9.5, 0.45, 2.2, 16), (2.9, 8.5, 0.6, 3.0, 26), (6.5, 3.0, 4.5, 8.0, 34)],
         labels=[("seating_steps", 0.85, -10.6, "stone seating step, top %.2f"), ("stair", 0.4, 0.88, "stair 9 x 15 cm"), ("terrace", -4.2, -10.6, "stone terrace"),
                 ("promenade", -8.6, 3.0, "promenade, quay paving"), ("planting", -11.6, -4.6, "green strip with kerb"), ("water_level", 7.0, -12.0, "winter water %.2f"),
                 ("river_bed", 12.0, 2.0, "river bed, gravel %.2f"), ("wall_foot", 2.35, -12.0, "foot of the lowest step")],
@@ -67,7 +67,7 @@ SCENE.update({
     "e1_reed_bank": dict(auto=dict(walk=6, pair=2, bike=3, bench=2, dog=1, pigeon=1, duck=4, heron=2, leaves=40), sun=SUN),
     "e2_natural_bank": dict(auto=dict(walk=6, pair=2, bench=1, dog=1, duck=5, heron=2, leaves=60), sun=SUN),
     "g_inlet": dict(auto=dict(walk=7, pair=3, bike=1, bench=3, table=1, dog=1, pigeon=1, duck=5, heron=1, boulder=5, planter=2, leaves=40), sun=SUN),
-    "h_old_bridge": dict(auto=dict(walk=9, up=(4, 58.3), pair=2, bike=2, dog=1, duck=4, heron=1, boulder=5, reed=5, leaves=40), sun=SUN),
+    "h_old_bridge": dict(auto=dict(walk=7, street=5, pair=2, bike=2, dog=1, duck=4, heron=1, boulder=5, reed=5, leaves=40), sun=SUN),
     "i1_lawn_seats": dict(auto=dict(sit=5, walk=5, pair=2, bike=2, dog=1, pigeon=1, duck=5, heron=1, boulder=6, reed=5, leaves=60), sun=SUN),
     "f1_timber_deck": dict(auto=dict(deck=1, walk=7, pair=3, bench=2, table=6, dog=1, duck=4, heron=2, leaves=40), sun=SUN),
     "i2_seat_reeds": dict(auto=dict(sit=3, walk=6, pair=2, bike=2, bench=1, dog=1, pigeon=1, duck=4, heron=1, leaves=40), sun=SUN),
@@ -212,6 +212,24 @@ def auto_scene(C, b, rnd):
         P = P[np.hypot(*(P - (i - q[0].start, j - q[1].start)).T) < k]
         w, v = np.linalg.eigh(np.cov(P.T))
         return math.degrees(math.atan2(v[1, 1], v[0, 1])) if w[1] > 1.25 * w[0] else 90.0
+    if A.get("street"):                                       # a street (car bridge): people one behind the other on the narrow side walks, one car on the lane
+        lane = np.isin(RG, ("bridge_road", "asphalt"))
+        if lane.any():
+            P = (np.argwhere(lane) + 0.5) * st - H
+            m, d = P.mean(0), np.linalg.eigh(np.cov(P.T))[1][:, 1]
+            far, near = ndimage.distance_transform_edt(~lane, return_indices=True)
+            up = ZG - ZG[tuple(near)]
+            Q = (np.argwhere(np.isin(RG, WALK) & (np.abs(far * st - 0.40) < 0.08) & (up > 0.05) & (up < 0.2)) + 0.5) * st - H
+            Q = [q for q in Q[np.abs(Q).max(1) < H - 0.8]]
+            for _ in range(A["street"]):
+                Q = [q for q in Q if all(math.hypot(q[0] - z[1], q[1] - z[2]) > 1.9 for z in C["stand"])]
+                if Q:
+                    x, y = Q[rnd.randrange(len(Q))]
+                    f = rnd.choice(M + W)
+                    C["stand"].append((f, float(x), float(y), math.degrees(math.atan2(d[1], d[0])) + rnd.choice((0, 180)), rnd.uniform(1.74, 1.84) if f[0] == "M" else rnd.uniform(1.62, 1.72), col()))
+                    taken.append((float(x), float(y), 0.5))
+            c = m + d * A.get("car_at", 0.0)
+            C["car"] = [(float(c[0]), float(c[1]), math.degrees(math.atan2(d[1], d[0])))]
     for k in range(A.get("walk", 0)):
         p = (find(0.75, dz=0.4, test=lambda x, y: zat(x, y) > A["up"][1]) if k < A.get("up", (0, 0))[0] else None) or find(0.75, dz=0.24 if k % 2 else 0.4) or find(0.5, ("quay", "path", "pavers"), dz=0.4)     # sloping and narrow paths too
         if p:
@@ -253,7 +271,7 @@ def auto_scene(C, b, rnd):
         i, j, k = int((x + H) / st), int((y + H) / st), int(r / st)
         return dry[max(0, i - k):i + k + 1, max(0, j - k):j + k + 1].any()
     for _ in range(A.get("heron", 0)):
-        p = find(0.3, water=True, test=lambda x, y: bank(x, y, 2.2) and (not b["B"].get("depth") or ZW[int((x + H) / st), int((y + H) / st)] - zat(x, y) < 0.3))      # raised water: a heron stands only where it is shallow
+        p = find(0.3, water=True, test=lambda x, y: bank(x, y, 2.2) and ZW[int((x + H) / st), int((y + H) / st)] - zat(x, y) < 0.3)      # a heron stands only where it is shallow
         if p:
             C["heron"].append((p[0], p[1], rnd.uniform(-90, 90)))
     for _ in range(A.get("reed", 0)):
@@ -266,7 +284,6 @@ def auto_scene(C, b, rnd):
         p = find(r * 1.35, water=True, test=lambda x, y: bank(x, y, 3.0) or rnd.random() < 0.15)
         if p:
             C["boulder"].append((p[0], p[1], r))
-    C["stones"] = [(0.0, 0.0, H - 0.3, H - 0.3, 45)]          # a few on the concrete bed; only the ones that fall on it stay
     return C
 
 
@@ -721,6 +738,29 @@ def build(b, log):
     added += ["%d %s" % (len(C[k]), t) for k, t in (("bike", "bicycles"), ("dog", "dog"), ("bag", "bags"), ("rug", "blankets"), ("cushion", "cushions"), ("cup", "cups"), ("book", "open books"), ("chair", "movable chairs"), ("table", "small round tables"), ("bench", "movable timber benches"), ("ball", "ball"), ("duck", "ducks"), ("heron", "heron")) if C.get(k)]
     if C.get("pigeon"):
         added.append("%d pigeons" % sum(q[2] for q in C["pigeon"]))
+    fp = os.path.join(G.WORK, "geo_car.pkl")                  # one car on the bridge: "Compact Car" of the Archicad library, read like the site files (dump car PORT PROJECT)
+    if C.get("car") and os.path.isfile(fp):
+        d = G.load("car")
+        e = max(d["el"], key=lambda q: q["box"][3] - q["box"][0] + q["box"][4] - q["box"][1])
+        parts = G.tris(e, d["attr"]["Surface"])
+        A = np.concatenate([v for v, _, _ in parts])
+        m, u = (A[:, :2].min(0) + A[:, :2].max(0)) / 2, np.linalg.eigh(np.cov(A[:, :2].T))[1][:, 1]
+        R = np.array([(u[0], -u[1]), (u[1], u[0])])
+        for x, y, h in C["car"]:
+            f, names = frame(x, y, g(x, y), h), collections.Counter()
+            for v, t, n in parts:
+                q = f(np.c_[(v[:, :2] - m) @ R, v[:, 2] - A[:, 2].min()])
+                n = np.array(n)
+                for k in set(n):
+                    l = k.lower()
+                    c = next((c for w, c in (("glass", "2A3136_10"), ("window", "2A3136_10"), ("tire", "1F1F20_80"), ("tyre", "1F1F20_80"), ("rubber", "1F1F20_80"), ("black", "1F1F20_60"), ("plastic", "2B2C2E_60"), ("chrome", "B9BAB8_30"),
+                                             ("alumin", "B9BAB8_35"), ("steel", "B9BAB8_35"), ("metal", "B9BAB8_35"), ("light", "E6E2D6_20"), ("lamp", "E6E2D6_20")) if w in l), "5C7A86_25")
+                    th.add("hex__" + c, q, t[n == k])
+                    names[k + " = " + c] += int((n == k).sum())
+        print("car surfaces:", dict(names))
+        added.append("1 car (Archicad 30 library object Compact Car, Graphisoft, CC BY 4.0)")
+    elif C.get("car"):
+        print("FLAG no car model: geo_car.pkl is missing")
     # ---- plants
     P = lambda kind, x, y, z, h, yaw=None, w=1.0: plants.append([kind, round(x, 3), round(y, 3), round(z, 3), round(h, 3), round(rnd.uniform(0, 360) if yaw is None else yaw, 1), w])
     own = collections.Counter()
@@ -729,11 +769,14 @@ def build(b, log):
         kind = "reed" if "reed" in l else "tree" if "tree" in l or "pine" in l else "shrub"
         x, y, z = q["at"]
         own[kind] += 1
+        ok = []
         for _ in range(22 if kind == "reed" else 1):
             d = 0.5 * (q["w"] or 0.5) if kind == "reed" else 0
             u, v = x + rnd.uniform(-d, d), y + rnd.uniform(-d, d)
             if kind != "reed" or max(abs(u), abs(v)) < H - 0.5 and RG[cell(u, v)] != "riverbed":       # leaves stay inside the block and on the bank, none in the concrete bed
-                P(kind, u, v, z, q["h"] * (rnd.uniform(0.7, 1.05) if kind == "reed" else 1))
+                ok.append((u, v, z, q["h"] * (rnd.uniform(0.7, 1.05) if kind == "reed" else 1)))
+        for u in ok if kind != "reed" or len(ok) > 5 else []:       # no single stalks
+            P(kind, *u)
     law = np.argwhere(RG == "lawn")
     if len(law):
         inside = lambda x, y, r: max(abs(x), abs(y)) < H - r and all(RG[cell(x + r * math.cos(a), y + r * math.sin(a))] == "lawn" for a in np.linspace(0, 6.3, 9))
@@ -777,12 +820,15 @@ def build(b, log):
     nr = 0
     wl = water_line(b["ZW"], H, st)
     for x, y, wx, wy, k in C.get("reeds", []):
+        ok = []
         for _ in range(k * 9):
             a, r = rnd.uniform(0, 6.283), math.sqrt(rnd.random())
             u, v = x + wx * r * math.cos(a), y + wy * r * math.sin(a)
             if max(abs(u), abs(v)) < H - 0.5 and RG[cell(u, v)] == "bank" and -0.3 < g(u, v) - wl(u, v) < 0.45:
-                P("reed", u, v, g(u, v), rnd.uniform(1.0, 1.75) * (1.12 - 0.45 * r))
-                nr += 1
+                ok.append((u, v, g(u, v), rnd.uniform(1.0, 1.75) * (1.12 - 0.45 * r)))
+        for q in ok if len(ok) > 12 else []:                  # no single stalks
+            P("reed", *q)
+            nr += 1
     if nr:
         added.append("%d reed clumps on the bank at the water line (the river has others in Archicad)" % len(C["reeds"]))
     for x, y, head in C.get("planter", []):
@@ -919,7 +965,7 @@ def preview(J, site, wat, fig, th, R, mid, width, path, W=1600, col=None):
     """quick shaded check picture on the processor (no graphics card): same camera as the render"""
     from PIL import Image
     items = []
-    cols = dict(cut="171614", riverbed="C6C3BC", bank="8B7D68", deck="D3BFA9", cycle="B9A99C", quay="C9C8C5", terrace="E4DFD4", lawn="8D9A72", kerb="ADA89F", step="EADCC4", wall="C9C3BC", ground="8C8060", rock="8E8A84", timber="DEC19E", path="CFC6B8", asphalt="8F8F90", pavers="D6D3CC", concrete="C8C5BF", metal="4A4D50", frame_grey="8F9294", facet="F4F2EE", glass="CBD8DD")
+    cols = dict(cut="171614", riverbed="C6C3BC", bank="8B7D68", deck="D3BFA9", cycle="B9A99C", quay="C9C8C5", terrace="E4DFD4", lawn="8D9A72", kerb="ADA89F", step="EADCC4", wall="C9C3BC", ground="8C8060", rock="8E8A84", timber="DEC19E", path="CFC6B8", asphalt="8F8F90", pavers="D6D3CC", concrete="C8C5BF", metal="4A4D50", railing="565A5E", bridge="C9BCA4", bridge_road="A9A49A", frame_grey="8F9294", facet="F4F2EE", glass="CBD8DD")
     h = lambda s: tuple(int(s[i:i + 2], 16) for i in (0, 2, 4))
     for nm, q in list(site.items()) + list(fig.nodes(0).items()) + list(th.nodes(0).items()):
         k = nm.split("__")[1]
