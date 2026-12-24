@@ -1,5 +1,5 @@
 {
-"what": "Rooms (zones cut into rectangles) and floor slabs of Connection Hub, m in the building's own axes, from nilSon3 (14 Dec 2026, stand-in until the newest hub file is known). access + users = Claude's reading, unchecked. people = zone area / m2 per person, rates in capacities_v1.json (estimate).",
+"what": "Rooms (zones cut into rectangles) and floor slabs of Connection Hub, m in the building's own axes, from nilSon3 (14 Dec 2026). access + users = Claude's reading, unchecked. people = zone area / m2 per person, rates in capacities_v1.json (estimate).",
 "building": "hub",
 "groups": [
 "Residents",
@@ -132,7 +132,7 @@
 "users": [
 "Residents"
 ],
-"people": null
+"people": 24
 },
 {
 "key": "E10_2",
