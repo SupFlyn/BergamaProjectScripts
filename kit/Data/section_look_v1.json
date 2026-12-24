@@ -34,8 +34,10 @@
  "tree_mid": {"alpha": 0.90, "saturation": 0.55, "lighten": 0.55, "gamma": 0.80, "contrast": 0.65, "soft_m": 0.045},
  "tree_far": {"alpha": 0.75, "saturation": 0.20, "lighten": 0.74, "gamma": 0.80, "contrast": 0.60, "soft_m": 0.06},
  "tree_tint": {"spring": [1.0, 1.05, 0.88], "summer": [0.93, 1.05, 0.86], "autumn": [1, 1, 1], "winter": [1, 1, 1]},
+ "tree_even": {"contrast": 0.9, "lum_near": 0.62, "lum_mid": 0.74, "lum_far": 0.85},
  "tree_depth_m": {"near": 32, "mid": 110},
  "under_source": "earth, ticks and sign blue measured on the Guiniguada reference (library/examples/liked_2026-11-12, B02_board01 page 5); store: 1 m of water below 0.5 m of paving, slabs 0.3 m, walls 0.2 m = canopy_stores.json; depth of earth and root zone, text size: own choice",
- "under": {"earth_m": 4.6, "earth_alpha": 0.92, "px_per_m": 32, "root_zone_m": 1.3, "root_zone": "85715F", "root": "5E4B3C", "roots": {"spread": 0.95, "max_spread_m": 6.5, "depth": 0.145, "max_depth_m": 2.2, "fine_m": 0.022, "px_per_m": 200, "dark": "5C4C40", "mid": "7F6D5E", "light": "A59685"}, "paving_m": 0.5, "paving_tone": {"riverbed": 1.05, "other": 0.82},
+ "under": {"earth_m": 4.6, "earth_alpha": 0.92, "px_per_m": 32, "root_zone_m": 1.3, "root_zone": "85715F", "root": "5E4B3C", "roots": {"spread": 0.95, "max_spread_m": 6.5, "depth": 0.145, "max_depth_m": 2.2, "fine_m": 0.022, "px_per_m": 200, "dark": "5C4C40", "mid": "7F6D5E", "light": "A59685"}, "roots_real": {"main_roots": [7, 9], "spread": 1.5, "max_spread_m": 8.0, "max_trunk": 0.075, "taper_m": 0.8, "rope_m": [0.05, 0.1], "lateral_depth_m": [0.15, 0.85], "sinker_zone_m": 2.2, "sinkers": 0.4, "sinker_depth": 0.15, "max_depth_m": 2.3, "fine_per_m": 1.8, "fine_m": 0.016, "fine_alpha": 0.42, "px_per_m": 220, "dark": "5C4C40", "mid": "7F6D5E", "light": "A59685", "earth": "B4A89C", "heart_roots": [5, 7]},
+  "paving_m": 0.5, "paving_tone": {"riverbed": 1.05, "other": 0.82},
   "store": {"slab_m": 0.3, "wall_m": 0.2, "water_m": 1.0, "wall": "C9C3BC"}, "sign": "2A428A", "sign_m": 1.9, "tick": "B4B4B8", "text_cap_m": 0.86, "text_leading_m": 1.55}
 }
