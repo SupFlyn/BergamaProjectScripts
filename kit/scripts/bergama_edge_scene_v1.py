@@ -817,8 +817,8 @@ def build(b, log):
             if inside(x, y, 0.32) and math.sin(y * 1.7) + 0.35 > rnd.random():
                 P(rnd.choice(("low", "low", "flower", "tall")), x, y, g(x, y), rnd.uniform(0.22, 0.5))
                 k += 1
-        for y in np.arange(-H + 0.7, H, 1.15):
-            for x in (-H + 0.9, -H + 1.4):
+        for y in np.arange(-H + 1.4, H - 1.1, 1.15):           # shrubs stay clear of the block edge
+            for x in (-H + 1.4, -H + 1.9):
                 if inside(x, y, 0.75) and rnd.random() < 0.6:
                     P("shrub", x, float(y) + rnd.uniform(-.3, .3), g(x, float(y)), rnd.uniform(0.55, 1.15))
                     k += 1
@@ -929,10 +929,12 @@ def build(b, log):
             for _ in range(int(a_ * 1.6 + rb.random())):
                 p, q = sorted((rb.random(), rb.random()))
                 c = T_[0] * p + T_[1] * (q - p) + T_[2] * (1 - q)
-                if max(abs(c[0]), abs(c[1])) > H - 0.45 or c[2] < wz(c[0], c[1]) + 0.1 or c[2] < g(c[0], c[1]) - 0.4 or math.sin(c[1] * 1.3) + math.sin(c[2] * 2.1 + c[0]) + 0.5 < rb.random():
+                if max(abs(c[0]), abs(c[1])) > H - 0.45 or c[2] < wz(c[0], c[1]) + 0.1 or c[2] < g(c[0], c[1]) - 0.4 or RG[cell(c[0], c[1])] != "bank" or math.sin(c[1] * 1.3) + math.sin(c[2] * 2.1 + c[0]) + 0.5 < rb.random():
                     continue
                 for _k in range(rb.randint(3, 7)):
                     u, v_ = c[0] + rb.uniform(-.18, .18), c[1] + rb.uniform(-.18, .18)
+                    if RG[cell(u, v_)] != "bank":
+                        continue
                     P(rb.choice(("grass", "tall", "tall", "low")), u, v_, min(g(u, v_), c[2] + 0.3) - 0.04, rb.uniform(0.2, 0.55))
                 nw += 1
     if nw:
