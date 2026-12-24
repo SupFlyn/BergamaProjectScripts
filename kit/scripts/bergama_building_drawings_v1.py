@@ -14,6 +14,7 @@ python bergama_building_drawings_v1.py --port P --project <exact file name witho
 --compact (with --post-only): the same drawings with margins as narrow as the marks allow, for a full sheet.
 --reach: plans and elevations show M more on the left of the plan (low x), for a ramp or terrace far past the walls.
 --left (with --compact): left edge of the plans in file m, for a ramp or terrace that reaches far past the walls.
+--low (with --compact): lowest thing in the plans in file m, for a ramp in front of the walls; the long dimension then comes from bergama_sheet_notes_v1.py.
 --right (with --compact): metres right of the building in the plans (4 without it), for trees that stand there.
 Parts published one by one (plans, cuts, elevations): give each its own folder; in the plans' json the sections carry "elsewhere": true, only their marks are drawn.
 --layers-cut = another layer combination for sections and elevations (one without the zones: their colour blocks hide what stands behind).
@@ -624,9 +625,10 @@ def stage_post():
         low = d["body"][1]                                # the dimensions stand clear of columns in front of the walls
         if d["kind"] == "plan":
             low = min([low] + [c[1] - 0.4 for c in M["column_feet"] if d["body"][0] < c[0] < d["body"][2] and d["body"][1] - 4 < c[1]])
+            low = float(arg("--low", low))
         if TIGHT:                                         # m left, below, right, above the building
             q = [d["body"][0], low] + d["body"][2:] if d["kind"] == "plan" else [d["cb"][0], min(0.0, d["cb"][1]), d["cb"][2], d["cb"][3]]
-            m = (5.0, 3.1, 4.0, 4.0) if d["kind"] == "plan" else (0.2, 0.4, 0.2, 1.0)
+            m = (5.0, 1.2 if arg("--low") else 3.1, 4.0, 4.0) if d["kind"] == "plan" else (0.2, 0.4, 0.2, 1.0)
             z = [q[0] - m[0], q[1] - m[1], q[2] + m[2], q[3] + m[3]]
             if d["kind"] == "plan" and arg("--left"):
                 z[0] = float(arg("--left"))
@@ -722,6 +724,8 @@ def stage_post():
             cs = [c for c in M["column_feet"] if c[2] - 0.3 <= lv + 1.0 <= c[3]]
             tick = 1.2 * MM
             for ax, lo, hi, vals in (("x", fx0, fx1, [c[0] for c in cs]), ("y", fy0, fy1, [c[1] for c in cs])):
+                if ax == "x" and arg("--low"):
+                    continue
                 ax_, left = grid_lines(vals, lo, hi, 2.6)
                 if left:
                     log("note %s: %d column axes closer than 2.6 m left out of the %s dimensions" % (d["key"], left, ax))
@@ -751,7 +755,7 @@ def stage_post():
                 text(pg, X(b[2] + 0.5), Y(low - 1.0), level, fl, al="l")
             for s in [s for s in J["drawings"] if s["kind"] == "section"]:
                 for sg in (-1, 1):                        # thick line, letter and arrow at both ends of the cut
-                    e0, e1 = (4.3, 5.7) if not TIGHT else (2.4, 3.3) if sg > 0 else (2.8, 3.7) if s["along"] == "y" else (3.6, 4.5)
+                    e0, e1 = (4.3, 5.7) if not TIGHT else (2.4, 3.3) if sg > 0 else (0.7, 1.6) if s["along"] == "y" and arg("--low") else (2.8, 3.7) if s["along"] == "y" else (3.6, 4.5)
                     if s["along"] == "x":
                         xs = [X((b[0] if sg < 0 else b[2]) + sg * e) for e in (e0, e1)]
                         p0, p1, tipd = (xs[0], Y(s["at"])), (xs[1], Y(s["at"])), (0, -1)

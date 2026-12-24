@@ -1,5 +1,5 @@
 {
- "what": "notes on the hub's 1:200 drawings, metres of nilSon3 (render model + 14, 1). Doors, walls and materials read from hub.glb, cameras from bergama_ue5_render_v1_89.py. Change views when the final pictures come",
+ "what": "notes on the hub's 1:200 drawings, metres of Bergama_hub_windows_roof_2026-12-25 (render model + 14, 1). Doors, walls and materials read from hub.glb, cameras from bergama_ue5_render_v1_89.py. Change views when the final pictures come",
  "building": "hub",
  "drawings": {
   "plan_0": {
@@ -41,7 +41,7 @@
     [
      [
       65.6,
-      14.45
+      13.35
      ],
      [
       0.91,
@@ -51,7 +51,7 @@
     [
      [
       104.4,
-      20.65
+      20.6
      ],
      [
       -1,
@@ -60,8 +60,18 @@
     ],
     [
      [
-      100.5,
-      4.6
+      74.7,
+      4.4
+     ],
+     [
+      0,
+      1
+     ]
+    ],
+    [
+     [
+      99.1,
+      4.45
      ],
      [
       0,
@@ -84,8 +94,8 @@
     [
      "Stream",
      [
-      58.6,
-      2.4
+      50.2,
+      2.0
      ],
      [
       0,
@@ -95,8 +105,8 @@
     [
      "Ramp up",
      [
-      37.0,
-      10.9
+      61.5,
+      -0.35
      ],
      [
       1,
@@ -117,25 +127,17 @@
     ],
     [
      [
-      2.39,
+      2.49,
       26.29
      ],
-     105.7,
-     "y"
-    ],
-    [
-     [
-      15.76,
-      29.49
-     ],
-     55.2,
+     106.2,
      "y"
     ]
    ],
    "key": {
     "mm": [
-     154,
-     183.4
+     57,
+     177
     ],
     "rows": [
      [
@@ -163,31 +165,32 @@
      "Terrace",
      [
       94.5,
-      1.95
-     ]
-    ],
-    [
-     "24.3 m²",
-     [
-      88.85,
-      8.55
+      2.2
      ]
     ]
    ],
    "chains": [
     [
      [
-      2.39,
+      63.73,
+      104.32
+     ],
+     27.4,
+     "x"
+    ],
+    [
+     [
+      2.49,
       26.29
      ],
-     105.7,
+     106.2,
      "y"
     ]
    ],
    "key": {
     "mm": [
-     154,
-     183.4
+     57,
+     177
     ],
     "rows": [
      [
@@ -260,14 +263,14 @@
      ]
     ],
     [
-     "White plaster",
+     "Timber ramp",
      [
-      73,
-      5.3
+      83.3,
+      0.55
      ],
      [
-      73,
-      6.8
+      83.3,
+      1.85
      ]
     ],
     [
