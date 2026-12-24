@@ -278,6 +278,38 @@ def block(name, season=None, r_plants=True):
                     faces["metal"].append((np.asarray(c.vertices), np.asarray(c.faces), dict(ed, id="post")))
                     posts += 1
         used[("masterplan", "timber deck %.0f m2 in the block, top %.2f to %.2f, on %d added steel posts" % (pg.area, top(P[:, 1]).min(), top(P[:, 1]).max(), posts), "")] += 1
+    paved = []                                              # open joints up to 0.2 m between two pavings are closed with a stone strip
+    for r in ("quay", "terrace", "pavers", "deck", "wall"):
+        for v, t, e in faces.get(r, []):
+            A = v[t]
+            nz = np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0])
+            k = nz[:, 2] > 0.7 * np.maximum(np.linalg.norm(nz, axis=1), 1e-9)
+            if k.any():
+                paved.append(unary_union(shapely.make_valid(shapely.polygons(A[k][:, :, :2]))).buffer(0.002))
+    if paved:
+        U = unary_union(paved)
+        gap = U.buffer(0.1, join_style=2).buffer(-0.1, join_style=2).intersection(shapely.box(-H, -H, H, H)).difference(U)
+        area, PZ = 0, np.where(np.isin(RG, ("quay", "terrace", "pavers", "deck", "wall")), ZG, 1e9)
+        for g in getattr(gap, "geoms", [gap]):
+            if g.geom_type != "Polygon" or g.area < 0.02:
+                continue
+            g = shapely.segmentize(g.buffer(0.004, join_style=2), 0.5)
+            rings = [np.array(g.exterior.coords)[:-1]] + [np.array(q.coords)[:-1] for q in g.interiors]
+            P = np.concatenate(rings)
+            t = earcut.triangulate_float64(P, np.cumsum([len(r) for r in rings]).astype(np.uint32)).reshape(-1, 3).astype(int)
+            w = np.array([(P[b] - P[a])[0] * (P[c] - P[a])[1] - (P[b] - P[a])[1] * (P[c] - P[a])[0] for a, b, c in t])
+            t[w < 0] = t[w < 0][:, ::-1]
+            z = []
+            for x, y in P:
+                i, j = int((x + H) / st), int((y + H) / st)
+                z.append(PZ[max(0, i - 3):i + 4, max(0, j - 3):j + 4].min())
+            if max(z) > 1e8:
+                continue
+            faces["terrace"].append((np.c_[P, np.array(z) - 0.005], t, dict(g="", type="Object", layer="", id="joint strip", mat="stone strip in an open joint", lib="", src="plan", box=[])))
+            area += g.area
+        if area:
+            used[("added", "stone strip in the open joints between two pavings, %.1f m2" % area, "")] += 1
+            log("block %s: open joints between pavings closed, %.1f m2" % (name, area))
     bed = ZG[ZG > -1e8].min()
     zb = float(math.floor((bed - BASE) * 10) / 10)
     for r in list(faces):                                   # nothing below the black base
