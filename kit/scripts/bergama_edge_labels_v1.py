@@ -23,7 +23,7 @@ SPECIAL = {
     "c1_quay_promenade": dict(names={"wall": None, "lawn": "Lawn", "deck": "Timber deck {z}"}, at={"quay": (-3.0, 7.0), "deck": (3.7, -0.3), "water": (9.8, 0.6)}, more=[("Timber seating", -3.9, -5.0, 72.6)]),
     "d1_gravel_promenade": dict(names={"bank": "Bank slope"}),
     "d2_high_seating": dict(names={"terrace": "Stone seating, 7 rows"}, at={"water": (7.0, -4.0), "step": (-1.8, 8.1)}, more=[("Stone terrace", -5.4, 6.0, None)]),
-    "e1_reed_bank": dict(more=[("Reed bed", -0.7, 7.1, None)]),
+    "e1_reed_bank": dict(at={"quay": (-10.2,3.5)}, more=[("Reed bed", -0.7, 7.1, None)]),
     "e2_natural_bank": dict(names={"bank": "Natural bank"}, at={"bank": (-8.7, 0.9), "water": (1.5, -9.5)}, more=[("Reed bed", -6.3, 10.0, None)]),
     "f1_timber_deck": dict(names={"deck": "Timber deck {z}", "bank": "Bank slope"}, at={"deck": (-1.5, -5.0), "bank": (2.4, -6.0)}, more=[("Canopy, white panels", -1.45, 2.55, 52.17), ("Canopy, glass panels", -4.4, -8.85, 52.0), ("Reed bed", 4.2, 3.4, None)]),
     "g_inlet": dict(names={"lawn": "Lawn", "bank": "Bank slope"}, at={"quay": (-10.4, -2.4)}, more=[("Reed bed", -3.4, -0.1, None)]),
