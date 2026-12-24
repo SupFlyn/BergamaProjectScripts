@@ -18,17 +18,17 @@ NAME = {"quay": "Promenade", "pavers": "Concrete paving", "cycle": "Cycle path",
         "deck": "Timber seating", "bank": "River bank", "wall": "Quay wall", "asphalt": "Road", "path": "Path"}
 # per block: other words (None = no label), extra points (text, x, y, level; x = land to water, y = along the bank, None = level of the model there) and moved points
 SPECIAL = {
-    "a_low_terrace": dict(names={"terrace": "Low terrace", "lawn": "Lawn"}),
-    "b1_seating_steps": dict(more=[("Lowest seat {z}", 2.7, -9.6, None)]),
-    "c1_quay_promenade": dict(names={"wall": None, "lawn": "Lawn"}, at={"quay": (-3.0, 8.5)}, more=[("Timber deck {z}", 0.5, -2.0, None)]),
+    "a_low_terrace": dict(names={"terrace": "Low terrace", "lawn": "Lawn", "pavers": "Promenade"}, at={"pavers": (-6.4, -4.4), "terrace": (3.6, -9.0)}),
+    "b1_seating_steps": dict(more=[("Lowest seat {z}", 2.7, -7.1, None)]),
+    "c1_quay_promenade": dict(names={"wall": None, "lawn": "Lawn", "deck": "Timber deck {z}"}, at={"quay": (-3.0, 7.0), "deck": (3.7, -0.3), "water": (9.8, 0.6)}, more=[("Timber seating", -3.9, -5.0, 72.6)]),
     "d1_gravel_promenade": dict(names={"bank": "Bank slope"}),
-    "d2_high_seating": dict(names={"terrace": "Stone seating, 7 rows"}, at={"water": (7.0, -4.0)}, more=[("Stone terrace", -5.4, 6.0, None)]),
+    "d2_high_seating": dict(names={"terrace": "Stone seating, 7 rows"}, at={"water": (7.0, -4.0), "step": (-1.8, 8.1)}, more=[("Stone terrace", -5.4, 6.0, None)]),
     "e1_reed_bank": dict(more=[("Reed bed", -0.7, 7.1, None)]),
     "e2_natural_bank": dict(names={"bank": "Natural bank"}, at={"bank": (-8.7, 0.9), "water": (1.5, -9.5)}, more=[("Reed bed", -6.3, 10.0, None)]),
     "f1_timber_deck": dict(names={"deck": "Timber deck {z}", "bank": "Bank slope"}, at={"deck": (-1.5, -5.0), "bank": (2.4, -6.0)}, more=[("Canopy, white panels", -1.45, 2.55, 52.17), ("Canopy, glass panels", -4.4, -8.85, 52.0), ("Reed bed", 4.2, 3.4, None)]),
-    "g_inlet": dict(names={"lawn": "Lawn", "bank": "Bank slope"}, at={"quay": (-9.0, -4.0)}, more=[("Reed bed", -3.4, -0.1, None)]),
+    "g_inlet": dict(names={"lawn": "Lawn", "bank": "Bank slope"}, at={"quay": (-10.4, -2.4)}, more=[("Reed bed", -3.4, -0.1, None)]),
     "h_old_bridge": dict(names={"pavers": None, "cycle": None, "lawn": "Lawn"}, at={"quay": (7.5, 7.5), "bank": (-8.8, 3.0)}, more=[("Üç Kemer Bridge {z}", 3.6, -6.0, None)]),
-    "i1_lawn_seats": dict(names={"lawn": "Lawn"}),
+    "i1_lawn_seats": dict(names={"lawn": "Lawn"}, at={"cycle": (-6.0, -0.8)}),
     "i2_seat_reeds": dict(names={"quay": None, "lawn": "Lawn"}),
     "j_road_wall": dict(names={"quay": "Paving along the road", "asphalt": "Road", "wall": None}, at={"quay": (-6.55, -0.4), "asphalt": (-9.5, -9.0)}, more=[("River wall", 4.05, -4.0, 66.5)]),
 }
