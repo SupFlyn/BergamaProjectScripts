@@ -24,8 +24,8 @@ BED = 15.0                                                         # mm of groun
 GROUND_MM = M.EL["ground"]["mm"]["1:500"]
 REACH = 25.0                                                       # m beside the channel where the flood level line ends at the latest: it is a level, not a flood map
 # name, page, part of the page (pt), booklet scale, stream from-to (pt), bed line (pt), bed level drawn, bed, mean flow, 500-year flood, window moved right (m), words
-CUTS = [("S1", 4, (103, 255, 692, 353.5), 2500, 364.60, 384.03, 347.51, 67.80, 67.80, 68.10, 72.51, 0, "Stone walls 5.00 m high on both sides"),
-        ("S7", 5, (66, 560, 612, 647.5), 1500, 319.52, 357.56, 637.22, 58.06, 58.06, 58.22, 61.39, 12, "Stone walls 5.00 m high, a street behind one"),
+CUTS = [("S1", 4, (103, 255, 692, 353.5), 2500, 364.60, 384.03, 347.51, 67.80, 67.80, 68.10, 72.51, 0, "Stone walls about 5 m high on both sides"),
+        ("S7", 5, (66, 560, 612, 647.5), 1500, 319.52, 357.56, 637.22, 58.06, 58.06, 58.22, 61.39, 12, "Stone walls about 5 m high, a street behind one"),
         ("S8", 5, (66, 745, 612, 814.5), 1500, 321.47, 355.61, 804.52, 55.13, 55.13, 55.30, 59.12, 0, "Earth banks 2.91 m and 8.86 m above the bed"),
         ("S4", 4, (103, 758, 694, 799.5), 2500, 365.71, 404.01, 792.52, 42.48, 43.59, 43.83, 46.19, 0, "Wide bed, earth banks 3.76 m and 2.05 m high")]
 GROUND = ("C3A484", "D0B699", "DDC9B0", "E9DDCB")
