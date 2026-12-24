@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """bergama_zone_plans_v1.py (24 Dec 2026): zone diagram of a whole building, floor by floor: every room as a plain coloured area with its name
 and m2, no furniture, no people, no dimensions; legend with the area of each group, north arrow, river side.
-  python bergama_zone_plans_v1.py --data zone_plans_n6_v1.json --out DIR      -> <name>_zones.pdf (A2 landscape, 1:250) + <name>_zones.png
+Rooms with "changed" in the data get an orange line, and the legend shows the change against "before".
+  python bergama_zone_plans_v1.py --data zone_plans_n6_v2.json --out DIR      -> <name>_zones.pdf (A2 landscape, 1:250) + <name>_zones.png
 Colours = the six zone colours of 13 Dec 2026 (palette_final_2026-12-13/v4/zone_interior_v4_roles.png);
 halls are white as on the 1:200 plans, because E2E1DC can hardly be told from the public DED9D2. Letters 2.5 mm or bigger.
 Works when the log ends with "RESULT ok". Needs PyMuPDF and shapely."""
@@ -16,14 +17,14 @@ from shapely.ops import unary_union
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 arg = lambda k, d=None: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d
-SRC = arg("--data", "zone_plans_n6_v1.json")
+SRC = arg("--data", "zone_plans_n6_v2.json")
 D = json.load(open(SRC if os.path.isfile(SRC) else os.path.join(HERE, "..", "Data", SRC), encoding="utf-8"))
 OUT = arg("--out", ".")
 rgb = lambda h: tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
 ROLE = [("calm", "Public", "DED9D2"), ("active", "Conference", "D0BFBF"), ("quiet", "Teaching, workshops", "BAC5BF"),
         ("controlled", "Labs, offices, staff", "B9C2C9"), ("circ", "Halls, corridors, stairs", "FFFFFF"), ("service", "Service, WC, stores", "CCCAC4")]
 COL = {k: rgb(h) for k, _, h in ROLE}
-INK, LINE, WATER = rgb("171614"), rgb("64665B"), rgb("BAC9CE")
+INK, LINE, WATER, MARK = rgb("171614"), rgb("64665B"), rgb("BAC9CE"), rgb("C8602B")
 W, H, K = 594.0, 420.0, 4.0                                        # A2 sheet, mm per m (1:250)
 MM, CAP = 72 / 25.4, 0.716
 FONT = [next(p for n in ns for d in (r"C:\Windows\Fonts", "/usr/share/fonts/truetype/liberation", "/Library/Fonts") for p in [os.path.join(d, n)] if os.path.isfile(p))
@@ -92,7 +93,7 @@ def floor(f, X, Y):
     R = lambda r: (X + r[0] * K, Y - r[3] * K, X + r[2] * K, Y - r[1] * K)
     for o in [o for o in D["open"] if o["floor"] == f]:
         shape(box(*R(o["rect"])), None, LINE, 0.18)
-        label([R(o["rect"])], o["name"], "", 3.0)
+        label([R(o.get("label", o["rect"]))], o["name"], "", o.get("big", 3.0))
     for o in [o for o in D["void"] if o["floor"] == f]:
         shape(box(*R(o["rect"])), None, LINE, 0.18, "[4 3] 0")
         if o["name"]:
@@ -101,6 +102,8 @@ def floor(f, X, Y):
     for r in rooms:
         shape(unary_union([box(*R(q)) for q in r["rects"]]).buffer(0.01, join_style=2), COL[r["role"]], INK, 0.25)
     shape(unary_union([box(*R(q)) for r in rooms for q in r["rects"]]).buffer(0.02, join_style=2), None, INK, 0.7)
+    for r in [r for r in rooms if r.get("changed")]:
+        shape(unary_union([box(*R(q)) for q in r["rects"]]).buffer(-0.8, join_style=2), None, MARK, 0.7)
     for r in rooms:
         label([R(q) for q in r["rects"]], r["name"], "%.0f m²" % r["area"])
     for n, a, b in D["parts"]:
@@ -129,10 +132,18 @@ for i, (k, n, _) in enumerate(ROLE):
     shape(box(lx, y, lx + 12, y + 7.5), COL[k], INK, 0.25)
     text(lx + 16, y + 5.7, n, 4.0)
     text(lx + 104, y + 5.7, "{:,.0f} m²".format(s[k]), 4.0, 0, "r")
-    shape(box(lx + 109, y, lx + 109 + s[k] / 12.0, y + 7.5), COL[k], INK, 0.25)
+    if "before" in D:
+        d = round(s[k]) - round(D["before"][k])
+        text(lx + 124, y + 5.7, ("+%d" % d if d > 0 else "\u2212%d" % -d) if d else "0", 4.0, 0, "r", MARK if d else INK)
+    shape(box(lx + 131, y, lx + 131 + s[k] / 14.0, y + 7.5), COL[k], INK, 0.25)
 y = ly + 6 * 11.0 + 5.7
 text(lx + 16, y, "All rooms, both floors", 4.0, 1)
 text(lx + 104, y, "{:,.0f} m²".format(tot), 4.0, 1, "r")
+if "before" in D:
+    d = round(tot) - round(sum(D["before"].values()))
+    text(lx + 124, y, ("+%d" % d if d > 0 else "\u2212%d" % -d) if d else "0", 4.0, 1, "r", MARK if d else INK)
+    shape(box(lx, y + 5.3, lx + 12, y + 12.8), None, MARK, 0.7)
+    text(lx + 16, y + 11, "Changed room; the orange figures compare with version 115", 4.0)
 # signs: entrance, north, river side
 sx = X0 + 84 * K
 pg.draw_polyline([(u * MM, v * MM) for u, v in ((sx, ly), (sx - 3, ly + 5), (sx + 3, ly + 5))], color=INK, fill=INK, width=0.1, closePath=True)
@@ -152,7 +163,7 @@ text(sx + 14, r + 12, "River side", 4.0)
 for r in D["rooms"]:
     print("%-6s %-28s %6.1f m2  %s" % (D["floors"][r["floor"]]["name"][:6], r["name"], r["area"], r["role"]))
 print("sums", {k: round(v, 1) for k, v in s.items()}, round(tot, 1))
-name = os.path.basename(SRC).replace("zone_plans_", "").replace("_v1.json", "")
+name = os.path.basename(SRC).replace("zone_plans_", "").split("_v")[0]
 os.makedirs(OUT, exist_ok=True)
 doc.subset_fonts()
 doc.save(os.path.join(OUT, name + "_zones.pdf"), garbage=4, deflate=True)
