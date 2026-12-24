@@ -119,6 +119,25 @@ def auto_scene(C, b, rnd):
     role = lambda x, y: RG[min(n - 1, max(0, int((x + H) / st))), min(n - 1, max(0, int((y + H) / st)))]
     iswet = lambda x, y: wet[min(n - 1, max(0, int((x + H) / st))), min(n - 1, max(0, int((y + H) / st)))]
 
+    ZH = np.where(ZG > -1e8, ZG, -1e9).copy()                  # heights with every thin upright board in it (backs of benches fall between the cells of the ground scan)
+    for r in ("timber", "metal", "deck", "terrace", "wall", "kerb"):
+        for V, T, e in b["faces"].get(r, []):
+            if e["src"] == "canopies" or not len(T):
+                continue
+            V2, _ = trimesh.remesh.subdivide_to_size(V, T, 0.06, max_iter=14) if r in ("timber", "metal") else (V[np.unique(T)], None)
+            i, j = ((V2[:, :2] + H) / st).astype(int).T
+            k = (i >= 0) & (j >= 0) & (i < n) & (j < n)
+            np.maximum.at(ZH, (i[k], j[k]), V2[k, 2])
+    high = lambda x, y: float(ZH[min(n - 1, max(0, int((x + H) / st))), min(n - 1, max(0, int((y + H) / st)))])
+
+    def open_front(x, y, t, zs):                              # nothing higher than the seat before the chest and the knees: nobody sits with the face to a back rest or a wall
+        c, s = math.cos(math.radians(t)), math.sin(math.radians(t))
+        return all(high(x + u * c - v * s, y + u * s + v * c) < zs + 0.08 for u in np.arange(0.05, 1.0, 0.07) for v in (-0.2, 0, 0.2))
+
+    def backed(x, y, t, zs):                                  # a back rest or the next step behind the seat
+        c, s = math.cos(math.radians(t)), math.sin(math.radians(t))
+        return max(high(x - u * c, y - u * s) for u in np.arange(0.3, 0.75, 0.07)) > zs + 0.2
+
     def seat(x, y, t):                                        # flat dry seat behind the edge, flat dry foot level 0.40-0.60 m below in front of it
         c, s = math.cos(math.radians(t)), math.sin(math.radians(t))
         B = [(x - u * c - v * s, y - u * s + v * c) for u in (0.08, 0.2, 0.34) for v in (-0.25, 0, 0.25)]
@@ -131,12 +150,17 @@ def auto_scene(C, b, rnd):
         x, y = rnd.uniform(-H + 0.7, H - 0.7), rnd.uniform(-H + 0.7, H - 0.7)
         if role(x, y) not in SEAT:
             continue
-        T = [t for t in range(0, 360, 10) if seat(x, y, t)]
+        zs = zat(x, y)
+        T = [t for t in range(0, 360, 10) if seat(x, y, t) and open_front(x, y, t, zs)]
+        T = [t for t in T if backed(x, y, t, zs)] or T
+        if T:                                                 # a seat open to several sides: the group of directions nearest to the river (local x)
+            m = min(T, key=lambda t: abs((t + 180) % 360 - 180))
+            T = [t for t in T if abs((t - m + 180) % 360 - 180) <= 60]
         if not T:
             continue
         t = math.degrees(math.atan2(sum(math.sin(math.radians(q)) for q in T), sum(math.cos(math.radians(q)) for q in T)))
         near = [math.hypot(x - u, y - v) for u, v, _ in taken]
-        if not seat(x, y, t) or near and min(near) < (0.75 if len(seats) % 3 == 1 else 1.5):
+        if not seat(x, y, t) or not open_front(x, y, t, zs) or near and min(near) < (0.75 if len(seats) % 3 == 1 else 1.5):
             continue
         taken.append((x, y, 0.3))
         seats.append(1)
@@ -687,28 +711,30 @@ def build(b, log):
         own[kind] += 1
         for _ in range(22 if kind == "reed" else 1):
             d = 0.5 * (q["w"] or 0.5) if kind == "reed" else 0
-            P(kind, x + rnd.uniform(-d, d), y + rnd.uniform(-d, d), z, q["h"] * (rnd.uniform(0.7, 1.05) if kind == "reed" else 1))
+            u, v = x + rnd.uniform(-d, d), y + rnd.uniform(-d, d)
+            if kind != "reed" or max(abs(u), abs(v)) < H - 0.5:           # leaves stay inside the block, nothing hangs over the black cut
+                P(kind, u, v, z, q["h"] * (rnd.uniform(0.7, 1.05) if kind == "reed" else 1))
     law = np.argwhere(RG == "lawn")
     if len(law):
-        inside = lambda x, y, r: all(RG[cell(x + r * math.cos(a), y + r * math.sin(a))] == "lawn" for a in np.linspace(0, 6.3, 7))
+        inside = lambda x, y, r: max(abs(x), abs(y)) < H - r and all(RG[cell(x + r * math.cos(a), y + r * math.sin(a))] == "lawn" for a in np.linspace(0, 6.3, 9))
         m2 = len(law) * st * st
         ng = 0
         for _ in range(int(m2 * 300)):
             i, j = law[rnd.randrange(len(law))]
             x, y = (i + rnd.random()) * st - H, (j + rnd.random()) * st - H
-            if inside(x, y, 0.03):
+            if inside(x, y, 0.09):
                 P("grass", x, y, g(x, y), 0.10 * rnd.uniform(0.7, 1.35))
                 ng += 1
         k = 0
         for _ in range(int(m2 * 9)):
             i, j = law[rnd.randrange(len(law))]
             x, y = (i + rnd.random()) * st - H, (j + rnd.random()) * st - H
-            if inside(x, y, 0.15) and math.sin(y * 1.7) + 0.35 > rnd.random():
+            if inside(x, y, 0.32) and math.sin(y * 1.7) + 0.35 > rnd.random():
                 P(rnd.choice(("low", "low", "flower", "tall")), x, y, g(x, y), rnd.uniform(0.22, 0.5))
                 k += 1
         for y in np.arange(-H + 0.7, H, 1.15):
-            for x in (-H + 0.35, -H + 0.8):
-                if inside(x, y, 0.12) and rnd.random() < 0.6:
+            for x in (-H + 0.7, -H + 1.2):
+                if inside(x, y, 0.55) and rnd.random() < 0.6:
                     P("shrub", x, float(y) + rnd.uniform(-.3, .3), g(x, float(y)), rnd.uniform(0.55, 1.15))
                     k += 1
         added.append("grass blades on the modelled green strip (%.0f m2), %d shrubs, grasses and flowers in it" % (m2, k))
@@ -721,7 +747,7 @@ def build(b, log):
         for _ in range(k * 9):
             a, r = rnd.uniform(0, 6.283), math.sqrt(rnd.random())
             u, v = x + wx * r * math.cos(a), y + wy * r * math.sin(a)
-            if abs(u) < H - 0.12 and abs(v) < H - 0.12 and RG[cell(u, v)] == "riverbed":
+            if max(abs(u), abs(v)) < H - 0.5 and RG[cell(u, v)] == "riverbed":
                 P("reed", u, v, g(u, v), rnd.uniform(1.0, 1.75) * (1.12 - 0.45 * r))
                 nr += 1
     if nr:
@@ -801,7 +827,7 @@ def build(b, log):
             for _ in range(int(a_ * 1.6 + rb.random())):
                 p, q = sorted((rb.random(), rb.random()))
                 c = T_[0] * p + T_[1] * (q - p) + T_[2] * (1 - q)
-                if max(abs(c[0]), abs(c[1])) > H - 0.3 or c[2] < wz(c[0], c[1]) + 0.1 or c[2] < g(c[0], c[1]) - 0.4 or math.sin(c[1] * 1.3) + math.sin(c[2] * 2.1 + c[0]) + 0.5 < rb.random():
+                if max(abs(c[0]), abs(c[1])) > H - 0.45 or c[2] < wz(c[0], c[1]) + 0.1 or c[2] < g(c[0], c[1]) - 0.4 or math.sin(c[1] * 1.3) + math.sin(c[2] * 2.1 + c[0]) + 0.5 < rb.random():
                     continue
                 for _k in range(rb.randint(3, 7)):
                     P(rb.choice(("grass", "tall", "tall", "low")), c[0] + rb.uniform(-.18, .18), c[1] + rb.uniform(-.18, .18), c[2] - 0.04, rb.uniform(0.2, 0.55))
