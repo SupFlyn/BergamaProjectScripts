@@ -65,12 +65,12 @@ SCENE.update({
     "d2_high_seating": dict(auto=dict(sit=16, walk=5, pair=2, bike=1, bench=1, table=1, dog=1, pigeon=1, duck=5, heron=1, boulder=7, reed=4, planter=2, leaves=70), sun=SUN),
     "a_low_terrace": dict(auto=dict(sit=5, walk=9, up=(5, 70.15), pair=2, bike=2, bench=2, table=2, dog=1, pigeon=1, duck=3, heron=1, boulder=4, reed=5, leaves=40), sun=SUN),
     "c1_quay_promenade": dict(auto=dict(deck=1, sit=5, walk=5, pair=2, bike=2, table=3, dog=1, pigeon=1, duck=4, heron=1, reed=5, planter=2, leaves=50), sun=SUN),
-    "j_road_wall": dict(auto=dict(walk=5, pair=1, duck=5, heron=1, boulder=7, reed=7, leaves=90), sun=SUN),
+    "j_road_wall": dict(auto=dict(street=6, street_up=-0.05, car_at=-5.0, dog=1, duck=5, heron=1, boulder=7, reed=7, leaves=90), sun=SUN),
     "d1_gravel_promenade": dict(auto=dict(walk=7, pair=2, bike=3, bench=2, dog=1, pigeon=1, duck=5, heron=1, boulder=10, reed=6, leaves=50), sun=SUN),
     "e1_reed_bank": dict(auto=dict(walk=6, pair=2, bike=3, bench=2, dog=1, pigeon=1, duck=4, heron=2, leaves=40), sun=SUN),
     "e2_natural_bank": dict(auto=dict(walk=6, pair=2, bench=1, dog=1, duck=5, heron=2, leaves=60), sun=SUN),
     "g_inlet": dict(auto=dict(walk=7, pair=3, bike=1, bench=3, table=1, dog=1, pigeon=1, duck=5, heron=1, boulder=5, planter=2, leaves=40), sun=SUN),
-    "h_old_bridge": dict(auto=dict(walk=7, street=5, pair=2, bike=2, dog=1, duck=4, heron=1, boulder=5, reed=5, leaves=40), sun=SUN),
+    "h_old_bridge": dict(auto=dict(walk=7, street=5, far_side=True, pair=2, bike=2, dog=1, duck=4, heron=1, boulder=5, reed=5, leaves=40), sun=SUN),
     "i1_lawn_seats": dict(auto=dict(sit=5, walk=5, pair=2, bike=2, dog=1, pigeon=1, duck=5, heron=1, boulder=6, reed=5, leaves=60), sun=SUN),
     "f1_timber_deck": dict(auto=dict(deck=1, walk=7, pair=3, bench=2, table=6, dog=1, duck=4, heron=2, leaves=40), sun=SUN),
     "i2_seat_reeds": dict(auto=dict(sit=3, walk=6, pair=2, bike=2, bench=1, dog=1, pigeon=1, duck=4, heron=1, leaves=40), sun=SUN),
@@ -222,8 +222,11 @@ def auto_scene(C, b, rnd):
             m, d = P.mean(0), np.linalg.eigh(np.cov(P.T))[1][:, 1]
             far, near = ndimage.distance_transform_edt(~lane, return_indices=True)
             up = ZG - ZG[tuple(near)]
-            Q = (np.argwhere(np.isin(RG, WALK) & (np.abs(far * st - 0.40) < 0.08) & (up > 0.05) & (up < 0.2)) + 0.5) * st - H
+            Q = (np.argwhere(np.isin(RG, WALK) & (np.abs(far * st - 0.40) < 0.08) & (up > A.get("street_up", 0.05)) & (up < 0.2)) + 0.5) * st - H
             Q = [q for q in Q[np.abs(Q).max(1) < H - 0.8]]
+            if A.get("far_side"):                             # the near parapet would hide them up to the head
+                toward = np.array((-d[1], d[0])) * (1 if -d[1] - d[0] < 0 else -1)
+                Q = [q for q in Q if (q - m) @ toward > 0]
             for _ in range(A["street"]):
                 Q = [q for q in Q if all(math.hypot(q[0] - z[1], q[1] - z[2]) > 1.9 for z in C["stand"])]
                 if Q:
