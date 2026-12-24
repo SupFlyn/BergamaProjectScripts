@@ -74,6 +74,17 @@ SCENE.update({
 })
 
 
+def water_line(ZW, H, st):
+    """level of the nearest water for any place in the block"""
+    from scipy import ndimage
+    w = ZW > -1e8
+    if not w.any():
+        return lambda x, y: -1e9
+    i, j = ndimage.distance_transform_edt(~w, return_distances=False, return_indices=True)
+    L, n = ZW[i, j], len(ZW)
+    return lambda x, y: float(L[min(n - 1, max(0, int((x + H) / st))), min(n - 1, max(0, int((y + H) / st)))])
+
+
 def auto_scene(C, b, rnd):
     """find places on the modelled ground for the counts in C["auto"] and return the full lists build() reads"""
     from shapely.geometry import Point, Polygon
@@ -236,6 +247,7 @@ def auto_scene(C, b, rnd):
         if p:
             C["duck"].append((p[0], p[1], t + rnd.uniform(-35, 35), k % 2))
     dry = ~wet & (ZG > -1e8)
+    wl = water_line(ZW, H, st)
 
     def bank(x, y, r):                                       # water within r metres of the bank
         i, j, k = int((x + H) / st), int((y + H) / st), int(r / st)
@@ -245,7 +257,7 @@ def auto_scene(C, b, rnd):
         if p:
             C["heron"].append((p[0], p[1], rnd.uniform(-90, 90)))
     for _ in range(A.get("reed", 0)):
-        p = find(0.35, water=True, test=lambda x, y: bank(x, y, 1.0))
+        p = find(0.3, ("bank",), test=lambda x, y: -0.1 < zat(x, y) - wl(x, y) < 0.3, dz=1.0)      # on the earth bank at the water line, never in the concrete bed
         if p:
             C["reeds"].append((p[0], p[1], rnd.uniform(0.6, 1.0), rnd.uniform(0.8, 1.6), rnd.randint(9, 16)))
             taken.append((p[0], p[1], 0.9))
@@ -254,7 +266,7 @@ def auto_scene(C, b, rnd):
         p = find(r * 1.35, water=True, test=lambda x, y: bank(x, y, 3.0) or rnd.random() < 0.15)
         if p:
             C["boulder"].append((p[0], p[1], r))
-    C["stones"] = [(0.0, 0.0, H - 0.3, H - 0.3, 160)]         # only the ones that fall on the river bed stay
+    C["stones"] = [(0.0, 0.0, H - 0.3, H - 0.3, 45)]          # a few on the concrete bed; only the ones that fall on it stay
     return C
 
 
@@ -747,15 +759,16 @@ def build(b, log):
     if C.get("tree"):
         added.append("%d trees on the green strip (%s m high; none in this block in Archicad)" % (len(C["tree"]), " and ".join("%.1f" % t[2] for t in C["tree"])))
     nr = 0
+    wl = water_line(b["ZW"], H, st)
     for x, y, wx, wy, k in C.get("reeds", []):
         for _ in range(k * 9):
             a, r = rnd.uniform(0, 6.283), math.sqrt(rnd.random())
             u, v = x + wx * r * math.cos(a), y + wy * r * math.sin(a)
-            if max(abs(u), abs(v)) < H - 0.5 and RG[cell(u, v)] == "riverbed":
+            if max(abs(u), abs(v)) < H - 0.5 and RG[cell(u, v)] == "bank" and -0.3 < g(u, v) - wl(u, v) < 0.45:
                 P("reed", u, v, g(u, v), rnd.uniform(1.0, 1.75) * (1.12 - 0.45 * r))
                 nr += 1
     if nr:
-        added.append("%d reed clumps in the shallow water along the bank (the river has others in Archicad)" % len(C["reeds"]))
+        added.append("%d reed clumps on the bank at the water line (the river has others in Archicad)" % len(C["reeds"]))
     for x, y, head in C.get("planter", []):
         group(planter, x, y, g(x, y), head)
         a_ = math.radians(head)
@@ -771,7 +784,7 @@ def build(b, log):
     for x, y, wx, wy, k in C.get("stones", []):
         for _ in range(k):
             u, v = x + rnd.uniform(-wx, wx), y + rnd.uniform(-wy, wy)
-            r = 0.05 + 0.17 * rnd.random() ** 2.2
+            r = 0.03 + 0.08 * rnd.random() ** 2.2
             if abs(u) > H - r - 0.05 or abs(v) > H - r - 0.05 or RG[cell(u, v)] != "riverbed" or RG[cell(u - r, v)] != "riverbed":
                 continue
             q = np.array(base.vertices)
@@ -785,8 +798,9 @@ def build(b, log):
             th.add("site__rock", frame(u, v, g(u, v) + r * 0.18, rnd.uniform(0, 360))(q), base.faces)
             ns += 1
     if ns:
-        added.append("%d loose stones on the river bed (5-22 cm)" % ns)
-    for x, y, r in C.get("boulder", []):
+        added.append("%d loose stones on the river bed (3-11 cm)" % ns)
+    C["boulder"] = [q for q in C.get("boulder", []) if RG[cell(q[0], q[1])] != "riverbed"]      # no boulders on the concrete bed
+    for x, y, r in C["boulder"]:
         q = np.array(trimesh.creation.icosphere(subdivisions=4).vertices)
         for _k in range(9):
             d = np.array([rnd.gauss(0, 1) for _ in range(3)])
@@ -889,7 +903,7 @@ def preview(J, site, wat, fig, th, R, mid, width, path, W=1600, col=None):
     """quick shaded check picture on the processor (no graphics card): same camera as the render"""
     from PIL import Image
     items = []
-    cols = dict(cut="171614", riverbed="96897A", bank="8B7D68", deck="D3BFA9", cycle="B9A99C", quay="C9C8C5", terrace="E4DFD4", lawn="8D9A72", kerb="ADA89F", step="EADCC4", wall="C9C3BC", ground="8C8060", rock="8E8A84", timber="DEC19E", path="CFC6B8", asphalt="8F8F90", pavers="D6D3CC", concrete="C8C5BF", metal="4A4D50", frame_grey="8F9294", facet="F4F2EE", glass="CBD8DD")
+    cols = dict(cut="171614", riverbed="C6C3BC", bank="8B7D68", deck="D3BFA9", cycle="B9A99C", quay="C9C8C5", terrace="E4DFD4", lawn="8D9A72", kerb="ADA89F", step="EADCC4", wall="C9C3BC", ground="8C8060", rock="8E8A84", timber="DEC19E", path="CFC6B8", asphalt="8F8F90", pavers="D6D3CC", concrete="C8C5BF", metal="4A4D50", frame_grey="8F9294", facet="F4F2EE", glass="CBD8DD")
     h = lambda s: tuple(int(s[i:i + 2], 16) for i in (0, 2, 4))
     for nm, q in list(site.items()) + list(fig.nodes(0).items()) + list(th.nodes(0).items()):
         k = nm.split("__")[1]
