@@ -1,13 +1,10 @@
 # -*- coding: utf-8 -*-
-"""Bergama N6 research centre, building script v116 (23 Dec 2026): v115 with white inner walls.
+"""v116 (24 Dec 2026): v115 with ONE guard rail added on the first floor of the public part: the gallery strip
+x 88.69..93 had an open north edge on y 10.54 beside the arriving stair flight (drop 0.5..1.1 m to the flight, found
+in the entrance hall render check). Rail on y 10.54, x 88.69..93, body on the slab side. Nothing else changed.
+The lift front on x 88.69 stays open (Aras's own core: lift object without doors).
 
-v116 (section drawings and renders, 23 Dec: inner walls and WC cubicles looked like glass): inner walls got no building
-material, so they took the wall tool's default, "Glass". After the walls are made, every inner wall and every cubicle
-wall gets the plaster surface of the outer walls (INNER_SURF) on all sides. The building material stays, so the cut in
-plan and section stays solid black. Proven on the laptop in a copy of v115 (ModifyWalls, 156 walls). Glass walls and
-guard rails stay glass. Form, rooms, walls and furniture are those of v115.
-
-v115 (23 Dec 2026): FORM ALTERNATIVE to v112 (third step after v113, v114):
+Bergama N6 research centre, building script v115 (23 Dec 2026): FORM ALTERNATIVE to v112 (third step after v113, v114):
 the stair hall behind the gable is glazed towards the roof terrace too.
 
 v115 (review of the v114 pictures on the laptop, 23 Dec, eye view from the cafe roof terrace: "on the right (y 9..18)
@@ -870,27 +867,6 @@ def invert_pens(ac):
         log("FLAG pens not inverted: %s" % ex)
 
 
-INNER_SURF = "Stucco - White Rough"            # v116: the cut surface of the outer walls' plaster layer
-
-
-def white_walls(ac, guids, what):
-    """v116: the plaster surface on every side of the walls; the building material (cut fill) stays"""
-    sf = next((a for a in ac.t("GetAttributesByType", {"attributeType": "Surface"}).get("attributes") or [] if a.get("name") == INNER_SURF), None)
-    guids = [g for g in guids if g]
-    if not sf:
-        log("FLAG white %s: surface '%s' not in this file, they keep the wall tool's surface" % (what, INNER_SURF))
-        return
-    ov, n = {"overridden": True, "attributeId": sf["attributeId"]}, 0
-    for i in range(0, len(guids), 200):
-        part = [{"elementId": {"guid": g}, "referenceMaterial": ov, "oppositeMaterial": ov, "sideMaterial": ov} for g in guids[i:i + 200]]
-        try:
-            res = ac.t("ModifyWalls", {"wallsWithDetails": part}).get("executionResults") or []
-            n += sum(1 for q in res if q.get("success"))      # a refused wall (grouped, locked) raises no error
-        except Exception as ex:
-            log("FLAG white %s: ModifyWalls refused a batch of %d: %s" % (what, len(part), str(ex)[:200]))
-    log("%swhite %s: %d of %d" % ("" if n == len(guids) else "FLAG ", what, n, len(guids)))
-
-
 def make_ext_comp(ac):
     """v9: the Bergama materials + outer wall composite (made or overwritten by name); its attributeId or None"""
     def heads(ty):
@@ -1031,6 +1007,7 @@ FOLDW = [(1, "v", 39.0, 9.0, 18.0), (1, "v", 52.5, 9.0, 18.0), (0, "v", 42.0, 9.
 RAILS = [("v", 6.0, -17.638, -10.5), ("v", 27.0, 0.0, 6.0), ("h", 6.0, 27.0, 30.0), ("v", -12.0, -18.0, -9.002), ("h", -18.0, -12.0, -6.002), ("v", 1.3, -4.5, -2.5), ("h", -9.0, 1.3, 5.6), ("h", 0.0, 6.0, 12.0), ("v", 12.0, -10.5, -3.0),
          ("h", -3.0, 12.0, 30.0), ("v", 30.0, -3.0, 0.0), ("v", 25.6, 15.62, 17.5), ("h", 11.3, 25.6, 29.9),
          ("v", 88.69, 15.64, 17.6), ("h", 9.0, 81.0, 93.0),   # v107
+         ("h", 10.54, 88.69, 93.0),   # v116: gallery edge beside the arriving stair flight (was open, drop to the flight)
          ("h", 18.0, 93.002, 111.0), ("v", 111.0, 0.0, 18.0), ("h", 0.0, 93.0, 111.0)]
 # outdoor seating (Aras 13:14 UTC): (name, floor, x0, y0, x1, y1, furniture kind)
 OUTSEAT = [("staff terrace", 1, -11.6, -17.6, -6.4, -9.4, "terrace"), ("gallery deck", 1, 12.3, -2.8, 27.0, -0.2, "bench"), ("cafe terrace on the roof", 1, 93.4, 0.4, 110.6, 17.6, "terrace"),
@@ -2739,7 +2716,6 @@ def build(ac):
     wg = ac.create("CreateWalls", "wallsData", W, "walls (%d runs + %d upper pieces and rails)" % (len(SEG), len(XW)))
     for s, g in zip(WS, wg):
         s["guid"] = g
-    white_walls(ac, [g for g, s in zip(wg, WS) if s["k"][0] == "in" and s.get("tag") != "guard rail"], "inner walls")
     # ---- slabs: ground floors, first floor (wells, shafts, void left open), decks, half landings, ceilings
     SL = []
 
@@ -3306,7 +3282,6 @@ def build(ac):
         _sh, n_cs = snap_ends(CW_, W + CW_)              # v99: cubicle walls meet the room walls / each other
         cg = ac.create("CreateWalls", "wallsData", CW_, "WC cubicle walls (%d, %d joined through, %d ends to line crossings)" % (
             len(CW_), n_join, n_cs))
-        white_walls(ac, cg, "WC cubicle walls")
         cd_ = []
         for c_, g, w_d in zip(CB, cg, CW_):
             fb_, fe_ = w_d["begCoordinate"], w_d["endCoordinate"]     # v99: offsets on the FINAL (snapped) line
