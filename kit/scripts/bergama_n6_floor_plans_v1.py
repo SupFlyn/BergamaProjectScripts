@@ -74,8 +74,21 @@ def building():
     m.BLANK.clear(), m.BLANK.update(LAY.BLANK)
     LAY.layout(m.R)
     m.gen_walls()
+    for fl, ax, c, a, b, lo, hi in LAY.THICK:
+        q = [s for s in m.SEG if s["fl"] == fl and s["ax"] == ax and abs(s["c"] - c) < 1e-6 and s["k"][0] == "in" and s["a"] > a - 1e-6 and s["b"] < b + 1e-6]
+        for s in q:
+            s["c"], s["k"] = (lo + hi) / 2, ("in", hi - lo) + s["k"][2:]
+        print("thick wall at %s: %.2f m, length %.2f of %.2f m" % (c, hi - lo, sum(s["b"] - s["a"] for s in q), b - a))
     m.gen_openings()
     m.clear_rects()
+    for fl, ax, c, a, b, lo, hi in LAY.THICK:                   # clear room rectangles end at the faces of the thick wall
+        k = "x" if ax == "v" else "y"
+        for r in m.ROOMS:
+            if r["fl"] == fl and min(b, r[("y" if ax == "v" else "x") + "1"]) - max(a, r[("y" if ax == "v" else "x") + "0"]) > 0.01:
+                if abs(r[k + "0"] - c) < 1e-6:
+                    r["c" + k + "0"] = max(r["c" + k + "0"], hi)
+                if abs(r[k + "1"] - c) < 1e-6:
+                    r["c" + k + "1"] = min(r["c" + k + "1"], lo)
     for r in m.ROOMS:
         if r["kind"] and r["kind"] not in ("stair", "void", "tech0") and m.furnish(r) == 0:
             m.log("FLAG no furniture in %s (floor %d)" % (r["name"], r["fl"]))

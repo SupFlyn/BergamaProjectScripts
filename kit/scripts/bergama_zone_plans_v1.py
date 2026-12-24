@@ -109,6 +109,9 @@ def floor(f, X, Y):
     for r in rooms:
         shape(unary_union([box(*R(q)) for q in r["rects"]]).buffer(0.01, join_style=2), COL[r["role"]], INK, 0.25)
     shape(unary_union([box(*R(q)) for r in rooms for q in r["rects"]]).buffer(0.02, join_style=2), None, INK, 0.7)
+    for w in [w for w in D.get("walls", []) if w["floor"] == f]:                      # inside walls that are thicker than the others
+        (x0, y0), (x1, y1) = pt(*w["line"][:2]), pt(*w["line"][2:])
+        pg.draw_line((x0 * MM, y0 * MM), (x1 * MM, y1 * MM), color=INK, width=0.5 * MM)
     for r in [r for r in rooms if r.get("changed")]:
         shape(unary_union([box(*R(q)) for q in r["rects"]]).buffer(-0.8, join_style=2), None, MARK, 0.7)
     for r in rooms:
