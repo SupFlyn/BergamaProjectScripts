@@ -77,6 +77,9 @@ SCENE.update({
 })
 
 
+REED_UP = 0.15                                             # reeds only where the ground is at most this far above the water, m (common reed: water 15 cm above to 15 cm below the surface, Robinson 2002, S11 in research/water_data/04_plants)
+
+
 def water_line(ZW, H, st):
     """level of the nearest water for any place in the block"""
     from scipy import ndimage
@@ -282,7 +285,7 @@ def auto_scene(C, b, rnd):
         if p:
             C["heron"].append((p[0], p[1], rnd.uniform(-90, 90)))
     for _ in range(A.get("reed", 0)):
-        p = find(0.3, ("bank",), test=lambda x, y: -0.1 < zat(x, y) - wl(x, y) < 0.3, dz=1.0)      # on the earth bank at the water line, never in the concrete bed
+        p = find(0.3, ("bank",), test=lambda x, y: -0.35 < zat(x, y) - wl(x, y) < 0.35, dz=1.0)      # on the earth bank at the water line, never in the concrete bed
         if p:
             C["reeds"].append((p[0], p[1], rnd.uniform(0.6, 1.0), rnd.uniform(0.8, 1.6), rnd.randint(9, 16)))
             taken.append((p[0], p[1], 0.9))
@@ -787,19 +790,32 @@ def build(b, log):
     # ---- plants
     P = lambda kind, x, y, z, h, yaw=None, w=1.0: plants.append([kind, round(x, 3), round(y, 3), round(z, 3), round(h, 3), round(rnd.uniform(0, 360) if yaw is None else yaw, 1), w])
     own = collections.Counter()
+    wl, dry = water_line(b["ZW"], H, st), 0
     for q in b["plants"]:                                    # the plants of the Archicad files at their own place, height and kind
         l = q["lib"].lower()
         kind = "reed" if "reed" in l else "tree" if "tree" in l or "pine" in l else "shrub"
         x, y, z = q["at"]
         own[kind] += 1
         ok = []
-        for _ in range(22 if kind == "reed" else 1):
+        for _ in range(150 if kind == "reed" else 1):
+            if len(ok) == 22:
+                break
             d = 0.5 * (q["w"] or 0.5) if kind == "reed" else 0
             u, v = x + rnd.uniform(-d, d), y + rnd.uniform(-d, d)
-            if kind != "reed" or max(abs(u), abs(v)) < H - 0.5 and RG[cell(u, v)] not in ("riverbed", "rock"):       # leaves stay inside the block and on the bank, none in the concrete bed or on a boulder
+            if kind != "reed" or max(abs(u), abs(v)) < H - 0.5 and RG[cell(u, v)] not in ("riverbed", "rock") and g(u, v) - wl(u, v) < REED_UP:       # leaves stay inside the block and on the bank, none in the concrete bed or on a boulder
                 ok.append((u, v, g(u, v) if kind == "reed" else z, q["h"] * (rnd.uniform(0.7, 1.05) if kind == "reed" else 1)))
-        for u in ok if kind != "reed" or len(ok) > 5 else []:       # no single stalks
+        if kind == "reed" and len(ok) < 6:                   # no single stalks; a clump on dry ground becomes wild grass with a low shrub
+            if max(abs(x), abs(y)) < H - 0.7 and RG[cell(x, y)] == "bank" and z - wl(x, y) > REED_UP:
+                dry += 1
+                for _ in range(8):
+                    u, v = x + rnd.uniform(-0.6, 0.6), y + rnd.uniform(-0.6, 0.6)
+                    if RG[cell(u, v)] == "bank" and g(u, v) - wl(u, v) > REED_UP:
+                        P(rnd.choice(("grass", "tall", "tall", "low")), u, v, g(u, v) - 0.04, rnd.uniform(0.3, 0.6))
+            continue
+        for u in ok:
             P(kind, *u)
+    if dry:
+        added.append("%d reed clumps of the Archicad file stand on dry ground: drawn as wild grass and low shrubs" % dry)
     law = np.argwhere(RG == "lawn")
     if len(law):
         inside = lambda x, y, r: max(abs(x), abs(y)) < H - r and all(RG[cell(x + r * math.cos(a), y + r * math.sin(a))] == "lawn" for a in np.linspace(0, 6.3, 9))
@@ -841,13 +857,12 @@ def build(b, log):
     if C.get("tree"):
         added.append("%d trees on the green strip (%s m high; none in this block in Archicad)" % (len(C["tree"]), " and ".join("%.1f" % t[2] for t in C["tree"])))
     nr = 0
-    wl = water_line(b["ZW"], H, st)
     for x, y, wx, wy, k in C.get("reeds", []):
         ok = []
         for _ in range(k * 9):
             a, r = rnd.uniform(0, 6.283), math.sqrt(rnd.random())
             u, v = x + wx * r * math.cos(a), y + wy * r * math.sin(a)
-            if max(abs(u), abs(v)) < H - 0.5 and RG[cell(u, v)] == "bank" and -0.3 < g(u, v) - wl(u, v) < 0.45:
+            if max(abs(u), abs(v)) < H - 0.5 and RG[cell(u, v)] == "bank" and -0.3 < g(u, v) - wl(u, v) < REED_UP:
                 ok.append((u, v, g(u, v), rnd.uniform(1.0, 1.75) * (1.12 - 0.45 * r)))
         for q in ok if len(ok) > 12 else []:                  # no single stalks
             P("reed", *q)
