@@ -35,6 +35,8 @@ CONTRAST.update(lawn=0.35, ground=0.6)
 MAT["cycle"] = MAT["cycle"][:1] + ("EBC8A8", 0.85) + MAT["cycle"][3:]      # board colour table kit/Data/element_pens_v7.json, 23 Dec: river and cycle path EBC8A8
 MAT["wall"] = MAT["concrete"][:1] + ("C9C3BC", 0.75) + MAT["concrete"][3:]     # walls without slab joints; colour of the check drawing
 MAT["bank"] = ("rock_ground_02", "B9AD9A", 0.6, 3.5, 1.0, 1.0, 0, 0.0)     # steep parts of the river bed: earth with loose stones, mapped from three sides
+MAT["riverbed"] = ("concrete_floor_worn_001", "D3D0C9", 0.72, 3.4, 0.95, 0.55, 0, 0.0)     # Aras 24 Dec 13:51 UTC "we gonna do concrete river bed": fine, light, slightly worn; same row in the river views of the building renders
+CONTRAST["riverbed"] = 0.45                                        # share of the scan's stains that stays
 MAT["cut"] = (None, "171614", 1.0, 1.0, 0.95, 0.0, 0, 0.0)
 MAT["water_side"] = (None, "4F636C", 1.0, 1.0, 0.25, 0.0, 0, 0.0)  # the cut face of the water, darker blue-grey than the surface
 WATER = ("7A9099", "BDCDD2")                                       # body colour, tint of the bed seen through it
