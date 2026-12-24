@@ -1,5 +1,5 @@
 {
-"what": "Zone plans of the Research + Education Centre (N6). Areas = zones of the Archicad file Bergama_N6_building_v115 (m2, inside the walls), outlines = wall centre lines of bergama_n6_building_v115.py; role = zone categories of that script in the six groups of 13 Dec 2026 (bergama_personal_board_v1_1.py), stores and kitchens counted as service. v5: change of Aras, 24 Dec 2026 15:12 UTC (corridor to the covered yard, new core, storage) and 15:15 UTC (public wing: entrance + core, cafe + WCs + stores, exhibition), 15:15:48 UTC (yard open to the roof), 15:24 UTC (upper cafe, so that the bridge leads somewhere), 15:25 UTC (study lounge instead of gallery bridge + notch), 15:26 UTC (door from the lab to its outer long side, through a passage). Rooms marked \"proposal\" are not in the Archicad model yet: area = outline less 0.36 m at outside and 0.075 m at inside walls.",
+"what": "Zone plans of the Research + Education Centre (N6). Areas = zones of the Archicad file Bergama_N6_building_v115 (m2, inside the walls), outlines = wall centre lines of bergama_n6_building_v115.py; role = zone categories of that script in the six groups of 13 Dec 2026 (bergama_personal_board_v1_1.py), stores and kitchens counted as service. v5: change of Aras, 24 Dec 2026 15:12 UTC (corridor to the covered yard, new core, storage) and 15:15 UTC (public wing: entrance + core, cafe + WCs + stores, exhibition), 15:15:48 UTC (yard open to the roof), 15:24 UTC (upper cafe, so that the bridge leads somewhere), 15:25 UTC (study lounge instead of gallery bridge + notch), 15:26 + 15:27 UTC (door from the lab to its outer long side, through a 1.5 m corridor where he drew it, space from the soil + water lab). Rooms marked \"proposal\" are not in the Archicad model yet: area = outline less 0.36 m at outside and 0.075 m at inside walls.",
 "title": "Research + Education Centre",
 "floors": [
 {
@@ -32,47 +32,17 @@
 ],
 "rooms": [
 {
-"name": "Soil + water lab",
-"model_name": "Soil + water lab",
+"name": "Plant + seed lab",
+"model_name": "Plant + seed lab",
 "floor": 0,
 "role": "controlled",
 "area": 124.7,
 "rects": [
 [
 -12,
-3,
+-30,
 -3,
-18
-]
-]
-},
-{
-"name": "Instrument + balance room",
-"model_name": "Instrument + balance room",
-"floor": 0,
-"role": "controlled",
-"area": 50.1,
-"rects": [
-[
--12,
--3,
--3,
-3
-]
-]
-},
-{
-"name": "Wash-up + drying room",
-"model_name": "Wash-up + drying room",
-"floor": 0,
-"role": "controlled",
-"area": 50.1,
-"rects": [
-[
--12,
--9,
--3,
--3
+-15
 ]
 ]
 },
@@ -952,17 +922,49 @@
 "changed": true
 },
 {
-"name": "Passage",
+"name": "Soil + water lab",
 "model_name": "proposal, not in the model yet",
 "floor": 0,
-"role": "circ",
-"area": 24.4,
+"role": "controlled",
+"area": 111.9,
 "rects": [
 [
 -12,
--12,
+4.5,
 -3,
--9
+18
+]
+],
+"changed": true
+},
+{
+"name": "Instrument + balance room",
+"model_name": "proposal, not in the model yet",
+"floor": 0,
+"role": "controlled",
+"area": 50.1,
+"rects": [
+[
+-12,
+-1.5,
+-3,
+4.5
+]
+],
+"changed": true
+},
+{
+"name": "Wash-up + drying room",
+"model_name": "proposal, not in the model yet",
+"floor": 0,
+"role": "controlled",
+"area": 50.1,
+"rects": [
+[
+-12,
+-7.5,
+-3,
+-1.5
 ]
 ],
 "changed": true
@@ -976,25 +978,25 @@
 "rects": [
 [
 -12,
--18,
+-13.5,
 -3,
--12
+-7.5
 ]
 ],
 "changed": true
 },
 {
-"name": "Plant + seed lab",
+"name": "Passage",
 "model_name": "proposal, not in the model yet",
 "floor": 0,
-"role": "controlled",
-"area": 99.1,
+"role": "circ",
+"area": 11.6,
 "rects": [
 [
 -12,
--30,
+-15,
 -3,
--18
+-13.5
 ]
 ],
 "changed": true
@@ -1565,7 +1567,7 @@
 "name": "Lab, outer side",
 "at": [
 -12.0,
--10.5
+-14.25
 ],
 "out": [
 -1,
