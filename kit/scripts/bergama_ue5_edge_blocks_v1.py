@@ -29,8 +29,11 @@ LIGHT = {"sun_lux": 42000.0, "sun_k": 5400.0, "sun_deg": 3.0,      # sun: streng
 LOOKS["edge"] = {"wb": 6400.0, "wb2": 6400.0, "ev1": LIGHT["ev"], "ev2": LIGHT["ev"], "glass": 0.35, "haze": 0.0}
 DIST = 900.0                                                       # camera distance, m: a long lens from far away = isometric to within 2 %
 MAT["step"] = MAT["terrace"]
-MAT["lawn"] = MAT["lawn"][:1] + ("C1C7BB", 0.8) + MAT["lawn"][3:]          # board colour table kit/Data/element_pens_v7.json, 23 Dec: lawn C1C7BB, river and cycle path EBC8A8
-MAT["cycle"] = MAT["cycle"][:1] + ("EBC8A8", 0.85) + MAT["cycle"][3:]
+MAT["lawn"] = MAT["lawn"][:1] + ("A1B182", 0.92) + MAT["lawn"][3:]          # calm green like the trees (coordinator 23 Dec 22:51 UTC: about 7F8C62 in the picture; C1C7BB of the board table looked frosted between the blades)
+PATCH.update(lawn=0.2, ground=0.3)
+CONTRAST.update(lawn=0.35, ground=0.6)
+MAT["cycle"] = MAT["cycle"][:1] + ("EBC8A8", 0.85) + MAT["cycle"][3:]      # board colour table kit/Data/element_pens_v7.json, 23 Dec: river and cycle path EBC8A8
+MAT["wall"] = MAT["concrete"][:1] + ("C9C3BC", 0.75) + MAT["concrete"][3:]     # walls without slab joints; colour of the check drawing
 MAT["cut"] = (None, "171614", 1.0, 1.0, 0.95, 0.0, 0, 0.0)
 MAT["water_side"] = (None, "4F636C", 1.0, 1.0, 0.25, 0.0, 0, 0.0)  # the cut face of the water, darker blue-grey than the surface
 WATER = ("7A9099", "BDCDD2")                                       # body colour, tint of the bed seen through it
@@ -38,13 +41,15 @@ WATER_CLEAR, WATER_DEEP, WATER_REF = 0.10, 0.62, 0.30              # share of th
 WAVE = 0.45                                                        # wave height against the river water of the building renders
 # after picture 1: colour gain per plant kind, used on copies of the plant materials (folder EdgeVeg); the shared plant assets keep the values of v1_54
 GREY, THROUGH = 0.45, 0.45                                           # board2 draws the greens 80 % to grey: too dull here
-TINT = {"grass": (0.74, 0.92, 0.64), "tall": (0.95, 1.05, 0.75), "reed": (1.10, 1.25, 0.90), "tree": (0.82, 0.94, 0.76)}      # shrub, low, flower: own tint x 2.0, 2.2, 1.6 (planters were nearly black)
+TINT = {"grass": (1.08, 1.30, 1.00), "tall": (0.95, 1.05, 0.75), "reed": (1.10, 1.25, 0.90), "tree": (0.82, 0.94, 0.76)}      # shrub, low, flower: own tint x 2.0, 2.2, 1.6 (planters were nearly black)
 REED_TIP = (2.0, 1.45, 1.15)                                       # straw-coloured towards the tip
 MORE = {"tree": 1, "reed": 1, "grass": 1}                          # extra turned copies of each plant: fuller crowns, denser reeds and grass
 MAT["ground"] = MAT["ground"][:1] + ("8C9A68", 0.85) + MAT["ground"][3:]
+FLOWERS = 0.35                                                     # share of the flowers of scene.json that is drawn
+PLANK = ("D3BFA9", 14.0, 1.0, 420.0)                               # deck: colour, plank width, joint, plank length (cm); planks run along the bank
 KINDS = {                                                          # plant kind of scene.json -> free Poly Haven models, colour gain, width against height
     "grass": (list(GRASS), PAL["grass"], 1.0), "tall": (list(GRASS), PAL["grass"], 0.55), "reed": (list(GRASS), PAL["grass"], 0.42),
-    "shrub": (list(SHRUBS), None, 1.35), "low": (list(LOW), None, 1.0), "flower": (["periwinkle_plant"], None, 1.0), "tree": (["tree_small_02", "jacaranda_tree"], LEAF_TINT, 1.0)}
+    "shrub": (["shrub_03", "shrub_04"], None, 1.2), "low": (["shrub_04", "shrub_03", "shrub_02"], None, 1.0), "flower": (["periwinkle_plant"], None, 1.0), "tree": (["tree_small_02", "jacaranda_tree"], LEAF_TINT, 1.0)}
 
 
 def fetch_plant(aid):
@@ -76,6 +81,39 @@ def hex_mat(name):
     ML.update_material_instance(mi)
     EAL.save_loaded_asset(mi)
     _MI[name] = mi
+    return mi
+
+
+def plank_mat():
+    """timber deck: straight planks drawn by position (world y = along the bank), thin dark joints, a light tone per plank, faint grain"""
+    m, fresh = new_mat("M_EdgePlank1")
+    if fresh:
+        sp(m, two_sided=True)
+        E = lambda cls, x, y, **kw: sp(ML.create_material_expression(m, cls, x, y), **kw)
+        F = lambda n, y: E(unreal.MaterialExpressionScalarParameter, -900, y, parameter_name=n, default_value=1.0)
+        cu = E(unreal.MaterialExpressionCustom, -400, 0, output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT3, inputs=[sp(unreal.CustomInput(), input_name=q) for q in ("P", "N", "T", "W", "J", "L")], code=_NOISE + """
+float a = P.x / W, i = floor(a), f = (a - i) * W;
+float b = (P.y + ns.h(float2(i, 3.0)) * L) / L, j = floor(b), g = (b - j) * L;
+float tone = 1.0 + (ns.h(float2(i, j)) - 0.5) * 0.16;
+float grain = 1.0 + (ns.n(float2(P.x / 1.6, P.y / 45.0)) - 0.5) * 0.10;
+float joint = (f < J || g < J * 0.7) ? 0.28 : 1.0;
+return T.rgb * (abs(N.z) > 0.6 ? tone * grain * joint : 0.85);""")
+        c = ML.connect_material_expressions
+        ok = [c(E(unreal.MaterialExpressionWorldPosition, -900, 0), "", cu, "P"), c(E(unreal.MaterialExpressionVertexNormalWS, -900, 100), "", cu, "N"),
+              c(E(unreal.MaterialExpressionVectorParameter, -900, 200, parameter_name="Tint"), "", cu, "T"), c(F("Width", 350), "", cu, "W"), c(F("Joint", 400), "", cu, "J"), c(F("Length", 450), "", cu, "L"),
+              ML.connect_material_property(cu, "", unreal.MaterialProperty.MP_BASE_COLOR),
+              ML.connect_material_property(E(unreal.MaterialExpressionConstant, -400, 300, r=0.75), "", unreal.MaterialProperty.MP_ROUGHNESS)]
+        log(u"plank material made" if all(ok) else u"FLAG plank material: not connected %s" % ok)
+        ML.recompile_material(m)
+        EAL.save_loaded_asset(m)
+    p = GP + "/MI/MI_EdgePlank"
+    mi = EAL.load_asset(p) if EAL.does_asset_exist(p) else AT.create_asset("MI_EdgePlank", GP + "/MI", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    ML.set_material_instance_parent(mi, m)
+    ML.set_material_instance_vector_parameter_value(mi, "Tint", lin(PLANK[0]))
+    for q, v in zip(("Width", "Joint", "Length"), PLANK[1:]):
+        ML.set_material_instance_scalar_parameter_value(mi, q, v)
+    ML.update_material_instance(mi)
+    EAL.save_loaded_asset(mi)
     return mi
 
 
@@ -216,7 +254,7 @@ def own_plant(o, kind, aid, S):
         ML.set_material_instance_scalar_parameter_value(mi, "Foot", S["water_level"] * 100.0)
     t = TINT.get(kind) or tuple(a * b for a, b in zip((SHRUBS.get(aid) or LOW.get(aid))[0], (2.0, 2.2, 1.6)))
     ML.set_material_instance_vector_parameter_value(mi, "Tint", unreal.LinearColor(t[0], t[1], t[2], 1))
-    for q, v in (("Grey", GREY), ("Through", THROUGH), ("Patch", {"grass": 0.6, "tall": 0.3, "reed": 0.3}.get(kind, 0.0))):
+    for q, v in (("Grey", GREY), ("Through", THROUGH), ("Patch", {"grass": 0.2, "tall": 0.2, "reed": 0.3}.get(kind, 0.0))):
         ML.set_material_instance_scalar_parameter_value(mi, q, v)
     ML.update_material_instance(mi)
     EAL.save_loaded_asset(mi)
@@ -335,7 +373,7 @@ def plants(S):
             log(u"FLAG plant kind %s: no model" % k)
     rnd = random.Random(5)
     for k, x, y, z, h, yaw, w in S["plants"]:
-        if not M[k]:
+        if not M[k] or (k == "flower" and rnd.random() > FLOWERS):
             continue
         i = rnd.randrange(len(M[k])) if k != "tree" else n.get(k, 0) % len(M[k])
         m = M[k][i][0]
@@ -438,6 +476,8 @@ def build(key, look, views):
                     ssp(c, cast_shadow=False)
                 elif n.startswith("water__side"):
                     m = mat("water_side")
+                elif r.startswith("deck"):
+                    m = plank_mat()
                 elif r.startswith("glass"):                 # glass panels of the canopies
                     m = mat("glass")
                 else:
