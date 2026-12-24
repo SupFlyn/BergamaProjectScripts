@@ -160,12 +160,11 @@ def main():
     sh = lambda l, a=3, t=None: Z.shapes(root, l, a, t)
     water, bike, pave, road = sh("su_outline", 20), sh("bisiklet_yolu", 2), sh("hardscape_general_circulation", 4), sh("araba_yolu", 20)
     from shapely.geometry import Polygon
-    green, houses = Z.lawns(root), sh("_proposed_buildings", 50, lambda i, f: i.startswith("bina") or i in ("nil", "begum", "n6_roof"))
+    green, houses = Z.lawns(root), sh("_proposed_buildings", 50, lambda i, f: i.startswith("bina") or i in ("nil", "hub_from_archicad", "begum", "n6_roof"))
     n6 = Polygon(json.load(open(os.path.join(Z.KDATA, "n6_outline_v1.json"), encoding="utf-8"))["outline"])       # one building; the masterplan still draws the two older ones
     houses.append(n6)
     canopy, bridge = sh("kanopi", 4), sh("kopruler", 10)
-    drawn = lambda i, f: f not in (None, "none")                   # the court of the Red Hall is an outline without a fill
-    heritage = sh("heritage", 10, drawn) + sh("kizil_avlu", 10, drawn)
+    heritage = sh("tarihi", 10, Z.monument)
     plots, steps, courts = sh("sera", 4), sh("begum_su_merdiven", 3), sh("sport_courts", 150) + sh("oyun_ve_spor_alani", 30) + sh("tea_area", 30) + sh("pazar", 60)
     parks = json.load(open(os.path.join(Z.KDATA, "existing_parks_v1.json"), encoding="utf-8"))["parks"]
     parks = unary_union([Polygon(p["ring"]).buffer(4) for p in parks])
@@ -232,11 +231,11 @@ def main():
             s.dot(x, y, 0.7, None, INK)
             s.text(x, y - 12, n, "drawing_label", bold=True, al="c", halo=True)
         for t_, (a, b), (dx, dy), al in TAGS.get(name, []):           # names at the thing itself, short leader
-            x, y = on([(a, b)])[0]
+            x, y = on([(a, b) + Z.SHIFT])[0]
             s.poly([[(x, y), (x + dx, y + dy)]], None, INK, 0.15, close=False)
             s.text(x + dx + (0.8 if al == "l" else -0.8 if al == "r" else 0), y + dy + (1.2 if al != "c" else -0.8 if dy < 0 else 4.2), t_, "small_room", al=al, halo=True)
         if name == "water":                                        # the way the water runs: along the stream below N5
-            a, b = on([(4300, 700), (4850, 640)]) + (0, 9)
+            a, b = on(np.array([(4300, 700), (4850, 640)]) + Z.SHIFT) + (0, 9)
             d = (b - a) / np.hypot(*(b - a))
             n_ = np.array([-d[1], d[0]])
             s.poly([[a, b]], None, wl, 0.5, close=False)
