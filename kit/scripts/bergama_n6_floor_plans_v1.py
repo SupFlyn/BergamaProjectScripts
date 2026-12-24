@@ -1,25 +1,27 @@
 # -*- coding: utf-8 -*-
 """Floor plans 1:200 of N6 from its layout table, before the Archicad model exists (24 Dec 2026).
 
-Rooms, doors, decks and rails come from bergama_n6_layout_v23.py; walls, windows and furniture are made by the same
+Rooms, doors, decks and rails come from bergama_n6_layout_v24.py; walls, windows and furniture are made by the same
 functions that build the Archicad model (bergama_n6_building_v121.py), so the model that follows shows the same plans.
 Pens and text sizes = kit/Data/element_pens_v7.json and text_sizes_v1.json, as in the 1:200 sheets.
 NOT drawn: roof line and slanted columns (they come with the model).
 
 python3 bergama_n6_floor_plans_v1.py [--out folder]      -> ground_floor_1_200.pdf, first_floor_1_200.pdf, .png beside them
 """
-import argparse, json, math, os, types
+import argparse, importlib, json, math, os, types
 import pymupdf as fitz
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon, box
 from shapely.ops import unary_union
 from shapely.prepared import prep
-import bergama_n6_layout_v23 as LAY
+
+VER = "v24"                         # layout table and zone plan of this version
+LAY = importlib.import_module("bergama_n6_layout_" + VER)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TURN = 325.1244                     # x axis of the building from east, masterplan 124 (bergama_n6_masterplan_outline_v1.py)
 MM = 72.0 / 25.4
 S = 5.0 * MM                        # page points per metre at 1:200
-CHANGE = [                          # what the layout of v23 needs in the functions of v121 (goes into the next building script)
+CHANGE = [                          # what the layout needs in the functions of v121 (goes into the next building script)
     ("WALL_INT = 0.15", "WALL_INT = %.2f" % LAY.WALL_IN, 1), ('("ex", 0.36', '("ex", %.2f' % LAY.WALL_OUT, 3),
     ("EXT_IN, EXT_OUT = 0.36", "EXT_IN, EXT_OUT = %.2f" % LAY.WALL_OUT, 1),
     ("u0, u1 = max(s[\"a\"], lo) + 0.36, min(s[\"b\"], hi) - 0.36", "u0, u1 = max(s[\"a\"], lo) + 0.40, min(s[\"b\"], hi) - 0.40", 1),
@@ -106,8 +108,8 @@ def main():
     F = fitz.Font(fontfile=ff)
     pt = lambda k: TX[k] / 0.716 * MM
     ROOMC = {"pub": "room_public", "circ": "room_circ", "serv": "room_service"}
-    PW, PH = 660 * MM, 297 * MM
-    X0, Y1 = -6 - 4.5, 18 + 2.0                                 # top left corner of the page in building metres
+    PW, PH = (LAY.X1 - LAY.X0 + 9) * S, 297 * MM
+    X0, Y1 = LAY.X0 - 4.5, 18 + 2.0                                 # top left corner of the page in building metres
     X, Y = (lambda x: (x - X0) * S), (lambda y: (Y1 - y) * S)
     num, sizes = {}, []
     for fl, title, level in ((0, "Ground floor", u"\u00b10.00"), (1, "First floor", "+3.50")):
@@ -174,8 +176,8 @@ def main():
                 if n == "River terrace":
                     edge(box(*q))
                 elif n == "Entrance atrium":
-                    line([(39, 0), (51, 0)], "edge")
-                    line([(39, 18), (51, 18)], "edge")
+                    line([(q[0], 0), (q[2], 0)], "edge")
+                    line([(q[0], 18), (q[2], 18)], "edge")
             up = unary_union([rect(r) for r in m.ROOMS if r["fl"] == 1] + [box(*q[1:]) for q in LAY.DECKS]).difference(body)
             edge(up, "[3 2] 0")
         else:
@@ -414,11 +416,10 @@ def main():
                 c = (g.difference(ST.buffer(0.3)) if not g.difference(ST.buffer(0.3)).is_empty else g).representative_point()
                 text(X(c.x), Y(c.y), str(n), pt("small_room"), halo=(1, 1, 1))
         # ------------------------------------------------ dimensions
-        xs = [-6, 17, 27, 39, 51, 57, 63, 75, 87, 99, 108, 117] if fl == 0 else [-6, 4, 15, 33, 39, 51, 57, 66, 75, 87, 99, 108, 117]
-        ys = [-30, -18, -9, -2, 6, 12, 18]
+        xs, ys = LAY.DIM_X[fl], LAY.DIM_Y
         num_ = lambda v: ("%.2f" % v)
         fd = pt("drawing_label")
-        for vals, off in ((xs, 1.4), ([-6, 117], 3.0)):
+        for vals, off in ((xs, 1.4), ([LAY.X0, LAY.X1], 3.0)):
             q = Y(-30 - off)
             dl = lambda p0, p1: pg.draw_line(p0, p1, color=ln("dim"), width=wd("dim"))
             dl((X(vals[0]), q), (X(vals[-1]), q))
@@ -427,7 +428,7 @@ def main():
             for a, b in zip(vals, vals[1:]):
                 text((X(a) + X(b)) / 2, q - 2.7 * MM, num_(b - a), fd)
         for vals, off in ((ys, 1.4), ([-30, 18], 2.9)):
-            q = X(-6 - off)
+            q = X(LAY.X0 - off)
             dl((q, Y(vals[0])), (q, Y(vals[-1])))
             for v in vals:
                 dl((q - 1.2 * MM, Y(v)), (q + 1.2 * MM, Y(v)))
@@ -435,8 +436,8 @@ def main():
                 text(q - 2.7 * MM, (Y(a) + Y(b)) / 2, num_(b - a), fd, rot=90)
         # ------------------------------------------------ title, level, numbers, scale bar, north
         ty = PH - 7 * MM
-        w = text(X(-6 - 3.3), ty, title + "  1:200", pt("drawing_title"), al="l")
-        text(X(-6 - 3.3) + w + 6 * MM, ty, "   ".join([level] + ["%d  %s" % q for q in sorted(legend)]), pt("caption"), al="l")
+        w = text(X(LAY.X0 - 3.3), ty, title + "  1:200", pt("drawing_title"), al="l")
+        text(X(LAY.X0 - 3.3) + w + 6 * MM, ty, "   ".join([level] + ["%d  %s" % q for q in sorted(legend)]), pt("caption"), al="l")
         bx = PW - 130 * MM
         for k, (u, v) in enumerate(((0, 5), (5, 10), (10, 20))):
             pg.draw_rect(fitz.Rect(bx + u * S, ty - 0.5 * MM, bx + v * S, ty + 0.5 * MM), color=ln("sign"), fill=None if k % 2 else ln("sign"), width=wd("dim"))
@@ -455,7 +456,7 @@ def main():
         bad = [(a["key"], b["key"]) for i, a in enumerate(rooms) for b in rooms[i + 1:] if rect(a).intersection(rect(b)).area > 1e-6]
         print("%s: %d rooms, overlaps %s, furniture in walls %.2f m2, doors %d, windows %d" % (
             title, len(rooms), bad or "none", FU.intersection(W).area, sum(1 for _s, o in ops if o[0] != "window"), sum(1 for _s, o in ops if o[0] == "window")))
-    z = json.load(open(os.path.join(HERE, "..", "Data", "zone_plans_n6_v23.json"), encoding="utf-8"))["rooms"]
+    z = json.load(open(os.path.join(HERE, "..", "Data", "zone_plans_n6_%s.json" % VER), encoding="utf-8"))["rooms"]
     for fl, nm, ar, u in sizes:                                    # every room against the zone plan
         q = [r for r in z if r["floor"] == fl and r["name"] == nm and unary_union([box(*v) for v in r["rects"]]).symmetric_difference(u).area < 1e-6]
         if not q or abs(q[0]["area"] - ar) > 0.6:
