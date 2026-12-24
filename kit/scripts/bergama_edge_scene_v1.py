@@ -598,6 +598,10 @@ def build(b, log):
         ks = np.cumsum([0] + [len(v) for v, _ in b["wside"]])
         if b["wside"]:
             wat["water__side"] = (np.concatenate([v for v, _ in b["wside"]]), np.concatenate([t + q for (_, t), q in zip(b["wside"], ks)]), 0, None)
+            back = [(v, t) for v, t in b["wside"] if v[:, 0].max() < -H + 0.01 or v[:, 1].min() > H - 0.01]      # the two far sides, seen from inside through the water: the bed goes on there, no white background
+            if back:
+                ks = np.cumsum([0] + [len(v) for v, _ in back])
+                wat["water__riverbed_back"] = (np.concatenate([v for v, _ in back]), np.concatenate([t[:, ::-1] + q for (_, t), q in zip(back, ks)]), 0, None)
     # ---- people
     fig, th = Bag(), Bag()
     for nm, x, y, turn, s, col in C["sit"]:
