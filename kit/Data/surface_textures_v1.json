@@ -1,0 +1,21 @@
+{
+ "version": "v1",
+ "date": "2026-12-24",
+ "what": "one texture per surface for every section and every material plan, read by bergama_surface_textures_v1.py",
+ "source": "colours and slab sizes of quay, pavers, cycle, asphalt, riverbed, wall, lawn, ground, water = rows MAT, CONTRAST, JOINT, WATER of kit/scripts/bergama_ue5_edge_blocks_v1.py; soil measured on the Guiniguada reference (AEA296 to BAAEA2); planting = the lawn colour darkened, own choice; grain and spots = own choice",
+ "tile_m": 8,
+ "px_per_m": 128,
+ "surfaces": {
+  "quay": {"model": "Bergama quay paving grey", "colour": "FBF0DA", "spots": 0.015, "grain": 0.020, "slab_m": [1.6, 0.5], "joint_m": 0.02, "joint_tone": 0.78},
+  "pavers": {"model": "Bergama pavement (concrete pavers)", "colour": "DEDEDA", "spots": 0.015, "grain": 0.030, "slab_m": [0.32, 0.16], "joint_m": 0.016, "joint_tone": 0.80},
+  "cycle": {"model": "Bergama cycle path", "colour": "EBC8A8", "spots": 0.015, "grain": 0.025},
+  "asphalt": {"model": "Bergama road surface", "colour": "A3A3A1", "spots": 0.015, "grain": 0.050, "specks": 2.2},
+  "riverbed": {"model": "Bergama river bed concrete", "colour": "BFBBB3", "spots": 0.030, "grain": 0.025},
+  "wall": {"model": "Bergama retaining wall concrete", "colour": "C9C3BC", "spots": 0.020, "grain": 0.020},
+  "lawn": {"model": "Bergama park green", "colour": "A1B182", "leaves": [60000, 0.05, 0.02]},
+  "planting": {"model": "shrubs and beds", "colour": "7F8C62", "leaves": [16000, 0.12, 0.05]},
+  "ground": {"model": "Bergama ground", "colour": "B4B49A", "spots": 0.030, "grain": 0.040, "specks": 2.0},
+  "soil": {"model": "earth in a section", "colour": "B4A89C", "spots": 0.035, "grain": 0.070, "specks": 1.6},
+  "water": {"model": "Bergama water", "colour": "A9C0C6", "spots": 0.020, "grain": 0.0}
+ }
+}
