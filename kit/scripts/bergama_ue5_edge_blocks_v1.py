@@ -32,7 +32,7 @@ MAT["step"] = MAT["terrace"]
 MAT["lawn"] = MAT["lawn"][:1] + ("A1B182", 0.92) + MAT["lawn"][3:]          # calm green like the trees (coordinator 23 Dec 22:51 UTC: about 7F8C62 in the picture; C1C7BB of the board table looked frosted between the blades)
 PATCH.update(lawn=0.2, ground=0.3, bank=0.35)
 CONTRAST.update(lawn=0.35, ground=0.6)
-MAT["cycle"] = MAT["cycle"][:1] + ("EBC8A8", 0.85) + MAT["cycle"][3:]      # board colour table kit/Data/element_pens_v7.json, 23 Dec: river and cycle path EBC8A8
+MAT["cycle"], CONTRAST["cycle"] = ("concrete_floor_worn_001", "EBC8A8", 0.85, 2.0, 1.0, 0.6, 0, 0.0), 0.35      # no crack lines of the asphalt scan; board colour table kit/Data/element_pens_v7.json, 23 Dec: river and cycle path EBC8A8
 MAT["wall"] = MAT["concrete"][:1] + ("C9C3BC", 0.75) + MAT["concrete"][3:]     # walls without slab joints; colour of the check drawing
 MAT["bank"] = ("rock_ground_02", "B9AD9A", 0.6, 3.5, 1.0, 1.0, 0, 0.0)     # steep parts of the river bed: earth with loose stones, mapped from three sides
 # ---- one material per surface (Aras 24 Dec 15:44 UTC: "we cant use same material on every object ... promanade is too dark"); the building renders use the same rows
@@ -42,7 +42,7 @@ for r_, row_, con_, slab_ in (
         ("pavers", ("concrete_floor_worn_001", "DEDEDA", 0.85, 2.0, 1.1, 1.0, 0, 0.0), 0.50, (30.0, 15.0)),         # side paths and squares: light grey small pavers
         ("kerb", ("concrete_floor_worn_001", "B4B3AF", 0.85, 2.0, 1.0, 0.8, 0, 0.0), 0.50, (0.0, 0.0)),             # kerbs: mid grey granite, no joints across
         ("asphalt", ("asphalt_02", "A3A3A1", 0.80, 2.5, 1.0, 1.0, 0, 0.0), 0.50, (0.0, 0.0)),                       # car road
-        ("bridge", ("large_sandstone_blocks", "C9BCA4", 0.65, 3.0, 1.0, 1.0, 0, 0.0), 0.80, (0.0, 0.0)),            # Uc Kemer bridge: arches and parapet, old stone
+        ("bridge", ("rock_tile_floor", "BBAE97", 0.65, 2.4, 1.0, 1.0, 0, 0.0), 0.80, (0.0, 0.0)),            # Uc Kemer bridge: arches and parapet, old stone
         ("bridge_road", ("concrete_floor_worn_001", "B9B3A8", 0.80, 2.0, 1.1, 1.2, 0, 0.0), 0.60, (20.0, 10.0)),    # its roadway: stone setts
         ("railing", (None, "565A5E", 1.0, 1.0, 0.45, 0.0, 0, 0.6), 1.0, (0.0, 0.0))):                               # railings: dark grey steel
     MAT[r_], CONTRAST[r_], JOINT[r_] = row_, con_, slab_

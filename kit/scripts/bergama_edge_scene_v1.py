@@ -586,6 +586,35 @@ def person(bag, name, at, head, s, col):
         bag.add("hex__" + c[r], f(U[i]), k[T])
 
 
+OWN = {"": "1F1F20_80", "Metal - Stainless Steel": "5C7A86_25", "Metal - Iron": "2B2C2E_60", "Paint - Cadmium Orange": "8B2D2D_25"}      # surfaces of the library car: tyres, body, underside, rear lights
+
+
+def car_in(C, g, th, added):
+    fp = os.path.join(G.WORK, "geo_car.pkl")                  # one car on the bridge: "Compact Car" of the Archicad library, read like the site files (dump car PORT PROJECT)
+    if C.get("car") and os.path.isfile(fp):
+        d = G.load("car")
+        e = max(d["el"], key=lambda q: q["box"][3] - q["box"][0] + q["box"][4] - q["box"][1])
+        parts = G.tris(e, d["attr"]["Surface"])
+        A = np.concatenate([v for v, _, _ in parts])
+        m, u = (A[:, :2].min(0) + A[:, :2].max(0)) / 2, np.linalg.eigh(np.cov(A[:, :2].T))[1][:, 1]
+        R = np.array([(u[0], -u[1]), (u[1], u[0])])
+        for x, y, h in C["car"]:
+            f, names = frame(x, y, g(x, y), h), collections.Counter()
+            for v, t, n in parts:
+                q = f(np.c_[(v[:, :2] - m) @ R, v[:, 2] - A[:, 2].min()])
+                n = np.array(n)
+                for k in set(n):
+                    l = k.lower()
+                    c = OWN.get(str(k)) or next((c for w, c in (("glass", "2A3136_10"), ("window", "2A3136_10"), ("tire", "1F1F20_80"), ("tyre", "1F1F20_80"), ("rubber", "1F1F20_80"), ("black", "1F1F20_60"), ("plastic", "2B2C2E_60"), ("chrome", "B9BAB8_30"),
+                                             ("alumin", "B9BAB8_35"), ("steel", "B9BAB8_35"), ("metal", "B9BAB8_35"), ("light", "E6E2D6_20"), ("lamp", "E6E2D6_20")) if w in l), "5C7A86_25")
+                    th.add("hex__" + c, q, t[n == k])
+                    names[k + " = " + c] += int((n == k).sum())
+        print("car surfaces:", dict(names))
+        added.append("1 car (Archicad 30 library object Compact Car, Graphisoft, CC BY 4.0)")
+    elif C.get("car"):
+        print("FLAG no car model: geo_car.pkl is missing")
+
+
 # ---------------------------------------------------------------- the scene
 def build(b, log):
     name, H, st = b["name"], b["H"], b["st"]
@@ -750,29 +779,7 @@ def build(b, log):
     added += ["%d %s" % (len(C[k]), t) for k, t in (("bike", "bicycles"), ("dog", "dog"), ("bag", "bags"), ("rug", "blankets"), ("cushion", "cushions"), ("cup", "cups"), ("book", "open books"), ("chair", "movable chairs"), ("table", "small round tables"), ("bench", "movable timber benches"), ("ball", "ball"), ("duck", "ducks"), ("heron", "heron")) if C.get(k)]
     if C.get("pigeon"):
         added.append("%d pigeons" % sum(q[2] for q in C["pigeon"]))
-    fp = os.path.join(G.WORK, "geo_car.pkl")                  # one car on the bridge: "Compact Car" of the Archicad library, read like the site files (dump car PORT PROJECT)
-    if C.get("car") and os.path.isfile(fp):
-        d = G.load("car")
-        e = max(d["el"], key=lambda q: q["box"][3] - q["box"][0] + q["box"][4] - q["box"][1])
-        parts = G.tris(e, d["attr"]["Surface"])
-        A = np.concatenate([v for v, _, _ in parts])
-        m, u = (A[:, :2].min(0) + A[:, :2].max(0)) / 2, np.linalg.eigh(np.cov(A[:, :2].T))[1][:, 1]
-        R = np.array([(u[0], -u[1]), (u[1], u[0])])
-        for x, y, h in C["car"]:
-            f, names = frame(x, y, g(x, y), h), collections.Counter()
-            for v, t, n in parts:
-                q = f(np.c_[(v[:, :2] - m) @ R, v[:, 2] - A[:, 2].min()])
-                n = np.array(n)
-                for k in set(n):
-                    l = k.lower()
-                    c = next((c for w, c in (("glass", "2A3136_10"), ("window", "2A3136_10"), ("tire", "1F1F20_80"), ("tyre", "1F1F20_80"), ("rubber", "1F1F20_80"), ("black", "1F1F20_60"), ("plastic", "2B2C2E_60"), ("chrome", "B9BAB8_30"),
-                                             ("alumin", "B9BAB8_35"), ("steel", "B9BAB8_35"), ("metal", "B9BAB8_35"), ("light", "E6E2D6_20"), ("lamp", "E6E2D6_20")) if w in l), "5C7A86_25")
-                    th.add("hex__" + c, q, t[n == k])
-                    names[k + " = " + c] += int((n == k).sum())
-        print("car surfaces:", dict(names))
-        added.append("1 car (Archicad 30 library object Compact Car, Graphisoft, CC BY 4.0)")
-    elif C.get("car"):
-        print("FLAG no car model: geo_car.pkl is missing")
+    car_in(C, g, th, added)
     # ---- plants
     P = lambda kind, x, y, z, h, yaw=None, w=1.0: plants.append([kind, round(x, 3), round(y, 3), round(z, 3), round(h, 3), round(rnd.uniform(0, 360) if yaw is None else yaw, 1), w])
     own = collections.Counter()
@@ -785,7 +792,7 @@ def build(b, log):
         for _ in range(22 if kind == "reed" else 1):
             d = 0.5 * (q["w"] or 0.5) if kind == "reed" else 0
             u, v = x + rnd.uniform(-d, d), y + rnd.uniform(-d, d)
-            if kind != "reed" or max(abs(u), abs(v)) < H - 0.5 and RG[cell(u, v)] != "riverbed":       # leaves stay inside the block and on the bank, none in the concrete bed
+            if kind != "reed" or max(abs(u), abs(v)) < H - 0.5 and RG[cell(u, v)] not in ("riverbed", "rock"):       # leaves stay inside the block and on the bank, none in the concrete bed or on a boulder
                 ok.append((u, v, g(u, v) if kind == "reed" else z, q["h"] * (rnd.uniform(0.7, 1.05) if kind == "reed" else 1)))
         for u in ok if kind != "reed" or len(ok) > 5 else []:       # no single stalks
             P(kind, *u)
