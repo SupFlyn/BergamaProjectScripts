@@ -2,7 +2,7 @@
 """bergama_zone_plans_v1.py (24 Dec 2026): zone diagram of a whole building, floor by floor: every room as a plain coloured area with its name
 and m2, no furniture, no people, no dimensions; legend with the area of each group, north arrow, river side.
 Rooms with "changed" in the data get an orange line, and the legend shows the change against "before"; --clean leaves both out.
-  python bergama_zone_plans_v1.py --data zone_plans_n6_v17.json --out DIR      -> <name>_zones.pdf (A2 landscape, 1:250) + <name>_zones.png
+  python bergama_zone_plans_v1.py --data zone_plans_n6_v18.json --out DIR      -> <name>_zones.pdf (A2 landscape, 1:250) + <name>_zones.png
 Colours = the six zone colours of 13 Dec 2026 (palette_final_2026-12-13/v4/zone_interior_v4_roles.png);
 halls are white as on the 1:200 plans, because E2E1DC can hardly be told from the public DED9D2. Letters 2.5 mm or bigger.
 Works when the log ends with "RESULT ok". Needs PyMuPDF and shapely."""
@@ -17,7 +17,7 @@ from shapely.ops import unary_union
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 arg = lambda k, d=None: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d
-SRC = arg("--data", "zone_plans_n6_v17.json")
+SRC = arg("--data", "zone_plans_n6_v18.json")
 D = json.load(open(SRC if os.path.isfile(SRC) else os.path.join(HERE, "..", "Data", SRC), encoding="utf-8"))
 OUT = arg("--out", ".")
 if "--clean" in sys.argv:                                          # the plan alone, without the marks of what changed
@@ -29,7 +29,7 @@ ROLE = [("calm", "Public", "DED9D2"), ("active", "Conference", "D0BFBF"), ("quie
         ("controlled", "Labs, offices, staff", "B9C2C9"), ("circ", "Halls, corridors, stairs", "FFFFFF"), ("service", "Service, WC, stores", "CCCAC4")]
 COL = {k: rgb(h) for k, _, h in ROLE}
 INK, LINE, WATER, MARK = rgb("171614"), rgb("64665B"), rgb("BAC9CE"), rgb("C8602B")
-W, H, K = 594.0, 420.0, 4.0                                        # A2 sheet, mm per m (1:250)
+W, H, K = 594.0, D.get("sheet_h", 420.0), 4.0                                        # A2 sheet, mm per m (1:250)
 MM, CAP = 72 / 25.4, 0.716
 FONT = [next(p for n in ns for d in (r"C:\Windows\Fonts", "/usr/share/fonts/truetype/liberation", "/Library/Fonts") for p in [os.path.join(d, n)] if os.path.isfile(p))
         for ns in (("arial.ttf", "LiberationSans-Regular.ttf"), ("arialbd.ttf", "LiberationSans-Bold.ttf"))]
