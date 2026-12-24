@@ -51,41 +51,41 @@
  "buildings": {
   "hub": {
    "name": "Connection Hub",
-   "areas_from": "zone areas of nilSon3.pln (14 Dec 2026, Aras 24 Dec: newest hub file), same as on the Panel III plans; Swap + repair is missing there and comes from the file",
+   "areas_from": "zone areas of Bergama_hub_windows_roof_2026-12-25.pln (Aras's choice of 24 Dec 2026, 21:46 UTC), read by Tapir; co-working is gone, two small studios",
    "rooms": [
     {
      "room": "Multipurpose hall",
-     "m2": 180.579,
+     "m2": 178.4,
      "row": 1,
-     "people": 120
+     "people": 118
     },
     {
      "room": "Exhibition hall",
-     "m2": 143.461,
+     "m2": 143.19,
      "row": 3,
      "people": 95
     },
     {
      "room": "Swap + repair",
-     "m2": 123.0,
+     "m2": 122.64,
      "row": 11,
      "people": 24
     },
     {
      "room": "Cafe + lounge",
-     "m2": 111.076,
+     "m2": 107.82,
      "row": 1,
-     "people": 74
+     "people": 71
     },
     {
      "room": "Reading room + library",
-     "m2": 110.603,
+     "m2": 110.6,
      "row": 13,
      "people": 11
     },
     {
      "room": "Quiet study room 1",
-     "m2": 32.491,
+     "m2": 32.49,
      "row": 13,
      "people": 3
     },
@@ -97,45 +97,45 @@
     },
     {
      "room": "Terrace lobby + reading lounge",
-     "m2": 118.575,
+     "m2": 118.58,
      "row": 6,
      "people": 79
     },
     {
-     "room": "Co-working",
-     "m2": 107.82,
-     "row": 13,
-     "people": 10
-    },
-    {
      "room": "Dance / movement studio",
-     "m2": 122.281,
+     "m2": 106.85,
      "row": 12,
-     "people": 24
+     "people": 21
     },
     {
      "room": "Yoga studio",
-     "m2": 70.924,
+     "m2": 102.21,
      "row": 12,
-     "people": 14
+     "people": 20
     },
     {
      "room": "Small studio",
-     "m2": 35.76,
+     "m2": 48.29,
      "row": 12,
-     "people": 7
+     "people": 9
+    },
+    {
+     "room": "Small studio",
+     "m2": 46.4,
+     "row": 12,
+     "people": 9
     },
     {
      "room": "Youth + gaming lounge",
-     "m2": 69.56,
+     "m2": 78.99,
      "row": 6,
-     "people": 46
+     "people": 52
     },
     {
      "room": "Kids play room",
-     "m2": 64.518,
+     "m2": 73.9,
      "row": 6,
-     "people": 43
+     "people": 49
     }
    ]
   },

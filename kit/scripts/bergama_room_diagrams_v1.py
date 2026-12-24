@@ -102,7 +102,7 @@ OURS = {"begum": {
     "access": {"open": ["Exhibition hall", "Cafe + lounge", "Foyer + info", "Entry + info", "Info", "Reading room + library", "Terrace lobby + reading lounge"],
                "booked": ["Multipurpose hall", "Swap + repair", "Dance / movement studio", "Yoga studio", "Small studio", "Kids play room", "Youth + gaming lounge", "Co-working", "Quiet study room 1",
                           "Quiet study room 2"],
-               "service": ["Cafe kitchen", "Cafe store", "Hall store", "Storage", "WC men", "WC women", "Changing men", "Changing women"], "way": ["Stair + lift"]},
+               "service": ["Cafe kitchen", "Cafe store", "Hall store", "Storage", "WC men", "WC women", "Changing men", "Changing women"], "way": ["Stair + lift", "Core corridor", "East landing"]},
     "words": {"booked": "Studios, events"}, "skip": [],
     "ramp": [1.0, 11.6, 47.5, 14.0, 0.1, 3.5], "ramp_users": [], "doors": [{"name": "Entrance between the blocks", "at": [44.5, 18.5]}, {"name": "Ramp", "at": [0.2, 12.8]}]}}
 
