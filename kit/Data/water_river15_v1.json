@@ -1,0 +1,27 @@
+{
+ "A_m2": 96948,
+ "evap_m3": {
+  "7": 23330,
+  "8": 21357,
+  "9": 14708
+ },
+ "stream": {
+  "7": 17599,
+  "8": 9003,
+  "9": 6590
+ },
+ "tanks": {
+  "7": 4987,
+  "8": 4577,
+  "9": 853
+ },
+ "open": {
+  "7": 743,
+  "8": 7778,
+  "9": 7265
+ },
+ "open_dry_m3": 44986,
+ "cases": 12,
+ "cases_covered": 4,
+ "what": "River held 15 cm deep, July to September, m3. Water area = winter water of the model (full width of the bed, 13 Dec proposal, 24 Dec export). Evaporation 1.05 x ET0 (Hargreaves). Day by day with the DSI daily flows of Komurcu D04A063 and Ilica D04A053, 2016 to 2021, scaled by catchment to 101 km2 = 12 cases; pools full on 1 July, stream first, then the full tanks (14,409 m3), then open. stream/tanks/open = mean of the 12 cases."
+}
