@@ -1,0 +1,1448 @@
+{
+"what": "Zone plans of the Research + Education Centre (N6). Areas = zones of the Archicad file Bergama_N6_building_v115 (m2, inside the walls), outlines = wall centre lines of bergama_n6_building_v115.py; role = zone categories of that script in the six groups of 13 Dec 2026 (bergama_personal_board_v1_1.py), stores and kitchens counted as service.",
+"title": "Research + Education Centre",
+"floors": [
+{
+"name": "Ground floor",
+"level": "±0.00"
+},
+{
+"name": "First floor",
+"level": "+3.50"
+}
+],
+"turn": 310.1,
+"river": "river on the lower side of the plan (south-west), masterplan 123-son",
+"parts": [
+[
+"Lab",
+-12,
+12
+],
+[
+"Education",
+12,
+60
+],
+[
+"Public wing",
+60,
+111
+]
+],
+"rooms": [
+{
+"name": "Soil + water lab",
+"model_name": "Soil + water lab",
+"floor": 0,
+"role": "controlled",
+"area": 124.7,
+"rects": [
+[
+-12,
+3,
+-3,
+18
+]
+]
+},
+{
+"name": "Instrument + balance room",
+"model_name": "Instrument + balance room",
+"floor": 0,
+"role": "controlled",
+"area": 50.1,
+"rects": [
+[
+-12,
+-3,
+-3,
+3
+]
+]
+},
+{
+"name": "Wash-up + drying room",
+"model_name": "Wash-up + drying room",
+"floor": 0,
+"role": "controlled",
+"area": 50.1,
+"rects": [
+[
+-12,
+-9,
+-3,
+-3
+]
+]
+},
+{
+"name": "Growth chambers + seed suite",
+"model_name": "Growth chambers + seed suite",
+"floor": 0,
+"role": "controlled",
+"area": 50.1,
+"rects": [
+[
+-12,
+-15,
+-3,
+-9
+]
+]
+},
+{
+"name": "Plant + seed lab",
+"model_name": "Plant + seed lab",
+"floor": 0,
+"role": "controlled",
+"area": 124.7,
+"rects": [
+[
+-12,
+-30,
+-3,
+-15
+]
+]
+},
+{
+"name": "Corridor",
+"model_name": "Corridor",
+"floor": 0,
+"role": "circ",
+"area": 102.2,
+"rects": [
+[
+-3,
+-24,
+0,
+12
+]
+]
+},
+{
+"name": "Sample receiving + prep",
+"model_name": "Sample receiving + prep",
+"floor": 0,
+"role": "controlled",
+"area": 47.7,
+"rects": [
+[
+-3,
+12,
+6,
+18
+]
+]
+},
+{
+"name": "Riser + server room",
+"model_name": "Riser + server room",
+"floor": 0,
+"role": "service",
+"area": 15.9,
+"rects": [
+[
+0,
+9,
+6,
+12
+]
+]
+},
+{
+"name": "Chemical store",
+"model_name": "Chemical store",
+"floor": 0,
+"role": "service",
+"area": 15.9,
+"rects": [
+[
+0,
+6,
+6,
+9
+]
+]
+},
+{
+"name": "WC women",
+"model_name": "WC women",
+"floor": 0,
+"role": "service",
+"area": 22.5,
+"rects": [
+[
+0,
+1.8,
+6,
+6
+]
+]
+},
+{
+"name": "WC men",
+"model_name": "WC men",
+"floor": 0,
+"role": "service",
+"area": 22.5,
+"rects": [
+[
+0,
+-2.4,
+6,
+1.8
+]
+]
+},
+{
+"name": "Stairs",
+"model_name": "Vertical circulation",
+"floor": 0,
+"role": "circ",
+"area": 36.8,
+"rects": [
+[
+0,
+-9,
+6,
+-2.4
+]
+]
+},
+{
+"name": "Entrance hall",
+"model_name": "Entrance hall",
+"floor": 0,
+"role": "circ",
+"area": 86.8,
+"rects": [
+[
+0,
+-15,
+6,
+-9
+],
+[
+6,
+-18,
+12,
+-9
+]
+]
+},
+{
+"name": "Changing room women",
+"model_name": "Changing room women",
+"floor": 0,
+"role": "controlled",
+"area": 16.7,
+"rects": [
+[
+0,
+-18,
+6,
+-15
+]
+]
+},
+{
+"name": "Changing room men",
+"model_name": "Changing room men",
+"floor": 0,
+"role": "controlled",
+"area": 15.9,
+"rects": [
+[
+0,
+-21,
+6,
+-18
+]
+]
+},
+{
+"name": "Waste store",
+"model_name": "Waste store",
+"floor": 0,
+"role": "service",
+"area": 15.9,
+"rects": [
+[
+0,
+-24,
+6,
+-21
+]
+]
+},
+{
+"name": "Plant room",
+"model_name": "Plant room",
+"floor": 0,
+"role": "service",
+"area": 47.7,
+"rects": [
+[
+-3,
+-30,
+6,
+-24
+]
+]
+},
+{
+"name": "Research office",
+"model_name": "Research office",
+"floor": 1,
+"role": "controlled",
+"area": 63.0,
+"rects": [
+[
+-12,
+3,
+-3,
+10.5
+]
+]
+},
+{
+"name": "Administration",
+"model_name": "Administration",
+"floor": 1,
+"role": "controlled",
+"area": 60.5,
+"rects": [
+[
+-12,
+10.5,
+-3,
+18
+]
+]
+},
+{
+"name": "Meeting room 2",
+"model_name": "Meeting room 2",
+"floor": 1,
+"role": "controlled",
+"area": 50.1,
+"rects": [
+[
+-12,
+-3,
+-3,
+3
+]
+]
+},
+{
+"name": "Meeting room 1",
+"model_name": "Meeting room 1",
+"floor": 1,
+"role": "controlled",
+"area": 47.7,
+"rects": [
+[
+-12,
+-9,
+-3,
+-3
+]
+]
+},
+{
+"name": "Corridor",
+"model_name": "Corridor",
+"floor": 1,
+"role": "circ",
+"area": 59.6,
+"rects": [
+[
+-3,
+-9,
+0,
+12
+]
+]
+},
+{
+"name": "Office service + archive",
+"model_name": "Office service + archive",
+"floor": 1,
+"role": "controlled",
+"area": 47.7,
+"rects": [
+[
+-3,
+12,
+6,
+18
+]
+]
+},
+{
+"name": "Lead researchers' office",
+"model_name": "Lead researchers' office",
+"floor": 1,
+"role": "controlled",
+"area": 15.9,
+"rects": [
+[
+0,
+9,
+6,
+12
+]
+]
+},
+{
+"name": "Director",
+"model_name": "Director",
+"floor": 1,
+"role": "controlled",
+"area": 15.9,
+"rects": [
+[
+0,
+6,
+6,
+9
+]
+]
+},
+{
+"name": "WC women",
+"model_name": "WC women",
+"floor": 1,
+"role": "service",
+"area": 22.5,
+"rects": [
+[
+0,
+1.8,
+6,
+6
+]
+]
+},
+{
+"name": "WC men",
+"model_name": "WC men",
+"floor": 1,
+"role": "service",
+"area": 22.5,
+"rects": [
+[
+0,
+-2.4,
+6,
+1.8
+]
+]
+},
+{
+"name": "Stairs",
+"model_name": "Vertical circulation",
+"floor": 1,
+"role": "circ",
+"area": 36.8,
+"rects": [
+[
+0,
+-9,
+6,
+-2.4
+]
+]
+},
+{
+"name": "Staff lounge + recreation",
+"model_name": "Staff lounge + recreation",
+"floor": 1,
+"role": "controlled",
+"area": 86.1,
+"rects": [
+[
+-6,
+-15,
+6,
+-9
+],
+[
+-1.5,
+-18,
+6,
+-15
+]
+]
+},
+{
+"name": "Staff kitchen",
+"model_name": "Staff kitchen",
+"floor": 1,
+"role": "service",
+"area": 10.4,
+"rects": [
+[
+-6,
+-18,
+-1.5,
+-15
+]
+]
+},
+{
+"name": "Stage",
+"model_name": "Stage",
+"floor": 0,
+"role": "active",
+"area": 30.5,
+"rects": [
+[
+12,
+6,
+15,
+18
+]
+]
+},
+{
+"name": "Conference hall",
+"model_name": "Conference hall",
+"floor": 0,
+"role": "active",
+"area": 103.2,
+"rects": [
+[
+15,
+6,
+24,
+18
+]
+]
+},
+{
+"name": "Backstage",
+"model_name": "Backstage",
+"floor": 0,
+"role": "active",
+"area": 22.6,
+"rects": [
+[
+12,
+0,
+16.5,
+6
+]
+]
+},
+{
+"name": "Technical + control room",
+"model_name": "Technical + control room",
+"floor": 0,
+"role": "active",
+"area": 24.2,
+"rects": [
+[
+16.5,
+0,
+21,
+6
+]
+]
+},
+{
+"name": "Chair store",
+"model_name": "Chair store",
+"floor": 0,
+"role": "service",
+"area": 15.9,
+"rects": [
+[
+21,
+0,
+24,
+6
+]
+]
+},
+{
+"name": "Info",
+"model_name": "Info + security",
+"floor": 0,
+"role": "service",
+"area": 7.3,
+"rects": [
+[
+24,
+0,
+27,
+3
+]
+]
+},
+{
+"name": "Entrance hall",
+"model_name": "Entrance hall",
+"floor": 0,
+"role": "circ",
+"area": 42.4,
+"rects": [
+[
+27,
+0,
+30,
+9
+],
+[
+24,
+3,
+27,
+9
+]
+]
+},
+{
+"name": "Lobby",
+"model_name": "Lobby",
+"floor": 0,
+"role": "circ",
+"area": 13.6,
+"rects": [
+[
+24,
+9,
+30,
+11.3
+]
+]
+},
+{
+"name": "Stairs",
+"model_name": "Vertical circulation",
+"floor": 0,
+"role": "circ",
+"area": 37.1,
+"rects": [
+[
+24,
+11.3,
+30,
+18
+]
+]
+},
+{
+"name": "Corridor",
+"model_name": "Corridor",
+"floor": 0,
+"role": "circ",
+"area": 34.0,
+"rects": [
+[
+30,
+6,
+42,
+9
+]
+]
+},
+{
+"name": "Lobby",
+"model_name": "Workshop lobby",
+"floor": 0,
+"role": "circ",
+"area": 8.6,
+"rects": [
+[
+30,
+9,
+33,
+12
+]
+]
+},
+{
+"name": "Janitor room",
+"model_name": "Janitor room",
+"floor": 0,
+"role": "service",
+"area": 15.9,
+"rects": [
+[
+30,
+12,
+33,
+18
+]
+]
+},
+{
+"name": "Farmer workshop",
+"model_name": "Farmer workshop",
+"floor": 0,
+"role": "quiet",
+"area": 75.8,
+"rects": [
+[
+33,
+9,
+42,
+18
+]
+]
+},
+{
+"name": "Farmer workshop",
+"model_name": "Farmer workshop",
+"floor": 0,
+"role": "quiet",
+"area": 47.7,
+"rects": [
+[
+42,
+9,
+48,
+18
+]
+]
+},
+{
+"name": "WC women",
+"model_name": "WC women",
+"floor": 0,
+"role": "service",
+"area": 15.9,
+"rects": [
+[
+30,
+0,
+33,
+6
+]
+]
+},
+{
+"name": "WC men",
+"model_name": "WC men",
+"floor": 0,
+"role": "service",
+"area": 15.9,
+"rects": [
+[
+33,
+0,
+36,
+6
+]
+]
+},
+{
+"name": "Break lounge",
+"model_name": "Break lounge",
+"floor": 0,
+"role": "controlled",
+"area": 32.6,
+"rects": [
+[
+36,
+0,
+42,
+6
+]
+]
+},
+{
+"name": "Workshop store",
+"model_name": "Workshop store",
+"floor": 0,
+"role": "service",
+"area": 47.7,
+"rects": [
+[
+42,
+0,
+48,
+9
+]
+]
+},
+{
+"name": "Lobby gallery",
+"model_name": "Lobby gallery",
+"floor": 1,
+"role": "circ",
+"area": 16.9,
+"rects": [
+[
+24,
+6,
+30,
+9
+]
+]
+},
+{
+"name": "Gallery bridge",
+"model_name": "Gallery bridge",
+"floor": 1,
+"role": "circ",
+"area": 14.9,
+"rects": [
+[
+24,
+0,
+27,
+6
+]
+]
+},
+{
+"name": "Lobby",
+"model_name": "Lobby",
+"floor": 1,
+"role": "circ",
+"area": 12.8,
+"rects": [
+[
+24,
+9,
+30,
+11.3
+]
+]
+},
+{
+"name": "Stairs",
+"model_name": "Vertical circulation",
+"floor": 1,
+"role": "circ",
+"area": 35.3,
+"rects": [
+[
+24,
+11.3,
+30,
+18
+]
+]
+},
+{
+"name": "Corridor",
+"model_name": "Corridor",
+"floor": 1,
+"role": "circ",
+"area": 85.3,
+"rects": [
+[
+30,
+6,
+42,
+9
+],
+[
+42,
+6,
+60,
+9
+]
+]
+},
+{
+"name": "Classroom A",
+"model_name": "Classroom A",
+"floor": 1,
+"role": "quiet",
+"area": 75.8,
+"rects": [
+[
+30,
+9,
+39,
+18
+]
+]
+},
+{
+"name": "Classroom B",
+"model_name": "Classroom B",
+"floor": 1,
+"role": "quiet",
+"area": 75.8,
+"rects": [
+[
+39,
+9,
+48,
+18
+]
+]
+},
+{
+"name": "WC women",
+"model_name": "WC women",
+"floor": 1,
+"role": "service",
+"area": 15.9,
+"rects": [
+[
+30,
+0,
+33,
+6
+]
+]
+},
+{
+"name": "WC men",
+"model_name": "WC men",
+"floor": 1,
+"role": "service",
+"area": 15.9,
+"rects": [
+[
+33,
+0,
+36,
+6
+]
+]
+},
+{
+"name": "Prep room",
+"model_name": "Prep room",
+"floor": 1,
+"role": "quiet",
+"area": 15.9,
+"rects": [
+[
+36,
+0,
+39,
+6
+]
+]
+},
+{
+"name": "Teaching lab",
+"model_name": "Teaching lab",
+"floor": 1,
+"role": "quiet",
+"area": 49.3,
+"rects": [
+[
+39,
+0,
+48,
+6
+]
+]
+},
+{
+"name": "Library",
+"model_name": "Library",
+"floor": 1,
+"role": "quiet",
+"area": 65.9,
+"rects": [
+[
+48,
+0,
+60,
+6
+]
+]
+},
+{
+"name": "Seminar room 1",
+"model_name": "Seminar room 1",
+"floor": 1,
+"role": "quiet",
+"area": 37.3,
+"rects": [
+[
+48,
+9,
+52.5,
+18
+]
+]
+},
+{
+"name": "Seminar room 2",
+"model_name": "Seminar room 2",
+"floor": 1,
+"role": "quiet",
+"area": 37.3,
+"rects": [
+[
+52.5,
+9,
+57,
+18
+]
+]
+},
+{
+"name": "Niche",
+"model_name": "Reading niche",
+"floor": 1,
+"role": "circ",
+"area": 8.3,
+"rects": [
+[
+57,
+9,
+60,
+12
+]
+]
+},
+{
+"name": "Store",
+"model_name": "Library, seminar + classroom store",
+"floor": 1,
+"role": "service",
+"area": 15.9,
+"rects": [
+[
+57,
+12,
+60,
+18
+]
+]
+},
+{
+"name": "Exhibition",
+"model_name": "Exhibition, ground floor",
+"floor": 0,
+"role": "calm",
+"area": 321.1,
+"rects": [
+[
+60,
+0,
+63,
+18
+],
+[
+63,
+0,
+78,
+18
+],
+[
+78,
+6,
+81,
+12
+]
+]
+},
+{
+"name": "Info + security",
+"model_name": "Info + security",
+"floor": 0,
+"role": "service",
+"area": 15.9,
+"rects": [
+[
+78,
+0,
+81,
+6
+]
+]
+},
+{
+"name": "Exhibition store",
+"model_name": "Exhibition store",
+"floor": 0,
+"role": "service",
+"area": 15.9,
+"rects": [
+[
+78,
+12,
+81,
+18
+]
+]
+},
+{
+"name": "Entrance hall",
+"model_name": "Entrance hall",
+"floor": 0,
+"role": "calm",
+"area": 177.0,
+"rects": [
+[
+81,
+0,
+93,
+10.24
+],
+[
+81,
+10.24,
+88.69,
+18
+]
+]
+},
+{
+"name": "Stairs",
+"model_name": "Vertical circulation",
+"floor": 0,
+"role": "circ",
+"area": 31.3,
+"rects": [
+[
+88.69,
+10.24,
+93,
+18
+]
+]
+},
+{
+"name": "Side corridor",
+"model_name": "Side corridor",
+"floor": 0,
+"role": "circ",
+"area": 17.8,
+"rects": [
+[
+93,
+10.315,
+105,
+11.965
+]
+]
+},
+{
+"name": "WC women",
+"model_name": "WC women",
+"floor": 0,
+"role": "service",
+"area": 16.0,
+"rects": [
+[
+93,
+11.965,
+96,
+18
+]
+]
+},
+{
+"name": "WC men",
+"model_name": "WC men",
+"floor": 0,
+"role": "service",
+"area": 16.0,
+"rects": [
+[
+96,
+11.965,
+99,
+18
+]
+]
+},
+{
+"name": "First aid",
+"model_name": "First aid",
+"floor": 0,
+"role": "calm",
+"area": 16.0,
+"rects": [
+[
+99,
+11.965,
+102,
+18
+]
+]
+},
+{
+"name": "Baby room",
+"model_name": "Baby room",
+"floor": 0,
+"role": "calm",
+"area": 16.0,
+"rects": [
+[
+102,
+11.965,
+105,
+18
+]
+]
+},
+{
+"name": "Café kitchen",
+"model_name": "Cafe kitchen",
+"floor": 0,
+"role": "service",
+"area": 16.1,
+"rects": [
+[
+105,
+11.965,
+111,
+15
+]
+]
+},
+{
+"name": "Storage",
+"model_name": "Storage",
+"floor": 0,
+"role": "service",
+"area": 14.3,
+"rects": [
+[
+105,
+15,
+111,
+18
+]
+]
+},
+{
+"name": "Café",
+"model_name": "Cafe",
+"floor": 0,
+"role": "calm",
+"area": 189.8,
+"rects": [
+[
+93,
+0,
+111,
+9
+],
+[
+93,
+9,
+105,
+10.315
+],
+[
+105,
+9,
+111,
+11.965
+]
+]
+},
+{
+"name": "Exhibition",
+"model_name": "Exhibition, first floor",
+"floor": 1,
+"role": "calm",
+"area": 360.3,
+"rects": [
+[
+60,
+0,
+63,
+18
+],
+[
+63,
+0,
+81,
+18
+]
+]
+},
+{
+"name": "Gallery + visitors' lounge",
+"model_name": "Gallery + visitors' lounge",
+"floor": 1,
+"role": "calm",
+"area": 70.7,
+"rects": [
+[
+81,
+9,
+88.69,
+18
+],
+[
+88.69,
+9,
+93,
+10.24
+]
+]
+},
+{
+"name": "Stairs",
+"model_name": "Vertical circulation",
+"floor": 1,
+"role": "circ",
+"area": 31.0,
+"rects": [
+[
+88.69,
+10.24,
+93,
+18
+]
+]
+}
+],
+"open": [
+{
+"floor": 0,
+"name": "Court",
+"rect": [
+6,
+0,
+12,
+18
+]
+},
+{
+"floor": 0,
+"name": "Covered yard",
+"rect": [
+48,
+0,
+60,
+18
+]
+},
+{
+"floor": 0,
+"name": "Terrace",
+"rect": [
+81,
+-3,
+117,
+0
+]
+},
+{
+"floor": 0,
+"name": "Terrace",
+"rect": [
+111,
+0,
+117,
+9
+]
+},
+{
+"floor": 1,
+"name": "Staff terrace",
+"rect": [
+-12,
+-18,
+-6,
+-9
+]
+},
+{
+"floor": 1,
+"name": "Deck",
+"rect": [
+6,
+-10.5,
+12,
+0
+]
+},
+{
+"floor": 1,
+"name": "Gallery deck",
+"rect": [
+12,
+-3,
+30,
+0
+]
+},
+{
+"floor": 1,
+"name": "Café terrace",
+"rect": [
+93,
+0,
+111,
+18
+]
+}
+],
+"void": [
+{
+"floor": 1,
+"name": "Above the conference hall",
+"rect": [
+12,
+0,
+24,
+18
+]
+},
+{
+"floor": 1,
+"name": "",
+"rect": [
+27,
+0,
+30,
+6
+]
+},
+{
+"floor": 1,
+"name": "Above the entrance hall",
+"rect": [
+81,
+0,
+93,
+9
+]
+},
+{
+"floor": 1,
+"name": "",
+"rect": [
+6,
+-18,
+12,
+-10.5
+]
+}
+],
+"doors": [
+{
+"name": "Public entrance",
+"at": [
+83.5,
+0.0
+]
+},
+{
+"name": "Conference and teaching",
+"at": [
+28.5,
+0.0
+]
+},
+{
+"name": "Laboratories",
+"at": [
+12.0,
+-13.5
+]
+}
+]
+}
