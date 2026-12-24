@@ -19,7 +19,7 @@ def mix(a, b, t):
     return tuple(p + (q - p) * t for p, q in zip(a, b))
 
 
-HOME, SHOP, MIXED, CIVIC, OLD = pen("existing")[0], pen("marker")[0], pen("route")[0], GREY, INK                 # heritage black as on the maps, its walls lighter than the roof
+HOME, SHOP, MIXED, CIVIC, OLD = pen("existing")[0], pen("marker")[0], pen("route")[0], GREY, pen("heritage")[0]     # heritage in the red of the masterplan (Aras 24 Dec)
 # booklet colours of one building class: top, second top, side in light, side in shade
 CLASS = [(("D6C08E", "BEA365", "937837", "746544"), HOME), (("CC9A52", "BA7F2B", "8B5F25", "704F1F"), MIXED), (("BC6F45", "B15426", "853C1C", "693517"), SHOP),
          (("8C7189", "7E5C79", "61405D", "4A3747"), CIVIC), (("6F6B62", "5F5A50", "474138", "383530"), CIVIC),
@@ -27,12 +27,12 @@ CLASS = [(("D6C08E", "BEA365", "937837", "746544"), HOME), (("CC9A52", "BA7F2B",
 LIGHT, DARK = pen("shadow")[0], pen("edge")[1]                     # wall in light, wall in shade
 COL = {}
 for (top, top2, side, shade), f in CLASS:
-    light, dark = (LIGHT, DARK) if f == HOME else (mix(f, (1, 1, 1), 0.3), mix(f, (1, 1, 1), 0.16)) if f == OLD else (mix(f, INK, 0.22), mix(f, INK, 0.42))
+    light, dark = (LIGHT, DARK) if f == HOME else (mix(f, INK, 0.12), mix(f, INK, 0.28)) if f == OLD else (mix(f, INK, 0.22), mix(f, INK, 0.42))
     COL.update({top: f, top2: f, side: light, shade: dark})
 TONES = [INK, GREY, pen("shadow")[0], pen("existing")[0], pen("paving")[0], (1, 1, 1)]
 COL.update({"EFEEE7": pen("paving")[0], "FBFAF3": (1, 1, 1), "FFFFFF": (1, 1, 1), "B0AD9D": INK, "847E75": INK, "949182": pen("contour")[1],
             "5D808E": pen("water")[0], "91ADB4": pen("water")[0], "88A1A4": pen("water")[0], "4D727A": pen("water")[1], "C1D4DC": pen("water")[0], "8C9A6A": pen("lawn")[0]})
-NAMES = [("Ulu Cami", (279, 288), (330, 178)), ("Ulucami bridge", (270.5, 303), (125, 192)), ("Red Hall", (446, 349), (470, 245)), ("Üç Kemer bridge", (494, 388), (560, 285)),
+NAMES = [("Ulu Cami", (279, 288), (330, 178)), ("Ulucami Köprüsü", (270.5, 303), (125, 192)), ("Kızıl Avlu", (446, 349), (470, 245)), ("Üç Kemer Köprüsü", (494, 388), (560, 285)),
          ("Old town", None, (440, 212)), ("Industrial area", None, (800, 655))]
 
 
@@ -76,7 +76,7 @@ def main():
     y = H - 27
     s.text(0, y, "The Selinos through Bergama", "drawing_title", bold=True)
     legend(s, 0, y + 9, [("area", HOME, GREY, "Homes and others"), ("area", SHOP, GREY, "Shops"), ("area", MIXED, GREY, "Shop below, home above"), ("area", CIVIC, GREY, "Civic, industry"),
-                         ("area", OLD, INK, "Heritage and worship"), ("area", *pen("water"), "Stream"), ("area", pen("tree")[0], pen("tree")[1], "Trees")], 190)
+                         ("area", *pen("heritage"), "Heritage and mosques"), ("area", *pen("water"), "Stream"), ("area", pen("tree")[0], pen("tree")[1], "Trees")], 190)
     s.save()
     log("RESULT ok: valley view")
 
