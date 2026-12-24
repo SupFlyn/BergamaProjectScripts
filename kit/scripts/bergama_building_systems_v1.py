@@ -47,8 +47,9 @@ IDEA = {"n6": {"box": (88.25, 105.0), "cols": 1, "k": 0.45, "open": [(23.2, 33.0
                "say": ["Research, teaching, public", "Open ground between", "One roof over all three"]},
         "begum": {"box": (152.2, 76.0), "cols": 3, "k": 0.56, "open": [(31.8, 3.0, 56.8, 21.2)], "h": 2.9, "upper": "roof",
                   "say": ["Four houses", "One shared court", "Folded roofs"]},
-        "hub": {"box": (152.2, 76.0), "cols": 3, "k": 0.56, "open": [(1.0, 11.6, 47.5, 14.0, 0.1, 3.6)], "h": 3.2,
-                "say": ["Two blocks", "A ramp joins them", "Folded roofs"]}}
+        # moves: each step shows its own move in the marker colour, the earlier ones pale. split = x between the two blocks; path = way through the gap (x, street end y, stream end y)
+        "hub": {"box": (341.0, 76.0), "k": 1.1, "h": 3.2, "split": 45.0, "ramp": (1.0, 11.6, 47.5, 14.0, 0.1, 3.6), "path": (44.5, 46.0, -14.0),
+                "say": ["1  A quiet and a lively block", "2  The way in lies between", "3  A ramp to the first floor", "4  Folded roofs cover both"]}}
 
 
 def width(s, key, bold=0):
@@ -215,26 +216,89 @@ def idea(key, todo, out, px):
     d.save(os.path.join(out, "idea.pdf"), garbage=4, deflate=True)
 
 
+def moves(key, todo, out, px):
+    """the idea as four moves on one row, with the shadow of the sun on the ground"""
+    O = IDEA[key]
+    W, H = O["box"]
+    R, v = view()
+    sun = -v * 0.35 + R[0] * -0.80
+    sun = np.array([sun[0], sun[1], math.tan(math.radians(48)) * math.hypot(sun[0], sun[1])])
+    sun /= np.linalg.norm(sun)
+    new, old, white = A.fill("marker"), A.fill("route"), A.fill("proposed")
+    quiet, lively = [], []
+    for i, z in enumerate(A.SHEET[key]["levels"]):
+        g = A.unary_union([A.rect_of(*q["rect"]) for q in A.load("rooms_%s.json" % key)["rooms"] if q["floor"] == i]).buffer(0.4, join_style=2).buffer(-0.2, join_style=2)
+        g = g.buffer(1.7, join_style=2).buffer(-1.7, join_style=2)   # halls between the rooms belong to the block
+        for q in getattr(g, "geoms", [g]):
+            m = trimesh.creation.extrude_polygon(A.Polygon(q.exterior), 3.45 if not i else O["h"])
+            (quiet if q.centroid.x < O["split"] else lively).append(np.asarray(m.vertices)[m.faces] + (0, 0, z))
+    flat = lambda pts, z: np.array([[(*pts[0], z), (*pts[i], z), (*pts[i + 1], z)] for i in range(1, len(pts) - 1)])
+    x, a, b = O["path"]
+    path = np.concatenate([flat(q, 0.05) for q in ([(x - 1.6, b), (x + 1.6, b), (x + 1.6, a), (x - 1.6, a)], [(x - 4, b), (x, b - 6), (x + 4, b)], [(x + 4, a), (x, a + 6), (x - 4, a)])])
+    c, d, e, f, z0, z1 = O["ramp"]
+    rise = lambda t: z0 + (z1 - z0) * (t - c) / (e - c)
+    P = [(c, d, z0), (e, d, z1), (e, f, z1), (c, f, z0)]
+    under = [(p[0], p[1], max(p[2] - 0.5, 0)) for p in P]
+    ramp = np.array([(P[0], P[1], P[2]), (P[0], P[2], P[3])] + [t for i in range(4) for j in [(i + 1) % 4] for t in ((under[i], under[j], P[j]), (under[i], P[j], P[i]))])
+    chev = np.concatenate([np.array([((t, d + 0.3, rise(t) + 0.06), (t + 1.8, (d + f) / 2, rise(t + 1.8) + 0.06), (t, f - 0.3, rise(t) + 0.06))]) for t in np.linspace(c + 5, e - 6, 5)])
+    done = [(P_, A.fill(q), False, q) for P_, k, q, loose, lo, _h, _f in todo if not loose and k != "ROOF"]
+    roofs = [(P_, new, False, "proposed") for P_, k, q, loose, lo, _h, _f in todo if k == "ROOF" and _h > z1 + 0.2]
+    solid = lambda L, col: [(q, col, False, "proposed") for q in L]
+    S = [solid(quiet, old) + solid(lively, new),
+         solid(quiet + lively, white) + [(path, new, True, "court")],
+         solid(quiet + lively, white) + [(path, old, True, "court"), (ramp, new, False, "proposed"), (chev, np.full(3, 255.0), True, "court")],
+         done + roofs + [(path, old, True, "court"), (ramp, old, False, "proposed")]]
+    q = np.concatenate([p.reshape(-1, 3) for s in S for p, *_ in s]) @ R.T
+    lo, hi = q.min(0), q.max(0)
+    n, gap = len(S), 5.0
+    w, h = (W - gap * (n - 1)) / n, H - 9
+    doc = fitz.open()
+    p = doc.new_page(width=W * MM, height=H * MM)
+    A.BOLD = 3.0
+    at = lambda q, x: (x + w / 2 + (R[0] @ q - (lo[0] + hi[0]) / 2) * O["k"], 9 + (hi[1] - R[1] @ q) * O["k"])
+    for i, (parts, say) in enumerate(zip(S, O["say"])):
+        x_ = i * (w + gap)
+        I, *_ = A.render(say, [parts], R, sun, O["k"], w, h, px, ground=0.0, frame=(lo, hi))
+        put(p, I, x_, 9, w, h, out, "_move%d" % (i + 1))
+        text(p, x_, 4.5, say, "caption", 1)
+        if width(say, "caption", 1) > w + gap - 2:
+            A.log("FLAG the words '%s' are wider than their picture" % say)
+        if not i:
+            for word, x, y in (("Quiet", 26, 9.0), ("Lively", 66, -2.5)):
+                u = at(np.array((x, y, 0.0)), x_)
+                text(p, u[0] - 3, u[1] + 5, word, "drawing_label", 0, "r")
+        if i == 1:
+            t = at(np.array((O["path"][0], b - 6, 0.0)), x_)
+            u = at(np.array((O["path"][0], a + 6, 0.0)), x_)
+            text(p, u[0] + 2, u[1] + 1, "Street", "drawing_label")
+            text(p, t[0], t[1] + 6, "Stream", "drawing_label", 0, "c")
+    A.log("%.0f x %.0f mm drawn per step, room for %.0f x %.0f" % ((hi - lo)[0] * O["k"], (hi - lo)[1] * O["k"], w, h))
+    doc.save(os.path.join(out, "idea.pdf"), garbage=4, deflate=True)
+
+
 def sun(key, todo, out, px):
-    W, H = 152.2, 76.0
+    W, H = [float(v) for v in A.arg("--box", "152.2x76").split("x")]
     R, _v = view()
     a = math.radians(90 - ROT[key])                                 # north in the axes of the building file
     north = np.array((math.cos(a), math.sin(a), 0))
     d = fitz.open()
     p = d.new_page(width=W * MM, height=H * MM)
     parts = [(P, A.fill(q), False, q) for P, c, q, loose, lo, _h, _f in todo if not loose]
-    w, k = W / 2 - 1, 0.80
+    tall = H > W                                                    # a high box: December below June
+    w, H = (W, H / 2 - 3) if tall else (W / 2 - 1, H)
     S = [(day, h, -north * math.cos(math.radians(h)) + (0, 0, math.sin(math.radians(h)))) for day, h in (("21 June", 90 - LAT + TILT), ("21 December", 90 - LAT - TILT))]
     q = np.concatenate([P.reshape(-1, 3) for P, *_ in parts])
     q = np.concatenate([q] + [q - s * (q[:, 2:] / s[2]) for _d, _h, s in S]) @ R.T                     # building and both shadows
     frame = (q.min(0), q.max(0))
+    k = min(1.6 if tall else 0.80, w / (frame[1] - frame[0])[0], (H - 22) / (frame[1] - frame[0])[1])
     for i, (day, h, s) in enumerate(S):
         I, *_ = A.render(day, [parts], R, s, k, w, H - 22, px, ground=0.0, frame=frame)
-        put(p, I, i * (w + 2), 15, w, H - 22, out, "_" + day.replace(" ", "_"))
-        text(p, i * (w + 2), 5, day, "drawing_label", 1)
-        text(p, i * (w + 2), 11, "noon, sun %.0f° high" % h, "drawing_label")
+        x, y = (0, i * (H + 1)) if tall else (i * (w + 2), 0)
+        put(p, I, x, y + 15, w, H - 22, out, "_" + day.replace(" ", "_"))
+        text(p, x, y + 5, day, "drawing_label", 1)
+        text(p, x, y + 11, "noon, sun %.0f° high" % h, "drawing_label")
         A.log("%s: sun %.1f degrees high, a wall 6 m high casts %.1f m" % (day, h, 6 / math.tan(math.radians(h))))
-    text(p, 0, H - 1, "Shadows of the building alone, without trees" + (" and court canopy" if key == "begum" else ""), "small_room")
+    text(p, 0, (H + 1 if tall else 0) + min(H - 1, 15 + (frame[1] - frame[0])[1] * k + 8), "Shadows of the building alone, without trees" + (" and court canopy" if key == "begum" else ""), "small_room")
     d.save(os.path.join(out, "sun_and_shade.pdf"), garbage=4, deflate=True)
 
 
@@ -269,5 +333,5 @@ if __name__ == "__main__":
     key, out = A.arg("--building"), os.path.abspath(A.arg("--out", "building_systems"))
     os.makedirs(out, exist_ok=True)
     todo, _low = A.sort_parts(A.arg("--model"), A.SHEET[key]["levels"])
-    {"roof": roof, "sun": sun, "idea": idea, "whole": whole}[A.arg("--what")](key, todo, out, 2 * float(A.arg("--dpi", 300)) / 25.4)
+    {"roof": roof, "sun": sun, "idea": moves if "path" in IDEA.get(key, {}) else idea, "whole": whole}[A.arg("--what")](key, todo, out, 2 * float(A.arg("--dpi", 300)) / 25.4)
     A.log("RESULT ok, %.0f s" % (time.time() - t0) if not A.FLAGS else "RESULT %d flags" % len(A.FLAGS))

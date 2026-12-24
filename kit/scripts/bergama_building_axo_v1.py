@@ -42,9 +42,10 @@ SHEET = {"n6": {"levels": [0.0, 3.5], "k": 1.04, "lift": 57.0, "shift": (17, 33)
          "begum": {"levels": [0.0, 3.0], "k": 2.6, "lift": 29.0, "shift": (0, 0),
                    "boxes": {"exploded_axonometry_upper_part": ((291, 196), ["Roof", "Timber structure"]),
                              "exploded_axonometry_lower_part": ((291, 191), ["First floor", "Ground floor"])}},
-         "hub": {"levels": [0.0, 3.5], "k": 1.95, "lift": 27.0, "shift": (0, 0), "say": {"Timber structure": "Columns"}, "high": True,
-                 "boxes": {"exploded_axonometry_upper_part": ((291, 166), ["Roof", "Timber structure"]),
-                           "exploded_axonometry_lower_part": ((291, 161), ["First floor", "Ground floor"])}}}
+         # corners = points of the plan where a dashed line runs through all layers; stand = the columns stand on the outline of the roof
+         "hub": {"levels": [0.0, 3.5], "k": 2.9, "lift": 27.0, "shift": (0, 0), "say": {"Timber structure": "Columns"}, "high": True, "stand": True,
+                 "corners": [(50.1, 1.9), (90.2, 1.9), (90.2, 25.1), (15.2, 15.0)],
+                 "boxes": {"exploded_axonometry": ((291, 391), ["Roof", "Timber structure", "First floor", "Ground floor"])}}}
 FLAGS = []
 
 
@@ -296,6 +297,8 @@ def main():
             a, b = z - (0.6 if i else 0.4), z + CUT
             if hi <= a + 0.02 or lo >= b:
                 continue
+            if O.get("stand") and c == "COLUMN" and not area[i].buffer(-0.5).contains(foot.centroid):
+                continue                                            # shown whole in their own layer
             if not loose and i and lo < z - 0.62 and hi < z + 0.05:          # a ground floor wall that only reaches the slab
                 continue
             Q = clip_z(P, a if lo > a - 0.02 else z, b)
@@ -312,11 +315,33 @@ def main():
                 if len(q):
                     L[names[i]].append((q, fill("cut") if k != "glass" else GREY, True, "cut"))
                     count["cut faces"] = count.get("cut faces", 0) + 1
+    if O.get("stand"):                                              # otherwise the columns would hang in the air
+        import bergama_building_systems_v1 as B
+        g = unary_union([rect_of(*q["box"]) for q in B.roof_planes(todo)]).buffer(0.3, join_style=2).buffer(-0.3, join_style=2)
+        for q in getattr(g, "geoms", [g]):
+            m = trimesh.creation.extrude_polygon(Polygon(q.exterior), 0.15)
+            L["Timber structure"].append((np.asarray(m.vertices)[m.faces] - (0, 0, 0.16), fill("proposed"), False, "proposed"))
     log("%s: %s, %.0f s" % (os.path.basename(path), ", ".join("%d %s" % (n, k) for k, n in count.items()), time.time() - t0))
     for box, ((w, h), layers) in O["boxes"].items():
         px = float(arg("--px", 3000)) / max(w, h)                   # picture px per mm
         ss = 2
-        I, lo, hi, n_tri = render(box, [L[n] for n in layers], R, sun, O["k"], w, h, px * ss, O["lift"])
+        ends = [np.concatenate([P.reshape(-1, 3) for P, *_ in L[n]]) @ R.T - (0, i * O["lift"], 0) for i, n in enumerate(layers)]
+        frame = None
+        if "corners" in O:                                          # to the right edge of the box, the names stand in the free part at the left
+            lo, hi = np.min([q.min(0) for q in ends], 0), np.max([q.max(0) for q in ends], 0)
+            frame = (np.array((hi[0] - (w - 1) / O["k"], lo[1], 0)), hi)
+        I, lo, hi, n_tri = render(box, [L[n] for n in layers], R, sun, O["k"], w, h, px * ss, O["lift"], frame=frame)
+        if frame:
+            s = px * ss * O["k"]
+            for c in O["corners"]:                                  # dashes only where the paper is empty: the line runs behind the building
+                top, low_ = np.array((*c, lev[1])) @ R.T, np.array((*c, 0.0)) @ R.T - (0, (len(layers) - 1) * O["lift"], 0)
+                x = int((top[0] - (lo[0] + hi[0]) / 2) * s + I.shape[1] / 2)
+                t = max(2, int(0.2 * px * ss))
+                for j in range(int((hi[1] - top[1]) * s), int((hi[1] - low_[1]) * s)):
+                    if j / (px * ss) % 2.6 < 1.5:
+                        a = I[j, x:x + t]
+                        a[(a == 255).all(1)] = INK
+            O["names"] = {n: (((q[q[:, 0].argmin()][0] - (lo[0] + hi[0]) / 2) * O["k"] + w / 2), (hi[1] - q[q[:, 0].argmin()][1]) * O["k"]) for n, q in zip(layers, ends)}
         need = (hi - lo)[:2] * O["k"]
         im = Image.fromarray(I.astype(np.uint8)).resize((I.shape[1] // ss, I.shape[0] // ss), Image.BOX)
         fp = os.path.join(out, box + ".png")
@@ -324,6 +349,9 @@ def main():
         page(box, fp, w, h, layers, lo, hi, O, out)
         log("%s: %.0f x %.0f mm drawn at 1:%.0f, %d triangles, %.0f s" % (box, need[0], need[1], 1000 / O["k"], n_tri, time.time() - t0))
     log("RESULT ok" if not FLAGS else "RESULT %d flags" % len(FLAGS))
+
+
+BOLD = 1.0                                                          # wider outlines for a diagram that has to be read from afar
 
 
 def lines(Z, I, N, scale, px):
@@ -340,7 +368,7 @@ def lines(Z, I, N, scale, px):
         M["near"][a] |= (other & (front > 0) & (jump <= 0.6) & (jump > 1e-3)).astype(np.uint8)
         M["far"][a] |= (other & (front > 0) & (jump > 0.6)).astype(np.uint8)
     for k, c in (("loose", GREY), ("near", GREY), ("far", RGB(PEN["proposed"]["line"]))):
-        d = max(1, int(round(wide[k] * px)))
+        d = max(1, int(round(wide[k] * px * (BOLD if k == "far" else 1))))
         I[cv2.dilate(M[k], np.ones((d, d), np.uint8)) > 0] = c
         Z[(cv2.dilate(M[k], np.ones((d, d), np.uint8)) > 0) & (Z < -1e8)] = -1e8
     return Z, I
@@ -353,8 +381,13 @@ def page(name, fp, w, h, layers, lo, hi, O, out):
     p = d.new_page(width=w * MM, height=h * MM)
     p.insert_image(p.rect, filename=fp)
     font = next(q for q in (r"C:\Windows\Fonts\arialbd.ttf", "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf") if os.path.isfile(q))
+    size = T["drawing_label"] / 0.716 * MM
     for i, s in enumerate(layers):
-        p.insert_text((0, ((i + 1) * O["lift"] * O["k"] - 3) * MM), O.get("say", {}).get(s, s), fontsize=T["drawing_label"] / 0.716 * MM, fontname="FB", fontfile=font, color=tuple(INK / 255))
+        x, y = 0, (i + 1) * O["lift"] * O["k"] - 3
+        if "names" in O:                                            # beside the left end of its layer
+            x, y = O["names"][s]
+            x, y = max(0, x - 8 - fitz.Font(fontfile=font).text_length(O.get("say", {}).get(s, s), size) / MM), y + 1.2
+        p.insert_text((x * MM, y * MM), O.get("say", {}).get(s, s), fontsize=T["drawing_label"] / 0.716 * MM, fontname="FB", fontfile=font, color=tuple(INK / 255))
     d.save(os.path.join(out, name + ".pdf"), garbage=4, deflate=True)
 
 

@@ -784,7 +784,7 @@
     "x": 550,
     "y": 20,
     "w": 271,
-    "h": 250,
+    "h": 88,
     "kind": "text",
     "label": "Concept, users, capacities",
     "detail": "+ location on the masterplan"
@@ -792,44 +792,44 @@
    {
     "x": 20,
     "y": 280,
-    "w": 152.2,
+    "w": 341,
     "h": 85,
     "kind": "diagram",
     "label": "Idea",
     "detail": ""
    },
    {
-    "x": 182.2,
+    "x": 371,
     "y": 280,
-    "w": 152.2,
+    "w": 300,
     "h": 85,
     "kind": "diagram",
     "label": "Users",
     "detail": ""
    },
    {
-    "x": 344.4,
+    "x": 681,
     "y": 280,
-    "w": 152.2,
+    "w": 140,
     "h": 85,
     "kind": "diagram",
     "label": "Public > private",
     "detail": ""
    },
    {
-    "x": 506.6,
-    "y": 280,
-    "w": 152.2,
-    "h": 85,
+    "x": 550,
+    "y": 115,
+    "w": 160,
+    "h": 155,
     "kind": "diagram",
     "label": "Link to the river",
     "detail": ""
    },
    {
-    "x": 668.8,
-    "y": 280,
-    "w": 152.2,
-    "h": 85,
+    "x": 720,
+    "y": 115,
+    "w": 101,
+    "h": 155,
     "kind": "diagram",
     "label": "Sun and shade",
     "detail": ""
@@ -847,9 +847,9 @@
     "x": 530,
     "y": 375,
     "w": 291,
-    "h": 195,
+    "h": 400,
     "kind": "diagram",
-    "label": "Exploded axonometry, upper part",
+    "label": "Exploded axonometry",
     "detail": "from the model"
    },
    {
@@ -860,15 +860,6 @@
     "kind": "scaled",
     "label": "First floor 1:200",
     "detail": ""
-   },
-   {
-    "x": 530,
-    "y": 580,
-    "w": 291,
-    "h": 195,
-    "kind": "diagram",
-    "label": "Exploded axonometry, lower part",
-    "detail": "from the model"
    },
    {
     "x": 20,
@@ -945,19 +936,28 @@
    {
     "x": 20,
     "y": 1075,
-    "w": 500,
+    "w": 470,
     "h": 75,
     "kind": "scaled",
     "label": "Section A-A 1:200",
     "detail": ""
    },
    {
-    "x": 555,
+    "x": 500,
     "y": 1075,
-    "w": 266,
+    "w": 162,
     "h": 75,
     "kind": "scaled",
     "label": "Section B-B 1:200",
+    "detail": ""
+   },
+   {
+    "x": 672,
+    "y": 1075,
+    "w": 149,
+    "h": 75,
+    "kind": "scaled",
+    "label": "Section C-C 1:200",
     "detail": ""
    },
    {

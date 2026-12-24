@@ -1,0 +1,271 @@
+{
+ "what": "three sections of the hub on the lines drawn by the team on 24 Dec 2026; coordinates of the render model hub.glb (Archicad file nilSon3 minus 14, 1)",
+ "scale": 200,
+ "ground_m": 0.2,
+ "sections": [
+  {
+   "name": "section_A",
+   "file": "section_a_a_1_200",
+   "title": "A-A",
+   "looks": "+y",
+   "at": 18.55,
+   "x": [
+    -1.5,
+    92.5
+   ],
+   "z": [
+    -4.6,
+    10.4
+   ],
+   "paving": [
+    8.75,
+    92.25
+   ],
+   "levels": [
+    [
+     0,
+     "±0.00"
+    ],
+    [
+     3.5,
+     "+3.50"
+    ]
+   ],
+   "level_x": 9.4,
+   "title_at": [
+    10,
+    -4.2
+   ],
+   "bar_at": [
+    68,
+    -4.4
+   ],
+   "people": [
+    {
+     "x": 3,
+     "z": -3.25,
+     "who": "walk_1",
+     "flip": false
+    },
+    {
+     "x": 13.9,
+     "z": 0,
+     "who": "stand_1",
+     "flip": false
+    },
+    {
+     "x": 22.6,
+     "z": 0,
+     "who": "stand_2",
+     "flip": true
+    },
+    {
+     "x": 33.5,
+     "z": 0,
+     "who": "adult_child_1",
+     "flip": false
+    },
+    {
+     "x": 41,
+     "z": 0,
+     "who": "walk_2",
+     "flip": true
+    },
+    {
+     "x": 46,
+     "z": 0,
+     "who": "stand_3",
+     "flip": false
+    },
+    {
+     "x": 55,
+     "z": 0,
+     "who": "stand_4",
+     "flip": false
+    },
+    {
+     "x": 59,
+     "z": 0,
+     "who": "stand_1",
+     "flip": true
+    },
+    {
+     "x": 66,
+     "z": 0,
+     "who": "walk_1",
+     "flip": false
+    },
+    {
+     "x": 80.5,
+     "z": 0,
+     "who": "stand_2",
+     "flip": false
+    },
+    {
+     "x": 84.6,
+     "z": 0,
+     "who": "stand_3",
+     "flip": true
+    },
+    {
+     "x": 54,
+     "z": 3.5,
+     "who": "walk_2",
+     "flip": false
+    },
+    {
+     "x": 63,
+     "z": 3.5,
+     "who": "stand_4",
+     "flip": true
+    },
+    {
+     "x": 83,
+     "z": 3.5,
+     "who": "stand_1",
+     "flip": false
+    },
+    {
+     "x": 86,
+     "z": 3.5,
+     "who": "stand_2",
+     "flip": true
+    }
+   ]
+  },
+  {
+   "name": "section_B",
+   "file": "section_b_b_1_200",
+   "title": "B-B",
+   "looks": "-x",
+   "at": 63.8,
+   "x": [
+    -4,
+    28.4
+   ],
+   "z": [
+    -4.6,
+    10.4
+   ],
+   "paving": [
+    -1.2,
+    26.6
+   ],
+   "levels": [
+    [
+     0,
+     "±0.00"
+    ],
+    [
+     3.5,
+     "+3.50"
+    ]
+   ],
+   "level_x": -3.9,
+   "title_at": [
+    1,
+    -4.2
+   ],
+   "people": [
+    {
+     "x": -0.2,
+     "z": 0,
+     "who": "stand_4",
+     "flip": true,
+     "on_cut": false
+    },
+    {
+     "x": 6.5,
+     "z": 0,
+     "who": "stand_1",
+     "flip": false
+    },
+    {
+     "x": 13,
+     "z": 0,
+     "who": "walk_1",
+     "flip": false
+    },
+    {
+     "x": 24.2,
+     "z": 0,
+     "who": "stand_2",
+     "flip": true
+    },
+    {
+     "x": 0.9,
+     "z": 3.5,
+     "who": "stand_3",
+     "flip": true
+    },
+    {
+     "x": 8.5,
+     "z": 3.5,
+     "who": "walk_2",
+     "flip": true
+    },
+    {
+     "x": 20.5,
+     "z": 3.5,
+     "who": "stand_1",
+     "flip": false
+    }
+   ]
+  },
+  {
+   "name": "section_C",
+   "file": "section_c_c_1_200",
+   "title": "C-C",
+   "looks": "+x",
+   "at": 19.04,
+   "x": [
+    -33.6,
+    -4
+   ],
+   "z": [
+    -4.6,
+    10.4
+   ],
+   "paving": [
+    -32.1,
+    -10.2
+   ],
+   "levels": [
+    [
+     0,
+     "±0.00"
+    ],
+    [
+     3.5,
+     "+3.50"
+    ]
+   ],
+   "level_x": -9.6,
+   "title_at": [
+    -30,
+    -4.2
+   ],
+   "people": [
+    {
+     "x": -26.5,
+     "z": 0,
+     "who": "stand_3",
+     "flip": false
+    },
+    {
+     "x": -18,
+     "z": 0,
+     "who": "stand_2",
+     "flip": true
+    },
+    {
+     "x": -13.2,
+     "z": 0.7,
+     "who": "walk_1",
+     "flip": true,
+     "on_cut": true
+    }
+   ]
+  }
+ ]
+}
