@@ -204,7 +204,7 @@ def render(name, layers, R, sun, k, w, h, px, lift=0.0, ground=None, frame=None)
             n = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
             ln = np.linalg.norm(n, axis=1)
             P, n = P[ln > 1e-9], n[ln > 1e-9] / ln[ln > 1e-9][:, None]
-            if ground is not None and pen != "glass":
+            if ground is not None and pen not in ("glass", "lifted"):          # a part drawn lifted off the building casts no shadow
                 solid.append(P)
             front = n @ R[2] > 1e-6
             P, n = (P, n) if black else (P[front], n[front])

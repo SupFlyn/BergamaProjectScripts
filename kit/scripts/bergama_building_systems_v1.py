@@ -49,7 +49,8 @@ IDEA = {"n6": {"box": (88.25, 105.0), "cols": 1, "k": 0.45, "open": [(23.2, 33.0
                   "say": ["Four houses", "One shared court", "Folded roofs"]},
         # moves: each step shows its own move in the marker colour, the earlier ones pale. split = x between the two blocks; path = way through the gap (x, street end y, stream end y)
         "hub": {"box": (341.0, 76.0), "k": 1.1, "h": 3.2, "split": 45.0, "ramp": (1.0, 11.6, 47.5, 14.0, 0.1, 3.6), "path": (44.5, 46.0, -14.0),
-                "say": ["1  A quiet and a lively block", "2  The way in lies between", "3  A ramp to the first floor", "4  Folded roofs cover both"]}}
+                "lift": 11.0, "drop": [(14.6, 11.4), (49.6, 0.2), (90.5, 0.2), (90.5, 25.4)],   # roof drawn lifted, dashed lines from its corners down
+                "say": ["1  A quiet and a lively block", "2  The way in lies between", "3  The ramp is the third part", "4  One roof ties all three"]}}
 
 
 def width(s, key, bold=0):
@@ -216,6 +217,15 @@ def idea(key, todo, out, px):
     d.save(os.path.join(out, "idea.pdf"), garbage=4, deflate=True)
 
 
+def height(q, x, y):
+    """height of the triangle q above the plan point x, y, None outside it"""
+    (a, b, c), M = q, np.column_stack([q[1, :2] - q[0, :2], q[2, :2] - q[0, :2]])
+    if abs(np.linalg.det(M)) < 1e-6:
+        return None
+    s, t = np.linalg.solve(M, (x - a[0], y - a[1]))
+    return a[2] + s * (b - a)[2] + t * (c - a)[2] if min(s, t, 1 - s - t) > -1e-6 else None
+
+
 def moves(key, todo, out, px):
     """the idea as four moves on one row, with the shadow of the sun on the ground"""
     O = IDEA[key]
@@ -241,13 +251,12 @@ def moves(key, todo, out, px):
     under = [(p[0], p[1], max(p[2] - 0.5, 0)) for p in P]
     ramp = np.array([(P[0], P[1], P[2]), (P[0], P[2], P[3])] + [t for i in range(4) for j in [(i + 1) % 4] for t in ((under[i], under[j], P[j]), (under[i], P[j], P[i]))])
     chev = np.concatenate([np.array([((t, d + 0.3, rise(t) + 0.06), (t + 1.8, (d + f) / 2, rise(t + 1.8) + 0.06), (t, f - 0.3, rise(t) + 0.06))]) for t in np.linspace(c + 5, e - 6, 5)])
-    done = [(P_, A.fill(q), False, q) for P_, k, q, loose, lo, _h, _f in todo if not loose and k != "ROOF"]
-    roofs = [(P_, new, False, "proposed") for P_, k, q, loose, lo, _h, _f in todo if k == "ROOF" and _h > z1 + 0.2]
+    roofs = [(P_ + (0, 0, O["lift"]), new, False, "lifted") for P_, k, q, loose, lo, _h, _f in todo if k == "ROOF" and _h > z1 + 0.2]
     solid = lambda L, col: [(q, col, False, "proposed") for q in L]
     S = [solid(quiet, old) + solid(lively, new),
          solid(quiet + lively, white) + [(path, new, True, "court")],
          solid(quiet + lively, white) + [(path, old, True, "court"), (ramp, new, False, "proposed"), (chev, np.full(3, 255.0), True, "court")],
-         done + roofs + [(path, old, True, "court"), (ramp, old, False, "proposed")]]
+         solid(quiet + lively, old) + roofs + [(ramp, old, False, "proposed"), (chev, np.full(3, 255.0), True, "court")]]
     q = np.concatenate([p.reshape(-1, 3) for s in S for p, *_ in s]) @ R.T
     lo, hi = q.min(0), q.max(0)
     n, gap = len(S), 5.0
@@ -272,6 +281,14 @@ def moves(key, todo, out, px):
             u = at(np.array((O["path"][0], a + 6, 0.0)), x_)
             text(p, u[0] + 2, u[1] + 1, "Street", "drawing_label")
             text(p, t[0], t[1] + 6, "Stream", "drawing_label", 0, "c")
+        if i == n - 1:                                              # the roof hangs over what it ties together: dashed lines down to the parts
+            T_ = np.concatenate([q for q, *_ in roofs])
+            low = np.concatenate(quiet + lively + [ramp])
+            for x, y in O["drop"]:
+                z = [T_[np.argmin(np.hypot(T_[:, :, 0] - x, T_[:, :, 1] - y).min(1))][:, 2].min()]
+                b_ = [z_ for q in low for z_ in [height(q, x, y)] if z_ is not None]
+                u, t = at(np.array((x, y, z[0])), x_), at(np.array((x, y, max(b_, default=0.0))), x_)
+                p.draw_line((u[0] * MM, u[1] * MM), (t[0] * MM, t[1] * MM), color=(0.45,) * 3, width=0.18 * MM, dashes="[%.2f %.2f] 0" % (1.0 * MM, 0.7 * MM))
     A.log("%.0f x %.0f mm drawn per step, room for %.0f x %.0f" % ((hi - lo)[0] * O["k"], (hi - lo)[1] * O["k"], w, h))
     doc.save(os.path.join(out, "idea.pdf"), garbage=4, deflate=True)
 
