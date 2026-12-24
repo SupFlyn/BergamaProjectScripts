@@ -1,5 +1,10 @@
 # -*- coding: utf-8 -*-
-"""Bergama N6 research centre, building script v115 (23 Dec 2026): FORM ALTERNATIVE to v112 (third step after v113, v114):
+"""v116 (24 Dec 2026): v115 with ONE guard rail added on the first floor of the public part: the gallery strip
+x 88.69..93 had an open north edge on y 10.54 beside the arriving stair flight (drop 0.5..1.1 m to the flight, found
+in the entrance hall render check). Rail on y 10.54, x 88.69..93, body on the slab side. Nothing else changed.
+The lift front on x 88.69 stays open (Aras's own core: lift object without doors).
+
+Bergama N6 research centre, building script v115 (23 Dec 2026): FORM ALTERNATIVE to v112 (third step after v113, v114):
 the stair hall behind the gable is glazed towards the roof terrace too.
 
 v115 (review of the v114 pictures on the laptop, 23 Dec, eye view from the cafe roof terrace: "on the right (y 9..18)
@@ -1002,6 +1007,7 @@ FOLDW = [(1, "v", 39.0, 9.0, 18.0), (1, "v", 52.5, 9.0, 18.0), (0, "v", 42.0, 9.
 RAILS = [("v", 6.0, -17.638, -10.5), ("v", 27.0, 0.0, 6.0), ("h", 6.0, 27.0, 30.0), ("v", -12.0, -18.0, -9.002), ("h", -18.0, -12.0, -6.002), ("v", 1.3, -4.5, -2.5), ("h", -9.0, 1.3, 5.6), ("h", 0.0, 6.0, 12.0), ("v", 12.0, -10.5, -3.0),
          ("h", -3.0, 12.0, 30.0), ("v", 30.0, -3.0, 0.0), ("v", 25.6, 15.62, 17.5), ("h", 11.3, 25.6, 29.9),
          ("v", 88.69, 15.64, 17.6), ("h", 9.0, 81.0, 93.0),   # v107
+         ("h", 10.54, 88.69, 93.0),   # v116: gallery edge beside the arriving stair flight (was open, drop to the flight)
          ("h", 18.0, 93.002, 111.0), ("v", 111.0, 0.0, 18.0), ("h", 0.0, 93.0, 111.0)]
 # outdoor seating (Aras 13:14 UTC): (name, floor, x0, y0, x1, y1, furniture kind)
 OUTSEAT = [("staff terrace", 1, -11.6, -17.6, -6.4, -9.4, "terrace"), ("gallery deck", 1, 12.3, -2.8, 27.0, -0.2, "bench"), ("cafe terrace on the roof", 1, 93.4, 0.4, 110.6, 17.6, "terrace"),
