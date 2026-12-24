@@ -2,7 +2,7 @@
 """bergama_zone_plans_v1.py (24 Dec 2026): zone diagram of a whole building, floor by floor: every room as a plain coloured area with its name
 and m2, no furniture, no people, no dimensions; legend with the area of each group, north arrow, river side.
 Rooms with "changed" in the data get an orange line, and the legend shows the change against "before"; --clean leaves both out.
-  python bergama_zone_plans_v1.py --data zone_plans_n6_v8.json --out DIR      -> <name>_zones.pdf (A2 landscape, 1:250) + <name>_zones.png
+  python bergama_zone_plans_v1.py --data zone_plans_n6_v9.json --out DIR      -> <name>_zones.pdf (A2 landscape, 1:250) + <name>_zones.png
 Colours = the six zone colours of 13 Dec 2026 (palette_final_2026-12-13/v4/zone_interior_v4_roles.png);
 halls are white as on the 1:200 plans, because E2E1DC can hardly be told from the public DED9D2. Letters 2.5 mm or bigger.
 Works when the log ends with "RESULT ok". Needs PyMuPDF and shapely."""
@@ -17,7 +17,7 @@ from shapely.ops import unary_union
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 arg = lambda k, d=None: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d
-SRC = arg("--data", "zone_plans_n6_v8.json")
+SRC = arg("--data", "zone_plans_n6_v9.json")
 D = json.load(open(SRC if os.path.isfile(SRC) else os.path.join(HERE, "..", "Data", SRC), encoding="utf-8"))
 OUT = arg("--out", ".")
 if "--clean" in sys.argv:                                          # the plan alone, without the marks of what changed
@@ -126,10 +126,10 @@ X0 = (W - 129 * K) / 2 + 12 * K                                     # x -12 .. 1
 Y0 = [30 + 18 * K, 30 + 48 * K + 36 + 18 * K]
 for i, fl in enumerate(D["floors"]):
     floor(i, X0, Y0[i])
-    text(X0 + 117 * K, Y0[i] - 18 * K - 8.5, "%s  1:250   %s" % (fl["name"], fl["level"]), 5.0, 1, "r")
+    text(X0 + 117 * K, Y0[i] - 18 * K - 8.5 - D.get("title_up", 0), "%s  1:250   %s" % (fl["name"], fl["level"]), 5.0, 1, "r")
 
 # legend: group, m2, bar in the same scale; under the ground floor, right of the lab
-lx, ly, tot = X0 + 16 * K, Y0[0] + 28, sum(r["area"] for r in D["rooms"])
+lx, ly, tot = X0 + D.get("legend_x", 16) * K, Y0[0] + 28, sum(r["area"] for r in D["rooms"])
 s = {k: sum(r["area"] for r in D["rooms"] if r["role"] == k) for k, _, _ in ROLE}
 for i, (k, n, _) in enumerate(ROLE):
     y = ly + i * 11.0
@@ -149,7 +149,7 @@ if "before" in D:
     shape(box(lx, y + 5.3, lx + 12, y + 12.8), None, MARK, 0.7)
     text(lx + 16, y + 11, "Changed room; the orange figures compare with version 115", 4.0)
 # signs: entrance, north, river side
-sx = X0 + 84 * K
+sx = lx + 68 * K
 pg.draw_polyline([(u * MM, v * MM) for u, v in ((sx, ly), (sx - 3, ly + 5), (sx + 3, ly + 5))], color=INK, fill=INK, width=0.1, closePath=True)
 text(sx + 8, ly + 5, "Entrance", 4.0)
 if any(d.get("small") for d in D["doors"]):
