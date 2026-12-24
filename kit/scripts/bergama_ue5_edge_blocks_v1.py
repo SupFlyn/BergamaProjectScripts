@@ -41,7 +41,7 @@ for r_, row_, con_, slab_ in (
         ("quay", ("concrete_floor_worn_001", "FBF0DA", 0.95, 3.0, 1.0, 0.7, 0, 0.0), 0.30, (150.0, 50.0)),          # promenade: pale warm limestone, long slabs (the terrace stone has 120 x 60)
         ("pavers", ("concrete_floor_worn_001", "DEDEDA", 0.85, 2.0, 1.1, 1.0, 0, 0.0), 0.50, (30.0, 15.0)),         # side paths and squares: light grey small pavers
         ("kerb", ("concrete_floor_worn_001", "B4B3AF", 0.85, 2.0, 1.0, 0.8, 0, 0.0), 0.50, (0.0, 0.0)),             # kerbs: mid grey granite, no joints across
-        ("asphalt", ("asphalt_02", "A3A3A1", 0.80, 2.5, 1.0, 1.0, 0, 0.0), 0.50, (0.0, 0.0)),                       # car road
+        ("asphalt", ("concrete_floor_worn_001", "A3A3A1", 0.85, 2.0, 1.0, 0.8, 0, 0.0), 0.35, (0.0, 0.0)),      # car road; the asphalt scan has long dark crack lines
         ("bridge", ("rock_tile_floor", "BBAE97", 0.65, 2.4, 1.0, 1.0, 0, 0.0), 0.80, (0.0, 0.0)),            # Uc Kemer bridge: arches and parapet, old stone
         ("bridge_road", ("concrete_floor_worn_001", "B9B3A8", 0.80, 2.0, 1.1, 1.2, 0, 0.0), 0.60, (20.0, 10.0)),    # its roadway: stone setts
         ("railing", (None, "565A5E", 1.0, 1.0, 0.45, 0.0, 0, 0.6), 1.0, (0.0, 0.0))):                               # railings: dark grey steel
