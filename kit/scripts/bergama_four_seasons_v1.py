@@ -53,7 +53,7 @@ def _post(body, timeout=1800.0):
         return json.loads(f.read().decode("utf-8"))
 
 
-def t(name, params=None, timeout=1800.0):
+def t(name, params=None, timeout=7200.0):
     r = _post({"command": "API.ExecuteAddOnCommand", "parameters": {"addOnCommandId": {
         "commandNamespace": "TapirCommand", "commandName": name}, "addOnCommandParameters": params or {}}}, timeout)
     if not r.get("succeeded"):
@@ -324,7 +324,7 @@ class Pen(object):
         self.LN, self.k, self.h, self.tx = LN, scale / 1000.0, [], []      # k = metres per printed mm
 
     def poly(self, pts, col):
-        self.h.append({"coordinates": [{"x": self.LN.px(d), "y": z} for d, z in pts],
+        self.h.append({"showArea": False, "contourPenIndex": 0, "drawIndex": 14, "coordinates": [{"x": self.LN.px(d), "y": z} for d, z in pts],
                        "foregroundColor": col if isinstance(col, dict) else rgb(col),
                        "backgroundColor": col if isinstance(col, dict) else rgb(col)})
 
@@ -347,11 +347,11 @@ class Pen(object):
                 self.line((d0, a[1]), (d1, a[1]), col, mm)
 
     def text(self, d, z, s, mm, bold=False, align="left"):
-        """z = foot of the letters; Archicad hangs a text from its top-left point, its foot 1.23 heights lower"""
+        """z = foot of the letters; with the anchor LeftBottom they stand 0.343 heights above the given point (measured in the winter PDF)"""
         w = text_w(s, mm, bold) * self.k
         d -= {"left": 0.0, "center": w / 2.0, "right": w}[align]
-        self.tx.append({"coordinate": {"x": self.LN.px(d), "y": z + 1.23 * mm * self.k, "z": 0}, "text": s, "height": mm,
-                        "pen": 1, "style": {"bold": bold, "anchor": "LeftBottom"}})
+        self.tx.append({"coordinate": {"x": self.LN.px(d), "y": z - 0.343 * mm * self.k, "z": 0}, "text": s, "height": mm,
+                        "pen": 1, "drawIndex": 14, "style": {"bold": bold, "anchor": "LeftBottom"}})
 
 
 class Look(object):
@@ -402,7 +402,7 @@ def draw_season(p, C, K, D, Z, i0, bed, W, w):
     zb = Z[int(round(d2 / STEP))]
     # left of the river: how much higher than summer; over the reeds: level and depth
     if w is not low:
-        p.dash((R[0][0], low["drawn"]), (D[wet(D, Z, i0, low["drawn"])[1]], low["drawn"]), K.line("level"), 0.35)
+        p.dash(*[(D[j], low["drawn"]) for j in wet(D, Z, i0, low["drawn"])], K.line("level"), 0.35)
         arrow(p, d1, low["drawn"], w["drawn"], ink)
         p.line((d1, w["drawn"]), (d1, sky), ink, 0.18)
         p.text(d1 - 2.5 * k, sky, u"+%.2f m above summer" % w["above_summer"], T["body"], False, "right")
@@ -693,8 +693,26 @@ def clean():
     gone = [ni["navigatorItemId"] for kind in ("ViewMap", "LayoutBook") for _d, ni in tree(kind) if (ni.get("name") or "").startswith(PRE)]
     if gone:
         tf("DeleteNavigatorItems", {"navigatorItemIds": [{"navigatorItemId": x} for x in gone]}, "old views and layouts")
-    for part in chunks(st.get("elements") or [], 400):
-        tf("DeleteElements", {"elements": [{"elementId": e} for e in part]}, "old sections and plants")
+    A = attrs("Layer")
+    if any(n.startswith(PRE) for n in A):
+        t("CreateLayerCombinations", {"overwriteExisting": True, "layerCombinationDataArray": [dict(name=PRE + "all", layers=[
+            dict(attributeId=a["attributeId"], isHidden=False, isLocked=False, isWireframe=False, intersectionGroupNr=1) for a in A.values()])]})
+        t("ActivateLayerCombination", {"attributeId": attrs("LayerCombination")[PRE + "all"]["attributeId"]})
+        mine = set(int(a["index"]) for n, a in A.items() if n.startswith(PRE))
+
+        def old():
+            out = []
+            for ty in ("Object", "CutPlane"):
+                for part in chunks(t("GetElementsByType", {"elementType": ty}).get("elements", []), 500):
+                    for e, d in zip(part, t("GetDetailsOfElements", {"elements": part}).get("detailsOfElements") or []):
+                        if d.get("layerIndex") in mine or (ty == "CutPlane" and str((d.get("details") or {}).get("name", "")).startswith(PRE)):
+                            out.append(e)
+            return out
+        O = old()
+        for part in chunks(O, 400):
+            tf("DeleteElements", {"elements": part}, "old sections and plants")
+        left = len(old()) if O else 0
+        log("old sections and plants: %d removed%s" % (len(O) - left, "  FLAG %d still there" % left if left else ""))
     if os.path.exists(STATE):
         os.remove(STATE)
 
@@ -750,7 +768,11 @@ def views(C, LN, K, D, Z, i0, bed, W, LAY):
         if not ni:
             log("FLAG section %s is not in the Project Map" % n)
             continue
+        t("ChangeWindow", {"windowType": "FloorPlan", "storyIndex": 0})
+        t("ActivateLayerCombination", {"attributeId": attrs("LayerCombination")[PRE + c["plants"]]["attributeId"]})     # only this season's plants
+        t0 = time.time()
         t("ChangeWindow", {"navigatorItemId": ni["navigatorItemId"]})
+        log("section window %s: %.0f s" % (n, time.time() - t0))
         p = Pen(LN, c["scale"])
         w = next((x for x in W if x["key"] == n), None)
         if w:
@@ -760,8 +782,10 @@ def views(C, LN, K, D, Z, i0, bed, W, LAY):
             draw_true(p, C, K, D[j0:j1 + 1], Z[j0:j1 + 1], i0 - j0, bed, W)
         put(p, LAY["drawing"])
         t("SetZoom", {"zoomBox": {"xMin": LN.px(c["span"][0]) - 12, "yMin": 15, "xMax": LN.px(c["span"][1]) + 12, "yMax": c["z"][1] + 12}})
-        r = t("CloneProjectMapItemToViewMap", {"projectMapNavigatorItemId": ni["navigatorItemId"], "parentNavigatorItemId": root["navigatorItemId"]})
-        v = r.get("createdNavigatorItemId") or r.get("navigatorItemId") or r
+        r = t("CloneProjectMapItemToViewMap", {"viewsData": [{"navigatorItemId": ni["navigatorItemId"], "parentNavigatorItemId": root["navigatorItemId"]}]})
+        v = find_id(r, "navigatorItemId")
+        if not v:
+            raise RuntimeError("view %s refused: %s" % (n, json.dumps(r)[:300]))
         t("SetViewSettings", {"navigatorItemIdsWithViewSettings": [{"navigatorItemId": v, "viewSettings": dict(
             VW, drawingScale=c["scale"], layerCombination=PRE + c["plants"])}]})
         db = layout(PRE + n)
