@@ -1,13 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Bergama N6 research centre, building script v116 (23 Dec 2026): v115 with white inner walls.
-
-v116 (section drawings and renders, 23 Dec: inner walls and WC cubicles looked like glass): inner walls got no building
-material, so they took the wall tool's default, "Glass". After the walls are made, every inner wall and every cubicle
-wall gets the plaster surface of the outer walls (INNER_SURF) on all sides. The building material stays, so the cut in
-plan and section stays solid black. Proven on the laptop in a copy of v115 (ModifyWalls, 156 walls). Glass walls and
-guard rails stay glass. Form, rooms, walls and furniture are those of v115.
-
-v115 (23 Dec 2026): FORM ALTERNATIVE to v112 (third step after v113, v114):
+"""Bergama N6 research centre, building script v115 (23 Dec 2026): FORM ALTERNATIVE to v112 (third step after v113, v114):
 the stair hall behind the gable is glazed towards the roof terrace too.
 
 v115 (review of the v114 pictures on the laptop, 23 Dec, eye view from the cafe roof terrace: "on the right (y 9..18)
@@ -868,27 +860,6 @@ def invert_pens(ac):
         log("pens inverted for the black plan background: '%s' %d pens (%d were dark)" % (name, len(new), dark))
     except Exception as ex:
         log("FLAG pens not inverted: %s" % ex)
-
-
-INNER_SURF = "Stucco - White Rough"            # v116: the cut surface of the outer walls' plaster layer
-
-
-def white_walls(ac, guids, what):
-    """v116: the plaster surface on every side of the walls; the building material (cut fill) stays"""
-    sf = next((a for a in ac.t("GetAttributesByType", {"attributeType": "Surface"}).get("attributes") or [] if a.get("name") == INNER_SURF), None)
-    guids = [g for g in guids if g]
-    if not sf:
-        log("FLAG white %s: surface '%s' not in this file, they keep the wall tool's surface" % (what, INNER_SURF))
-        return
-    ov, n = {"overridden": True, "attributeId": sf["attributeId"]}, 0
-    for i in range(0, len(guids), 200):
-        part = [{"elementId": {"guid": g}, "referenceMaterial": ov, "oppositeMaterial": ov, "sideMaterial": ov} for g in guids[i:i + 200]]
-        try:
-            res = ac.t("ModifyWalls", {"wallsWithDetails": part}).get("executionResults") or []
-            n += sum(1 for q in res if q.get("success"))      # a refused wall (grouped, locked) raises no error
-        except Exception as ex:
-            log("FLAG white %s: ModifyWalls refused a batch of %d: %s" % (what, len(part), str(ex)[:200]))
-    log("%swhite %s: %d of %d" % ("" if n == len(guids) else "FLAG ", what, n, len(guids)))
 
 
 def make_ext_comp(ac):
@@ -2739,7 +2710,6 @@ def build(ac):
     wg = ac.create("CreateWalls", "wallsData", W, "walls (%d runs + %d upper pieces and rails)" % (len(SEG), len(XW)))
     for s, g in zip(WS, wg):
         s["guid"] = g
-    white_walls(ac, [g for g, s in zip(wg, WS) if s["k"][0] == "in" and s.get("tag") != "guard rail"], "inner walls")
     # ---- slabs: ground floors, first floor (wells, shafts, void left open), decks, half landings, ceilings
     SL = []
 
@@ -3306,7 +3276,6 @@ def build(ac):
         _sh, n_cs = snap_ends(CW_, W + CW_)              # v99: cubicle walls meet the room walls / each other
         cg = ac.create("CreateWalls", "wallsData", CW_, "WC cubicle walls (%d, %d joined through, %d ends to line crossings)" % (
             len(CW_), n_join, n_cs))
-        white_walls(ac, cg, "WC cubicle walls")
         cd_ = []
         for c_, g, w_d in zip(CB, cg, CW_):
             fb_, fe_ = w_d["begCoordinate"], w_d["endCoordinate"]     # v99: offsets on the FINAL (snapped) line
