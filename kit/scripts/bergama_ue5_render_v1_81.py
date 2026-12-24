@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Bergama Group 6: UE5 RENDER v1.56 (23 Dec 2026): pictures of the three buildings in their real site, one purpose per camera (CAMS "why").
+"""Bergama Group 6: UE5 RENDER v1.78 (24 Dec 2026): pictures of the three buildings in their real site, one purpose per camera (CAMS "why").
 
 REWRITTEN in v1.46 (v1.45 and older stay beside this file). Why, from the v1.45 log and pictures:
 - the surface-grouped FBX mixed people, furniture and walls in one mesh -> the model now comes as GLB made by
@@ -14,6 +14,64 @@ REWRITTEN in v1.46 (v1.45 and older stay beside this file). Why, from the v1.45 
 - glass is thin clear glass (Thin Translucent) with no glow of its own;
 - cameras stand upright (pitch 0), framed with the lens shift, from the CAMS table;
 - lawn: instanced (one actor), so 50 000 tufts take seconds.
+
+v1.78: reed belt up to 3 m deep, dense at the water and thinning out behind; bush groups 1 per 32 m2 (was 48);
+handles on the glazed doors, and a middle joint where one pane is wider than 1.5 m (<key>_doors.json; additions, not in Archicad).
+v1.81 (Aras 24 Dec "here looks bald"): every open lawn in an outside picture carries meadow grass, ground plants and single bushes, four leaf tones, a few added trees; seats stay free; groups cover more of the slope, a third kind of shrub, longer meadow patches, larger stones; inside pictures: planting only within 70 m before the windows, no big bushes or added tamarisks (graphics crash 24 Dec 16:35).
+v1.81 test setting: flat river bed under water = worn concrete (values of bergama_ue5_edge_blocks_v1.py), slopes = earth bank; reeds only on the bank, few stones, none on the bed.
+v1.80 (Aras 24 Dec "better and more detailed greenary"): dense overlapping drifts zoned by distance to the water, tall grass between them, meadow patches in the lawn, a reed belt along the
+whole bank, stones at the water line; all additions, not in Archicad.
+v1.79 (Aras 24 Dec, pins): photographed sky (kloofendal, Poly Haven) instead of drawn clouds; glass mirror weaker and soft (no hard bands); frames and hand bar on the tall glass walls of the
+N6 hall, glass railing on its open gallery edge beside the stair; trees set by species of the planting list, crowns near their natural width.
+
+v1.77: people in the room pictures from <key>_people.json (bergama_ue5_people_v1.py): figures of the Microsoft Rocketbox Avatar Library, (c) 2020 Microsoft,
+MIT License, on the drawn seats, with a cushion where the drawn seat is lower; stone blocks on the bank walls. Neither is in the Archicad files.
+
+v1.76: all glass balustrades of N6 (146.7 m, list of bergama_ue5_extras_v2.py; v1 missed those that touch a tall glass wall); inside glass mirrors 9 % instead of 4 %.
+
+v1.75: bank walls from their own file <key>_bank.glb beside the site model (bergama_ue5_bank_walls_v1.py), exchangeable; no plants on or in them. Provisional: the river walkways are being redesigned.
+
+v1.74: clouds smaller, brighter, with softer torn edges; reeds in loose stands that thin out (were a straight hedge) and greener; more bush groups.
+
+v1.73 (Aras 24 Dec, comments on the pictures): bushes and low shrubs in loose groups on all green areas, reeds along the water (greens(): Aras's own plant models, CC BY 4.0,
+see GREEN); bluer sky with fewer, whiter, separate clouds; hub S1 and Begum S1 from the opposite bank, so the facade is seen; glass balustrades with metal cap, base shoe,
+end covers, joints and green glass edges (sizes = drawing choices, places from the file: <key>_rail.json of bergama_ue5_extras_v2.py); window, door and wall glass drawn in the
+inside pictures too: clear, a thin mirror share, the drawn sky stays visible (pane_material); book shapes on the hub shelves (<key>_shelf.json); ceiling boards smoother.
+
+v1.72: soft room lights in rooms under 4 m: grid 2.4 m instead of 3.6 m, 1.95 m instead of 2.20 m above the floor (light patches on the ceiling of hub I2); hub I3 stands clear of the wall pier.
+
+v1.71: "room" in a camera = times the soft room light for that picture (hub I3 3.0, N6 I3 2.5), lights higher in tall rooms, exposure of both milder so that the windows keep their sky.
+
+v1.70: brighter exposure for the room views hub I2, I3 and N6 I3 in the soft look (the N6 lab came out too dark).
+
+v1.69: timber ceilings and roof undersides as boards 14 cm wide and 4 m long with joints (drawing choice), grain of the scan calmer.
+
+v1.68: inside pictures leave out only the panes of windows and doors; glass walls and balustrades are drawn, with reflection; N6 I2 stands past the desk.
+
+v1.67: n6v115b = N6 with white plastered inner walls (default for N6); room cameras I2, I3 for hub and N6.
+
+v1.66: wind ripples half as high in the river views, none in the title views (WIND).
+
+v1.65: small wind ripples on the river, so that it catches the sky and does not mirror the bank like glass; hub S1 further east (x 82), where the upright bank face is hidden.
+
+v1.64: thin timber slats of the canopies in fine timber (the coarse deck boards looked like bark on them).
+
+v1.63: inside views: other part of the cloud pattern (CLOUD_SHIFT: gaps in both hall windows), evening sky clear blue instead of mauve; outside as v1.62.
+
+v1.62: outside views: no drawn clouds low behind the roofs (CLOUD_LOW), so white roof edges stand before blue; begum_slim = Begum with the slim canopies.
+
+v1.61: no straight seam in the drawn clouds (exact whole-number random values in the sky; the cloud pattern is a new one).
+
+v1.60: outside sky as blue as in the hall windows and four times less haze before it; evening look with its own sky, lamps and white balance (warm lamps,
+peach low in the high windows); daylight lamps back to 12 000 cd with 45 % soft fill (18 000 cd showed no clearer pools); begum T1 nearer with 28 mm (larger building).
+
+v1.59: river views stand low at the water (S1) and along the stream (T1, title picture: cut 1920 x 1080 to 1.87 : 1, upper left calm);
+they need the site files with the autumn water (bergama_ifc_to_glb_v5.py, then bergama_site_clean_v1.py). Pendants twice as strong, soft fill lower.
+
+v1.58: sky inside darker and bluer, horizon hue weaker (6th value of sky), clouds stronger; soft look outside 0.4 step darker (white walls were clipped);
+pendants: amber shade, stronger and narrower warm light.
+
+v1.57: sky material did not compile in v1.56 (its default picture was of the wrong sampler type: black sky): the small light picture is the default now.
 
 v1.56 (Aras 23 Dec 16:27 UTC, "we cant see the sky", "it does not looks like a sky"): inside pictures: the clear window panes are not drawn (BGA_PANES=1 = back),
 so the camera sees the drawn sky and not the small light picture seen through glass; no haze inside; bluer sky inside (PALETTES "sky_in"); clouds with form and gaps.
@@ -68,7 +126,7 @@ Works when the log ends with "done (ok)" and 0 FLAG lines.
 import os, csv, json, math, glob, time, shutil, datetime, urllib.request, random, re
 import unreal
 
-VERSION = "v1.56"
+VERSION = "v1.81"
 ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 UEC = os.path.join(ROOT, "cached", "bergama_ue5")
 TEX_DIR, VEG_DIR, HDR_DIR, IFC_DIR = (os.path.join(UEC, x) for x in ("textures", "plants_polyhaven", "hdri", "ifc"))
@@ -80,7 +138,7 @@ SEQ_DIR = GP + "/Seq"
 SITE_LAT, SITE_LON, TZ_H = 39.11952, 27.18381, 3.0          # Data/selinus_board_data.py line 1440; Turkey UTC+3
 DATE = (2026, 6, 21)                                        # replaced per look (LOOKS "date")
 env = lambda k, d: (os.environ.get(k) or d).strip()
-CFG = {"panes": env("BGA_PANES", "0") != "0", "strips": env("BGA_STRIPS", "0") != "0", "life": env("BGA_LIFE", "1") != "0", "people": env("BGA_PEOPLE", "0") != "0", "look": env("BGA_LOOK", "blue"), "only": [k for k in env("BGA_ONLY", "begum,hub,n6v115").split(",") if k],
+CFG = {"panes": env("BGA_PANES", "0") != "0", "strips": env("BGA_STRIPS", "0") != "0", "life": env("BGA_LIFE", "1") != "0", "people": env("BGA_PEOPLE", "0") != "0", "look": env("BGA_LOOK", "blue"), "only": [k for k in env("BGA_ONLY", "begum,hub,n6v115b").split(",") if k],
        "views": [k for k in env("BGA_VIEWS", "S1,A1,C1,I1").split(",") if k], "spp": int(env("BGA_SPP", "512")),
        "px": int(env("BGA_PX", "1920")), "py": int(env("BGA_PY", "0")), "rebuild": True, "out": None, "standins": env("BGA_STANDINS", "1") != "0", "pick": [k for k in env("BGA_PICK", "").split(",") if k]}   # v1.52: BGA_PICK = hub:V3,begum:V5 renders only these
 
@@ -89,8 +147,10 @@ LOOKS = {
     # hdri, sun elevation (deg) used for the azimuth, illuminance the sky is scaled to (lux on flat ground),
     # exposure V1 / V2 (EV100, higher = darker), white balance V1 / V2 K, room light level (lux aimed at on the floor) and
     # colour (K), day of the year for the sun azimuth (June: sun sets behind the buildings; November: it lights the south fronts)
-    "blue": {"hdri": "qwantani_dusk_2_puresky", "elev": -4.0, "lux": 40.0, "ev1": 5.6, "ev2": 6.25, "wb": 5400.0, "wb2": 3800.0, "room_lux": 260.0, "fill": 2.0, "garden": 900.0, "haze": 0.0,
-             "room_k": 3500.0, "date": (2026, 6, 21), "sky_mix": 0.75, "sky_light": (222, 245, 255)},
+    "blue": {"hdri": "qwantani_dusk_2_puresky", "elev": -4.0, "lux": 40.0, "ev1": 5.6, "ev2": 6.25, "wb": 5400.0, "wb2": 5200.0, "room_lux": 260.0, "fill": 2.0, "garden": 900.0, "haze": 0.0,
+             "room_k": 4300.0, "room_k_out": 3500.0, "date": (2026, 6, 21), "sky_mix": 0.75, "sky_light": (222, 245, 255),
+             # v1.60 (drawing choices, against EV100 6.25): own inside sky, lamps and share of the soft fill
+             "sky_in": ("3A70C4", 1.0, 5.0, "F0A070", "8FA9D0", 0.8), "lamp": {"cd": 1500.0, "shade": 42.0, "bulb": 250.0, "lantern_cd": 8.0}, "fill_share": 0.38},
     "sun": {"hdri": "qwantani_sunset_puresky", "elev": 8.0, "lux": 9000.0, "ev1": 11.6, "ev2": 8.4, "wb": 6200.0, "wb2": 4600.0, "room_lux": 400.0, "fill": 1.0, "garden": 0.0, "haze": 0.0,
             "room_k": 3500.0, "date": (2026, 11, 15), "sky_mix": 0.0, "sky_light": (255, 255, 255)},
     # v1.52: ev1 14.0 -> 12.9 after a test picture (too dark).
@@ -101,45 +161,65 @@ LOOKS = {
             "wb": 6000.0, "wb2": 5600.0, "room_lux": 1500.0, "room_lux_out": 6000.0, "glass": 0.22, "fill": 1.0, "garden": 0.0, "haze": 0.0,
             "room_k": 5000.0, "date": (2026, 8, 28), "sky_mix": 0.0, "sky_light": (255, 255, 255)},
     # v1.54: soft low sun after the reference board Aras named on 23 Dec 12:25 UTC: low diffuse sun from the south-west, pale sky, light haze, rooms glow a little
-    "soft": {"room_k_out": 3000.0, "sun_share": 0.5, "hdri": "scythian_tombs_puresky", "hdri_else": "rocky_ridge_puresky", "elev": 13.0, "lux": 9000.0, "ev1": 10.9, "ev2": 10.2, "wb": 6200.0, "wb2": 5900.0, "room_lux": 650.0, "room_lux_out": 5000.0,
-             "glass": 0.35, "fill": 1.0, "garden": 0.0, "haze": 0.008, "room_k": 5200.0, "date": (2026, 11, 15), "sky_mix": 0.0, "sky_light": (255, 255, 255)},
+    "soft": {"room_k_out": 3000.0, "sun_share": 0.5, "hdri": "scythian_tombs_puresky", "hdri_else": "rocky_ridge_puresky", "elev": 13.0, "lux": 9000.0, "ev1": 11.3, "ev2": 10.2, "wb": 6200.0, "wb2": 5900.0, "room_lux": 650.0, "room_lux_out": 5000.0,
+             "glass": 0.35, "fill": 1.0, "garden": 0.0, "haze": 0.002, "room_k": 5200.0, "date": (2026, 11, 15), "sky_mix": 0.0, "sky_light": (255, 255, 255)},
 }
 # v1.55: light of the added lamps (drawing choices, set against daylight at EV100 10.2; stronger than real lamps)
-LAMP = {"k": 0.62, "K": 2900.0, "cd": 2400.0, "r": 4.0, "inner": 35.0, "outer": 78.0,      # pendant: size against the model, colour, candela straight down, source radius cm, cone half angles
-        "shade": 950.0, "bulb": 3000.0,                                                     # glow of shade and bulb, cd/m2
+LAMP = {"k": 0.62, "K": 2800.0, "cd": 12000.0, "r": 7.0, "inner": 18.0, "outer": 50.0,      # pendant: size against the model, colour, candela straight down, source radius cm, cone half angles
+        "shade": 750.0, "bulb": 2500.0,                                                     # glow of shade and bulb, cd/m2
         "lantern_K": 2700.0, "lantern_cd": 80.0, "lantern_r": 1.5}
-GLOW = (1.0, 0.72, 0.42)                                    # hue of glowing shade and bulb (linear)
-FILL_SHARE = 0.6                                           # soft fill against the room light level of LOOKS (the lamps do the rest)
+GLOW = (1.0, 0.50, 0.17)                                    # hue of glowing shade and bulb (linear)
+FILL_SHARE = 0.45                                          # soft fill against the room light level of LOOKS (the lamps do the rest)
 # ---- cameras, metres in the building's own frame (x east, y north, from <key>.rooms.json); lens mm on a 36 mm frame;
 # shift = lens shift, share of the picture height (+ = look up); all cameras stand upright
 CAMS = {                                                    # v1.54: "eye" = height above the real ground instead of a fixed z
     "begum": {
-        "S1": {"pos": (25, -56), "eye": 0.5, "to": (42, 6), "lens": 50.0, "shift": 0.216, "why": "whole building in its setting: across the river from the opposite bank"},
+        "S1": {"pos": (38, -61.5), "eye": 2.0, "to": (40, 6), "lens": 32.0, "shift": 0.05, "why": "river front: from the opposite bank, stream in the foreground"},
+        "T1": {"pos": (68, -52.5, -1.8), "to": (29, -9), "lens": 28.0, "shift": 0.10, "why": "title picture: along the stream, building at the right, sky free at the upper left"},
         "A1": {"pos": (47, -8), "eye": 1.65, "to": (42, 14), "lens": 22.0, "shift": 0.14, "why": "arrival: from the river path into the open court under the canopies"},
         "C1": {"pos": (42.5, 13), "eye": 1.45, "to": (29.3, 20.0), "lens": 24.0, "shift": 0.10, "why": "the open court: glazed front, balcony and benches, one canopy as frame at the left"},
         "I1": {"pos": (6.8, 9.6, 1.75), "to": (30, 9.0), "lens": 20.0, "shift": 0.10, "ev": {"day": -0.3}, "why": "inside: the hall and the rooms that open to it"},
     },
     "hub": {
-        "S1": {"pos": (30, -95), "eye": 1.7, "to": (46, 5), "lens": 34.0, "shift": -0.04, "why": "whole building in its setting: above the river, from the opposite bank"},
+        "S1": {"pos": (62, -97), "eye": 2.0, "to": (50, 0), "lens": 42.0, "shift": 0.06, "why": "river front: from the opposite bank, stream in the foreground"},
+        "T1": {"pos": (98, -80, -11.23), "to": (40, -18), "lens": 24.0, "shift": 0.10, "why": "title picture: along the stream, building at the right, sky free at the upper left"},
         "A1": {"pos": (-38, 24), "eye": 1.65, "to": (6, 24), "lens": 24.0, "shift": 0.14, "why": "arrival: market square with stalls under the canopies"},
         "C1": {"pos": (69.5, -15.8), "eye": 1.6, "to": (52, -4.5), "lens": 24.0, "shift": 0.14, "why": "the river terrace in use: tables before the colonnade"},
         "I1": {"pos": (58.8, 16.5, 5.15), "to": (52.4, 4), "lens": 20.0, "shift": 0.08, "ev": {"day": -0.9}, "why": "inside: reading lounge above, foyer below"},
+        "I2": {"pos": (75.9, 24.0, 1.6), "to": (89, 13.5), "lens": 20.0, "shift": -0.04, "ev": {"day": -0.9, "soft": -1.5}, "why": "inside: multipurpose hall E09 with its round tables"},
+        "I3": {"pos": (30.2, 19.4, 1.6), "to": (16, 20.4), "lens": 20.0, "shift": 0.06, "ev": {"day": -0.9, "soft": -0.5}, "room": 3.0, "why": "inside: reading room and library W01, desks, reading tables, shelves"},
     },
     "n6": {   # also used for "n6v115" (same frame)
         "S1": {"pos": (72, -105), "eye": 1.7, "to": (70, 35), "lens": 38.0, "shift": 0.08, "why": "whole building in its setting: across the river from the opposite bank"},
         "A1": {"pos": (121, 7), "eye": 1.65, "to": (101, 36), "lens": 24.0, "shift": 0.18, "why": "arrival: roof and glazed entrance hall; the building met from the path"},
         "C1": {"pos": (-10.5, 27.5), "eye": 1.6, "to": (-1, 40), "lens": 24.0, "shift": 0.14, "why": "the west square in use: tables under the canopies"},
         "I1": {"pos": (98.8, 33.8, 1.55), "to": (109, 50), "lens": 20.0, "shift": 0.10, "ev": {"day": -0.9}, "why": "inside: entrance hall, stair, gallery above and cafe beside"},
+        "I2": {"pos": (103.1, 41.7, 1.55), "to": (110, 37.4), "lens": 20.0, "shift": 0.10, "ev": {"day": -0.9}, "why": "inside: entrance hall 1.1, both seating groups, stair and gallery at the left, glazed front at the right"},
+        "I3": {"pos": (13.4, 36.6, 1.6), "to": (6.5, 49.5), "lens": 20.0, "shift": 0.06, "ev": {"day": -0.9, "soft": -0.5}, "room": 2.5, "why": "inside: soil and water lab 5.1, benches, stools, windows"},
     },
 }
 # turn of the building's own frame against the survey grid, deg (the placement lines of the node context logs, 21 / 23 Dec); the sun is turned by it
-ROT = {"begum": 321.588, "hub": 310.094, "n6": 310.100, "n6v115": 310.100}
+ROT = {"begum": 321.588, "hub": 310.094, "n6": 310.100, "n6v115": 310.100, "n6v115b": 310.100}
 # place of the building file's 0,0 in the survey (x, y) and height of its floor 0 (m above sea level): "placement given" lines of output/node_context
 # node_context_BEGUM_20261221_050755, node_context_HUB_20261221_064502, node_context_N6_20261223_071612
-PLACE = {"begum": (30523.937, 31516.079, 54.479), "hub": (29695.203, 32668.687, 81.915), "n6": (31025.194, 31152.807, 49.102), "n6v115": (31025.194, 31152.807, 49.102)}
+PLACE = {"begum": (30523.937, 31516.079, 54.479), "hub": (29695.203, 32668.687, 81.915), "n6": (31025.194, 31152.807, 49.102), "n6v115": (31025.194, 31152.807, 49.102), "n6v115b": (31025.194, 31152.807, 49.102)}
+WIND = {"river": 0.35, "title": 0.0}                         # v1.66: height of the wind ripples (13 - 19 cm long) in cm; drawing choice
+CLOUD_LOW = {"in": 0.02, "out": 0.14}                       # v1.62: drawn clouds begin at this sine of the height angle (0.14 = 8 deg), full 0.10 above
+CLOUD_SHIFT = {"in": 105.0, "out": 40.0}                    # v1.63: part of the cloud pattern; 105 = calculated cover of the hall windows 32 % (back) and 48 % (right)
+# v1.79: photographed sky behind everything (Poly Haven, CC0): photo, correction of its hue, share of the sky brightness of the palette
+BACK = {"soft": ("kloofendal_48d_partly_cloudy_puresky", (0.90, 1.05, 1.0), 1.35), "blue": ("citrus_orchard_road_puresky", (1.0, 1.0, 1.0), 1.0)}     # v1.81: dusk with lit evening clouds (was qwantani_dusk_2_puresky, no cloud)
+# v1.79 additions, not in Archicad: glass railings on open edges (x0 y0 x1 y1 z0 z1) and slim frames on tall glass walls that carry none in the file:
+# x0 y0 x1 y1, foot, top at both ends (measured in the glb), height of the hand bar or None, door range along the wall or None and its head height
+RAIL_ADD = {"n6v115b": [(105.69, 43.49, 110.0, 43.49, 3.5, 4.6)]}
+TALL_GLASS = {"n6v115b": [(109.94, 33.20, 109.94, 41.95, 3.5, 10.92, 10.57, 4.6, None), (109.94, 43.45, 109.94, 50.50, 3.5, 10.51, 10.23, 4.6, None),
+                          (98.10, 33.06, 109.90, 33.06, 0.0, 8.08, 10.91, None, (1.5, 3.7, 2.1))]}
+# v1.79: species of the project's planting list (counts of layer v13.2) and the model that stands for each now; only the tamarisk is a real close relative
+SPECIES = {"pine": "tree_small_02", "ash": "tree_small_02", "plane": "jacaranda_tree", "willow": "jacaranda_tree", "olive": "island_tree_02", "tamarisk": "aras tamarisk"}
 SITE_OF = {}                                                # v1.54: N6 = v115 (Aras 23 Dec 11:46 UTC "V115 it is than"), with its own cut of the site
-CAMS["n6v115"] = CAMS["n6"]                                # v1.53: the other N6 form, same cameras
-FRAME_OF = {"n6v115": "n6"}                                 # plants are drawn from the same random numbers in both forms
+CAMS["begum_slim"] = CAMS["begum"]                         # v1.62: Begum with the slim canopies (same frame)
+ROT["begum_slim"], PLACE["begum_slim"] = ROT["begum"], PLACE["begum"]
+CAMS["n6v115"] = CAMS["n6v115b"] = CAMS["n6"]                                # v1.53: the other N6 form, same cameras
+FRAME_OF = {"n6v115": "n6", "n6v115b": "n6", "begum_slim": "begum"}                                 # plants are drawn from the same random numbers in both forms
 # ---- COLOURS: all colours of the script stand here, one block per setting (BGA_PALETTE); a block lists only what differs from "now"
 # mat: material -> (tint hex, share of the tint over the scan 0-1); leaf / grass: colour gain of tree leaves / lawn blades (linear r, g, b);
 # plants: gain on top of the shrubs' and low plants' own tint; through: light passing through leaves; bark: gain of trunks;
@@ -154,8 +234,8 @@ PALETTES = {
         "soffit": ("BE9468", 0.45), "floor_wood": ("B89470", 0.35), "floor_stone": ("B9B4AA", 0.35), "metal": ("35363A", 1.0), "steel": ("B9BAB8", 1.0),
         "ceramic": ("F2F1EC", 1.0), "gloss_white": ("EFEDE8", 1.0), "leather": ("7B5A41", 0.4), "fabric": ("8C9A93", 0.85), "dark": ("2B2A28", 1.0),
         "peach": ("D9A68C", 1.0), "blue_paint": ("5C7A86", 1.0), "green_paint": ("89986A", 1.0), "mirror": ("F4F4F4", 1.0), "sand": ("CDBFA6", 1.0),
-        "paving": ("B5AB99", 0.55), "kerb": ("7F7A70", 0.6), "ground": ("6B6A48", 0.45), "riverbed": ("8E8F8A", 0.25), "pavers": ("B8B0A2", 0.55),
-        "quay": ("A4A1A3", 0.6), "cycle": ("8A5C50", 0.6), "path": ("C2B498", 0.4), "asphalt": ("6A6A6C", 0.3), "terrace": ("C6BCA8", 0.6),
+        "bed_concrete": ("BFBBB3", 0.72), "bank_earth": ("B9AD9A", 0.6), "paving": ("B5AB99", 0.55), "kerb": ("7F7A70", 0.6), "ground": ("6B6A48", 0.45), "riverbed": ("8E8F8A", 0.25), "pavers": ("B8B0A2", 0.55),
+        "quay": ("A4A1A3", 0.6), "cycle": ("8A5C50", 0.6), "path": ("C2B498", 0.4), "asphalt": ("6A6A6C", 0.3), "terrace": ("C6BCA8", 0.6), "bank_stone": ("B8AD9A", 0.35),
         "rooftile": ("A8694C", 1.0), "court": ("8B4A42", 1.0), "canvas": ("E4DCC8", 0.9), "facet": ("E9E7E0", 1.0), "frame_grey": ("A4A1A3", 1.0),
         "deck": ("A98A68", 0.3), "rock": ("8E8F8A", 0.4), "lawn": ("4C5A33", 0.85), "neighbour": ("D7D7D7", 0.9), "lane_edge": ("C69666", 1.0),
         },
@@ -216,11 +296,11 @@ PALETTES["soft"] = dict(PALETTES["board"], mat=dict(PALETTES["board"]["mat"], **
 PALETTES["board2"] = dict(PALETTES["soft"], mat=dict(PALETTES["soft"]["mat"], **{
     "plaster": ("F6F4F1", 0.85), "paint": ("F6F4F1", 0.85), "facet": ("F6F4F1", 1.0), "canvas": ("F6F4F1", 0.9), "concrete": ("DEDBD7", 0.75), "timber": ("DEC19E", 0.75),
     "timber_dark": ("B99C7C", 0.75), "soffit": ("DEC19E", 0.8), "floor_wood": ("DEC19E", 0.65), "deck": ("D3BFA9", 0.75), "paving": ("E8E8E7", 0.8), "pavers": ("E8E8E7", 0.8),
-    "terrace": ("E4E3E1", 0.75), "path": ("DDDAD5", 0.75), "cycle": ("EBC8A8", 0.85), "neighbour": ("D7D7D7", 0.9), "rooftile": ("D7D7D7", 1.0), "ground": ("A7AF8F", 0.92),
-    "lawn": ("A3B08A", 0.9), "riverbed": ("B1ABA0", 0.92), "frame_grey": ("C6C6C5", 1.0), "rock": ("AAABAA", 0.7), "leather": ("B99C7C", 0.6), "peach": ("DEC19E", 1.0), "fabric": ("C9C3BC", 0.85),
+    "terrace": ("E4E3E1", 0.75), "path": ("DDDAD5", 0.75), "cycle": ("EBC8A8", 0.85), "neighbour": ("D7D7D7", 0.9), "rooftile": ("D7D7D7", 1.0), "ground": ("949A74", 0.72),
+    "lawn": ("8E9C72", 0.72), "riverbed": ("B1ABA0", 0.92), "frame_grey": ("C6C6C5", 1.0), "rock": ("AAABAA", 0.7), "leather": ("B99C7C", 0.6), "peach": ("DEC19E", 1.0), "fabric": ("C9C3BC", 0.85),
     "blue_paint": ("BAC9CE", 1.0), "green_paint": ("C1C7BB", 1.0), "sand": ("D3BFA9", 1.0), "court": ("D3CEC8", 1.0)}),
-    leaf=(0.50, 0.53, 0.50), grass=(0.655, 0.74, 0.665), plants=(1.0, 0.95, 1.1), grey=0.8, faded=True, water=("9FB0B6", "BAC9CE"), glass="E8EDF0",
-    sky=("C2CACE", 1.0, 2.05, "DCB297", "E6E5E3"), sky_in=("A3C0D8", 1.0, 1.05, "DCB297", "BCD2E2"), grade=(0.90, 1.05, 1.0, 1.0, 1.0))
+    leaf=(0.42, 0.53, 0.37), grass=(0.60, 0.74, 0.52), plants=(1.0, 0.95, 1.1), grey=0.45, faded=True, water=("9FB0B6", "BAC9CE"), glass="E8EDF0",
+    sky=("3F7DC2", 1.0, 1.6, "E3CDBA", "72A6DA", 0.18), sky_in=("3F7DC2", 1.0, 0.80, "E3CDBA", "72A6DA", 0.18), grade=(0.90, 1.05, 1.0, 1.0, 1.0))
 PAL_KEY = env("BGA_PALETTE", "board2")                     # 23 Dec: colours of the reference board Aras named ("We can copy the colourscheme directly out of it")
 if PAL_KEY not in PALETTES:
     raise RuntimeError("BGA_PALETTE=%s: not one of %s" % (PAL_KEY, ", ".join(PALETTES)))
@@ -236,7 +316,7 @@ MAT = {k_: (v_[0],) + tuple(PAL["mat"][k_]) + v_[1:] for k_, v_ in {
     "concrete": ("concrete_floor_worn_001", 3.0, 0.9, 0.8, 0, 0.0),
     "timber": ("oak_veneer_01", 1.6, 0.9, 0.9, 0, 0.0),              # v1.50: tint 0.55 -> 0.40, relief 0.7 -> 0.9
     "timber_dark": ("oak_veneer_01", 1.6, 0.9, 0.7, 0, 0.0),
-    "soffit": ("wood_planks", 2.4, 0.9, 1.0, 0, 0.0),                # v1.50: tint 0.75 -> 0.45, relief 0.9 -> 1.0
+    "soffit": ("wood_planks", 2.4, 0.9, 0.15, 0, 0.0),               # v1.69: relief 1.0 -> 0.4; v1.73: 0.15 (fine sparkle)
     "floor_wood": ("laminate_floor_02", 2.0, 0.8, 0.8, 0, 0.0),
     "floor_stone": ("concrete_floor_worn_001", 3.0, 0.72, 0.12, 0, 0.0),
     "metal": (None, 1.0, 0.45, 0.0, 0, 0.0),
@@ -256,16 +336,20 @@ MAT = {k_: (v_[0],) + tuple(PAL["mat"][k_]) + v_[1:] for k_, v_ in {
     "ground": ("leafy_grass", 2.2, 1.0, 1.0, 0, 0.0), "riverbed": ("ganges_river_pebbles", 1.9, 1.0, 0.6, 0, 0.0),
     "pavers": ("concrete_floor_worn_001", 3.0, 2.2, 1.0, 0, 0.0), "quay": ("concrete_floor_worn_001", 3.0, 2.2, 1.0, 0, 0.0),
     "cycle": ("asphalt_02", 2.0, 1.0, 0.8, 0, 0.0), "path": ("sandy_gravel_02", 2.0, 1.0, 1.0, 0, 0.0),
-    "asphalt": ("asphalt_02", 2.5, 1.0, 1.0, 0, 0.0), "terrace": ("concrete_floor_worn_001", 3.0, 2.0, 1.0, 0, 0.0),
+    "asphalt": ("asphalt_02", 2.5, 1.0, 1.0, 0, 0.0), "terrace": ("concrete_floor_worn_001", 3.0, 2.0, 1.0, 0, 0.0), "bank_stone": ("rock_tile_floor", 2.0, 1.0, 1.0, 0, 0.0), "bed_concrete": ("concrete_floor_worn_001", 3.4, 0.95, 0.8, 0, 0.0), "bank_earth": ("rock_ground_02", 3.5, 1.0, 1.0, 0, 0.0),
     "rooftile": (None, 1.0, 0.8, 0.0, 0, 0.0), "court": (None, 1.0, 0.8, 0.0, 0, 0.0), "canvas": ("poly_wool_herringbone", 0.3, 1.0, 0.6, 0, 0.0),
     "lane_edge": (None, 1.0, 0.8, 0.0, 0, 0.0), "facet": (None, 1.0, 0.55, 0.0, 0, 0.0), "frame_grey": (None, 1.0, 0.42, 0.0, 0, 0.0),
     "deck": ("wood_floor_deck", 2.0, 1.7, 1.0, 0, 0.0), "rock": ("rock_ground_02", 1.5, 1.0, 1.0, 0, 0.0),
     "lawn": ("leafy_grass", 2.6, 1.0, 1.0, 0, 0.0),
 }.items()}
-JOINT = {"paving": (120.0, 60.0), "pavers": (60.0, 30.0), "quay": (100.0, 50.0), "terrace": (120.0, 60.0)}                          # v1.53: slab size cm (drawing choice)
+# v1.73: parts added by this script: cap, shoe and end covers of glass railings, the green edge of thick glass, book spines (drawing choices)
+MAT.update({"rail_metal": (None, "7E8182", 1.0, 1.0, 0.35, 0.0, 0, 0.7), "glass_edge": (None, "7DA895", 1.0, 1.0, 0.08, 0.0, 0, 0.0)})
+BOOKS = ("8B5A4A", "6E7F86", "A89878", "5F6B58", "C9BBA0", "4F5560", "9A7B5A", "D8D0C0")
+MAT.update({"book%d" % i_: (None, h_, 1.0, 1.0, 0.6, 0.0, 0, 0.0) for i_, h_ in enumerate(BOOKS)})
+JOINT = {"paving": (120.0, 60.0), "pavers": (60.0, 30.0), "quay": (100.0, 50.0), "terrace": (120.0, 60.0), "soffit": (400.0, 14.0)}                          # v1.53: slab size cm (drawing choice)
 PATCH = {"lawn": 1.0, "ground": 1.0}                                      # v1.53: light-dark and green-yellow patches, share
 # how much of the scan's light-dark pattern stays (1 = all): new plaster and new boards, not weathered ones (drawing choice)
-CONTRAST = {"plaster": 0.75, "paint": 0.5, "soffit": 0.85, "floor_stone": 0.8, "riverbed": 0.25}   # v1.50 (were 0.45, 0.3, 0.5): more of the scan
+CONTRAST = {"plaster": 0.75, "paint": 0.5, "soffit": 0.45, "bed_concrete": 0.75, "floor_stone": 0.8, "riverbed": 0.25}   # v1.50 (were 0.45, 0.3, 0.5): more of the scan
 HERO_4K = ("painted_plaster_wall", "wood_planks", "oak_veneer_01")   # v1.50: these scans stay 4k (facade plaster, roof boards, timber); all at 4k overfilled an 8 GB card in v1.48, so the rest stay 2k
 # (element class pattern, surface pattern) -> material; first match wins, "glass" = the glazing; no match = plaster + FLAG
 RULES = [
@@ -302,8 +386,9 @@ RULES = [
 ]
 SITE_RULES = [                                             # v1.54: (group and class, surface) -> material, first match; else RULES
     (r"Terrain", r"water", "water"), (r"Terrain", r"grass - green|park green", "lawn"), (r"Terrain", r"grass|ground", "ground"),
-    (r"Terrain", r"stonework - 13|gravel", "riverbed"), (r"Terrain", r"quay", "quay"), (r"Terrain", r"cycle", "cycle"), (r"Terrain", r"path", "path"),
+    (r"Terrain", r"river bed", "bed_concrete"), (r"Terrain", r"earth bank", "bank_earth"), (r"Terrain", r"stonework - 13|gravel", "riverbed"), (r"Terrain", r"quay", "quay"), (r"Terrain", r"cycle", "cycle"), (r"Terrain", r"path", "path"),
     (r"Terrain", r"road", "asphalt"), (r"Terrain", r"terrace", "terrace"), (r"Terrain", r"deck", "deck"), (r"Terrain", r".*", "pavers"),
+    (r"Canopy.*BEAM", r"timber", "timber"),
     (r"Proposal|Other|BGreg|Streets", r"quay", "quay"), (r"Proposal|Other", r"terrace", "terrace"), (r"Proposal|Other|Canopy", r"timber deck", "deck"),
     (r"Canopy", r"facet white", "facet"), (r"Canopy|Other", r"frame grey", "frame_grey"), (r".*", r"stonework|pavement|paver", "pavers"),
     (r".*", r"clay roof tile", "rooftile"), (r".*", r"sport court", "court"), (r".*", r"market stall", "canvas"), (r".*", r"bridge stone", "terrace"),
@@ -645,6 +730,9 @@ return lerp(lerp(h(i), h(i + float2(1, 0)), f.x), lerp(h(i + float2(0, 1)), h(i 
 float3 patch(float2 p, float k) { float a = n(p / 640.0) * 0.6 + n(p / 210.0 + 7.3) * 0.4; float b = n(p / 1100.0 + 31.0);
 return lerp(float3(1, 1, 1), lerp(0.62, 1.32, a) * lerp(float3(0.92, 1.0, 0.95), float3(1.28, 1.05, 0.82), b * b), k); } } ns;
 """
+# v1.61: sin() of large numbers differs by rounding on the two sides of a cell border: straight seams; whole numbers are the same on both sides
+_NOISE_SKY = _NOISE.replace("float h(float2 p) { return frac(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453); }",
+                            "float h(float2 p) { int2 a = int2(p); uint x = uint(a.x) * 1597334677u ^ uint(a.y) * 3812015801u; x = (x ^ (x >> 15)) * 2654435769u; x ^= x >> 16; return float(x) / 4294967296.0; }")
 _TRI = """
 float3 w = pow(abs(N), 6.0); w /= max(dot(w, 1.0), 1e-5);
 float3 p = P / max(Tile, 1.0);
@@ -785,9 +873,34 @@ def glass_material():
     return m
 
 
+def pane_material():
+    """v1.73: glass of the inside pictures: a fine random dot mask (1 mm) of a soft mirror, 4 % seen straight on, more at flat angles (v1.79; a sharp 9 % showed the outline of roof and gallery as hard pale bands); between the dots the camera looks
+    through freely, so the drawn sky stays visible (behind real translucent glass the path tracer shows only the small light picture)"""
+    m, fresh = new_mat("M_Pane3")
+    if not fresh:
+        return m
+    sp(m, blend_mode=unreal.BlendMode.BLEND_MASKED, two_sided=True)
+    ssp(m, opacity_mask_clip_value=0.5)
+    P = unreal.MaterialProperty
+    E = lambda cls, y, **kw: sp(ML.create_material_expression(m, cls, -900, y), **kw)
+    wp, cv, nv = E(unreal.MaterialExpressionWorldPosition, 0), E(unreal.MaterialExpressionCameraVectorWS, 100), E(unreal.MaterialExpressionVertexNormalWS, 200)
+    cu = E(unreal.MaterialExpressionCustom, 300, output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT1, inputs=[sp(unreal.CustomInput(), input_name=q) for q in ("W", "V", "N")], code="""
+int3 c = int3(floor(W * 10.0)); uint h = uint(c.x) * 1597334677u ^ uint(c.y) * 3812015801u ^ uint(c.z) * 2798796415u;
+h = (h ^ (h >> 15)) * 2654435769u; h ^= h >> 16;
+float f = 0.04 + 0.35 * pow(1.0 - saturate(abs(dot(V, N))), 5.0);
+return float(h) / 4294967296.0 < f ? 1.0 : 0.0;""")
+    ok = [ML.connect_material_expressions(a, "", cu, b) for a, b in ((wp, "W"), (cv, "V"), (nv, "N"))] + [ML.connect_material_property(cu, "", P.MP_OPACITY_MASK)]
+    for prop, v in ((P.MP_BASE_COLOR, 0.95), (P.MP_METALLIC, 1.0), (P.MP_ROUGHNESS, 0.3)):
+        ok.append(ML.connect_material_property(sp(ML.create_material_expression(m, unreal.MaterialExpressionConstant, -300, 0), r=v), "", prop))
+    log(u"pane material made" if all(ok) else u"FLAG pane material: connections %s" % ok)
+    ML.recompile_material(m)
+    EAL.save_loaded_asset(m)
+    return m
+
+
 def water_material():
     """v1.54: river water: clear with a green-grey tint, bed shows through where shallow, small ripples, mirror-like reflection at flat angles"""
-    m, fresh = new_mat("M_Water3")
+    m, fresh = new_mat("M_Water5")
     if not fresh:
         return m
     sp(m, blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, two_sided=True, tangent_space_normal=False)
@@ -799,12 +912,13 @@ def water_material():
         ML.connect_material_property(sp(ML.create_material_expression(m, unreal.MaterialExpressionConstant, -400, 100), r=v), "", prop)
     wp = ML.create_material_expression(m, unreal.MaterialExpressionWorldPosition, -900, 300)
     cu = sp(ML.create_material_expression(m, unreal.MaterialExpressionCustom, -600, 300), output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT3,
-            inputs=[sp(unreal.CustomInput(), input_name="P")], code=_NOISE + """
-#define HH(q) (ns.n((q) / float2(170.0, 95.0)) * 2.0 + ns.n((q) / float2(47.0, 33.0) + 5.0) * 0.45)
+            inputs=[sp(unreal.CustomInput(), input_name=q) for q in ("P", "WIND")], code=_NOISE + """
+#define HH(q) (ns.n((q) / float2(170.0, 95.0)) * 2.0 + ns.n((q) / float2(47.0, 33.0) + 5.0) * 0.45 + ns.n((q) / float2(19.0, 13.0) + 11.0) * WIND)
 float2 q = P.xy; float e = 3.0;
 float gx = (HH(q + float2(e, 0)) - HH(q - float2(e, 0))) / (2 * e), gy = (HH(q + float2(0, e)) - HH(q - float2(0, e))) / (2 * e);
 return normalize(float3(-gx, -gy, 1.0));""")
-    ok = ML.connect_material_expressions(wp, "", cu, "P") and ML.connect_material_property(cu, "", P.MP_NORMAL)
+    wi = sp(ML.create_material_expression(m, unreal.MaterialExpressionScalarParameter, -900, 450), parameter_name="Wind", default_value=0.0)
+    ok = ML.connect_material_expressions(wp, "", cu, "P") and ML.connect_material_expressions(wi, "", cu, "WIND") and ML.connect_material_property(cu, "", P.MP_NORMAL)
     o = ML.create_material_expression(m, unreal.MaterialExpressionThinTranslucentMaterialOutput, -100, 500)
     ok = ML.connect_material_expressions(c3("Through", "ADC3BC", 500), "", o, "") and ok
     log(u"water material made" if ok else u"FLAG water: ripple or tint not connected")
@@ -818,12 +932,14 @@ _MI = {}
 
 def mat(role, two=False):
     """material instance of one MAT row"""
+    if role == "pane":
+        return pane_material()
     if role in ("glass", "glass_wall"):
         n = "MI_%s5_%s" % (role, CFG["look"])
         p = GP + "/MI/" + n
         mi = EAL.load_asset(p) if EAL.does_asset_exist(p) else AT.create_asset(n, GP + "/MI", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
         ML.set_material_instance_parent(mi, glass_material())
-        ML.set_material_instance_scalar_parameter_value(mi, "NearClear", 1.0 if role == "glass_wall" and CFG.get("side") != "out" else 0.0)
+        ML.set_material_instance_scalar_parameter_value(mi, "NearClear", 1.0 if role == "glass_wall" and CFG.get("side") not in ("in", "out") else 0.0)
         ML.set_material_instance_vector_parameter_value(mi, "Through", lin(PAL["glass"]))
         ML.set_material_instance_scalar_parameter_value(mi, "Spec", LOOKS[CFG["look"]].get("glass", 0.5))
         ML.update_material_instance(mi)
@@ -833,6 +949,7 @@ def mat(role, two=False):
         p = GP + "/MI/MI_water2"
         mi = EAL.load_asset(p) if EAL.does_asset_exist(p) else AT.create_asset("MI_water2", GP + "/MI", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
         ML.set_material_instance_parent(mi, water_material())
+        ML.set_material_instance_scalar_parameter_value(mi, "Wind", WIND["title" if any(q.startswith("T") for q in CFG["views"]) else "river"])
         for n, h in zip(("Body", "Through"), PAL["water"]):
             ML.set_material_instance_vector_parameter_value(mi, n, lin(h))
         ML.update_material_instance(mi)
@@ -890,6 +1007,11 @@ def nanite_off(sm):
 def import_site(key):
     """v1.54: the site model of this building, tag BGA_site; the paved strip of the building file is hidden where the site is real"""
     src = os.path.join(IFC_DIR, SITE_OF.get(key, key) + "_site_clean.glb")
+    bed = src.replace("_site_clean.glb", "_site_bed.glb")     # v1.81: flat bed and earth bank apart (bergama_ue5_bed_split_v1.py)
+    if os.path.isfile(bed) and os.path.isfile(src) and os.path.getmtime(bed) > os.path.getmtime(src):
+        src = bed
+    else:
+        log(u"FLAG site %s: no newer %s: the whole river bed surface counts as earth bank" % (key, os.path.basename(bed)))
     if not os.path.isfile(src):
         log(u"FLAG site %s: no %s (run bergama_site_clean_v1.py): uncut site used, upright site faces can stand in the rooms" % (key, os.path.basename(src)))
         src = src.replace("_site_clean.glb", "_site.glb")
@@ -953,6 +1075,34 @@ def import_site(key):
     return True
 
 
+def bank_walls(key):
+    """v1.75: stone walls of the river bank, an own model in the frame of the site (tag BGA_bank); no file = none, an older import is taken out"""
+    src, have = os.path.join(IFC_DIR, SITE_OF.get(key, key) + "_bank.glb"), actors("BGA_bank")
+    mark = "src_%d_%d" % (os.path.getmtime(src), os.path.getsize(src)) if os.path.isfile(src) else ""
+    C = lambda a: a.get_components_by_class(unreal.StaticMeshComponent)
+    if not mark or not have or mark not in [str(t) for t in have[0].get_editor_property("tags")] or not all(c.get_editor_property("static_mesh") for a in have for c in C(a)):
+        for a in have:
+            EAS.destroy_actor(a)
+        if not mark:
+            return
+        dest, before = "%s/Bank_%s_%d" % (GP, key, int(time.time())), set(a.get_path_name() for a in actors())
+        pa = unreal.ImportAssetParameters()
+        sp(pa, is_automated=True)
+        if unreal.InterchangeManager.get_interchange_manager_scripted().import_scene(dest, unreal.InterchangeManager.create_source_data(src), pa) is False:
+            raise RuntimeError(u"GLB import of %s failed" % src)
+        have = [a for a in actors() if a.get_path_name() not in before]
+        for a in have:
+            a.set_editor_property("tags", [unreal.Name("BGA_bank"), unreal.Name(mark)])
+        EAL.save_directory(dest, only_if_is_dirty=False, recursive=True)
+    n = 0
+    for a in have:
+        for c in C(a):
+            nanite_off(c.get_editor_property("static_mesh"))
+            c.set_material(0, mat("bank_stone", two=True))      # v1.77: Bergama bridge stone as blocks with joints
+            n += 1
+    log(u"bank walls %s: %d mesh(es) from %s" % (key, n, os.path.basename(src)) if n else u"FLAG bank walls %s: no mesh after the import" % key)
+
+
 def lane_edges(key):
     """v1.55: the line along both open sides of the bike lane, from <key>_lane.json: 12 cm wide, 4 cm high, inside the lane"""
     p = os.path.join(IFC_DIR, SITE_OF.get(key, key) + "_lane.json")
@@ -974,6 +1124,142 @@ def lane_edges(key):
     a = scatter(EAL.load_asset("/Engine/BasicShapes/Cube"), xf, "BGA_lane_edge")
     a.get_component_by_class(unreal.InstancedStaticMeshComponent).set_material(0, mat("lane_edge"))
     log(u"bike lane %s: edge line on %d pieces, %.0f m (colour of the board, not in Archicad)" % (key, len(xf), total))
+
+
+def bar(p, q, z0, z1, w):
+    """a box from p to q (m, plan), z0 - z1 high, w wide -> transform of the engine's 1 m cube"""
+    return unreal.Transform(unreal.Vector((p[0] + q[0]) * 50, -(p[1] + q[1]) * 50, (z0 + z1) * 50), unreal.Rotator(roll=0, pitch=0, yaw=math.degrees(math.atan2(-(q[1] - p[1]), q[0] - p[0]))),
+                            unreal.Vector(math.hypot(q[0] - p[0], q[1] - p[1]), w, z1 - z0))
+
+
+def railings(key):
+    """v1.73: the glass balustrades of the file (places, length, height from <key>_rail.json) drawn as built glass railings. Sizes are drawing choices:
+    glass 20 mm, joints about every 1.2 m with 4 mm green edges, cap 100 x 40 mm, base shoe 100 x 100 mm (v1.79: as in the N6 build script), end covers 30 mm"""
+    p, src = os.path.join(IFC_DIR, key + "_rail.json"), os.path.join(IFC_DIR, key + ".glb")
+    if not os.path.isfile(p):
+        log(u"glass railings %s: none in the file" % key)
+        return
+    D = json.load(open(p, encoding="utf-8"))
+    if D["size"] != os.path.getsize(src):
+        log(u"FLAG glass railings %s: %s.glb is newer than the railing list (run bergama_ue5_extras_v2.py): the plain glass walls of the file are drawn" % (key, key))
+        return
+    X, total = {"glass": [], "glass_edge": [], "rail_metal": []}, 0.0
+    D["rows"] += [q + (0.0,) for q in RAIL_ADD.get(key, [])]
+    ends = [(i, (r_[a], r_[a + 1]), math.atan2(r_[3] - r_[1], r_[2] - r_[0])) for i, r_ in enumerate(D["rows"]) for a in (0, 2)]
+    for i, (x0, y0, x1, y1, z0, z1, _w) in enumerate(D["rows"]):
+        L = math.hypot(x1 - x0, y1 - y0)
+        ux, uy, n = (x1 - x0) / L, (y1 - y0) / L, max(1, int(round(L / 1.2)))
+        at = lambda s: (x0 + ux * s, y0 + uy * s)
+        more = []
+        for e, s in (((x0, y0), 0.0), ((x1, y1), L)):        # at a corner cap and shoe run on to the next piece; an end cover everywhere but on a straight run
+            near = [abs(math.sin(a - math.atan2(uy, ux))) > 0.5 for j, q, a in ends if j != i and math.hypot(q[0] - e[0], q[1] - e[1]) < 0.12]
+            more.append(0.05 if any(near) else 0.0)
+            if not near or any(near):
+                X["rail_metal"].append(bar(at(s if s == 0 else L - 0.03), at(0.03 if s == 0 else L), z0, z1, 0.10))
+        X["rail_metal"] += [bar(at(-more[0]), at(L + more[1]), z1 - 0.04, z1, 0.10), bar(at(-more[0]), at(L + more[1]), z0, z0 + 0.10, 0.10)]
+        for k in range(n):
+            a, b = L * k / n + 0.006, L * (k + 1) / n - 0.006
+            X["glass"].append(bar(at(a + 0.004), at(b - 0.004), z0 + 0.09, z1 - 0.035, 0.02))
+            X["glass_edge"] += [bar(at(a), at(a + 0.004), z0 + 0.09, z1 - 0.035, 0.02), bar(at(b - 0.004), at(b), z0 + 0.09, z1 - 0.035, 0.02)]
+        total += L
+    for x0, y0, x1, y1, z0, ta, tb, hand, door in TALL_GLASS.get(key, []):      # v1.79: foot, top along the slope, uprights about every 1.5 m, hand bar
+        L = math.hypot(x1 - x0, y1 - y0)
+        at = lambda s: (x0 + (x1 - x0) * s / L, y0 + (y1 - y0) * s / L)
+        n = max(1, int(round(L / 1.5)))
+        for a, b in ((0.0, door[0]), (door[1], L)) if door else ((0.0, L),):
+            X["rail_metal"].append(bar(at(a), at(b), z0, z0 + 0.08, 0.14))
+        for k in range(n + 1):
+            s = min(max(L * k / n, 0.025), L - 0.025)
+            X["rail_metal"].append(bar(at(s - 0.025), at(s + 0.025), door[2] if door and door[0] < s < door[1] else z0, ta + (tb - ta) * s / L, 0.14))
+        m, sl = bar((x0, y0), (x1, y1), (ta + tb) / 2 - 0.06, (ta + tb) / 2, 0.14), math.atan2(tb - ta, L)
+        X["rail_metal"].append(unreal.Transform(m.translation, unreal.Rotator(roll=0, pitch=math.degrees(sl), yaw=math.degrees(math.atan2(-(y1 - y0), x1 - x0))), unreal.Vector(L / math.cos(sl), 0.14, 0.06)))
+        if hand:
+            X["rail_metal"].append(bar(at(0.0), at(L), hand - 0.05, hand, 0.20))
+    log(u"additions %s, not in Archicad: %.2f m glass railing on open edges, slim frames on %d tall glass walls" % (key, sum(math.hypot(q[2] - q[0], q[3] - q[1]) for q in RAIL_ADD.get(key, [])), len(TALL_GLASS.get(key, []))))
+    cube = EAL.load_asset("/Engine/BasicShapes/Cube")
+    for q, xf in X.items():
+        a = scatter(cube, xf, "BGA_rail_" + q)
+        a.get_component_by_class(unreal.InstancedStaticMeshComponent).set_material(0, mat(("pane" if CFG.get("side") == "in" else "glass_wall") if q == "glass" else q))
+    log(u"glass railings %s: %d runs, %.1f m, %d panels (place, length and height from the file; cap, shoe, end covers, joints and glass edges added by this script)" % (key, len(D["rows"]), total, len(X["glass"])))
+
+
+def door_handles(key):
+    """v1.78: glazed doors read as doors: a pull bar on both sides; panes wider than 1.5 m get a middle joint and two bars. Sizes are drawing choices"""
+    p, src = os.path.join(IFC_DIR, key + "_doors.json"), os.path.join(IFC_DIR, key + ".glb")
+    if not os.path.isfile(p):
+        log(u"door handles %s: no list (run bergama_ue5_doors_v1.py)" % key)
+        return
+    D = json.load(open(p))
+    if D["size"] != os.path.getsize(src):
+        log(u"FLAG door handles %s: %s.glb is newer than the list (run bergama_ue5_doors_v1.py): none drawn" % (key, key))
+        return
+    X, wide = {"timber": [], "rail_metal": []}, 0
+    for x0, y0, x1, y1, z0, z1 in D["rows"]:
+        L = math.hypot(x1 - x0, y1 - y0)
+        ux, uy = (x1 - x0) / L, (y1 - y0) / L
+        at = lambda s, o=0.0: (x0 + ux * s - uy * o, y0 + uy * s + ux * o)
+        if L > 1.5:
+            wide += 1
+            X["timber"] += [bar(at(L / 2 - 0.055), at(L / 2 - 0.003), z0 - 0.02, z1 + 0.02, 0.05), bar(at(L / 2 + 0.003), at(L / 2 + 0.055), z0 - 0.02, z1 + 0.02, 0.05)]
+        m = min(max(1.05, z0 + 0.5), z1 - 0.5)
+        for s in ((L / 2 - 0.10, L / 2 + 0.10) if L > 1.5 else (L - 0.06,)):
+            for o in (0.055, -0.055):                       # bar and its two holders
+                X["rail_metal"] += [bar(at(s - 0.0125, o), at(s + 0.0125, o), m - 0.40, m + 0.40, 0.025)] + [
+                    bar(at(s, o), at(s, 0.0), m + h, m + h + 0.02, 0.02) for h in (-0.34, 0.32)]
+    cube = EAL.load_asset("/Engine/BasicShapes/Cube")
+    for q, xf in X.items():
+        if xf:
+            scatter(cube, xf, "BGA_door_" + q).get_component_by_class(unreal.InstancedStaticMeshComponent).set_material(0, mat(q))
+    log(u"door handles %s: %d glazed door panes from the file, %d wide ones with a middle joint (additions, not in Archicad)" % (key, len(D["rows"]), wide))
+
+
+def books(key):
+    """v1.73: book shapes on the drawn shelves (<key>_shelf.json): standing rows, some leaning, gaps, small lying stacks; sizes and colours are drawing choices"""
+    p = os.path.join(IFC_DIR, key + "_shelf.json")
+    if not os.path.isfile(p):
+        return
+    rnd, X, n = random.Random(41), {}, 0
+    rows = json.load(open(p, encoding="utf-8"))["rows"]
+    for x0, y0, x1, y1, z, clear in rows:
+        ax = x1 - x0 >= y1 - y0
+        L, dep, yaw = (x1 - x0, y1 - y0, 0.0) if ax else (y1 - y0, x1 - x0, 90.0)
+        cx, cy, top = (x0 + x1) / 2, (y0 + y1) / 2, min(0.29, clear - 0.015)
+
+        def one(s, zc, w, h, d, pitch=0.0):
+            u, v = (x0 + s, cy) if ax else (cx, y0 + s)
+            X.setdefault("book%d" % rnd.randrange(len(BOOKS)), []).append(unreal.Transform(unreal.Vector(u * 100, -v * 100, zc * 100), unreal.Rotator(roll=0, pitch=pitch, yaw=yaw), unreal.Vector(w, d, h)))
+        s = 0.03 + rnd.uniform(0, 0.15)
+        while s < L - 0.1:
+            if rnd.random() < 0.14:                          # a lying stack
+                zz = z
+                for _ in range(rnd.randint(2, 4)):
+                    h = rnd.uniform(0.018, 0.035)
+                    if zz + h > z + clear - 0.02 or s + 0.24 > L - 0.02:
+                        break
+                    one(s + 0.12 + rnd.uniform(-0.01, 0.01), zz + h / 2, rnd.uniform(0.19, 0.24), h, min(dep - 0.06, rnd.uniform(0.14, 0.2)))
+                    zz += h
+                    n += 1
+                s += 0.27
+            else:
+                H = rnd.uniform(0.72, 0.97) * top            # one series of similar height
+                for _ in range(rnd.randint(5, 16)):
+                    w, h, d = rnd.uniform(0.014, 0.042), max(0.14, H * rnd.uniform(0.86, 1.0)), min(dep - 0.05, rnd.uniform(0.15, 0.22))
+                    if s + w > L - 0.03:
+                        break
+                    one(s + w / 2, z + h / 2, w - 0.001, h, d)
+                    s += w
+                    n += 1
+                w, h, a = rnd.uniform(0.02, 0.035), 0.8 * H, math.radians(rnd.uniform(9, 15))
+                if rnd.random() < 0.5 and s + h * math.sin(a) + 2 * w < L - 0.03:      # the last one leans on the row
+                    q = h * math.sin(a) + w * math.cos(a)
+                    one(s + q / 2 + 0.002, z + (h * math.cos(a) + w * math.sin(a)) / 2, w, h, min(dep - 0.05, 0.18), math.degrees(a))
+                    s += q
+                    n += 1
+            s += rnd.uniform(0.0, 0.08) if rnd.random() < 0.6 else rnd.uniform(0.1, 0.4)
+    cube = EAL.load_asset("/Engine/BasicShapes/Cube")
+    for q, xf in X.items():
+        scatter(cube, xf, "BGA_" + q).get_component_by_class(unreal.InstancedStaticMeshComponent).set_material(0, mat(q))
+    log(u"books %s: %d book shapes on %d shelf boards (added by this script, sizes and colours are drawing choices)" % (key, n, len(rows)))
 
 
 LOW_M = -25.0                                              # lower = the underside of a terrain body, not ground
@@ -1068,11 +1354,13 @@ def import_building(key):
             used.setdefault(role, []).append(lab)
             if role.startswith("glass"):
                 c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
-                if not lib:                                  # v1.56: clear panes only outside; set in every pass, the level is kept
-                    show = bool(CFG["panes"] or CFG.get("side") != "in" or re.search(r"mavi|blue", sl))
-                    a.set_actor_hidden_in_game(not show)
-                    c.set_visibility(show)
-                    log(u"  panes %s: %s" % (lab, "drawn" if show else "not drawn (inside picture: clear view of the sky)"))
+                if not lib:                                  # v1.73: always drawn; inside pictures get the clear pane with a mirror share
+                    clear = CFG.get("side") == "in" and not CFG["panes"] and not re.search(r"mavi|blue", sl)
+                    if clear:
+                        c.set_material(0, mat("pane"))
+                    a.set_actor_hidden_in_game(False)
+                    c.set_visibility(True)
+                    log(u"  panes %s: drawn%s" % (lab, u", clear with a mirror share" if clear else u""))
     for r, v in sorted(used.items()):
         log(u"  %s <- %s" % (r, u", ".join(sorted(v))[:260]))
     if miss:
@@ -1120,6 +1408,32 @@ def hdr_stats(path):
             if L > best[0]:
                 best = (L, x, el)
     return E, best[1] / float(w), math.degrees(best[2]), best[0]
+
+
+def sky_median(path):
+    """median brightness of the sky between 5 and 70 degrees of a small run-length .hdr"""
+    b = open(path, "rb").read()
+    i = b.index(b"\n\n") + 2
+    j = b.index(b"\n", i)
+    h, w = [int(x) for x in re.findall(rb"\d+", b[i:j])]
+    p, v = j + 1, []
+    for y in range(h // 2):
+        p += 4
+        ch = []
+        for _ in range(4):
+            row = bytearray()
+            while len(row) < w:
+                n = b[p]
+                if n > 128:
+                    row += bytes([b[p + 1]]) * (n - 128)
+                    p += 2
+                else:
+                    row += b[p + 1:p + 1 + n]
+                    p += n + 1
+            ch.append(row)
+        if 5 < 90 - (y + 0.5) * 180.0 / h < 70 and y % 3 == 0:
+            v += [(0.2126 * ch[0][x] + 0.7152 * ch[1][x] + 0.0722 * ch[2][x]) * 2.0 ** (ch[3][x] - 136) for x in range(0, w, 3)]
+    return sorted(v)[len(v) // 2]
 
 
 def pale_hdr(src, dst, share, sun=0.0, az=0.0, el=0.0):
@@ -1194,7 +1508,7 @@ def pale_hdr(src, dst, share, sun=0.0, az=0.0, el=0.0):
 
 def sky_master(cube):
     """what the camera sees behind everything: Is Sky + unlit, so the path tracer shows it but takes the light from the SkyLight"""
-    m, fresh = new_mat("M_Sky10")
+    m, fresh = new_mat("M_Sky18")
     if not fresh:
         return m
     sp(m, two_sided=True)
@@ -1211,7 +1525,7 @@ def sky_master(cube):
     mu = E(unreal.MaterialExpressionMultiply, 0, 0)
     # Mix: share of the drawn dusk colours (deep blue above, thin warm band where the photo is warm); the photo keeps its light and clouds
     mx = E(unreal.MaterialExpressionScalarParameter, -900, 450, parameter_name="Mix", default_value=0.0)
-    gr = E(unreal.MaterialExpressionCustom, -100, 200, output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT3, code=_NOISE + """
+    gr = E(unreal.MaterialExpressionCustom, -100, 200, output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT3, code=_NOISE_SKY + """
 float3 lw = float3(0.2126, 0.7152, 0.0722);
 float z = saturate(-V.z);
 float warm = saturate((C.r / max(C.b, 1e-6) - 0.85) / 0.5);
@@ -1222,17 +1536,21 @@ float3 g = z < 0.16 ? lerp(low, mid, smoothstep(0.02, 0.16, z)) : lerp(mid, top,
 float3 R = lerp(C, g * dot(C, lw) / dot(g, lw), K);
 float r = dot(C, lw) / max(M, 1e-6);
 float3 base = lerp(T.rgb, lerp(H.rgb, T.rgb, smoothstep(0.25, 0.8, z)), H.a);
-float3 pale = lerp(base, float3(1.0, 0.985, 0.965), smoothstep(0.35, 1.7, r) * (1.0 - 0.6 * H.a)) * L * pow(clamp(r, 0.5, 6.0), lerp(0.35, 0.12, H.a)) * lerp(0.94, 1.14, exp(-z * 7.0));
+float3 pale = lerp(base, float3(1.0, 0.985, 0.965), smoothstep(0.35, 1.7, r) * (1.0 - 0.9 * H.a)) * L * pow(clamp(r, 0.5, 6.0), lerp(0.35, 0.12, H.a)) * lerp(0.94, 1.14, exp(-z * 7.0));
 float2 p = -V.xy / (z + 0.12);
 float2 q = float2(dot(p, float2(0.574, 0.819)), dot(p, float2(-0.819, 0.574)));
-float2 c1 = float2(q.x * 1.5, q.y * 2.6) + 40.0;
+float2 c1 = float2(q.x * 2.1, q.y * 3.4) + Q;
 #define CL(u) ((ns.n(u) + 0.5 * ns.n((u) * 2.1 + 7.0) + 0.25 * ns.n((u) * 4.3 + 19.0) + 0.125 * ns.n((u) * 8.7 + 31.0)) / 1.875)
 float f0 = CL(c1), f1 = CL(c1 + float2(0.22, 0.30));
-float cloud = smoothstep(0.47, 0.66, f0) * smoothstep(0.02, 0.12, z);
-float lit = lerp(0.80, 1.06, saturate(0.5 + (f0 - f1) * 4.0));
-pale = lerp(pale, float3(1.0, 0.985, 0.965) * L * lit, 0.88 * H.a * cloud);
+float fe = f0 + 0.10 * (ns.n(c1 * 13.0 + 43.0) - 0.5) + 0.05 * (ns.n(c1 * 29.0 + 59.0) - 0.5);
+float cloud = smoothstep(0.53, 0.67, fe) * smoothstep(B, B + 0.10, z);
+float lit = lerp(1.2, 1.9, saturate(0.5 + (f0 - f1) * 4.0));
+pale = lerp(pale, float3(1.0, 0.985, 0.965) * L * lit, 0.97 * H.a * cloud);
 pale = lerp(pale, pale * W.rgb / max(dot(W.rgb, lw), 1e-3) * 1.02, W.a * exp(-z * 3.2));
-return lerp(R, pale, S);""", inputs=[sp(unreal.CustomInput(), input_name=q) for q in ("C", "V", "K", "T", "L", "S", "M", "W", "H")])
+if (S > 1.5) { float y = dot(C, lw); return C * T.rgb * L / max(M, 1e-6) / (1.0 + y / (M * 9.0)); }
+return lerp(R, pale, S);""", inputs=[sp(unreal.CustomInput(), input_name=q) for q in ("C", "V", "K", "T", "L", "S", "M", "W", "H", "B", "Q")])
+    sq = E(unreal.MaterialExpressionScalarParameter, -900, 1650, parameter_name="CloudShift", default_value=40.0)      # v1.63
+    sb = E(unreal.MaterialExpressionScalarParameter, -900, 1500, parameter_name="CloudLow", default_value=0.02)      # v1.62: sine of the height angle where drawn clouds begin
     sm = E(unreal.MaterialExpressionScalarParameter, -900, 1050, parameter_name="SkyMid", default_value=1.0)
     sw = E(unreal.MaterialExpressionVectorParameter, -900, 1200, parameter_name="SkyLow", default_value=unreal.LinearColor(1, 1, 1, 0))      # hue at the horizon, alpha = strength
     sh = E(unreal.MaterialExpressionVectorParameter, -900, 1350, parameter_name="SkyHalf", default_value=unreal.LinearColor(1, 1, 1, 0))     # v1.55: middle of the sky, alpha = drawn streaks on
@@ -1240,7 +1558,7 @@ return lerp(R, pale, S);""", inputs=[sp(unreal.CustomInput(), input_name=q) for 
     sl = E(unreal.MaterialExpressionScalarParameter, -900, 750, parameter_name="SkyLevel", default_value=1.0)
     ss_ = E(unreal.MaterialExpressionScalarParameter, -900, 900, parameter_name="SkyShare", default_value=0.0)
     ok = [ML.connect_material_expressions(tx, "RGB", gr, "C"), ML.connect_material_expressions(cv, "", gr, "V"),
-          ML.connect_material_expressions(mx, "", gr, "K"), ML.connect_material_expressions(st, "", gr, "T"), ML.connect_material_expressions(sl, "", gr, "L"), ML.connect_material_expressions(ss_, "", gr, "S"), ML.connect_material_expressions(sm, "", gr, "M"), ML.connect_material_expressions(sw, "RGBA", gr, "W"), ML.connect_material_expressions(sh, "RGBA", gr, "H"), ML.connect_material_expressions(cv, "", cu, "V"), ML.connect_material_expressions(an, "", cu, "A"),
+          ML.connect_material_expressions(mx, "", gr, "K"), ML.connect_material_expressions(st, "", gr, "T"), ML.connect_material_expressions(sl, "", gr, "L"), ML.connect_material_expressions(ss_, "", gr, "S"), ML.connect_material_expressions(sm, "", gr, "M"), ML.connect_material_expressions(sw, "RGBA", gr, "W"), ML.connect_material_expressions(sh, "RGBA", gr, "H"), ML.connect_material_expressions(sb, "", gr, "B"), ML.connect_material_expressions(sq, "", gr, "Q"), ML.connect_material_expressions(cv, "", cu, "V"), ML.connect_material_expressions(an, "", cu, "A"),
           ML.connect_material_expressions(cu, "", tx, ML.get_material_expression_input_names(tx)[0]),
           ML.connect_material_expressions(gr, "", mu, "A"),
           ML.connect_material_expressions(ga, "", mu, "B"), ML.connect_material_property(mu, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)]
@@ -1254,7 +1572,7 @@ return lerp(R, pale, S);""", inputs=[sp(unreal.CustomInput(), input_name=q) for 
 def sky(look, gz):
     global DATE
     L = LOOKS[look]
-    SK = PAL.get("sky_in", PAL["sky"]) if CFG.get("side") == "in" else PAL["sky"]      # what the camera sees; the light picture follows PAL["sky"]
+    SK = L.get("sky_in") or PAL.get("sky_in", PAL["sky"]) if CFG.get("side") == "in" else PAL["sky"]      # what the camera sees; the light picture follows PAL["sky"]
     DATE = L["date"]
     for aid in (L["hdri"], L.get("hdri_else")):
         f1, f4 = (os.path.join(HDR_DIR, "%s_%s.hdr" % (aid, r)) for r in ("1k", "4k"))
@@ -1312,6 +1630,26 @@ def sky(look, gz):
     while t < 24 and math.degrees(math.asin(sun_dir_enu(t)[2])) > L["elev"]:
         t += 1 / 60.0
     e, n, _ = sun_dir_enu(t)
+    bk = BACK.get(look)
+    if bk:                                                  # v1.79: what the camera sees: the photo itself
+        b1, b4 = (os.path.join(HDR_DIR, "%s_%s.hdr" % (bk[0], q)) for q in ("1k", "4k"))
+        _e, baz, _el, _pk = hdr_stats(b1)
+        res = "4k" if os.path.isfile(b4) else "1k"              # v1.81: the small photo where the large one is not on the PC (softer clouds)
+        if res == "1k":
+            b4 = b1
+            log(u"FLAG sky photo %s: only the 1k version is on this PC" % bk[0])
+        bmid, bp = sky_median(b1), GP + "/Sky/" + bk[0] + "_" + res
+        cube = EAL.load_asset(bp) if EAL.does_asset_exist(bp) else None
+        if cube is None:
+            q = unreal.AssetImportTask()
+            sp(q, filename=b4, destination_path=GP + "/Sky", automated=True, save=True, replace_existing=True)
+            AT.import_asset_tasks([q])
+            cube = next((o for o in (EAL.load_asset(str(z)) for z in q.get_editor_property("imported_object_paths")) if isinstance(o, unreal.TextureCube)), None)
+            if cube is None:
+                raise RuntimeError(u"sky photo %s did not come in as a cube map" % bk[0])
+        if cube.get_editor_property("compression_settings") != hc or cube.get_editor_property("max_texture_size") != 2048:
+            ssp(cube, max_texture_size=2048, compression_settings=hc)
+            EAL.save_loaded_asset(cube)
     th = math.radians(ROT.get(CFG.get("key"), 0.0))          # v1.54: survey -> the building's own x, y (before, own y counted as north)
     e, n = e * math.cos(th) + n * math.sin(th), -e * math.sin(th) + n * math.cos(th)
     SUN["az"] = math.atan2(e, n)
@@ -1336,7 +1674,7 @@ def sky(look, gz):
     dc.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
     ssp(dc, cast_shadow=False)
     mi = AT.create_asset("MI_Sky_%s_%d" % (look, int(time.time())), GP + "/Sky", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
-    ML.set_material_instance_parent(mi, sky_master(EAL.load_asset("/Engine/MapTemplates/Sky/DaylightAmbientCubemap") or cube))      # a small engine picture as default: else every later sky keeps the first one in memory
+    ML.set_material_instance_parent(mi, sky_master(light))      # default = the small light picture: same type as the sky photo (linear, HDR), little memory
     ML.set_material_instance_texture_parameter_value(mi, "Cube", cube)
     ML.set_material_instance_scalar_parameter_value(mi, "Angle", math.radians(ang))
     ML.set_material_instance_scalar_parameter_value(mi, "Gain", L["lux"] / max(E, 1e-9))
@@ -1346,12 +1684,23 @@ def sky(look, gz):
     ML.set_material_instance_scalar_parameter_value(mi, "SkyMid", mid)
     if len(SK) > 3:
         w = lin(SK[3])
-        ML.set_material_instance_vector_parameter_value(mi, "SkyLow", unreal.LinearColor(w.r, w.g, w.b, 1.0))
+        ML.set_material_instance_vector_parameter_value(mi, "SkyLow", unreal.LinearColor(w.r, w.g, w.b, SK[5] if len(SK) > 5 else 1.0))      # v1.58: strength of the horizon hue
     if len(SK) > 4:
         w = lin(SK[4])
         ML.set_material_instance_vector_parameter_value(mi, "SkyHalf", unreal.LinearColor(w.r, w.g, w.b, 1.0))
     ML.set_material_instance_scalar_parameter_value(mi, "SkyShare", SK[1])
+    ML.set_material_instance_scalar_parameter_value(mi, "CloudShift", CLOUD_SHIFT["in" if CFG.get("side") == "in" else "out"])
+    ML.set_material_instance_scalar_parameter_value(mi, "CloudLow", CLOUD_LOW["in" if CFG.get("side") == "in" else "out"])
     ML.update_material_instance(mi)
+    if bk:
+        w = lin(SK[0])
+        ML.set_material_instance_scalar_parameter_value(mi, "Angle", math.radians((baz * 360.0 + SKY_YAW0 - want) % 360.0))
+        ML.set_material_instance_scalar_parameter_value(mi, "SkyShare", 2.0)
+        ML.set_material_instance_scalar_parameter_value(mi, "SkyMid", bmid)
+        ML.set_material_instance_vector_parameter_value(mi, "SkyTint", unreal.LinearColor(*(bk[1] + (1.0,))))
+        ML.set_material_instance_scalar_parameter_value(mi, "SkyLevel", bk[2] * (0.2126 * w.r + 0.7152 * w.g + 0.0722 * w.b) * SK[2] * E / math.pi)
+        ML.update_material_instance(mi)
+        log(u"sky seen by the camera: photo %s (Poly Haven, CC0), its sun side turned to the sun of the picture, median %.3f; no drawn clouds" % (bk[0], bmid))
     dc.set_material(0, mi)
     log(u"sky %s: %s, flat-ground illuminance %.3g at intensity 1 -> x %.4g = %.0f lux in the picture, light on the scene x %.1f (fill, drawing choice); brightest side at %.0f deg "
         u"elevation, turned to the real sun (%s %02d:%02d, azimuth %.0f deg from the building's own y axis, elevation %.0f)" % (
@@ -1402,17 +1751,21 @@ def edge(p, r):
     return best
 
 
-def room_lights(J, look):
+def room_lights(J, look, more=1.0):
     """light on a grid inside every zone; lumens = lux x area share / 0.55 (light that reaches the floor: a planning factor, drawing choice).
     v1.55: point lights without size (nothing to see, nothing to mirror) below the ceiling; CFG "strips": the glowing ceiling strips of v1.46 - v1.54"""
     n, lost = 0, []
     strips, out = CFG.get("strips"), CFG.get("side") == "out"
     kelvin = LOOKS[look].get("room_k_out", LOOKS[look]["room_k"]) if out else LOOKS[look]["room_k"]
-    lux = (1.0 if strips else FILL_SHARE) * LOOKS[look].get("room_lux_out", LOOKS[look]["room_lux"]) if out else (1.0 if strips else FILL_SHARE) * LOOKS[look]["room_lux"]   # v1.53
+    share = 1.0 if strips else LOOKS[look].get("fill_share", FILL_SHARE)
+    lux = share * LOOKS[look].get("room_lux_out", LOOKS[look]["room_lux"]) if out else share * LOOKS[look]["room_lux"]   # v1.53
+    lux *= more                                             # v1.71
     for r in J["rooms"]:
         x0, x1 = min(p[0] for p in r["poly"]), max(p[0] for p in r["poly"])
         y0, y1 = min(p[1] for p in r["poly"]), max(p[1] for p in r["poly"])
-        nx, ny = max(1, int(round((x1 - x0) / 3.6))), max(1, int(round((y1 - y0) / 3.6)))
+        low = not strips and not out and r["z1"] - r["z0"] < 4.0    # v1.72
+        grid = 2.4 if low else 3.6
+        nx, ny = max(1, int(round((x1 - x0) / grid))), max(1, int(round((y1 - y0) / grid)))
         P = [(x0 + (i + .5) * (x1 - x0) / nx, y0 + (j + .5) * (y1 - y0) / ny) for i in range(nx) for j in range(ny)]
         P = [p for p in P if inside(p, r["poly"]) and edge(p, r["poly"]) > 0.35]
         if not P:
@@ -1423,10 +1776,10 @@ def room_lights(J, look):
             h, hx, hy = (trace((x + i, y + j, z), (x + i, y + j, z + 1200)) for i, j in ((0, 0), (25, 0), (0, 25)))
             top = h.z if h else r["z1"] * 100
             if not strips:
-                c = spawn(unreal.PointLight, (x, y, min(top - 40, r["z0"] * 100 + 220)), None, "BGA_room").get_component_by_class(unreal.PointLightComponent)
+                c = spawn(unreal.PointLight, (x, y, min(top - 40, r["z0"] * 100 + (195 if low and top - r["z0"] * 100 < 400 else 220 if more == 1.0 else max(220, 0.55 * (top - r["z0"] * 100))))), None, "BGA_room").get_component_by_class(unreal.PointLightComponent)
                 c.set_mobility(unreal.ComponentMobility.MOVABLE)
                 ssp(c, intensity_units=unreal.LightUnits.LUMENS, intensity=lux * r["area"] / len(P) / 0.55, use_temperature=True, temperature=kelvin,
-                    source_radius=0.0, soft_source_radius=0.0, source_length=0.0, attenuation_radius=2500.0 if out else 500.0, cast_shadows=out)      # inside no shadows: a grid of points would throw a grid of them
+                    source_radius=0.0, soft_source_radius=0.0, source_length=0.0, attenuation_radius=2500.0 if out else 500.0 if more == 1.0 else 900.0, cast_shadows=out)      # inside no shadows: a grid of points would throw a grid of them
                 n += 1
                 continue
             sx, sy = ((q.z - h.z) / 25.0 if h and q and abs(q.z - h.z) < 25 else 0.0 for q in (hx, hy))   # slope of the ceiling
@@ -1680,6 +2033,7 @@ LIFE = {
         "lamps": [(x, y, 2.15) for x in (10.9, 13.0, 16.6, 18.7, 21.3) for y in (8.2, 10.8)],      # over his tables; none at x 8.3, right before the camera
     },
 }
+LIFE["begum_slim"] = LIFE["begum"]
 _LX, _LN, _LANT = {}, {}, []                              # meshes to place, counts, lanterns to light
 
 
@@ -1707,13 +2061,13 @@ def thing(aid, part, x, y, z, yaw, k):
 
 def glow(level):
     """v1.55: glowing surface of a lamp, level in cd/m2"""
-    m, fresh = new_mat("M_Glow1")
+    m, fresh = new_mat("M_Glow2")
     if fresh:
         sp(m, two_sided=True)
         c = sp(ML.create_material_expression(m, unreal.MaterialExpressionVectorParameter, -400, 0), parameter_name="Glow")
         k = sp(ML.create_material_expression(m, unreal.MaterialExpressionScalarParameter, -400, 200), parameter_name="Level", default_value=1.0)
         u = ML.create_material_expression(m, unreal.MaterialExpressionMultiply, -200, 0)
-        b = sp(ML.create_material_expression(m, unreal.MaterialExpressionConstant, -400, 400), r=0.6)
+        b = sp(ML.create_material_expression(m, unreal.MaterialExpressionConstant, -400, 400), r=0.15)
         if not all([ML.connect_material_expressions(c, "", u, "A"), ML.connect_material_expressions(k, "", u, "B"), ML.connect_material_property(u, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR),
                     ML.connect_material_property(b, "", unreal.MaterialProperty.MP_BASE_COLOR), ML.connect_material_property(b, "", unreal.MaterialProperty.MP_ROUGHNESS)]):
             log(u"FLAG lamp glow: material not connected")
@@ -1831,7 +2185,59 @@ def life(J, key, C):
     if (D.get("lamps") or _LANT) and not lit:
         log(u"FLAG lamps %s: no shade, bulb or pane found by name in the lamp models: they do not glow" % key)
     log(u"added life %s (Poly Haven CC0, not in Archicad): %s" % (key, u", ".join(u"%d x %s" % (v, k) for k, v in sorted(_LN.items())) or u"none"))
-    log(u"people: none (no free natural-looking 3D people chosen yet; BGA_PEOPLE is kept for them)")
+
+
+def person(fid):
+    """v1.77: mesh of one posed figure (GLB, metres, hips over the origin, looks to the south at yaw 0)"""
+    dst = "%s/People/%s" % (GP, fid)
+    get = lambda c: [m for m in (EAL.load_asset(p) for p in (EAL.list_assets(dst, recursive=True) if EAL.does_directory_exist(dst) else [])) if isinstance(m, c)]
+    ms = get(unreal.StaticMesh)
+    if not ms:
+        src = os.path.join(UEC, "people", fid, fid + ".glb")
+        if not os.path.isfile(src):
+            return None
+        pa = unreal.ImportAssetParameters()
+        sp(pa, is_automated=True)
+        unreal.InterchangeManager.get_interchange_manager_scripted().import_asset(dst, unreal.InterchangeManager.create_source_data(src), pa)
+        ms = get(unreal.StaticMesh)
+        for m in ms:
+            nanite_off(m)
+        for x in get(unreal.Texture2D):
+            ssp(x, never_stream=True)                       # the path tracer must find the full size in memory
+        EAL.save_directory(dst, only_if_is_dirty=False, recursive=True)
+    return ms[0] if len(ms) == 1 else None
+
+
+def people(key, views):
+    """v1.77: the figures of the first picture that has a list; places come from bergama_ue5_people_v1.py"""
+    p = os.path.join(IFC_DIR, key + "_people.json")
+    L = json.load(open(p, encoding="utf-8")) if os.path.isfile(p) else {"views": {}}
+    v = next((q for q in [CFG.get("people_of")] + list(views) if L["views"].get(q)), None)
+    if not v or not CFG.get("life", 1):
+        log(u"people %s: none (no list for %s)" % (key, u", ".join(views)))
+        return
+    n = 0
+    for q in L["views"][v]:
+        m = person(q["id"])
+        if not m:
+            log(u"FLAG person %s: no single mesh after the import" % q["id"])
+            continue
+        b, yaw = m.get_bounding_box(), -q["face"] - 90.0
+        if not 100 < b.max.z - b.min.z < 200 or abs(b.min.z) > 3:
+            log(u"FLAG person %s: %.0f cm high from %.0f cm: left out" % (q["id"], b.max.z - b.min.z, b.min.z))
+            continue
+        scatter(m, [unreal.Transform(unreal.Vector(q["x"] * 100, -q["y"] * 100, q["z"] * 100), unreal.Rotator(roll=0, pitch=0, yaw=yaw), unreal.Vector(1, 1, 1))], "BGA_person_" + q["id"])
+        if q.get("cushion"):
+            x, y, z, h = q["cushion"]
+            a = spawn(unreal.StaticMeshActor, (x * 100, -y * 100, (z + h / 2) * 100), unreal.Rotator(roll=0, pitch=0, yaw=yaw), "BGA_env")
+            c = a.get_component_by_class(unreal.StaticMeshComponent)
+            c.set_mobility(unreal.ComponentMobility.MOVABLE)
+            c.set_static_mesh(EAL.load_asset("/Engine/BasicShapes/Cube"))
+            c.set_material(0, mat("fabric"))
+            a.set_actor_scale3d(unreal.Vector(0.36, 0.36, h))
+        n += 1
+        log(u"  person %s at %.2f, %.2f, %.2f m, on %s: %s%s" % (q["id"], q["x"], q["y"], q["z"], q["on"], q["why"], u", cushion %.0f mm" % (q["cushion"][3] * 1000) if q.get("cushion") else ""))
+    log(u"people %s %s: %d figures, %d cushions; additions in Unreal, not in Archicad. Credit: %s" % (key, v, n, sum("cushion" in q for q in L["views"][v]), L["credit"]))
 
 
 def png_cached(path):
@@ -1998,6 +2404,333 @@ def beds(J, Q, put, rnd, out, dist):
     return n
 
 
+# v1.73: Aras's own plant models (his downloads of 2 December, CC BY 4.0, name the makers): file, (slot pattern, colour map, mask map or None, wood)
+GREEN = {
+    "bush": ("bush/source/Bush models pack.fbx", ((r"bark", "bush/textures/Bush_bark_basecolor.png", None, True), (r"brunch", "bush/textures/Brunch_clusters_RGBA.png", None, False)), (1.15, 1.15, 1.25), "Bush models pack by LOLIPOP"),
+    "tamarisk": ("tamarisk/lod0/Tamarix gallica HD_Small tree no flower mat 0_LOD0.fbx", tuple(
+        [(r"bark.0%d" % i_, "tamarisk/lod0/Tamarix_gallica_HD_Tamarix_bark_0%d_LOD0_Color.png" % i_, None, True) for i_ in (1, 2)] +
+        [(r"brch.%d" % i_, "tamarisk/lod0/Tamarix_gallica_HD_Tamarix_brch_%d_Tamarix_branch_0%d_LOD0_Color.png" % (i_, i_), "tamarisk/lod0/Tamarix_gallica_HD_Tamarix_brch_%d_Tamarix_branch_0%d_a_LOD0_Transparency.png" % (i_, i_), False) for i_ in (1, 2)]),
+        (0.8, 0.85, 0.95), "French tamarisk by PlantCatalog"),
+    "reed": ("reed/reeds.glb", ((r"stem", "reed/reed_stem.png", None, True), (r"leaf", "reed/reed_leaf.png", None, False)), (0.95, 1.15, 0.8), "Reed Plants Pack by Nicholas-3D"),
+}
+
+
+def aras(kind):
+    """meshes of one of Aras's plant models with their own colour and mask maps -> [(mesh, height cm, underside cm)]"""
+    if "aras_" + kind in _VEG:
+        return _VEG["aras_" + kind]
+    fn, slots, tint, who = GREEN[kind]
+    root, dst, out = os.path.join(UEC, "plants_aras"), "/Game/Bergama/Veg/aras_" + kind, []
+    get = lambda: [m for m in (EAL.load_asset(p) for p in (EAL.list_assets(dst, recursive=True) if EAL.does_directory_exist(dst) else [])) if isinstance(m, unreal.StaticMesh)]
+    src = os.path.join(root, *fn.split("/"))
+    if not get() and os.path.isfile(src):
+        if src.endswith(".glb"):
+            pa = unreal.ImportAssetParameters()
+            sp(pa, is_automated=True)
+            unreal.InterchangeManager.get_interchange_manager_scripted().import_asset(dst, unreal.InterchangeManager.create_source_data(src), pa)
+        else:
+            q = unreal.AssetImportTask()
+            sp(q, filename=src, destination_path=dst, automated=True, save=True, replace_existing=True)
+            AT.import_asset_tasks([q])
+        EAL.save_directory(dst, only_if_is_dirty=False, recursive=True)
+    made = {}
+    for m in get():
+        if re.search(r"billboard|ground|man.?ref|lod[1-9]", m.get_name().lower()):
+            continue
+        hit = 0
+        nanite_off(m)
+        for i, s in enumerate(m.get_editor_property("static_materials")):
+            nm = str(s.get_editor_property("material_slot_name")).lower()
+            row = next((q for q in slots if re.search(q[0], nm)), None)
+            if not row:
+                continue
+            if row[0] not in made:
+                an = "MI_aras_%s_%s" % (kind, re.sub(r"\W", "_", row[0]))
+                p = GP + "/Veg/" + an
+                mi = EAL.load_asset(p) if EAL.does_asset_exist(p) else AT.create_asset(an, GP + "/Veg", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+                ML.set_material_instance_parent(mi, leaf_master())
+                f = [os.path.join(root, *q.split("/")) if q else None for q in row[1:3]]
+                ML.set_material_instance_texture_parameter_value(mi, "Col", veg_tex("aras", f[0], "col"))
+                if f[1]:
+                    ML.set_material_instance_texture_parameter_value(mi, "Alpha", veg_tex("aras", f[1], "alpha"))
+                wood = row[3]
+                ML.set_material_instance_vector_parameter_value(mi, "Mask", unreal.LinearColor(*((0, 0, 0, 1) if wood else (1, 0, 0, 0) if f[1] else (0, 0, 1, 0))))
+                ML.set_material_instance_vector_parameter_value(mi, "Tint", unreal.LinearColor(*(((0.8,) * 3 if wood else tint) + (1,))))
+                for k, v in (("Through", 0.0 if wood else PAL["through"]), ("Bark", 0.0), ("Grey", 0.35), ("Rough", 0.9 if wood else 0.65), ("Patch", 0.0)):
+                    ML.set_material_instance_scalar_parameter_value(mi, k, v)
+                ML.update_material_instance(mi)
+                EAL.save_loaded_asset(mi)
+                made[row[0]] = mi
+            m.set_material(i, made[row[0]])
+            hit += 1
+        if hit:
+            EAL.save_loaded_asset(m)
+            b = m.get_bounding_box()
+            out.append((m, max(b.max.z - b.min.z, 0.01), b.min.z))
+    if not out:
+        log(u"FLAG plants %s: no usable mesh from %s" % (kind, src))
+    log(u"plants %s (%s, CC BY 4.0): %s" % (kind, who, u", ".join(u"%s %.2f m" % (m.get_name(), h / 100) for m, h, _z in out)))
+    _VEG["aras_" + kind] = out
+    return out
+
+
+def vn(x, y, s, k):
+    """smooth random field 0 - 1, spots about s metres wide, k = number of the field"""
+    x, y = x / s, y / s
+    i, j = math.floor(x), math.floor(y)
+    u, v = x - i, y - j
+    u, v = u * u * (3 - 2 * u), v * v * (3 - 2 * v)
+    f = lambda a, b: math.modf(abs(math.sin(a * 127.1 + b * 311.7 + k * 74.7) * 43758.5453))[0]
+    return (f(i, j) * (1 - u) + f(i + 1, j) * u) * (1 - v) + (f(i, j + 1) * (1 - u) + f(i + 1, j + 1) * u) * v
+
+
+def meadow(p, J, r):
+    """v1.80: height of the grass against the mown lawn: patches of long grass, short within 5 m of the building and low before the camera"""
+    if J["lo"][0] - 5 < p[0] < J["hi"][0] + 5 and J["lo"][1] - 5 < p[1] < J["hi"][1] + 5:
+        return 1.0
+    v = 0.7 * vn(p[0], p[1], 8.0, 5) + 0.3 * vn(p[0], p[1], 2.5, 6)
+    return min(1.0 + max(0.0, v - 0.34) * 11.0, 1.0 + 0.15 * r)
+
+
+# v1.81 (Aras 24 Dec "here looks bald"): leaf tones: gain on the plant's own tint (r, g, b), share of grey taken in
+TONES = [((1.0, 1.0, 1.0), None), ((1.55, 1.35, 0.70), 0.10), ((0.62, 0.86, 0.78), 0.20), ((1.30, 1.28, 1.25), 0.70)]      # own green, yellow-green, dark blue-green, silver
+_TONE = {}
+
+
+def toned(mi, k):
+    """the same leaf material in another green; bark stays as it is"""
+    if not isinstance(mi, unreal.MaterialInstanceConstant) or ML.get_material_instance_scalar_parameter_value(mi, "Through") <= 0:
+        return mi
+    n = "%s_t%d" % (mi.get_name(), k)
+    if n not in _TONE:
+        p = GP + "/Veg/" + n
+        q = EAL.load_asset(p) if EAL.does_asset_exist(p) else AT.create_asset(n, GP + "/Veg", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+        ML.set_material_instance_parent(q, mi)
+        w, (g, grey) = ML.get_material_instance_vector_parameter_value(mi, "Tint"), TONES[k]
+        ML.set_material_instance_vector_parameter_value(q, "Tint", unreal.LinearColor(w.r * g[0], w.g * g[1], w.b * g[2], 1))
+        ML.set_material_instance_scalar_parameter_value(q, "Grey", grey)
+        ML.update_material_instance(q)
+        EAL.save_loaded_asset(q)
+        _TONE[n] = q
+    return _TONE[n]
+
+
+def tone_at(x, y, k=11):
+    """one tone per drift of about 7 m"""
+    v = vn(x, y, 7.0, k)
+    return 1 if v < 0.30 else 0 if v < 0.52 else 2 if v < 0.72 else 3
+
+
+INSIDE = []                                                 # v1.81: the inside cameras of a pass without outside views
+
+
+def greens(key, J, cams, put, gr, spots, dist):
+    """v1.73 (Aras: "no bushes ... you need to add those"): loose groups on every green area of the site and reeds along the water. Kinds and heights after the project's plant
+    list (bergama_plant_sheet_v1_2.py): rosemary 0.5 - 1.0 m, chaste tree 1 - 3 m, tamarisk, common reed; the models only stand for them. Number and places are drawing choices.
+    1 m clear of every path, 1.2 m of the building's paving; before a building plants stay under the line of sight to its foot + 0.6 m"""
+    rnd, N, c = random.Random(301 + sum(map(ord, FRAME_OF.get(key, key)))), gr.n, gr.c
+    green = [bool(re.search(GRASSY, q.lower())) for q in gr.names]
+    wet = [("water" in q.lower()) for q in gr.names]
+    bank = [green[i] or bool(re.search(r"stonework - 13", q.lower())) for i, q in enumerate(gr.names)]
+    is_ = lambda T, i, j: 0 <= i < N and 0 <= j < N and gr.k[i][j] >= 0 and T[gr.k[i][j]]
+    free = lambda i, j: (i, j) not in wall and all(is_(green, i + a, j + b) for a, b in ((0, 0), (2, 0), (-2, 0), (0, 2), (0, -2), (1, 1), (-1, 1), (1, -1), (-1, -1)))
+    wall, wp = set(), os.path.join(IFC_DIR, SITE_OF.get(key, key) + "_bank.json")      # v1.75: cells within 0.6 m of a bank wall stay free
+    for x0, y0, x1, y1, _b, _t, w in json.load(open(wp))["rows"] if os.path.isfile(wp) else []:
+        n = max(1, int(math.hypot(x1 - x0, y1 - y0) / 0.25))
+        rr = 0.6 + w / 2
+        for k in range(n + 1):
+            x, y = x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n
+            for i in range(int((x - rr - gr.x0) // c), int((x + rr - gr.x0) // c) + 1):
+                for j in range(int((y - rr - gr.y0) // c), int((y + rr - gr.y0) // c) + 1):
+                    wall.add((i, j))
+    cp = os.path.join(IFC_DIR, SITE_OF.get(key, key) + "_clear.json")
+    if os.path.isfile(cp):                                   # v1.81: 0.9 m round benches, chairs, tables of the site (bergama_ue5_clear_spots_v1.py)
+        for i, j in json.load(open(cp))["cells"]:
+            a, b = int(((i + 0.5) * 0.5 - gr.x0) // c), int(((j + 0.5) * 0.5 - gr.y0) // c)
+            wall.add((a, b))
+    else:
+        log(u"FLAG added planting %s: no %s: plants may stand at the seats" % (key, os.path.basename(cp)))
+    eyes, wide = [], []
+    for cam in cams:
+        x, y, z = cam["pos"]
+        d = math.hypot(cam["to"][0] - x, cam["to"][1] - y)
+        q_ = [math.atan2((u - x) * (cam["to"][1] - y) - (v - y) * (cam["to"][0] - x), (u - x) * (cam["to"][0] - x) + (v - y) * (cam["to"][1] - y)) for r_ in J["pave"] for u, v in r_]
+        wide.append((min(q_) - 0.03, max(q_) + 0.03) if q_ else (-9.0, 9.0))      # v1.81: the part of the picture that holds the building
+        eyes.append((x, y, z, (cam["to"][0] - x) / d, (cam["to"][1] - y) / d, d, math.atan(18.0 / cam["lens"]) + 0.05))
+
+    def cap(p, z):                                          # greatest height at p that keeps the pictures open
+        top = 9.0
+        for (x, y, ez, vx, vy, d, half), (w0, w1) in zip(eyes, wide):
+            dx, dy = p[0] - x, p[1] - y
+            r_ = math.hypot(dx, dy)
+            if r_ < 3.5:
+                return 0.0
+            f = dx * vx + dy * vy
+            if f <= 0 or abs(math.atan2(dx * vy - dy * vx, f)) > half or f > d:
+                continue
+            if not w0 < math.atan2(dx * vy - dy * vx, f) < w1:   # beside the building nothing is hidden: only the plants right before the camera stay low
+                top = min(top, max(0.35, (r_ - 2.0) * 0.12) if r_ < 14 else 9.0)
+                continue
+            top = min(top, max(0.5, ez + (J["ground_z"] - ez) * f / d + 0.6 - z), max(0.35, (r_ - 2.0) * 0.12) if r_ < 14 else 9.0)
+        return top
+    bush = aras("bush")
+    size = lambda w: [q for q in bush if w in q[0].get_name().lower()] or bush
+    if len(bush) < 3:                                        # the pack did not come in: the free shrubs already used
+        bush = [(m, m.get_bounding_box().max.z - m.get_bounding_box().min.z, m.get_bounding_box().min.z) for a_, v in SHRUBS.items() for m in veg(a_, v[0])]
+    small, medium, big = size("small"), size("medium"), size("big")
+    low = [(m, m.get_bounding_box().max.z - m.get_bounding_box().min.z, m.get_bounding_box().min.z) for a_, v in LOW.items() for m in veg(a_, v[0])]
+    tam, reed, cnt = aras("tamarisk"), aras("reed"), {}
+
+    def one(R, p, h, what):
+        i, j = int((p[0] - gr.x0) / c), int((p[1] - gr.y0) / c)
+        if not R or not free(i, j) or dist(p) < 1.2:
+            return
+        z = gr.at(p)[0]
+        t_ = cap(p, z) if z is not None else 0.0
+        if t_ < 0.3:
+            return
+        m, hm, lo = rnd.choice(R)
+        s = min(h, t_) * 100.0 / hm
+        put(m, p, s, -lo * s, z, 1.0, rnd.uniform(0, 360), tone_at(p[0], p[1], 11 if h > 0.45 else 12))
+        cnt[what] = cnt.get(what, 0) + 1
+    cells = [(i, j) for i in range(N) for j in range(N) if is_(green, i, j)]
+    rnd.shuffle(cells)
+    # v1.80 (Aras 24 Dec "better and more detailed greenary", 29 Nov: beds dense and overlapping): drifts of one kind each, zoned by the distance to the water
+    far, ring = {(i, j): 0.0 for i in range(N) for j in range(N) if is_(wet, i, j)}, []
+    ring = list(far)
+    for step in range(1, int(40 / c)):
+        nxt = []
+        for i, j in ring:
+            for q in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
+                if q not in far and 0 <= q[0] < N and 0 <= q[1] < N:
+                    far[q] = step * c
+                    nxt.append(q)
+        ring = nxt
+
+    def seen(p, reach=130.0):
+        for x, y, _z, vx, vy, _d, half in eyes:
+            dx, dy = p[0] - x, p[1] - y
+            if math.hypot(dx, dy) < reach and abs(math.atan2(dx * vy - dy * vx, dx * vx + dy * vy)) < half:
+                return True
+        return False
+    tall = [(m, m.get_bounding_box().max.z - m.get_bounding_box().min.z, m.get_bounding_box().min.z) for a_, tn in GRASS.items() for m in veg(a_, tn) if not any(w in m.get_name().lower() for w in GRASS_SKIP)]
+    # v1.81: a third kind of shrub with another leaf and green, so that not every group looks alike
+    other = [(m, m.get_bounding_box().max.z - m.get_bounding_box().min.z, m.get_bounding_box().min.z) for a_, v in SHRUBS.items() for m in veg(a_, (v[0][0] * 1.25, v[0][1] * 1.05, v[0][2] * 0.7))]
+    mow = lambda x, y: J["lo"][0] - 3 < x < J["hi"][0] + 3 and J["lo"][1] - 3 < y < J["hi"][1] + 3
+    ng = nm = 0
+    for i, j in cells:
+        x, y = gr.x0 + (i + 0.5) * c, gr.y0 + (j + 0.5) * c
+        dw, vis = far.get((i, j), 99.0), seen((x, y))
+        thr = (0.34 if dw < 14 else 0.41 if dw < 35 else 0.47) + (0.0 if vis else 0.10)
+        g = 0.65 * vn(x, y, 9.0, 1) + 0.35 * vn(x, y, 3.5, 2)
+        if g < thr and vis and not INSIDE and free(i, j) and not mow(x, y):      # v1.81: no bare lawn between the groups: long grass, ground plants, single bushes
+            f_, k = vn(x, y, 6.0, 13), c * c
+            for R, share, h0, h1, what in ((tall, 2.0 * f_ + 2.0, 0.30, 0.65, u"meadow grass clumps 0.30 - 0.65 m"), (low, 1.3 * (1.0 - f_), 0.25, 0.5, u"ground plants 0.25 - 0.5 m"),
+                                           (small, 0.22, 0.4, 0.9, u"low bushes 0.5 - 1.0 m (rosemary)"), (other, 0.05, 0.5, 1.2, u"other shrubs 0.5 - 1.3 m")):
+                for _ in range(int(share * k + rnd.random())):
+                    one(R, (x + rnd.uniform(-0.6, 0.6) * c, y + rnd.uniform(-0.6, 0.6) * c), rnd.uniform(h0, h1), what)
+            nm += 1
+            continue
+        if g < thr or not free(i, j):
+            continue
+        if INSIDE:                                          # inside pictures: only what the windows show, else the graphics memory runs full
+            if all(math.hypot(x - q["pos"][0], y - q["pos"][1]) > 70 or (x - q["pos"][0]) * (q["to"][0] - q["pos"][0]) + (y - q["pos"][1]) * (q["to"][1] - q["pos"][1]) < 0 for q in INSIDE):
+                continue
+            vis = False
+        ng += 1
+        core, kind, k = min(1.0, (g - thr) / 0.15), vn(x, y, 14.0, 3), c * c * (1.0 if vis else 0.33)
+        near = lambda: (x + rnd.uniform(-0.6, 0.6) * c, y + rnd.uniform(-0.6, 0.6) * c)
+        rows = [(tall, 2.5 if dw < 16 else 1.0, 0.35, 0.75, u"tall grass clumps 0.35 - 0.75 m"),
+                (low, 2.0 if vis else 0.0, 0.25, 0.5, u"ground plants 0.25 - 0.5 m"),
+                (small, 1.3 if kind < 0.5 else 0.5, 0.5, 1.0, u"low bushes 0.5 - 1.0 m (rosemary)"),
+                (medium, (0.10 if kind < 0.5 else 0.30) * core, 1.0, 1.9, u"bushes 1.0 - 2.6 m (chaste tree)"),
+                (big, (0.02 if kind < 0.5 else 0.10) * core if dw > 6 else 0.0, 1.6, 2.6, u"bushes 1.0 - 2.6 m (chaste tree)"),
+                (tam, 0.008 * core if 2 < dw < 25 else 0.0, 3.0, 4.5, u"tamarisk 3.0 - 4.5 m")]
+        if 0.36 < vn(x, y, 11.0, 4) < 0.52 and other and not INSIDE:       # groups of the third kind in place of the bush groups
+            rows[2:5] = [(other, 0.9, 0.5, 1.3, u"other shrubs 0.5 - 1.3 m")]
+        if INSIDE:
+            rows = [q for q in rows if q[0] is not big and q[0] is not tam]
+        for R, share, h0, h1, what in rows:
+            for _ in range(int(share * k + rnd.random())):
+                p = near()
+                if what[0] == "t" and R is tam and (cap(p, gr.at(p)[0] or 0.0) < 3.0 or dist(p) < 5 or any(math.hypot(p[0] - a[0], p[1] - a[1]) < 5 for a in spots)):
+                    continue
+                one(R, p, rnd.uniform(h0, h1) * (0.7 + 0.3 * core), what)      # lower at the rim of a group
+    log(u"open lawn in the pictures filled with meadow: %.0f m2" % (nm * c * c))
+    new, few = [], 0                                         # v1.81: a few more trees where the site has none; before the building only in the outer thirds of the picture, 4 at most
+    W3 = int(3.0 / c)
+    for i, j in cells if not INSIDE else []:
+        x, y = gr.x0 + (i + 0.5) * c, gr.y0 + (j + 0.5) * c
+        if len(new) >= 18:
+            break
+        if not seen((x, y), 160.0) or dist((x, y)) < 8 or any(math.hypot(x - q[0], y - q[1]) < 11 for q in spots) or any(math.hypot(x - q[0], y - q[1]) < 20 for q in eyes):
+            continue
+        if not all(is_(green, i + a, j + b) and (i + a, j + b) not in wall for a in (-W3, 0, W3) for b in (-W3, 0, W3)):
+            continue
+        z = gr.at((x, y))[0]
+        if z is None:
+            continue
+        hold = cap((x, y), z) < 6.0
+        if hold:
+            mid = False
+            for ex, ey, _z, vx, vy, _d, half in eyes:
+                a = abs(math.atan2((x - ex) * vy - (y - ey) * vx, (x - ex) * vx + (y - ey) * vy))
+                mid = mid or a < 0.45 * half
+            if mid or few >= 4:
+                continue
+            few += 1
+        s_ = "tamarisk" if far.get((i, j), 99.0) < 10 and aras("tamarisk") else rnd.choice(("olive", "olive", "ash", "plane"))
+        h = rnd.uniform(3.5, 5.0) if s_ == "tamarisk" else rnd.uniform(4.5, 6.5) if s_ == "olive" or hold else rnd.uniform(7.0, 11.0)
+        if s_ == "tamarisk":
+            m, hm, lo = rnd.choice(aras("tamarisk"))
+        else:
+            m = rnd.choice(veg(SPECIES[s_], LEAF_TINT))
+            b_ = m.get_bounding_box()
+            hm, lo = b_.max.z - b_.min.z, b_.min.z
+        put(m, (x, y), h * 100 / hm, -lo * h * 100 / hm - 8.0, z, 1.0, rnd.uniform(0, 360), rnd.randrange(3))
+        spots.append((x, y))
+        new.append(s_)
+    log(u"added trees %s (additions, not in Archicad): %d: %s; %d of them before the building, in the outer thirds of the picture" % (key, len(new), u", ".join(u"%d %s" % (new.count(q), q) for q in sorted(set(new))) or u"none", few))
+    E = {}
+    for i in range(N):
+        for j in range(N):
+            if is_(wet, i, j) and not all(is_(wet, i + a, j + b) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                w_ = int(3.0 / c)
+                for a in range(-w_, w_ + 1):
+                    for b in range(-w_, w_ + 1):
+                        d_ = math.hypot(a, b) * c
+                        if 0 < d_ <= 3.0 and (i + a, j + b) not in wall and is_(bank, i + a, j + b) and gr.z[i + a][j + b] < gr.z[i][j] + 1.2:
+                            E[(i + a, j + b)] = min(d_, E.get((i + a, j + b), 9.0))
+    nr = 0
+    S = []                                                  # v1.80: stones at the water line
+    for i, j in sorted(E) if reed else []:
+        x, y = gr.x0 + (i + 0.5) * c, gr.y0 + (j + 0.5) * c
+        vis = seen((x, y))
+        if vis and E[(i, j)] < 1.2 and rnd.random() < 0.02 * (0.3 + 1.4 * vn(x, y, 5.0, 8)):
+            z, w = gr.at((x, y))[0], 0.18 + 0.9 * rnd.random() ** 3
+            if z is not None and all(math.hypot(x - e[0], y - e[1]) > 3 for e in eyes):
+                S.append(unreal.Transform(unreal.Vector(x * 100, -y * 100, (z + 0.05 * w) * 100), unreal.Rotator(roll=rnd.uniform(-12, 12), pitch=rnd.uniform(-12, 12), yaw=rnd.uniform(0, 360)), unreal.Vector(w, w * rnd.uniform(0.6, 0.9), w * rnd.uniform(0.4, 0.65))))
+        thick = min(1.0, 2.2 * (0.7 * vn(x, y, 7.0, 7) + 0.3 * vn(x, y, 2.0, 9)) - 0.38) - 0.20 * E[(i, j)]      # a belt along the whole bank, thinner inland, with a few gaps
+        for _ in range(rnd.randint(4, 9) if rnd.random() < thick * (1.0 if vis else 0.35) else 0):
+            p = (gr.x0 + (i + rnd.random()) * c, gr.y0 + (j + rnd.random()) * c)
+            z = gr.at(p)[0]
+            if z is None or cap(p, z) <= 0.0:
+                continue
+            m, hm, lo = rnd.choice(reed)
+            h = rnd.uniform(0.7, 2.4) * min(1.0, 0.6 + 0.6 * thick)
+            if any(math.hypot(p[0] - e[0], p[1] - e[1]) < 26 for e in eyes):
+                h = rnd.uniform(0.35, 1.0)                   # low reeds before the camera: the stream stays visible
+            put(m, p, h * 100.0 / hm, -lo * h * 100.0 / hm, z, 1.0, rnd.uniform(0, 360))
+            nr += 1
+    if S:
+        scatter(EAL.load_asset("/Engine/BasicShapes/Sphere"), S, "BGA_stones").get_component_by_class(unreal.InstancedStaticMeshComponent).set_material(0, mat("rock"))
+    log(u"added stones at the water line %s: %d, 0.18 - 1.08 m (addition)" % (key, len(S)))
+    log(u"added planting %s (not in Archicad, places and numbers are drawing choices): %.0f m2 of dense groups on %.0f m2 of green: %s; %d reed stems along the water" % (
+        key, ng * c * c, len(cells) * c * c, u", ".join(u"%d %s" % (v, k) for k, v in sorted(cnt.items())) or u"none", nr))
+    if not cnt or not nr:
+        log(u"FLAG added planting %s: %d plants, %d reeds" % (key, sum(cnt.values()), nr))
+
+
 GRD = [None]
 
 
@@ -2008,26 +2741,49 @@ def site_plants(key, T, put, rnd, spots):
     B = [m for a, v in SHRUBS.items() for m in veg(a, v[0])]
     R = [m for a, tn in GRASS.items() for m in veg(a, tn) if not any(w in m.get_name().lower() for w in GRASS_SKIP)]
     nt = no = 0
+    kinds = {}
+
+    def gr_name(p):
+        g = GRD[0]
+        i, j = int((p[0] - g.x0) / g.c), int((p[1] - g.y0) / g.c)
+        return g.names[g.k[i][j]] if 0 <= i < g.n and 0 <= j < g.n and g.k[i][j] >= 0 else ""
     for q in D["plants"]:
         l, h, p = q["lib"].lower(), q["size"][2], q["at"]
         rnd = random.Random(int(round(p[0] * 100)) * 100003 + int(round(p[1] * 100)))      # v1.54: from the place only: the same tree in every picture
         if "reed" in l or "saz" in l:                       # a clump of tall blades on the footprint of the reed object
-            for _ in range(26):
-                m = rnd.choice(R)
+            RR = [w[0] for w in aras("reed")]                 # v1.73: real reed models instead of long grass blades
+            for _ in range(12 if RR else 26):
+                m = rnd.choice(RR or R)
                 e = (p[0] + rnd.uniform(-.5, .5) * max(q["size"][0], .5), p[1] + rnd.uniform(-.5, .5) * max(q["size"][1], .5))
                 put(m, e, rnd.uniform(0.7, 1.05) * h * 100 / hgt(m), 0.0, q["z"], yaw=rnd.uniform(0, 360))
             no += 1
         elif "tree" in l or "pine" in l:
-            m = rnd.choice(T)
+            wet = any("water" in str(gr_name((p[0] + a_ * math.cos(b_ * 0.785), p[1] + a_ * math.sin(b_ * 0.785)))).lower() for a_ in (2, 5, 8, 12) for b_ in range(8))
+            if "pine" in l:                                 # v1.79: the file names no species but this one; the rest by place and height, in the proportions of the planting list
+                s_ = "pine"
+            elif wet:
+                s_ = "tamarisk" if h < 7 else rnd.choices(("willow", "ash", "plane"), (16, 31, 28))[0]
+            else:
+                s_ = "olive" if h < 7 else rnd.choices(("pine", "ash", "plane"), (105, 62, 57))[0]
+            kinds[s_] = kinds.get(s_, 0) + 1
+            if s_ == "tamarisk" and aras("tamarisk"):
+                m, hm, lo = rnd.choice(aras("tamarisk"))
+                put(m, p, h * 100 / hm, -lo * h * 100 / hm - 5.0, q["z"], 1.0, rnd.uniform(0, 360))
+                spots.append(tuple(p))
+                nt += 1
+                continue
+            m = rnd.choice([m_ for m_ in veg(SPECIES[s_], LEAF_TINT) if m_ in T] or T)
+            tn_ = rnd.randrange(3)                            # v1.81: three leaf tones
             bb, sc = m.get_bounding_box(), h * 100 / hgt(m)
             wide = max(bb.max.x - bb.min.x, bb.max.y - bb.min.y) * sc / 100
-            put(m, p, sc, -10.0, q["z"], max(0.5, min(1.0, 1.15 * max(q["size"][:2]) / max(wide, 0.1))), rnd.uniform(0, 360))      # crown as wide as in Archicad, never under half the natural width
+            put(m, p, sc, -10.0, q["z"], max(0.85, min(1.0, 1.15 * max(q["size"][:2]) / max(wide, 0.1))), rnd.uniform(0, 360), tn_)      # crown as wide as in Archicad, v1.79: never under 85 % of the natural width (the file draws 15 m trees 4 m wide)
             spots.append(tuple(p))
             nt += 1
         elif B:
             m = rnd.choice(B)
             put(m, p, h * 100 / hgt(m), 0.0, q["z"], yaw=rnd.uniform(0, 360))
             no += 1
+    log(u"trees %s by species (choice of this script by place and height; the file names none but the pine): %s" % (key, u", ".join(u"%d %s = model %s" % (v, k, SPECIES[k]) for k, v in sorted(kinds.items()))))
     return nt, no
 
 
@@ -2082,7 +2838,7 @@ def surroundings(J, cams, key):
         return False
     X, OFF = {}, {}
 
-    def put(m, p, s, dz=0.0, z=None, w=1.0, yaw=None):     # w = width against height (slim trees)
+    def put(m, p, s, dz=0.0, z=None, w=1.0, yaw=None, tone=0):     # w = width against height (slim trees)
         if z is None and gr:
             z = gr.at(p)[0]
         if m not in OFF:                                    # v1.54: a model that stands beside its own zero point is brought back to its place
@@ -2093,7 +2849,7 @@ def surroundings(J, cams, key):
                 log(u"  plant model %s stood %.0f, %.0f cm beside its zero point: corrected" % (m.get_name(), c[0], c[1]))
         yaw = rnd.uniform(0, 360) if yaw is None else yaw
         a, (ox, oy) = math.radians(yaw), OFF[m]
-        X.setdefault(m, []).append(unreal.Transform(unreal.Vector(p[0] * 100 - (ox * math.cos(a) - oy * math.sin(a)) * s * w, -p[1] * 100 - (ox * math.sin(a) + oy * math.cos(a)) * s * w,
+        X.setdefault((m, tone), []).append(unreal.Transform(unreal.Vector(p[0] * 100 - (ox * math.cos(a) - oy * math.sin(a)) * s * w, -p[1] * 100 - (ox * math.sin(a) + oy * math.cos(a)) * s * w,
                                                                   (gz if z is None else z * 100) - 3 + dz), unreal.Rotator(roll=0, pitch=0, yaw=yaw), unreal.Vector(s * w, s * w, s)))
     G = [m for a, tn in GRASS.items() for m in veg(a, tn) if not any(w in m.get_name().lower() for w in GRASS_SKIP)]
     ng = 0
@@ -2102,7 +2858,7 @@ def surroundings(J, cams, key):
         if not G:
             break
         ex, ey, vx, vy, half = q0
-        for r0, r1 in ((1.0, 7.0), (7.0, 12.0), (12.0, 20.0), (20.0, 34.0), (34.0, 58.0), (58.0, 95.0)):
+        for r0, r1 in ((1.0, 7.0), (7.0, 12.0), (12.0, 20.0), (20.0, 34.0), (34.0, 58.0), (58.0, 95.0), (95.0, 140.0)):
             sec = math.radians(2 * half + 12) / 2 * (r1 * r1 - r0 * r0)
             for _ in range(int(sec * dens(r0))):
                 r = math.sqrt(rnd.uniform(r0 * r0, r1 * r1))
@@ -2114,7 +2870,7 @@ def surroundings(J, cams, key):
                     continue                                # the nearer camera already plants this spot
                 m = rnd.choice(G)
                 bb = m.get_bounding_box()
-                put(m, p, rnd.uniform(0.7, 1.3) * GRASS_CM * (1.0 + min(r, 60.0) / 60.0) / max(bb.max.z - bb.min.z, 1.0))
+                put(m, p, rnd.uniform(0.7, 1.3) * GRASS_CM * meadow(p, J, r) * (1.0 + min(r, 60.0) / 60.0) / max(bb.max.z - bb.min.z, 1.0))
                 ng += 1
     T = [m for a in TREE_IDS for m in veg(a, LEAF_TINT)]
     nt, spots, ns_ = 0, [], 0
@@ -2124,6 +2880,8 @@ def surroundings(J, cams, key):
         spots = shade_trees(J, cams, T, put, rnd, dist)      # v1.53: first the trees that throw the shadows
     H = {m: m.get_bounding_box().max.z - m.get_bounding_box().min.z for m in T}
     nb = beds(J, Q, put, rnd, out, dist)
+    if gr:
+        greens(key, J, cams, put, gr, spots, dist)
     tries = 0
     lo, hi = J["lo"], J["hi"]
     while T and nt < 200 and tries < 25000 and not gr:
@@ -2164,8 +2922,12 @@ def surroundings(J, cams, key):
             continue
         put(m, (cx + q * math.cos(a), cy + q * math.sin(a)), rnd.uniform(800, 1500) / max(H[m], 1.0), -40.0, yaw=rnd.uniform(0, 360))
         nf += 1
-    for m, xf in X.items():
-        scatter(m, xf, "BGA_" + m.get_name())
+    for (m, tone), xf in X.items():
+        a = scatter(m, xf, "BGA_%s_%d" % (m.get_name(), tone))
+        if tone:
+            c = a.get_component_by_class(unreal.InstancedStaticMeshComponent)
+            for i in range(c.get_num_materials()):
+                c.set_material(i, toned(m.get_material(i), tone))
     if gr:
         log(u"site %s: %d trees and %d shrubs / reeds at their Archicad places (drawn as Poly Haven plants); added by this script: grass blades, %d low foreground plants, a far tree line" % (key, nt, ns_, nb))
     log(u"surroundings %s: lawn, %d grass tufts, %d trees near + %d far (none before the building), %d garden lights, %d shrubs and ground plants" % (key, ng, nt, nf, ng2, nb))
@@ -2266,6 +3028,7 @@ def build(key, look, views):
     J = json.load(open(os.path.join(IFC_DIR, key + ".rooms.json"), encoding="utf-8"))
     have = import_building(key)
     CFG["site"] = import_site(key)
+    bank_walls(key)
     if CFG["site"]:
         g = Ground(key)
         CFG["site_lo"] = min(q for row in g.z for q in row if q > LOW_M)
@@ -2281,7 +3044,7 @@ def build(key, look, views):
     CFG["key"] = key
     sky(look, J["ground_z"] * 100)
     post(J["ground_z"] * 100)
-    room_lights(J, look)
+    room_lights(J, look, max([CAMS[key][v].get("room", 1.0) for v in views if v in CAMS[key]] or [1.0]))
     C = {k: dict(v) for k, v in CAMS[key].items()}
     for k, v in C.items():
         if "eye" in v:
@@ -2292,8 +3055,13 @@ def build(key, look, views):
     if CFG["standins"]:
         furniture(J)
     life(J, key, C)
+    people(key, views)
     if CFG["site"]:
         lane_edges(key)
+    railings(key)
+    door_handles(key)
+    books(key)
+    INSIDE[:] = [C[v] for v in views if indoor(v)] if all(indoor(v) for v in views) else []
     surroundings(J, [c for v, c in C.items() if not indoor(v)], key)
     W, H = CFG["px"], CFG.get("py") or int(round(CFG["px"] * 9 / 16.0))
     out = []
@@ -2415,6 +3183,7 @@ def main():
     del LOG[:]
     del PASSES[:]
     del CAM_ROWS[:]
+    LAMP.update(LOOKS[CFG["look"]].get("lamp", {}))          # v1.60: lamps of the look
     unreal._bga_busy = True                                  # the dev watcher waits for the last pass
     log(u"UE %s, Python script %s, look %s, palette %s, stand-in furniture %s" % (unreal.SystemLibrary.get_engine_version(), VERSION, CFG["look"], PAL_KEY, "on" if CFG["standins"] else "off (Archicad furniture)"))
     if unreal.SystemLibrary.get_console_variable_int_value("r.RayTracing") != 1:
