@@ -188,6 +188,7 @@ def auto_scene(C, b, rnd):
         p = find(1.25, PLACE, test=lambda x, y: under(x, y) and (not A.get("deck") or role(x, y) == "deck"))
         if p:
             C["table"].append(p)
+            taken.append((p[0], p[1], 1.7))                  # nobody stands right at a table
             t = rnd.uniform(0, 360)
             for k, a in enumerate((0, 180, 95)):
                 u = math.radians(t + a)
