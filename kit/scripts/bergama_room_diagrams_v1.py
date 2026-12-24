@@ -91,7 +91,7 @@ OURS = {"begum": {
                "booked": ["Kitchen Workshop", "Textile Workshop", "Scroll Workshop", "Scroll Drying", "Event hall"], "service": ["Kitchen", "Storage", "WC", "Store / technical"]},
     "words": {"booked": "Workshops, events"}, "skip": ["Atrium"]},
     "hub": {
-    "name": "Connection Hub", "file": "nilSon3 (14 Dec 2026, stand-in until the newest hub file is known)", "levels": [0.0, 3.5],
+    "name": "Connection Hub", "file": "nilSon3 (14 Dec 2026)", "levels": [0.0, 3.5],
     # who uses a room, who may enter = Claude's reading of the zone names, 23 Dec 2026, not checked by Nil yet
     "users": {"Residents": ["Multipurpose hall", "Swap + repair", "Dance / movement studio", "Yoga studio", "Small studio"],
               "Students": ["Reading room + library", "Quiet study room 1", "Quiet study room 2", "Co-working"],

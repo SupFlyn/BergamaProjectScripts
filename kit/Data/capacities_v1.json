@@ -51,7 +51,7 @@
  "buildings": {
   "hub": {
    "name": "Connection Hub",
-   "areas_from": "zone areas printed on the plans, Panel III PDF sheet 4",
+   "areas_from": "zone areas of nilSon3.pln (14 Dec 2026, Aras 24 Dec: newest hub file), same as on the Panel III plans; Swap + repair is missing there and comes from the file",
    "rooms": [
     {
      "room": "Multipurpose hall",
@@ -64,6 +64,12 @@
      "m2": 143.461,
      "row": 3,
      "people": 95
+    },
+    {
+     "room": "Swap + repair",
+     "m2": 123.0,
+     "row": 11,
+     "people": 24
     },
     {
      "room": "Cafe + lounge",
