@@ -71,12 +71,12 @@ def label(rects, name, area, big=4.0, edge=1.0):
     """name and m2 in the largest letters that fit into one rectangle of the room; upright rooms may be read from the right"""
     glue = lambda s: "".join("\u00a0" + c if c.isdigit() or (c in "AB" and i + 1 == len(s)) else c for i, c in enumerate(s)).replace(" \u00a0", "\u00a0").replace(" + ", " +\u00a0")
     words, m2 = glue(name).split(" "), [area.replace(" ", "\u00a0")] if area else []
-    for mm in [m for m in (4.0, 3.5, 3.0, 2.5) if m <= big]:
+    for mm, k in [(m, k) for k in (2, 1.5) for m in (4.0, 3.5, 3.0, 2.5) if m <= big]:      # k: how upright a room must be before its name is turned
         pad, step = (3.0 if mm > 3.2 else 1.0), mm * 1.5
         for turned in (0, 1):
             for x0, y0, x1, y1 in sorted(rects, key=lambda r: -(r[2] - r[0]) * (r[3] - r[1])):
                 w, h = (x1 - x0, y1 - y0) if not turned else (y1 - y0, x1 - x0)
-                if turned and w < 2 * h:
+                if turned and w < k * h:
                     continue
                 for rows in ((wrap(words, w - pad, mm) or [None]) + m2, wrap(words + m2, w - pad, mm) or [None]):
                     if None in rows or width(rows[-1], mm) > w - pad or (len(rows) - 1) * step + mm > h - max(pad, edge):
