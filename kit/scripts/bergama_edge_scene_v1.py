@@ -281,7 +281,7 @@ def auto_scene(C, b, rnd):
         i, j, k = int((x + H) / st), int((y + H) / st), int(r / st)
         return dry[max(0, i - k):i + k + 1, max(0, j - k):j + k + 1].any()
     for _ in range(A.get("heron", 0)):
-        p = find(0.3, water=True, test=lambda x, y: bank(x, y, 2.2) and ZW[int((x + H) / st), int((y + H) / st)] - zat(x, y) < 0.3)      # a heron stands only where it is shallow
+        p = find(0.3, water=True, test=lambda x, y: bank(x, y, 2.2) and ZW[int((x + H) / st), int((y + H) / st)] - zat(x, y) < 0.3 and all(math.hypot(x - q["at"][0], y - q["at"][1]) > 1.2 for q in b["plants"]))      # a heron stands only where it is shallow, beside the reeds
         if p:
             C["heron"].append((p[0], p[1], rnd.uniform(-90, 90)))
     for _ in range(A.get("reed", 0)):
@@ -525,10 +525,11 @@ def bird(add, k, rnd):
         e("C9A24A", (0.305, 0, 0.235), (0.038, 0.022, 0.010), 6)
         e("3F3A36", (-0.23, 0, 0.09), (0.075, 0.055, 0.022), 22)
     else:
-        e("9BA3A9", (0, 0, 0.62), (0.26, 0.09, 0.105), 24)
+        e("9BA3A9", (0, 0, 0.62), (0.26, 0.09, 0.105), -24)      # chest up, the neck starts on it
         P = [(0.18, 0, 0.72), (0.27, 0, 0.84), (0.21, 0, 0.95), (0.25, 0, 1.05)]
         for p, q in zip(P, P[1:]):
-            add("hex__C9CCCD_80", tube(p, q, .024, 10))
+            add("hex__C9CCCD_80", tube(p, q, .030, 10))
+            e("C9CCCD", q, (.030, .030, .030))
         e("E4E4E2", (0.27, 0, 1.06), (0.065, 0.028, 0.030))
         add("hex__C9A24A_60", trimesh.creation.cone(0.013, 0.15, sections=8, transform=trimesh.transformations.translation_matrix((0.32, 0, 1.055)) @ trimesh.transformations.rotation_matrix(math.pi / 2, (0, 1, 0))))
         for s in (-1, 1):
