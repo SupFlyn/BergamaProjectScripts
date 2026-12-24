@@ -35,13 +35,14 @@ CONTRAST.update(lawn=0.35, ground=0.6)
 MAT["cycle"] = MAT["cycle"][:1] + ("EBC8A8", 0.85) + MAT["cycle"][3:]      # board colour table kit/Data/element_pens_v7.json, 23 Dec: river and cycle path EBC8A8
 MAT["wall"] = MAT["concrete"][:1] + ("C9C3BC", 0.75) + MAT["concrete"][3:]     # walls without slab joints; colour of the check drawing
 MAT["bank"] = ("rock_ground_02", "B9AD9A", 0.6, 3.5, 1.0, 1.0, 0, 0.0)     # steep parts of the river bed: earth with loose stones, mapped from three sides
-MAT["riverbed"] = ("concrete_floor_worn_001", "D3D0C9", 0.72, 3.4, 0.95, 0.55, 0, 0.0)     # Aras 24 Dec 13:51 UTC "we gonna do concrete river bed": fine, light, slightly worn; same row in the river views of the building renders
-CONTRAST["riverbed"] = 0.45                                        # share of the scan's stains that stays
+MAT["riverbed"] = ("concrete_floor_worn_001", "BFBBB3", 0.72, 3.4, 0.95, 0.8, 0, 0.0)     # Aras 24 Dec 13:51 UTC "we gonna do concrete river bed": fine, light, slightly worn; same row in the river views of the building renders
+CONTRAST["riverbed"] = 0.75                                        # share of the scan's stains that stays
 MAT["cut"] = (None, "171614", 1.0, 1.0, 0.95, 0.0, 0, 0.0)
 MAT["water_side"] = (None, "4F636C", 1.0, 1.0, 0.25, 0.0, 0, 0.0)  # the cut face of the water, darker blue-grey than the surface
-WATER = ("7A9099", "BDCDD2")                                       # body colour, tint of the bed seen through it
-WATER_CLEAR, WATER_DEEP, WATER_REF = 0.10, 0.62, 0.30              # share of the body colour in no water and in deep water; depth (m) at which 63 % of the way is reached
-WAVE = 0.45                                                        # wave height against the river water of the building renders
+WATER = ("5C7A86", "A9C0C6", "A2B6B5")                             # body colour, tint of the bed seen through it, light on the ripples (river colours of the board palette)
+WATER_CLEAR, WATER_DEEP, WATER_REF = 0.15, 0.82, 0.24              # share of the body colour in no water and in deep water; depth (m) at which 63 % of the way is reached
+WAVE = 0.9                                                         # wave height against the river water of the building renders
+RIPPLE = 0.35                                                      # how strongly the light lines on the ripples show
 # after picture 1: colour gain per plant kind, used on copies of the plant materials (folder EdgeVeg); the shared plant assets keep the values of v1_54
 GREY, THROUGH = 0.45, 0.45                                           # board2 draws the greens 80 % to grey: too dull here
 TINT = {"grass": (1.08, 1.30, 1.00), "tall": (0.95, 1.05, 0.75), "reed": (1.10, 1.25, 0.90), "tree": (0.82, 0.94, 0.76)}      # shrub, low, flower: own tint x 2.0, 2.2, 1.6 (planters were nearly black)
@@ -175,7 +176,7 @@ def depth_map(key, S):
 
 def water_master():
     """clear water: the body colour grows with the real depth, small gentle waves"""
-    m, fresh = new_mat("M_EdgeWater1")
+    m, fresh = new_mat("M_EdgeWater2")
     if not fresh:
         return m
     P = unreal.MaterialProperty
@@ -195,11 +196,15 @@ def water_master():
 float2 q = P.xy; float e = 3.0;
 float gx = (HH(q + float2(e, 0)) - HH(q - float2(e, 0))) / (2 * e), gy = (HH(q + float2(0, e)) - HH(q - float2(0, e))) / (2 * e);
 return normalize(float3(-gx * K, -gy * K, 1.0));""")
+    bo = cust(0, unreal.CustomMaterialOutputType.CMOT_FLOAT3, ("P", "C", "L", "K"), _NOISE + """
+float2 q = P.xy + (float2(ns.n(P.xy / 160.0), ns.n(P.xy / 160.0 + 9.0)) - 0.5) * 60.0;
+float a = 1.0 - abs(ns.n(q / float2(38.0, 95.0)) * 2.0 - 1.0), b = 1.0 - abs(ns.n(q / float2(17.0, 40.0) + 3.0) * 2.0 - 1.0);
+return lerp(C, L, saturate(K * (pow(a, 7.0) + 0.5 * pow(b, 6.0)) * smoothstep(0.25, 0.7, ns.n(P.xy / 420.0))));""")      # thin light lines, longer along the river, in calm patches
     o = E(unreal.MaterialExpressionThinTranslucentMaterialOutput, -100, 900)
     c = ML.connect_material_expressions
     ok = [c(wp, "", op, "P"), c(F("Size", 2400.0, 450), "", op, "Size"), c(F("Clear", 0.1, 500), "", op, "A"), c(F("Deep", 0.6, 550), "", op, "B"), c(F("Ref", 0.3, 600), "", op, "R"), c(tx, "", op, "Tex"),
           c(wp, "", no, "P"), c(F("Wave", 0.5, 750), "", no, "K"), c(V("Through", "BDCDD2", 900), "", o, ""),
-          ML.connect_material_property(V("Body", "7A9099", 0), "", P.MP_BASE_COLOR), ML.connect_material_property(op, "", P.MP_OPACITY), ML.connect_material_property(no, "", P.MP_NORMAL)]
+          c(wp, "", bo, "P"), c(V("Body", "5C7A86", 0), "", bo, "C"), c(V("Light", "A2B6B5", 100), "", bo, "L"), c(F("Ripple", 0.35, 200), "", bo, "K"), ML.connect_material_property(bo, "", P.MP_BASE_COLOR), ML.connect_material_property(op, "", P.MP_OPACITY), ML.connect_material_property(no, "", P.MP_NORMAL)]
     for prop, v in ((P.MP_ROUGHNESS, 0.05), (P.MP_SPECULAR, 0.255)):
         ok.append(ML.connect_material_property(E(unreal.MaterialExpressionConstant, -400, 100, r=v), "", prop))
     log(u"edge water material made" if all(ok) else u"FLAG edge water: not connected: %s" % [i for i, q in enumerate(ok) if not q])
@@ -213,10 +218,10 @@ def water_mat(key, S):
     p = GP + "/MI/" + n
     mi = EAL.load_asset(p) if EAL.does_asset_exist(p) else AT.create_asset(n, GP + "/MI", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
     ML.set_material_instance_parent(mi, water_master())
-    for q, h in zip(("Body", "Through"), WATER):
+    for q, h in zip(("Body", "Through", "Light"), WATER):
         ML.set_material_instance_vector_parameter_value(mi, q, lin(h))
     ML.set_material_instance_texture_parameter_value(mi, "Depth", depth_map(key, S))
-    for q, v in (("Size", S["size_m"] * 100.0), ("Clear", WATER_CLEAR), ("Deep", WATER_DEEP), ("Ref", WATER_REF), ("Wave", WAVE)):
+    for q, v in (("Size", S["size_m"] * 100.0), ("Clear", WATER_CLEAR), ("Deep", WATER_DEEP), ("Ref", WATER_REF), ("Wave", WAVE), ("Ripple", RIPPLE)):
         ML.set_material_instance_scalar_parameter_value(mi, q, v)
     ML.update_material_instance(mi)
     EAL.save_loaded_asset(mi)
