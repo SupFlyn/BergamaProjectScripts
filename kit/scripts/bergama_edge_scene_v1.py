@@ -253,7 +253,7 @@ def auto_scene(C, b, rnd):
         i, j, k = int((x + H) / st), int((y + H) / st), int(r / st)
         return dry[max(0, i - k):i + k + 1, max(0, j - k):j + k + 1].any()
     for _ in range(A.get("heron", 0)):
-        p = find(0.3, water=True, test=lambda x, y: bank(x, y, 2.2))
+        p = find(0.3, water=True, test=lambda x, y: bank(x, y, 2.2) and (not b["B"].get("depth") or ZW[int((x + H) / st), int((y + H) / st)] - zat(x, y) < 0.3))      # raised water: a heron stands only where it is shallow
         if p:
             C["heron"].append((p[0], p[1], rnd.uniform(-90, 90)))
     for _ in range(A.get("reed", 0)):
@@ -620,7 +620,11 @@ def build(b, log):
         U = figure(nm)[0]
         hip = float(U[(U[:, 1] > 0.12)][:, 2].min())
         a = math.radians(turn)
-        z = g(x - 0.25 * math.cos(a), y - 0.25 * math.sin(a)) - hip * s - 0.012
+        zs_ = g(x - 0.25 * math.cos(a), y - 0.25 * math.sin(a)) - 0.012
+        room = zs_ - max(f_(x + 0.35 * math.cos(a), y + 0.35 * math.sin(a)) for f_ in (g, wz))
+        if 0.88 * s * hip < room + 0.02 < s * hip:           # a little less room under the seat: a slightly smaller figure instead of feet in the ground
+            s = (room + 0.02) / hip
+        z = zs_ - hip * s
         ox = x + 0.10 * s * math.cos(a)                      # hollow of the knee just before the edge
         person(fig, nm, (ox, y + 0.10 * s * math.sin(a), z), turn, s, col)
         low = max(f_(x + 0.35 * math.cos(a), y + 0.35 * math.sin(a)) for f_ in (g, wz))
@@ -728,7 +732,7 @@ def build(b, log):
         for _ in range(22 if kind == "reed" else 1):
             d = 0.5 * (q["w"] or 0.5) if kind == "reed" else 0
             u, v = x + rnd.uniform(-d, d), y + rnd.uniform(-d, d)
-            if kind != "reed" or max(abs(u), abs(v)) < H - 0.5:           # leaves stay inside the block, nothing hangs over the black cut
+            if kind != "reed" or max(abs(u), abs(v)) < H - 0.5 and RG[cell(u, v)] != "riverbed":       # leaves stay inside the block and on the bank, none in the concrete bed
                 P(kind, u, v, z, q["h"] * (rnd.uniform(0.7, 1.05) if kind == "reed" else 1))
     law = np.argwhere(RG == "lawn")
     if len(law):
@@ -754,6 +758,18 @@ def build(b, log):
                     P("shrub", x, float(y) + rnd.uniform(-.3, .3), g(x, float(y)), rnd.uniform(0.55, 1.15))
                     k += 1
         added.append("grass blades on the modelled green strip (%.0f m2), %d shrubs, grasses and flowers in it" % (m2, k))
+    if b["B"].get("seats"):                                  # the seats stand in planting: clumps at the sides and behind; the front edge stays free to sit
+        from scipy import ndimage
+        rs, D, ns = random.Random(5), RG == "deck", 0
+        for i, j in np.argwhere(ndimage.binary_dilation(D, iterations=9) & ~ndimage.binary_dilation(D, iterations=2) & (RG == "lawn")):
+            front = D[max(0, i - 11):i, j].any()             # timber on the land side of this place = the side where people sit
+            if rs.random() > (0.02 if front else 0.13):
+                continue
+            x, y = (i + rs.random()) * st - H, (j + rs.random()) * st - H
+            if max(abs(x), abs(y)) < H - 0.25:
+                P(rs.choice(("low", "low", "flower") if front else ("tall", "tall", "low", "flower")), x, y, g(x, y), rs.uniform(0.2, 0.3) if front else rs.uniform(0.35, 0.65))
+                ns += 1
+        added.append("%d plants around the seats" % ns)
     for x, y, h in C.get("tree", []):
         P("tree", x, y, g(x, y), h)
     if C.get("tree"):

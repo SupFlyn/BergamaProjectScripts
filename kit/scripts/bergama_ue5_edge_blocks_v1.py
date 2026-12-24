@@ -38,11 +38,11 @@ MAT["bank"] = ("rock_ground_02", "B9AD9A", 0.6, 3.5, 1.0, 1.0, 0, 0.0)     # ste
 MAT["riverbed"] = ("concrete_floor_worn_001", "BFBBB3", 0.72, 3.4, 0.95, 0.8, 0, 0.0)     # Aras 24 Dec 13:51 UTC "we gonna do concrete river bed": fine, light, slightly worn; same row in the river views of the building renders
 CONTRAST["riverbed"] = 0.75                                        # share of the scan's stains that stays
 MAT["cut"] = (None, "171614", 1.0, 1.0, 0.95, 0.0, 0, 0.0)
-MAT["water_side"] = (None, "4F636C", 1.0, 1.0, 0.25, 0.0, 0, 0.0)  # the cut face of the water, darker blue-grey than the surface
-WATER = ("5C7A86", "A9C0C6", "A2B6B5")                             # body colour, tint of the bed seen through it, light on the ripples (river colours of the board palette)
-WATER_CLEAR, WATER_DEEP, WATER_REF = 0.15, 0.82, 0.24              # share of the body colour in no water and in deep water; depth (m) at which 63 % of the way is reached
+MAT["water_side"] = (None, "5F7680", 1.0, 1.0, 0.25, 0.0, 0, 0.0)  # the cut face of the water, darker blue-grey than the surface
+WATER = ("4A6875", "A9C0C6", "A2B6B5")                             # body colour, tint of the bed seen through it, light on the ripples (river colours of the board palette)
+WATER_CLEAR, WATER_DEEP, WATER_REF = 0.15, 0.88, 0.22              # share of the body colour in no water and in deep water; depth (m) at which 63 % of the way is reached
 WAVE = 0.9                                                         # wave height against the river water of the building renders
-RIPPLE = 0.35                                                      # how strongly the light lines on the ripples show
+RIPPLE = 0.27                                                      # how strongly the light lines on the ripples show
 # after picture 1: colour gain per plant kind, used on copies of the plant materials (folder EdgeVeg); the shared plant assets keep the values of v1_54
 GREY, THROUGH = 0.45, 0.45                                           # board2 draws the greens 80 % to grey: too dull here
 TINT = {"grass": (1.08, 1.30, 1.00), "tall": (0.95, 1.05, 0.75), "reed": (1.10, 1.25, 0.90), "tree": (0.82, 0.94, 0.76)}      # shrub, low, flower: own tint x 2.0, 2.2, 1.6 (planters were nearly black)
@@ -176,7 +176,7 @@ def depth_map(key, S):
 
 def water_master():
     """clear water: the body colour grows with the real depth, small gentle waves"""
-    m, fresh = new_mat("M_EdgeWater2")
+    m, fresh = new_mat("M_EdgeWater4")
     if not fresh:
         return m
     P = unreal.MaterialProperty
@@ -197,9 +197,11 @@ float2 q = P.xy; float e = 3.0;
 float gx = (HH(q + float2(e, 0)) - HH(q - float2(e, 0))) / (2 * e), gy = (HH(q + float2(0, e)) - HH(q - float2(0, e))) / (2 * e);
 return normalize(float3(-gx * K, -gy * K, 1.0));""")
     bo = cust(0, unreal.CustomMaterialOutputType.CMOT_FLOAT3, ("P", "C", "L", "K"), _NOISE + """
-float2 q = P.xy + (float2(ns.n(P.xy / 160.0), ns.n(P.xy / 160.0 + 9.0)) - 0.5) * 60.0;
-float a = 1.0 - abs(ns.n(q / float2(38.0, 95.0)) * 2.0 - 1.0), b = 1.0 - abs(ns.n(q / float2(17.0, 40.0) + 3.0) * 2.0 - 1.0);
-return lerp(C, L, saturate(K * (pow(a, 7.0) + 0.5 * pow(b, 6.0)) * smoothstep(0.25, 0.7, ns.n(P.xy / 420.0))));""")      # thin light lines, longer along the river, in calm patches
+float w = ns.n(P.xy / float2(420.0, 520.0)) * 2.0;
+float a = 0.5 + 0.5 * cos(6.2832 * (P.x / 38.0 + w + ns.n(P.xy / float2(130.0, 210.0))));
+float b = 0.5 + 0.5 * cos(6.2832 * (P.x / 21.0 - w + ns.n(P.xy / float2(80.0, 120.0) + 9.0) * 0.9));
+float s = pow(a, 12.0) * smoothstep(0.45, 0.95, ns.n(P.xy / float2(40.0, 85.0) + 3.0)) + 0.8 * pow(b, 8.0) * smoothstep(0.45, 0.95, ns.n(P.xy / float2(24.0, 50.0) + 17.0));
+return lerp(C, L, saturate(K * s * smoothstep(0.2, 0.7, ns.n(P.xy / 420.0))));""")      # short broken crests along the river, no closed rings, in calm patches
     o = E(unreal.MaterialExpressionThinTranslucentMaterialOutput, -100, 900)
     c = ML.connect_material_expressions
     ok = [c(wp, "", op, "P"), c(F("Size", 2400.0, 450), "", op, "Size"), c(F("Clear", 0.1, 500), "", op, "A"), c(F("Deep", 0.6, 550), "", op, "B"), c(F("Ref", 0.3, 600), "", op, "R"), c(tx, "", op, "Tex"),
