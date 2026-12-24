@@ -33,10 +33,11 @@ BROWSERS = (r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
     glob.glob(os.path.join(os.environ.get("LOCALAPPDATA", ""), "Google", "Chrome", "Application", "chrome.exe"))) + tuple(
     p for p in (shutil.which("msedge"), shutil.which("chrome"), "/opt/pw-browsers/chromium") if p)
 TIMEOUT_S = 3600
-MATRIX0 = [0.294267, -0.349519, -0.349519, -0.294267, 29777.87779, 32932.214745]   # MasterplanBase v1.25 fit (fallback, FLAG)
-VB0 = (7228.3823513, 1444.835346)                                               # the viewBox that matrix belongs to
-SVGS = ("B19_setB_layers123-son_recoloured_v3.svg", "B19_setB_layers123-son_recoloured_v2.svg", "B19_setB_layers123-son_recoloured.svg", "B19_setB_layers123-son.svg")
-SITE_C = (3191.05, 625.4)     # middle of the drawn site on his artboard, SVG units (roads + buildings y 46.2..1204.6, ground x 73.5..6308.6)
+PLAN = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Data", "masterplan_place_v1.json"), encoding="utf-8"))
+MATRIX0 = PLAN["matrix"]
+VB0 = tuple(PLAN["artboard"])                                               # the viewBox that matrix belongs to
+SVGS = tuple(PLAN["svg"]) + ("B19_setB_layers123-son_recoloured_v3.svg", "B19_setB_layers123-son_recoloured_v2.svg", "B19_setB_layers123-son_recoloured.svg", "B19_setB_layers123-son.svg")
+SITE_C = (3191.05 + PLAN["shift"][0], 625.4 + PLAN["shift"][1])     # middle of the drawn site on his artboard, SVG units (roads + buildings y 46.2..1204.6, ground x 73.5..6308.6)
 # middle of Aras's hand-drawn node boxes (13 Dec 04:17 UTC), survey m
 NODES = [("N1", u"Neighbourhoods", (29765.68, 32609.39)), ("N2", u"Cultural Heritage", (29837.03, 32320.73)),
          ("N3", u"Bazaar", (29996.78, 32215.35)), ("N4", u"Archaeological Site", (30215.83, 31892.75)),
@@ -126,6 +127,8 @@ def print_svg(svg):
 
 
 def read_matrix(vb):
+    if abs(vb[2] - VB0[0]) < 0.01 and abs(vb[3] - VB0[1]) < 0.01:          # the masterplan of masterplan_place_v1.json
+        return MATRIX0
     p = os.path.join(ROOT, "cached", "bergama_masterplanbase", "masterplan.json")
     try:
         with open(p, "rb") as f:

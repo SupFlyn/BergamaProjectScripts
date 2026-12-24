@@ -114,9 +114,9 @@ def key_map(J, src, out):
     from PIL import Image
     import io
     d = fitz.open(src)[0]
-    u = d.rect.width / 7228.3823513                                 # masterplan units -> its PDF
+    u = d.rect.width / Z.PLAN["artboard"][0]                                 # masterplan units -> its PDF
     at = {n: np.linalg.solve(Z.M, np.array(q) - Z.E0) for n, q in K["nodes"].items()}
-    x0, y0, x1, y1 = K["window"]
+    x0, y0, x1, y1 = np.array(K["window"]) + np.tile(Z.SHIFT, 2)
     w = K["w_mm"]
     k = w / (x1 - x0)
     h = (y1 - y0) * k

@@ -28,7 +28,7 @@ import bergama_site_maps_v1 as S1
 from bergama_site_maps_v1 import INK, MM, T, Sheet, arg, log, pen
 
 W, H = 152.2, 76.0
-VB = 7228.3823513                                                   # width of the masterplan drawing in its units
+VB = Z.PLAN["artboard"][0]                                                   # width of the masterplan drawing in its units
 # place on the site (MB_TABLE of the site model script), offset of the render model, court (or another starting point: say = its name; at = its place in the window, win = width of the window in m) in model m
 PLACE = {"begum": {"origin": (30523.937, 31516.079), "rot": 321.588, "offset": (54, -77), "court": (44.0, 10.0), "file": "link_to_the_river", "at": (0.5, 0.40), "win": 230.0, "left": ("stream",),
                    # views = cameras of the pictures on the sheet (place, looks to)

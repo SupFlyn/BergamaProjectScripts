@@ -1,0 +1,24 @@
+{
+ "what": "Where the current masterplan lies: survey m = matrix (a b / c d) x units + e f, as SVG matrix [a b c d e f]. The ONE place for these numbers; a new masterplan changes only this file. Read by section_zones, river_link, sheet_notes, urban_board_svg, node_blocks, concept_layers.",
+ "masterplan": "B19_setB_layers124 (Aras, 24 Dec 2026)",
+ "svg": [
+  "B19_setB_layers124_recoloured_v1.svg"
+ ],
+ "matrix": [
+  0.294267,
+  -0.349519,
+  -0.349519,
+  -0.294267,
+  29777.745361,
+  32934.016599
+ ],
+ "artboard": [
+  7233.3553643,
+  1451.4573308
+ ],
+ "shift": [
+  3.2035,
+  2.3182
+ ],
+ "shift_what": "units added to places written for 123-son"
+}

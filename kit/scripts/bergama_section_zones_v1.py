@@ -24,21 +24,23 @@ from svgpathtools import parse_path
 
 arg = lambda k, d=None: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d
 KDATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Data")
-M = np.array([[0.294267, -0.349519], [-0.349519, -0.294267]])          # masterplan units -> survey m
-E0 = np.array([29777.877790, 32932.214745])
+PLAN = json.load(open(os.path.join(KDATA, "masterplan_place_v1.json"), encoding="utf-8"))
+M, E0 = np.array(PLAN["matrix"][:4]).reshape(2, 2), np.array(PLAN["matrix"][4:])      # masterplan units -> survey m
+SHIFT = np.array(PLAN["shift"])                                        # for places written down in units of masterplan 123-son
 U = 0.45690                                                            # m per masterplan unit
 STEP, MIN_M, DEPTH = 0.1, 1.6, 100.0
 XL = "{http://www.w3.org/1999/xlink}href"
 # kind: (layer id, smallest piece in units2, test on (id, fill)); the first kind that covers the point wins
-KINDS = [("building", "_proposed_buildings", 50, lambda i, f: i.startswith("bina") or i in ("nil", "begum", "aras")),
+KINDS = [("building", "_proposed_buildings", 50, lambda i, f: i.startswith("bina") or i in ("nil", "hub_from_archicad", "begum", "aras")),
          ("terrace", "_proposed_buildings", 20, lambda i, f: "teras" in i),
          ("steps", "_proposed_buildings", 5, lambda i, f: "merdiv" in i),
-         ("bridge", "kopruler", 10, None), ("steps", "begum_su_merdiven", 3, None), ("heritage", "heritage", 10, None),
-         ("heritage", "kizil_avlu", 10, None), ("water", "su_outline", 20, None), ("bike", "bisiklet_yolu", 2, None),
+         ("bridge", "kopruler", 10, None), ("steps", "begum_su_merdiven", 3, None), ("heritage", "tarihi", 10, lambda i, f: monument(i, f)),
+         ("water", "su_outline", 20, None), ("bike", "bisiklet_yolu", 2, None),
          ("greenhouse", "sera", 4, None), ("court", "sport_courts", 100, None), ("play", "oyun_ve_spor_alani", 30, None),
          ("tea", "tea_area", 30, None), ("market", "pazar", 60, None), ("lawn", None, 2, None), ("road", "araba_yolu", 20, None),
          ("paving", "tarihi_bina_hardscape", 10, None), ("paving", "hardscape_general_circulation", 4, None),
          ("houses", "evler", 8, lambda i, f: "shadow" not in i)]
+monument = lambda i, f: (f or "").upper() == "#E4877A"                 # heritage red of the recoloured masterplan, in any part of the layer "tarihi"
 NAMES = {"building": "Building", "terrace": "Terrace", "steps": "Steps", "bridge": "Bridge", "heritage": "Heritage", "water": "Selinos",
          "bike": "Cycle path", "greenhouse": "Greenhouse", "court": "Sports court", "play": "Play area", "tea": "Tea garden",
          "market": "Market", "lawn": "Lawn", "road": "Road", "paving": "Paving", "houses": "Existing houses", "town": "Existing town"}
@@ -114,7 +116,9 @@ def polys(e, mina):
 
 
 def lawns(root):
-    """green islands = the clip path of the layer elevation_bands"""
+    """green islands = the layer greenary_outline (masterplan 124); before it the clip path of the layer elevation_bands"""
+    if any(isinstance(e.tag, str) and e.get("id") == "greenary_outline" for e in root.iter()):
+        return shapes(root, "greenary_outline", 2, None)
     g = next(e for e in root.iter() if isinstance(e.tag, str) and e.get("id") == "elevation_bands")
     cid = next(a.get("clip-path") for a in list(g.iter()) + list(g.iterancestors()) if a.get("clip-path"))[5:-1]
     out = []
