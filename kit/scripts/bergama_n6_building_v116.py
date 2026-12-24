@@ -3,6 +3,10 @@
 x 88.69..93 had an open north edge on y 10.54 beside the arriving stair flight (drop 0.5..1.1 m to the flight, found
 in the entrance hall render check). Rail on y 10.54, x 88.69..93, body on the slab side. Nothing else changed.
 The lift front on x 88.69 stays open (Aras's own core: lift object without doors).
+Also (Aras's render pins "railings needs to be more like railings", "this glass should have covers on the thickness"):
+every guard rail is now three walls stacked on one line: base shoe 0.10 m (metal) + glass pane 0.96 m + cap / handrail
+0.04 m (metal), total 1.10 m, 0.10 m thick as before. Sizes are DESIGN values (Claude). Metal = first building
+material whose name holds steel / metal / alumin; if none, a FLAG is logged and the default material stays.
 
 Bergama N6 research centre, building script v115 (23 Dec 2026): FORM ALTERNATIVE to v112 (third step after v113, v114):
 the stair hall behind the gable is glazed towards the roof terrace too.
@@ -945,6 +949,7 @@ LIFT_S, STAIR_W = 2.24, 2.0                     # v57 Aras's stair: lift shaft s
 LIFT = 1.0                                    # v51 roof rule, v53: public atrium only: the chain is this much higher there
 LANT_RISE = 3.0                               # v53 lantern over a gathering bay: +7.00 -> +10.00 over one 6 m bay (1 in 2)
 RAIL_H = 1.1                                  # guard rails (ASSUMED)
+RAIL_SHOE_H, RAIL_CAP_H = 0.10, 0.04          # v116: metal base shoe + metal cap / handrail of every guard rail (DESIGN, Claude)
 Z_RDG = Z_VAL + S10 * GRID                    # every plane is one 6 m bay wide: ridge 1.00 m over the valley
 Z1V, Z1R = FLOOR_H + Z_VAL, FLOOR_H + Z_RDG   # first floor bodies: roof underside +7.00 valley / +8.00 ridge
 ROOMS = []
@@ -2506,7 +2511,7 @@ def build(ac):
     if comp is None:
         comp = {"guid": EXT_COMP_GUID}
         log("FLAG composite missing: template guid %s used" % EXT_COMP_GUID)
-    glass = wood = None
+    glass = wood = metal = None
     try:
         for at in ac.t("GetAttributesByType", {"attributeType": "BuildingMaterial"}).get("attributes") or []:
             nm_ = (at.get("name") or "").lower()
@@ -2517,6 +2522,9 @@ def build(ac):
             if wood is None and ("timber" in nm_ or "wood" in nm_):
                 wood = aid
                 log("timber: building material %s" % at.get("name"))
+            if metal is None and ("steel" in nm_ or "metal" in nm_ or "alumin" in nm_):
+                metal = aid
+                log("rail shoe + cap: building material %s" % at.get("name"))
     except Exception as ex:
         log("materials not read (%s): defaults" % ex)
     if not glass:
@@ -2713,6 +2721,28 @@ def build(ac):
             s_["_db"] = s_.get("_db", 0.0) + d_
     log("reference lines: %d wall ends moved to the crossing of their lines (Outside body: composite %s, basic %s)" % (
         n_snap, BODY["Composite"], BODY["Basic"]))
+    # ---- v116 (Aras's render pins 24 Dec: "railings needs to be more like railings", glass needs covers): every guard
+    # rail = base shoe (metal) + glass pane + cap / handrail (metal), three walls stacked on the same line, no overlap
+    n_rp = 0
+    for d_, s_ in list(zip(W, WS)):
+        if s_.get("tag") != "guard rail":
+            continue
+        z_, h_ = d_["zCoordinate"], d_["height"]
+        for zz_, hh_, part_ in ((z_, RAIL_SHOE_H, "shoe"), (z_ + h_ - RAIL_CAP_H, RAIL_CAP_H, "cap")):
+            e_ = dict(d_)
+            e_["zCoordinate"], e_["height"] = round(zz_, 4), hh_
+            if metal:
+                e_["buildingMaterialId"] = metal
+            q_ = dict(s_)
+            q_["ops"], q_["part"] = [], part_
+            W.append(e_)
+            WS.append(q_)
+            n_rp += 2 if part_ == "cap" else 0
+        d_["zCoordinate"], d_["height"] = round(z_ + RAIL_SHOE_H, 4), round(h_ - RAIL_SHOE_H - RAIL_CAP_H, 4)
+        if glass:
+            d_["buildingMaterialId"] = glass
+    log("guard rails: %d rails = shoe %.2f m + glass %.2f m + cap %.2f m (%d extra walls)%s" % (
+        n_rp // 2, RAIL_SHOE_H, RAIL_H - RAIL_SHOE_H - RAIL_CAP_H, RAIL_CAP_H, n_rp, "" if metal else "  FLAG no steel / metal / aluminium building material found: shoe + cap keep the default material"))
     wg = ac.create("CreateWalls", "wallsData", W, "walls (%d runs + %d upper pieces and rails)" % (len(SEG), len(XW)))
     for s, g in zip(WS, wg):
         s["guid"] = g
