@@ -15,19 +15,19 @@ FONT_FILE = next(iter(glob.glob("/usr/share/fonts/**/Inter-Regular.otf", recursi
 INK, LINE = "171614", "7B7C79"                          # black and line grey of the board pen table v7
 MIN_M2 = 6.0                                            # smaller surfaces get no label
 NAME = {"quay": "Promenade", "pavers": "Concrete paving", "cycle": "Cycle path", "lawn": "Green strip", "terrace": "Stone terrace", "step": "Stair",
-        "deck": "Timber seating", "riverbed": "River bank", "wall": "Quay wall", "asphalt": "Road", "path": "Path"}
+        "deck": "Timber seating", "bank": "River bank", "wall": "Quay wall", "asphalt": "Road", "path": "Path"}
 # per block: other words (None = no label), extra points (text, x, y, level; x = land to water, y = along the bank, None = level of the model there) and moved points
 SPECIAL = {
     "a_low_terrace": dict(names={"terrace": "Low terrace", "lawn": "Lawn"}),
     "b1_seating_steps": dict(more=[("Seating step {z}", 1.0, -8.0, None)]),
-    "c1_quay_promenade": dict(names={"wall": None, "lawn": "Lawn"}, at={"quay": (-3.0, 8.5)}, more=[("Timber deck {z}", 1.8, -2.0, 71.83)]),
-    "d1_gravel_promenade": dict(names={"riverbed": "Bank slope"}),
+    "c1_quay_promenade": dict(names={"wall": None, "lawn": "Lawn"}, at={"quay": (-3.0, 8.5)}, more=[("Timber deck {z}", 0.5, -2.0, None)]),
+    "d1_gravel_promenade": dict(names={"bank": "Bank slope"}),
     "d2_high_seating": dict(names={"terrace": "Stone seating, 7 rows"}, more=[("Stone terrace", -5.4, 6.0, None)]),
     "e1_reed_bank": dict(more=[("Reed bed", 5.0, 4.0, None)]),
-    "e2_natural_bank": dict(names={"riverbed": "Natural bank"}, at={"riverbed": (-8.6, 0.0)}, more=[("Reed bed", -3.0, 5.0, None)]),
-    "f1_timber_deck": dict(names={"deck": "Timber deck {z}", "riverbed": "Bank slope"}, at={"deck": (-1.5, -5.0)}, more=[("Canopy, white panels", -1.45, 2.55, 52.17), ("Canopy, glass panels", -4.4, -8.85, 52.0), ("Reed bed", 7.0, 8.0, None)]),
-    "g_inlet": dict(names={"lawn": "Lawn", "riverbed": "Bank slope"}, at={"riverbed": (2.0, 6.6), "quay": (-9.0, -4.0)}, more=[("Reed bed", -1.0, 0.0, None)]),
-    "h_old_bridge": dict(names={"pavers": None, "cycle": None, "lawn": "Lawn"}, at={"riverbed": (-9.2, 4.5), "quay": (7.5, 7.5)}, more=[("Üç Kemer Bridge {z}", -2.0, -6.5, 59.09)]),
+    "e2_natural_bank": dict(names={"bank": "Natural bank"}, more=[("Reed bed", -3.0, 5.0, None)]),
+    "f1_timber_deck": dict(names={"deck": "Timber deck {z}", "bank": "Bank slope"}, at={"deck": (-1.5, -5.0)}, more=[("Canopy, white panels", -1.45, 2.55, 52.17), ("Canopy, glass panels", -4.4, -8.85, 52.0), ("Reed bed", 7.0, 8.0, None)]),
+    "g_inlet": dict(names={"lawn": "Lawn", "bank": "Bank slope"}, at={"quay": (-9.0, -4.0)}, more=[("Reed bed", -1.0, 0.0, None)]),
+    "h_old_bridge": dict(names={"pavers": None, "cycle": None, "lawn": "Lawn"}, at={"quay": (7.5, 7.5)}, more=[("Üç Kemer Bridge {z}", -2.0, -6.5, None)]),
     "i1_lawn_seats": dict(names={"lawn": "Lawn"}),
     "i2_seat_reeds": dict(names={"quay": None, "lawn": "Lawn"}),
     "j_road_wall": dict(names={"quay": "Paving along the road", "asphalt": None, "wall": None}, at={"quay": (-11.45, -1.0)}, more=[("River wall", -0.95, -4.0, 66.5)]),

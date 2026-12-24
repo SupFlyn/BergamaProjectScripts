@@ -22,12 +22,16 @@ SCENE = {
             ("Man Sitting 02", 1.32, -5.3, 14, 1.0, (1, 0, 0, 1)), ("Woman Sitting", 1.32, -4.45, -16, 1.0, (4, 3, 2, 0)),
             ("Man Sitting 01", 0.42, 4.6, -8, 1.0, (5, 2, 1, 0)), ("Woman Sitting", 0.42, -9.3, 10, 0.99, (3, 1, 0, 3)),
             ("Woman Sitting", 2.22, 6.7, -12, 1.0, (8, 5, 1, 1)), ("Man Sitting 02", 2.22, 7.45, 16, 0.72, (7, 0, 0, 2)),
-            ("Man Sitting 02", 0.42, 9.6, -20, 0.99, (6, 4, 2, 2)), ("Man Sitting 01", 2.22, -8.1, 6, 1.0, (9, 3, 0, 3))],
+            ("Man Sitting 02", 0.42, 9.6, -20, 0.99, (6, 4, 2, 2)), ("Man Sitting 01", 2.22, -8.1, 6, 1.0, (9, 3, 0, 3)),
+            # on the lowest row, feet at the water (Aras 24 Dec: "one more step please that shows in people can interact with the water")
+            ("Woman Sitting", 3.12, -3.3, 12, 1.0, (2, 0, 1, 3)), ("Woman Sitting", 3.12, -2.55, -14, 1.0, (0, 4, 0, 1)), ("Man Sitting 02", 3.12, 3.7, 10, 1.0, (5, 0, 1, 0)),
+            ("Man Sitting 01", 3.12, 4.45, -12, 0.72, (1, 2, 1, 2)), ("Man Sitting 01", 3.12, -9.7, -10, 1.0, (8, 1, 2, 1)), ("Woman Sitting", 3.12, 10.2, 8, 1.0, (6, 3, 0, 0))],
         stand=[  # figure, x, y, head, height m, colours
             ("Man Walking", -8.75, -3.1, 90, 1.80, (2, 0, 0, 0)), ("Woman Walking", -8.1, 7.6, -98, 1.68, (7, 1, 2, 3)),
             ("Man Hands in Pockets", -3.55, 1.0, 62, 1.78, (6, 2, 1, 1)), ("Woman Waiting", -2.95, 2.0, -118, 1.66, (0, 3, 0, 0)),
             ("Woman Hurrying", -5.2, -8.6, 74, 1.70, (3, 5, 1, 1)), ("Man Walking", -2.1, 9.6, -28, 1.76, (1, 4, 0, 2)), ("Woman Walking", -2.45, 8.95, -28, 1.12, (4, 0, 2, 3)),
-            ("Man Walking", -2.9, 5.2, 14, 1.18, (7, 0, 1, 3)), ("Man Waiting", -9.2, -9.6, 96, 1.79, (9, 3, 1, 0)), ("Woman Waiting", -9.3, -8.7, -84, 1.67, (4, 5, 2, 1))],
+            ("Man Walking", -2.9, 5.2, 14, 1.18, (7, 0, 1, 3)), ("Man Waiting", -9.2, -9.6, 96, 1.79, (9, 3, 1, 0)), ("Woman Waiting", -9.3, -8.7, -84, 1.67, (4, 5, 2, 1)),
+            ("Woman Waiting", 2.72, 5.35, -8, 1.14, (3, 0, 1, 2))],                                  # child on the lowest row, looks at the ducks
         bike=[(-6.75, 5.0, 84, 9, "8B4A45"), (-6.75, -9.3, 96, 9, "5C7A86")],                     # parked behind the benches: x, y, head, lean in degrees, colour
         dog=[(-7.45, 6.9, -95, 1.0, "9A7B58")],
         bag=[(0.05, -8.75, 20, "8B6A4A"), (0.85, -3.65, -15, "46525B"), (1.75, -7.4, 35, "B9A58A"), (0.05, 5.35, 8, "70754C")],
@@ -42,16 +46,15 @@ SCENE = {
         on_bench=[("Woman Sitting", -4.88, -10.5, 6, (9, 1, 2, 0)), ("Man Sitting 02", -5.38, 4.3, -12, (2, 5, 0, 3))],
         ball=[(-2.35, 5.35, "C69666")],
         pigeon=[(-2.6, -2.2, 9, 1.0), (-1.9, 3.9, 6, 0.8)],                                       # x, y, how many, radius m
-        duck=[(7.2, -5.2, 30, 1), (7.9, -4.7, 48, 0), (6.7, -4.4, 12, 0), (8.4, 3.6, -150, 1), (7.7, 4.3, -128, 0), (10.0, -9.2, 100, 1)],   # x, y, head, 1 = green-headed
-        heron=[(6.3, 8.5, -60)],
-        boulder=[(5.2, 6.3, 0.42), (5.95, 6.9, 0.27), (9.6, 1.0, 0.36), (10.3, 0.55, 0.5), (3.4, -10.9, 0.34), (9.0, 9.9, 0.55), (9.9, 9.2, 0.3), (4.2, -1.8, 0.24)],
+        duck=[(7.2, -5.2, 30, 1), (7.9, -4.7, 48, 0), (6.7, -4.4, 12, 0), (8.4, 3.6, -150, 1), (7.7, 4.3, -128, 0), (10.0, -9.2, 100, 1), (4.5, 3.3, 172, 1), (4.9, 4.3, -168, 0), (4.4, 5.2, -150, 0)],
+        boat=[(3.75, 6.2, 20), (4.15, 6.9, -35)],   # x, y, head, 1 = green-headed
         float_leaves=90,
         planter=[(-6.05, -5.6, 90), (-6.55, 1.6, 90), (-7.0, 9.9, 90)],
         tree=[(-11.35, -8.6, 7.4), (-11.55, -1.2, 6.6)],
         reeds=[(3.1, 10.1, 1.1, 0.95, 16), (4.6, 11.1, 0.9, 0.7, 10), (8.3, 11.2, 1.7, 0.75, 20), (11.1, 10.0, 0.8, 1.5, 14), (11.3, -2.6, 0.55, 1.3, 9)],                            # x, y, half width x, half width y, clumps
         labels=[("seating_steps", 0.85, -10.6, "stone seating step, top %.2f"), ("stair", 0.4, 0.88, "stair 9 x 15 cm"), ("terrace", -4.2, -10.6, "stone terrace"),
                 ("promenade", -8.6, 3.0, "promenade, quay paving"), ("planting", -11.6, -4.6, "green strip with kerb"), ("water_level", 7.0, -12.0, "winter water %.2f"),
-                ("river_bed", 12.0, 2.0, "river bed, gravel %.2f"), ("wall_foot", 2.35, -12.0, "foot of the lowest step")],
+                ("river_bed", 12.0, 2.0, "river bed, concrete %.2f"), ("wall_foot", 2.35, -12.0, "foot of the lowest step")],
         sun=(-1.0, -0.42, 44.0)),                                                                   # horizontal direction towards the sun (block frame), height in degrees
 }
 
@@ -635,10 +638,13 @@ def build(b, log):
     fig, th = Bag(), Bag()
     for nm, x, y, turn, s, col in C["sit"]:
         U = figure(nm)[0]
+        if not C.get("auto") and g(x - 0.3, y) - g(x + 0.3, y) < 0.3:
+            print("FLAG no seat edge at %.2f, %.2f: %s left out" % (x, y, nm))
+            continue
         hip = float(U[(U[:, 1] > 0.12)][:, 2].min())
         a = math.radians(turn)
         zs_ = g(x - 0.25 * math.cos(a), y - 0.25 * math.sin(a)) - 0.012
-        room = zs_ - max(f_(x + 0.35 * math.cos(a), y + 0.35 * math.sin(a)) for f_ in (g, wz))
+        room = zs_ - max(f_(x + 0.35 * math.cos(a), y + 0.35 * math.sin(a)) - q for f_, q in ((g, 0.0), (wz, 0.12)))      # feet may dip into the water
         if 0.88 * s * hip < room + 0.02 < s * hip:           # a little less room under the seat: a slightly smaller figure instead of feet in the ground
             s = (room + 0.02) / hip
         z = zs_ - hip * s
@@ -699,6 +705,12 @@ def build(b, log):
             group(lambda a: bird(a, "pigeon", rnd), u, v, g(u, v), rnd.uniform(0, 360), rnd.uniform(0.95, 1.08))
     for x, y, head, m_ in C.get("duck", []):
         group(lambda a: bird(a, "duck_m" if m_ else "duck_f", rnd), x, y, wz(x, y), head)
+    for x, y, head in C.get("boat", []):                      # folded paper boats
+        V = [(-0.14, 0, 0.07), (0.14, 0, 0.07), (-0.06, 0.045, 0.05), (0.06, 0.045, 0.05), (-0.06, -0.045, 0.05), (0.06, -0.045, 0.05), (-0.07, 0, 0), (0.07, 0, 0), (0, 0, 0.13)]
+        T = [(0, 6, 2), (2, 6, 7), (2, 7, 3), (3, 7, 1), (0, 4, 6), (4, 7, 6), (4, 5, 7), (5, 1, 7), (2, 3, 8), (4, 8, 5), (2, 8, 4), (3, 5, 8)]
+        th.add("hex__EFEDE6_80", frame(x, y, wz(x, y) - 0.01, head)(V), T)
+    if C.get("boat"):
+        added.append("%d paper boats" % len(C["boat"]))
     for x, y, head in C.get("heron", []):
         group(lambda a: bird(a, "heron", rnd), x, y, g(x, y), head)
     for x, y, head, col in C.get("bag", []):
@@ -774,7 +786,7 @@ def build(b, log):
             d = 0.5 * (q["w"] or 0.5) if kind == "reed" else 0
             u, v = x + rnd.uniform(-d, d), y + rnd.uniform(-d, d)
             if kind != "reed" or max(abs(u), abs(v)) < H - 0.5 and RG[cell(u, v)] != "riverbed":       # leaves stay inside the block and on the bank, none in the concrete bed
-                ok.append((u, v, z, q["h"] * (rnd.uniform(0.7, 1.05) if kind == "reed" else 1)))
+                ok.append((u, v, g(u, v) if kind == "reed" else z, q["h"] * (rnd.uniform(0.7, 1.05) if kind == "reed" else 1)))
         for u in ok if kind != "reed" or len(ok) > 5 else []:       # no single stalks
             P(kind, *u)
     law = np.argwhere(RG == "lawn")
@@ -796,8 +808,8 @@ def build(b, log):
                 P(rnd.choice(("low", "low", "flower", "tall")), x, y, g(x, y), rnd.uniform(0.22, 0.5))
                 k += 1
         for y in np.arange(-H + 0.7, H, 1.15):
-            for x in (-H + 0.7, -H + 1.2):
-                if inside(x, y, 0.55) and rnd.random() < 0.6:
+            for x in (-H + 0.9, -H + 1.4):
+                if inside(x, y, 0.75) and rnd.random() < 0.6:
                     P("shrub", x, float(y) + rnd.uniform(-.3, .3), g(x, float(y)), rnd.uniform(0.55, 1.15))
                     k += 1
         added.append("grass blades on the modelled green strip (%.0f m2), %d shrubs, grasses and flowers in it" % (m2, k))
@@ -910,7 +922,8 @@ def build(b, log):
                 if max(abs(c[0]), abs(c[1])) > H - 0.45 or c[2] < wz(c[0], c[1]) + 0.1 or c[2] < g(c[0], c[1]) - 0.4 or math.sin(c[1] * 1.3) + math.sin(c[2] * 2.1 + c[0]) + 0.5 < rb.random():
                     continue
                 for _k in range(rb.randint(3, 7)):
-                    P(rb.choice(("grass", "tall", "tall", "low")), c[0] + rb.uniform(-.18, .18), c[1] + rb.uniform(-.18, .18), c[2] - 0.04, rb.uniform(0.2, 0.55))
+                    u, v_ = c[0] + rb.uniform(-.18, .18), c[1] + rb.uniform(-.18, .18)
+                    P(rb.choice(("grass", "tall", "tall", "low")), u, v_, min(g(u, v_), c[2] + 0.3) - 0.04, rb.uniform(0.2, 0.55))
                 nw += 1
     if nw:
         added.append("%d tufts of wild grass and low shrubs on the steep bank" % nw)
