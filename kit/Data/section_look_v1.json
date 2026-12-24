@@ -30,9 +30,9 @@
  "water_fill": "A9C3CF",
  "water_line": "5C7A86",
  "reed": {"spring": "A7AD8C", "summer": "8E9C78", "autumn": "B49E72", "winter": "B8AE94"},
- "tree_near": {"alpha": 0.95, "saturation": 0.95, "lighten": 0.16, "gamma": 0.80},
- "tree_mid": {"alpha": 0.60, "saturation": 0.75, "lighten": 0.20, "gamma": 0.80},
- "tree_far": {"alpha": 0.22, "saturation": 0.15, "lighten": 0.10, "gamma": 0.80},
+ "tree_near": {"alpha": 1.0, "saturation": 0.72, "lighten": 0.27, "gamma": 0.80, "contrast": 0.72, "soft_m": 0.035},
+ "tree_mid": {"alpha": 0.90, "saturation": 0.55, "lighten": 0.55, "gamma": 0.80, "contrast": 0.65, "soft_m": 0.045},
+ "tree_far": {"alpha": 0.75, "saturation": 0.20, "lighten": 0.74, "gamma": 0.80, "contrast": 0.60, "soft_m": 0.06},
  "tree_tint": {"spring": [1.0, 1.05, 0.88], "summer": [0.93, 1.05, 0.86], "autumn": [1, 1, 1], "winter": [1, 1, 1]},
  "tree_depth_m": {"near": 32, "mid": 110}
 }
