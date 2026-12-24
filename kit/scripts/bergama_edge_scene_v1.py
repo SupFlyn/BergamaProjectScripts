@@ -558,7 +558,7 @@ def build(b, log):
     kc = np.cumsum([0] + [len(v) for v, _ in b["cut"]])
     site["site__cut"] = (np.concatenate([v for v, _ in b["cut"]]), np.concatenate([t + i for (_, t), i in zip(b["cut"], kc)]), 0, None)
     # ---- water: closed body = top (depth stored per corner) + sides
-    ZB, _ = G.raster([(v, t) for v, t, _ in b["faces"].get("riverbed", [])], -H, -H, n, st)
+    ZB, _ = G.raster([(v, t) for v, t, _ in b["faces"].get("riverbed", []) + b["faces"].get("bank", [])], -H, -H, n, st)
     Vw, Tw = [], []
     for v, t, _ in b["faces"].get("water", []):
         v2, t2 = trimesh.remesh.subdivide_to_size(v, t, 0.35, max_iter=12)
@@ -789,6 +789,25 @@ def build(b, log):
             nl += 1
     if nl:
         added.append("%d fallen leaves" % nl)
+    # ---- wild grass on the steep bank above the water
+    rb, nw = random.Random(7), 0
+    for v, t, e in b["faces"].get("bank", []):
+        A = v[t]
+        nz = np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0])
+        ar = np.linalg.norm(nz, axis=1)
+        for T_, a_, z_ in zip(A, ar / 2, nz[:, 2] / np.maximum(ar, 1e-9)):
+            if z_ < 0.10:
+                continue
+            for _ in range(int(a_ * 1.6 + rb.random())):
+                p, q = sorted((rb.random(), rb.random()))
+                c = T_[0] * p + T_[1] * (q - p) + T_[2] * (1 - q)
+                if max(abs(c[0]), abs(c[1])) > H - 0.3 or c[2] < wz(c[0], c[1]) + 0.1 or c[2] < g(c[0], c[1]) - 0.4 or math.sin(c[1] * 1.3) + math.sin(c[2] * 2.1 + c[0]) + 0.5 < rb.random():
+                    continue
+                for _k in range(rb.randint(3, 7)):
+                    P(rb.choice(("grass", "tall", "tall", "low")), c[0] + rb.uniform(-.18, .18), c[1] + rb.uniform(-.18, .18), c[2] - 0.04, rb.uniform(0.2, 0.55))
+                nw += 1
+    if nw:
+        added.append("%d tufts of wild grass and low shrubs on the steep bank" % nw)
     # ---- files
     cnt = {"site": glb(os.path.join(out, "site.glb"), site), "water": glb(os.path.join(out, "water.glb"), wat), "people": glb(os.path.join(out, "people.glb"), fig.nodes(48)), "things": glb(os.path.join(out, "things.glb"), th.nodes(38))}
     # ---- camera: isometric from the water corner; extent of everything in the picture plane
@@ -840,7 +859,7 @@ def preview(J, site, wat, fig, th, R, mid, width, path, W=1600, col=None):
     """quick shaded check picture on the processor (no graphics card): same camera as the render"""
     from PIL import Image
     items = []
-    cols = dict(cut="171614", riverbed="96897A", deck="D3BFA9", cycle="B9A99C", quay="C9C8C5", terrace="E4DFD4", lawn="8D9A72", kerb="ADA89F", step="EADCC4", wall="C9C3BC", ground="8C8060", rock="8E8A84", timber="DEC19E", path="CFC6B8", asphalt="8F8F90", pavers="D6D3CC", concrete="C8C5BF", metal="4A4D50", frame_grey="8F9294", facet="F4F2EE", glass="CBD8DD")
+    cols = dict(cut="171614", riverbed="96897A", bank="8B7D68", deck="D3BFA9", cycle="B9A99C", quay="C9C8C5", terrace="E4DFD4", lawn="8D9A72", kerb="ADA89F", step="EADCC4", wall="C9C3BC", ground="8C8060", rock="8E8A84", timber="DEC19E", path="CFC6B8", asphalt="8F8F90", pavers="D6D3CC", concrete="C8C5BF", metal="4A4D50", frame_grey="8F9294", facet="F4F2EE", glass="CBD8DD")
     h = lambda s: tuple(int(s[i:i + 2], 16) for i in (0, 2, 4))
     for nm, q in list(site.items()) + list(fig.nodes(0).items()) + list(th.nodes(0).items()):
         k = nm.split("__")[1]

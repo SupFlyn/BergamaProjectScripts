@@ -238,6 +238,18 @@ def block(name, season=None, r_plants=True):
     ZG, KG = G.raster([(solids[i][0], solids[i][1]) for i in earth], -H, -H, n, st)
     ZW, _ = G.raster([(v, t) for v, t, _ in faces.get("water", [])], -H, -H, n, st)
     RG = np.array([role(solids[i][2], "") for i in earth] + ["none"])[KG]
+    stub = [i for k, i in enumerate(earth) if solids[i][2]["type"] == "Wall" and 0 < (KG == k).sum() * st * st < 0.6 and np.abs(solids[i][0][:, :2]).max() < H
+            and np.ptp(ZG[ndimage.binary_dilation(KG == k, iterations=4)]) < 0.6]      # wall ends buried in the bank: only a loose piece of the top shows
+    if stub:
+        gone = {id(solids[i][2]) for i in stub}
+        for r in faces:
+            faces[r] = [q for q in faces[r] if id(q[2]) not in gone]
+        solids = [q for q in solids if id(q[2]) not in gone]
+        used[("left out", "buried wall end of which only a loose piece of the top shows", "")] += len(gone)
+        log("block %s: %d buried wall ends left out" % (name, len(gone)))
+        earth = [i for i, (V, T, e) in enumerate(solids) if e["src"] != "canopies" and e["type"] not in ("Object", "Lamp", "Door", "Window")]
+        ZG, KG = G.raster([(solids[i][0], solids[i][1]) for i in earth], -H, -H, n, st)
+        RG = np.array([role(solids[i][2], "") for i in earth] + ["none"])[KG]
     PV = np.isin(RG, ("quay", "terrace", "pavers", "cycle", "path", "step"))
     low = 0
     for V, T, e in faces.get("ground", []):                  # thin edges of the terrain that stand up in the joint between two pavings go under them
@@ -310,6 +322,28 @@ def block(name, season=None, r_plants=True):
         if area:
             used[("added", "stone strip in the open joints between two pavings, %.1f m2" % area, "")] += 1
             log("block %s: open joints between pavings closed, %.1f m2" % (name, area))
+    for r in ("quay", "pavers", "cycle", "path", "asphalt", "lawn"):      # these meshes are only a top face in the Archicad file: an edge face 0.35 m down, or one looks under them (black lines)
+        for q, (v, t, e) in enumerate(faces.get(r, [])):
+            A = v[t]
+            nz = np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0])
+            if e["type"] != "Mesh" or (nz[:, 2] < 0.3 * np.linalg.norm(nz, axis=1)).any():
+                continue
+            _, first, inv = np.unique(np.round(v, 3), axis=0, return_index=True, return_inverse=True)
+            w = first[np.asarray(inv).reshape(-1)[t]]
+            E = np.concatenate([w[:, [0, 1]], w[:, [1, 2]], w[:, [2, 0]]])
+            E = E[E[:, 0] != E[:, 1]]
+            have = {(a, b) for a, b in E.tolist()}
+            E = np.array([(a, b) for a, b in E.tolist() if (b, a) not in have and not any(abs(v[a, k] - c) < 1e-3 and abs(v[b, k] - c) < 1e-3 for k in (0, 1) for c in (H, -H))])
+            if len(E):
+                m, d = len(v), np.array((0, 0, 0.35))
+                faces[r][q] = (np.r_[v, v - d], np.r_[t, np.c_[E[:, 0], E[:, 0] + m, E[:, 1]], np.c_[E[:, 1], E[:, 0] + m, E[:, 1] + m]], e)
+    for v, t, e in list(faces.get("riverbed", [])):         # steep parts of the gravel = bank: own surface in Unreal
+        A = v[t]
+        nz = np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0])
+        k = nz[:, 2] < 0.78 * np.linalg.norm(nz, axis=1)
+        if k.any():
+            faces["bank"].append((v, t[k], e))
+            faces["riverbed"] = [q for q in faces["riverbed"] if q[2] is not e] + [(v, t[~k], e)]
     bed = ZG[ZG > -1e8].min()
     zb = float(math.floor((bed - BASE) * 10) / 10)
     for r in list(faces):                                   # nothing below the black base
