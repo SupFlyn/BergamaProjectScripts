@@ -1,0 +1,28 @@
+{
+ "A_m2": 96948,
+ "tanks_full_m3": 19212,
+ "evap_m3": {
+  "7": 23330,
+  "8": 21357,
+  "9": 14708
+ },
+ "stream": {
+  "7": 17599,
+  "8": 9003,
+  "9": 6590
+ },
+ "tanks": {
+  "7": 5388,
+  "8": 6707,
+  "9": 1414
+ },
+ "town": {
+  "7": 343,
+  "8": 5648,
+  "9": 6705
+ },
+ "town_dry_m3": 40183,
+ "town_peak_m3_day": 753,
+ "town_steady_m3_day": 440,
+ "what": "River held 15 cm deep, July to September, m3. Water area = winter water of the site model (full width of the bed). Evaporation 1.05 x ET0 (Hargreaves). Day by day with the DSI daily flows of Komurcu D04A063 and Ilica D04A053, 2016 to 2021, scaled by catchment to 101 km2 = 12 cases; pools full on 1 July; stream first, then the full tanks (4 m of water), then treated town water. stream/tanks/town = mean of the 12 cases, town_dry = worst case (Ilica 2021, no flow). A steady 440 m3 a day from the first dry day also closes every case."
+}
