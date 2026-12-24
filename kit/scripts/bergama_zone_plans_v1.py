@@ -2,7 +2,7 @@
 """bergama_zone_plans_v1.py (24 Dec 2026): zone diagram of a whole building, floor by floor: every room as a plain coloured area with its name
 and m2, no furniture, no people, no dimensions; legend with the area of each group, north arrow, river side.
 Rooms with "changed" in the data get an orange line, and the legend shows the change against "before".
-  python bergama_zone_plans_v1.py --data zone_plans_n6_v2.json --out DIR      -> <name>_zones.pdf (A2 landscape, 1:250) + <name>_zones.png
+  python bergama_zone_plans_v1.py --data zone_plans_n6_v3.json --out DIR      -> <name>_zones.pdf (A2 landscape, 1:250) + <name>_zones.png
 Colours = the six zone colours of 13 Dec 2026 (palette_final_2026-12-13/v4/zone_interior_v4_roles.png);
 halls are white as on the 1:200 plans, because E2E1DC can hardly be told from the public DED9D2. Letters 2.5 mm or bigger.
 Works when the log ends with "RESULT ok". Needs PyMuPDF and shapely."""
@@ -17,7 +17,7 @@ from shapely.ops import unary_union
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 arg = lambda k, d=None: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d
-SRC = arg("--data", "zone_plans_n6_v2.json")
+SRC = arg("--data", "zone_plans_n6_v3.json")
 D = json.load(open(SRC if os.path.isfile(SRC) else os.path.join(HERE, "..", "Data", SRC), encoding="utf-8"))
 OUT = arg("--out", ".")
 rgb = lambda h: tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
@@ -63,7 +63,7 @@ def wrap(words, w, mm):
     return rows if max(width(r, mm) for r in rows) <= w else None
 
 
-def label(rects, name, area, big=4.0):
+def label(rects, name, area, big=4.0, edge=1.0):
     """name and m2 in the largest letters that fit into one rectangle of the room; upright rooms may be read from the right"""
     glue = lambda s: "".join("\u00a0" + c if c.isdigit() or (c in "AB" and i + 1 == len(s)) else c for i, c in enumerate(s)).replace(" \u00a0", "\u00a0").replace(" + ", " +\u00a0")
     words, m2 = glue(name).split(" "), [area.replace(" ", "\u00a0")] if area else []
@@ -75,7 +75,7 @@ def label(rects, name, area, big=4.0):
                 if turned and w < 2 * h:
                     continue
                 for rows in ((wrap(words, w - pad, mm) or [None]) + m2, wrap(words + m2, w - pad, mm) or [None]):
-                    if None in rows or width(rows[-1], mm) > w - pad or (len(rows) - 1) * step + mm > h - pad:
+                    if None in rows or width(rows[-1], mm) > w - pad or (len(rows) - 1) * step + mm > h - max(pad, edge):
                         continue
                     for i, r in enumerate(q.replace("\u00a0", " ") for q in rows):
                         off = (i - (len(rows) - 1) / 2) * step + mm / 2
@@ -105,7 +105,7 @@ def floor(f, X, Y):
     for r in [r for r in rooms if r.get("changed")]:
         shape(unary_union([box(*R(q)) for q in r["rects"]]).buffer(-0.8, join_style=2), None, MARK, 0.7)
     for r in rooms:
-        label([R(q) for q in r["rects"]], r["name"], "%.0f m²" % r["area"])
+        label([R(q) for q in r.get("label", r["rects"])], r["name"], "%.0f m²" % r["area"], 4.0, 2.6 if r.get("changed") else 1.0)
     for n, a, b in D["parts"]:
         x0, x1, y = X + a * K + 1, X + b * K - 1, Y - 18 * K - 6
         pg.draw_line((x0 * MM, y * MM), (x1 * MM, y * MM), color=INK, width=0.35 * MM)
@@ -113,9 +113,9 @@ def floor(f, X, Y):
     if f == 0:
         for d in D["doors"]:
             x, y = pt(*d["at"])
-            a = (0, 1) if d["at"][1] == 0 else (1, 0)              # outside of the door: below, or to the right
+            a = d.get("out") or ((0, 1) if d["at"][1] == 0 else (1, 0))              # outside of the door: below, or to the right
             q = [(x + a[0], y + a[1]), (x + a[0] * 6 - a[1] * 3, y + a[1] * 6 - a[0] * 3), (x + a[0] * 6 + a[1] * 3, y + a[1] * 6 + a[0] * 3)]
-            pg.draw_polyline([(u * MM, v * MM) for u, v in q], color=INK, fill=INK, width=0.1, closePath=True)
+            pg.draw_polyline([(u * MM, v * MM) for u, v in q], color=INK, fill=None if d.get("small") else INK, width=0.8 if d.get("small") else 0.1, closePath=True)
 
 
 X0 = (W - 129 * K) / 2 + 12 * K                                     # x -12 .. 117 in the middle of the sheet
@@ -148,6 +148,9 @@ if "before" in D:
 sx = X0 + 84 * K
 pg.draw_polyline([(u * MM, v * MM) for u, v in ((sx, ly), (sx - 3, ly + 5), (sx + 3, ly + 5))], color=INK, fill=INK, width=0.1, closePath=True)
 text(sx + 8, ly + 5, "Entrance", 4.0)
+if any(d.get("small") for d in D["doors"]):
+    pg.draw_polyline([(u * MM, v * MM) for u, v in ((sx + 40, ly), (sx + 37, ly + 5), (sx + 43, ly + 5))], color=INK, width=0.8, closePath=True)
+    text(sx + 48, ly + 5, "Emergency exit", 4.0)
 a = math.radians(90 - D["turn"])                                   # north seen from the building's own x axis
 n, c = (math.cos(a), -math.sin(a)), (sx, ly + 27)
 q = [(c[0] + 9 * n[0], c[1] + 9 * n[1])] + [(c[0] + 7 * math.cos(math.atan2(n[1], n[0]) + t), c[1] + 7 * math.sin(math.atan2(n[1], n[0]) + t)) for t in (2.6, -2.6)]
