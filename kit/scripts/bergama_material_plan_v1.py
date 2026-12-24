@@ -1,7 +1,7 @@
 """Material plan: the surfaces along a section line seen from above, with real textures and a table of widths.
 Lies below the section at the same scale and with the same x, so both line up.
 Runs in the cloud:  python3 bergama_material_plan_v1.py DATA.json --textures DIR --out FILE.pdf
-DATA.json: scale, x [from, to], v [from, to], surfaces [{texture, outline, holes}], water [{o, h}], hub {PAVING, SLAB (upper floor edge), ROOF: each [{o, h, n = roof slope}]},
+DATA.json: scale, x [from, to], v [from, to], surfaces [{texture, outline, holes}], water [{o, h}], kerbs, houses [{o, h, n}], cut_mark, hub {PAVING, SLAB (upper floor edge), ROOF: each [{o, h, n = roof slope}]},
            objects [{x, v, lib, dim, angle}], people [[x, v, heading]], names {texture: text}, named_at [[x, text]], places [[text, from, to]]
 Widths are measured along the cut (v = 0) out of the surfaces, never typed in. PNG preview beside the PDF."""
 import argparse, io, json, math, os
@@ -15,6 +15,8 @@ MM = 72 / 25.4
 PX = 64                      # picture pixels per metre
 CAP = 3.96                   # font points for 1 mm of capital height
 TIMBER = (221, 192, 163)      # board timber C69666, 40 % lighter
+TILE = (206, 202, 195)        # existing houses stay quiet
+SAME = {"steps": "quay", "stone": "wall"}      # surfaces that share a texture
 SMALL, LABEL = 2.5, 3.5      # letter heights in mm (text_sizes_v1: small_room, drawing_label)
 INK, GREY = (0.07, 0.07, 0.07), (0.55, 0.55, 0.55)
 LAID = ("pavers", "quay", "cycle", "terrace")      # turned to the direction of their strip
@@ -74,13 +76,13 @@ class Plan:
         k = 1 - rough + rough * (np.sin(lobes * t + s[0]) + 0.6 * np.sin((lobes + 4) * t + s[1]) + 0.5 * np.sin(3 * t + s[2])) / 2.1
         return np.c_[x + r * k * np.cos(t), v + r * k * np.sin(t)].tolist()
 
-    def roof(self, s):
+    def roof(self, s, colour=TIMBER):
         nx, nv, nz = s["n"]; tone = 1 + 0.55 * (nv * 0.77 - nx * 0.64); f = math.hypot(nx, nv) or 1.0      # light from the upper left, as for the crowns
         noise = self.rnd.uniform(-0.035, 0.035, 997)
 
         def boards(x, v):                                               # boards of 25 cm laid across the fall
             d = (x * nx + v * nv) / f / 0.25; t = tone * (1 + noise[np.floor(d).astype(int) % 997]) * np.where(d % 1 < 0.09, 0.86, 1.0)
-            return (np.array(TIMBER, np.float32) * t[..., None]).clip(0, 255).astype(np.uint8)
+            return (np.array(colour, np.float32) * t[..., None]).clip(0, 255).astype(np.uint8)
         self.fill(boards, s["o"], s["h"])
 
     def draw(self):
@@ -94,8 +96,12 @@ class Plan:
                 r = Polygon(s["outline"]).minimum_rotated_rectangle.exterior.coords
                 a, b = max(((r[i], r[i + 1]) for i in range(4)), key=lambda e: math.dist(*e)); a, b = sorted((a, b), key=lambda p: p[1])
                 turn = -math.atan2(b[0] - a[0], b[1] - a[1])
-            self.fill(s["texture"], s["outline"], s.get("holes", ()), turn=turn)
+            if s["texture"] == "deck": self.roof(dict(n=[0, 0.001, 1], o=s["outline"], h=s.get("holes", ())))
+            else: self.fill(SAME.get(s["texture"], s["texture"]), s["outline"], s.get("holes", ()), turn=turn)
         for s in d.get("water", []): self.fill("water", s["o"], s["h"], alpha=0.72)
+        for s in d.get("kerbs", []): self.fill("wall", s["outline"], s.get("holes", ()))
+        for s in d.get("houses", []): self.fill((45, 45, 40), [[p[0] + 0.9, p[1] - 0.9] for p in s["o"]], alpha=0.35, soft=0.25 * PX)
+        for s in d.get("houses", []): self.roof(s, TILE)
         hub = d.get("hub", {})
         for s in hub.get("PAVING", []): self.fill("pavers", s["o"], s["h"])
         for s in hub.get("ROOF", []): self.fill((45, 45, 40), [[p[0] + 1.3, p[1] - 1.3] for p in s["o"]], alpha=0.42, soft=0.35 * PX)
@@ -187,6 +193,7 @@ def main():
         g = LineString(r["o"]).difference(unary_union([Polygon(q["o"]).buffer(-0.02) for q in hub["ROOF"][i + 1:]]))
         for q in getattr(g, "geoms", [g]):
             if not q.is_empty: page_roof.draw_polyline([P(p) for p in q.coords])
+    for q in d.get("houses", []): page_roof.draw_polyline([P(p) for p in q["o"]])
     page_roof.finish(color=INK, width=0.18 * MM, closePath=False); page_roof.commit()
     for o in d.get("objects", []):
         n, x, v, dim = o["lib"], o["x"], o["v"], o["dim"]
@@ -194,7 +201,7 @@ def main():
         if "Tree" in n: page.draw_circle(P((x, v)), max(0.16, dim["z"] * 0.018) * k, color=None, fill=(0.2, 0.17, 0.13))
         elif "Bistro Table" in n: page.draw_circle(P((x, v)), dim["x"] / 2 * k, color=INK, fill=(1, 1, 1), width=0.1 * MM)
         elif "Chair" in n: page.draw_circle(P((x, v)), dim["x"] / 2 * 0.8 * k, color=INK, fill=(0.95, 0.95, 0.95), width=0.1 * MM)
-        elif "planter" in n or "Bench" == n[-5:]:
+        elif any(w in n for w in ("planter", "Bench", "Stall", "Multicourt")) and "Table" not in n or "Table with" in n:
             c, s = math.cos(o.get("a", 0)), math.sin(o.get("a", 0)); w, e = dim["x"], dim["y"]
             r = [P((x + p * c - q * s, v + p * s + q * c)) for p, q in ((0, 0), (w, 0), (w, e), (0, e))]
             page.draw_polyline(r + r[:1], color=INK, fill=(1, 1, 1), width=0.1 * MM)
@@ -205,6 +212,9 @@ def main():
             sh.draw_polyline([P(p) for p in q]); sh.finish(fill=(0, 0, 0), color=None, closePath=True)
         sh.commit()
 
+    if d.get("cut_mark"):                                                 # where the section above runs: the widths are read on this line
+        for a0, a1 in ((0, 5), (W / MM - 5, W / MM)): page.draw_line((a0 * MM, P((0, 0)).y), (a1 * MM, P((0, 0)).y), color=INK, width=0.7 * MM)
+        page.draw_line((0, P((0, 0)).y), (W, P((0, 0)).y), color=INK, width=0.18 * MM, dashes="[%.1f %.1f %.1f %.1f] 0" % (8 * MM, 2 * MM, 0.6 * MM, 2 * MM))
     F = {w: fitz.Font(fontfile=FONTS % w) for w in ("Regular", "Bold")}
     for w in F: page.insert_font(fontname=w, fontfile=FONTS % w)
 
