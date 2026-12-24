@@ -1,0 +1,323 @@
+{
+ "what": "notes on the hub's 1:200 drawings, metres of nilSon3 (render model + 14, 1). Doors, walls and materials read from hub.glb, cameras from bergama_ue5_render_v1_89.py. Change views when the final pictures come",
+ "building": "hub",
+ "drawings": {
+  "plan_0": {
+   "views": [
+    [
+     "3",
+     [
+      89.9,
+      25.0
+     ],
+     [
+      103,
+      14.5
+     ]
+    ],
+    [
+     "4",
+     [
+      44.2,
+      20.4
+     ],
+     [
+      30,
+      21.4
+     ]
+    ]
+   ],
+   "entrances": [
+    [
+     [
+      53.45,
+      20.65
+     ],
+     [
+      -1,
+      0
+     ]
+    ],
+    [
+     [
+      65.6,
+      14.45
+     ],
+     [
+      0.91,
+      0.41
+     ]
+    ],
+    [
+     [
+      104.4,
+      20.65
+     ],
+     [
+      -1,
+      0
+     ]
+    ],
+    [
+     [
+      100.5,
+      4.6
+     ],
+     [
+      0,
+      1
+     ]
+    ]
+   ],
+   "ways": [
+    [
+     "Street",
+     [
+      59.0,
+      28.2
+     ],
+     [
+      0,
+      1
+     ]
+    ],
+    [
+     "Stream",
+     [
+      58.6,
+      2.4
+     ],
+     [
+      0,
+      -1
+     ]
+    ],
+    [
+     "Ramp up",
+     [
+      37.0,
+      10.9
+     ],
+     [
+      1,
+      0
+     ]
+    ]
+   ],
+   "chains": [
+    [
+     [
+      29.0,
+      53.52,
+      63.73,
+      104.32
+     ],
+     30.9,
+     "x"
+    ],
+    [
+     [
+      2.39,
+      26.29
+     ],
+     105.7,
+     "y"
+    ],
+    [
+     [
+      15.76,
+      29.49
+     ],
+     55.2,
+     "y"
+    ]
+   ],
+   "key": {
+    "mm": [
+     154,
+     183.4
+    ],
+    "rows": [
+     [
+      "room_public",
+      "Open to all"
+     ],
+     [
+      "room_lab",
+      "Studios, events"
+     ],
+     [
+      "room_service",
+      "Service"
+     ],
+     [
+      "room_circ",
+      "Halls, stairs"
+     ]
+    ]
+   }
+  },
+  "plan_1": {
+   "words": [
+    [
+     "Terrace",
+     [
+      94.5,
+      1.95
+     ]
+    ],
+    [
+     "24.3 m²",
+     [
+      88.85,
+      8.55
+     ]
+    ]
+   ],
+   "chains": [
+    [
+     [
+      2.39,
+      26.29
+     ],
+     105.7,
+     "y"
+    ]
+   ],
+   "key": {
+    "mm": [
+     154,
+     183.4
+    ],
+    "rows": [
+     [
+      "room_public",
+      "Open to all"
+     ],
+     [
+      "room_lab",
+      "Studios, events"
+     ],
+     [
+      "room_service",
+      "Service"
+     ],
+     [
+      "room_circ",
+      "Halls, stairs"
+     ]
+    ]
+   }
+  },
+  "elevation_northeast": {
+   "names": [
+    [
+     "Timber roof",
+     [
+      -90,
+      9.3
+     ],
+     [
+      -90,
+      7.75
+     ]
+    ],
+    [
+     "White plaster",
+     [
+      -78,
+      6.5
+     ],
+     [
+      -78,
+      3.9
+     ]
+    ],
+    [
+     "Timber windows",
+     [
+      -96.5,
+      3.15
+     ],
+     [
+      -96.5,
+      2.35
+     ]
+    ]
+   ]
+  },
+  "elevation_southwest": {
+   "names": [
+    [
+     "Timber roof",
+     [
+      90,
+      9.3
+     ],
+     [
+      90,
+      7.75
+     ]
+    ],
+    [
+     "White plaster",
+     [
+      73,
+      5.3
+     ],
+     [
+      73,
+      6.8
+     ]
+    ],
+    [
+     "Steel railing",
+     [
+      93.5,
+      6.0
+     ],
+     [
+      93.5,
+      4.4
+     ]
+    ]
+   ]
+  }
+ },
+ "key_map": {
+  "own": "N1",
+  "w_mm": 160,
+  "window": [
+   106.3,
+   46.9,
+   6333.0,
+   1204.9
+  ],
+  "nodes": {
+   "N1": [
+    29765.68,
+    32609.39
+   ],
+   "N2": [
+    29837.03,
+    32320.73
+   ],
+   "N3": [
+    29996.78,
+    32215.35
+   ],
+   "N4": [
+    30215.83,
+    31892.75
+   ],
+   "N5": [
+    30541.72,
+    31403.05
+   ],
+   "N6": [
+    31244.93,
+    30881.12
+   ]
+  }
+ }
+}

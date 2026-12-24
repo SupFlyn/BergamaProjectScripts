@@ -329,10 +329,13 @@ def users_exploded(D, out, w, h):
     p, cw, up = Page(w, h), (w - (n - 1) * gap) / n, lift(D)
     for i, u in enumerate(D["groups"]):
         x = i * (cw + gap)
-        v = fit(p, D, x, 0, cw, h - 13, (0, up))
+        why = D.get("why", {}).get(u)                              # one short line: why these rooms lie where they lie
+        v = fit(p, D, x, 0, cw, h - (19 if why else 13), (0, up))
         v.floors(lambda r: fill("marker") if u in r["users"] else fill("room_circ"), line("contour"), guides=(GREY, 0.12))
-        y = min(h - 0.8, v.size()[3] + 14)
+        y = min(h - (6.4 if why else 0.8), v.size()[3] + 14)
         p.text(x + cw / 2, y - 5.2, u, "caption", bold=True, al="c")
+        if why:
+            p.text(x + cw / 2, y + 5.6, why, "drawing_label", al="c")
         p.text(x + cw / 2, y, "up to %d people" % people(D, u), "drawing_label", GREY, al="c")
         log("%s: %d, %.2f mm per m" % (u, people(D, u), v.k))
     p.save(os.path.join(out, "users.pdf"))
