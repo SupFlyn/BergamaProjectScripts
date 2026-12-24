@@ -38,7 +38,7 @@ MAT["bank"] = ("rock_ground_02", "B9AD9A", 0.6, 3.5, 1.0, 1.0, 0, 0.0)     # ste
 # ---- one material per surface (Aras 24 Dec 15:44 UTC: "we cant use same material on every object ... promanade is too dark"); the building renders use the same rows
 # role: scan, colour, share of the colour, tile m, roughness, relief, turn, metal | share of the scan's stains | slab cm. Seating steps and low terrace keep their row ("this ground ... look better")
 for r_, row_, con_, slab_ in (
-        ("quay", ("concrete_floor_worn_001", "F4EDE0", 0.90, 3.0, 1.0, 0.7, 0, 0.0), 0.35, (120.0, 60.0)),          # promenade: pale warm limestone, large slabs
+        ("quay", ("concrete_floor_worn_001", "FBF0DA", 0.95, 3.0, 1.0, 0.7, 0, 0.0), 0.30, (150.0, 50.0)),          # promenade: pale warm limestone, long slabs (the terrace stone has 120 x 60)
         ("pavers", ("concrete_floor_worn_001", "DEDEDA", 0.85, 2.0, 1.1, 1.0, 0, 0.0), 0.50, (30.0, 15.0)),         # side paths and squares: light grey small pavers
         ("kerb", ("concrete_floor_worn_001", "B4B3AF", 0.85, 2.0, 1.0, 0.8, 0, 0.0), 0.50, (0.0, 0.0)),             # kerbs: mid grey granite, no joints across
         ("asphalt", ("asphalt_02", "A3A3A1", 0.80, 2.5, 1.0, 1.0, 0, 0.0), 0.50, (0.0, 0.0)),                       # car road
