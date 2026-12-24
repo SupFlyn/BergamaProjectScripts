@@ -31,7 +31,9 @@ W, H = 152.2, 76.0
 VB = 7228.3823513                                                   # width of the masterplan drawing in its units
 # place on the site (MB_TABLE of the site model script), offset of the render model, court (or another starting point: say = its name; at = its place in the window, win = width of the window in m) in model m
 PLACE = {"begum": {"origin": (30523.937, 31516.079), "rot": 321.588, "offset": (54, -77), "court": (44.0, 10.0), "file": "link_to_the_river"},
-         "hub": {"origin": (29695.203, 32668.687), "rot": 310.094, "offset": (14, 1), "court": (44.5, 18.5), "say": "Entrance", "at": (0.62, 0.39), "win": 235.0, "file": "link_to_the_river"}}
+         "hub": {"origin": (29695.203, 32668.687), "rot": 310.094, "offset": (14, 1), "court": (44.5, 18.5), "say": "Entrance", "at": (0.62, 0.39), "win": 235.0, "file": "link_to_the_river",
+                 # two ways in, drawn as one figure: the space between the blocks and the ramp that starts there; the way to the stream is measured from the foot of the ramp
+                 "figure": [(39.6, 14.0, 49.6, 28.0), (1.0, 11.4, 47.5, 14.2)], "tip": ((47.5, 12.8), (52.0, 12.8)), "from": {"stream": (-1.5, 12.8)}, "under": ("Ramp to first floor", (24.0, 7.5))}}
 CELL = 0.5                                                          # m, raster of the ways
 
 
@@ -64,8 +66,11 @@ def smooth(p, n=9):
 
 
 def main():
+    global W, H
     P = PLACE[arg("--building")]
-    WIN = P.get("win", 210.0)                                       # m, width of the window
+    w0, (W, H) = W, [float(v) for v in arg("--box", "152.2x76").split("x")]
+    WIN = float(arg("--win", 0)) or P.get("win", 210.0) * W / w0                              # m, width of the window; another box: same scale, another piece of the plan
+
     r = math.radians(P["rot"])
     R = np.array(((math.cos(r), -math.sin(r)), (math.sin(r), math.cos(r))))
     inv = np.linalg.inv(Z.M)
@@ -114,7 +119,17 @@ def main():
     mark = pen("marker")[0]
     ends = {}
     for name, goal in (("street", street & free), ("stream", on_(bike.buffer(1.5).intersection(water.buffer(40 / Z.U))))):
-        q = way(free | goal, start, goal, cost)
+        first = start
+        if name in P.get("from", {}):
+            f = plan([P["from"][name]])[0]
+            first = (int((f[1] - y0) / c), int((f[0] - x0) / c))
+            near = nd.label(free)[0] == nd.label(free)[0][start]        # the paving one can reach from the court
+            step, spot = nd.distance_transform_edt(~near, return_indices=True)
+            log("start to the %s moved %.1f m to the nearest paving" % (name, step[first] * CELL))
+            if step[first] * CELL > 3:
+                log("FLAG the starting point to the %s is not on paving" % name)
+            first = tuple(int(v) for v in spot[:, first[0], first[1]])
+        q = way(free | goal, first, goal, cost)
         if q is None:
             log("FLAG no way over the paving to the %s" % name)
             continue
@@ -126,13 +141,23 @@ def main():
         d /= np.linalg.norm(d)
         s.poly([[m_[-1] + d * 3.2, m_[-1] + (-d[1] * 2, d[0] * 2), m_[-1] - (-d[1] * 2, d[0] * 2)]], mark)
         ends[name] = (p, m)
-        log("court to %s: %.0f m along the paving" % ("the street" if name == "street" else "the cycle path at the stream", m))
+        log("start to %s: %.0f m along the paving" % ("the street" if name == "street" else "the cycle path at the stream", m))
     if "stream" in ends:
         a = Point(ends["stream"][0][-1])
         b = nearest_points(a, water)[1]
         log("from there to the water's edge: %.0f m; house to water, straight: %.0f m" % (a.distance(b) * Z.U, house.distance(water) * Z.U))
     q = on([court])[0]
-    s.dot(*q, 2.2, INK, mark, 0.25)
+    if "figure" in P:
+        g = unary_union([Polygon(on(plan(np.array(box(*b).exterior.coords)))) for b in P["figure"]])
+        s.poly([list(g.exterior.coords)], mark, INK, 0.25)
+        a, b = on(plan(P["tip"]))
+        n = np.array((-(b - a)[1], (b - a)[0])) / np.linalg.norm(b - a) * 2.2
+        s.poly([[a + n, b, a - n]], mark, INK, 0.25)
+        t = on(plan([P["under"][1]]))[0]
+        s.text(t[0], t[1] + 1.5, P["under"][0], "drawing_label", bold=True, al="c", halo=True)
+        q = (q[0], on(plan([(44.5, 28.0)]))[0][1] + 1.5)
+    else:
+        s.dot(*q, 2.2, INK, mark, 0.25)
     s.text(q[0], q[1] - 4, P.get("say", "Court"), "drawing_label", bold=True, al="c", halo=True)
     for name, (p, m) in ends.items():
         i = len(p) // 2 if name == "stream" else len(p) * 4 // 5

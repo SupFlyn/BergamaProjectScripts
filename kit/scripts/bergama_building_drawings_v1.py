@@ -757,15 +757,15 @@ def stage_post():
                         p0, p1, tipd = (xs[0], Y(s["at"])), (xs[1], Y(s["at"])), (0, -1)
                     else:
                         ys = [Y((low if sg < 0 else b[3]) + sg * e) for e in (e0, e1)]
-                        p0, p1, tipd = (X(s["at"]), ys[0]), (X(s["at"]), ys[1]), (-1, 0)
+                        p0, p1, tipd = (X(s["at"]), ys[0]), (X(s["at"]), ys[1]), (1 if s.get("looks") == "right" else -1, 0)
                     line(p0, p1, INK, wd("cut"))
                     k = 2.2 * MM
                     if tipd[1]:
                         tri = [(p1[0] - k, p1[1]), (p1[0] + k, p1[1]), (p1[0], p1[1] - 1.6 * k)]
                         tx = (p1[0], p1[1] + 4.6 * MM)
                     else:
-                        tri = [(p1[0], p1[1] - k), (p1[0], p1[1] + k), (p1[0] - 1.6 * k, p1[1])]
-                        tx = (p1[0] + 4.6 * MM, p1[1])
+                        tri = [(p1[0], p1[1] - k), (p1[0], p1[1] + k), (p1[0] + tipd[0] * 1.6 * k, p1[1])]
+                        tx = (p1[0] - tipd[0] * 4.6 * MM, p1[1])
                     pg.draw_polyline([fitz.Point(*q) for q in tri + tri[:1]], color=INK, fill=INK, width=0.1)
                     text(pg, tx[0], tx[1], s["letter"], fd)
         else:
@@ -787,7 +787,11 @@ def stage_post():
         ty = clip.height + (5 if TIGHT else 9) * MM
         w = text(pg, lm, ty, "%s  1:%d" % (d["title"], J["scale"]), fd, al="l", halo=False)
         if TIGHT and d["kind"] == "plan":                 # level and small rooms in the same line
-            text(pg, lm + w + 6 * MM, ty, "   ".join([level] + [v for r in rows for _x, v in r]), pt("caption"), al="l", halo=False)
+            more, tx = "   ".join([level] + [v for r in rows for _x, v in r]), lm + w + 6 * MM
+            for q in [q for q in J["drawings"] if q["kind"] == "section" and q["along"] == "y"]:
+                if tx - 6 * MM < X(q["at"]) < tx + F.text_length(more, pt("caption")) + 8 * MM:       # behind a section mark in this line
+                    tx = X(q["at"]) + 9 * MM
+            text(pg, tx, ty, more, pt("caption"), al="l", halo=False)
         bx, by = pg.rect.width - (20 * mpm + 26) * MM, ty + 2 * MM
         for q in [q for q in J["drawings"] if TIGHT and d["kind"] == "plan" and q["kind"] == "section" and q["along"] == "y"]:
             if bx - 6 * MM < X(q["at"]) < bx + 20 * mpm * MM + 12 * MM:       # the lower section mark stands in the same line

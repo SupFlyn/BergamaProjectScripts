@@ -8,6 +8,7 @@ Rooms = kit/Data/rooms_<building>.json. For N6 that file is written from the bui
   python bergama_room_diagrams_v1.py --n6 bergama_n6_building_v115.py          writes rooms_n6.json
   python bergama_room_diagrams_v1.py --model begum.glb                         writes rooms_begum.json from the render model (bergama_ifc_to_glb: zones + floor slabs)
   python bergama_room_diagrams_v1.py --rooms rooms_n6.json --out DIR           draws the PDFs, 1:1 for the boxes of the sheet (--box WxH mm)
+  --exploded --users-box 300x76                                                 both diagrams with the first floor lifted off the ground floor, dashed lines between the corners
 Works when the log ends with "RESULT ok". Needs PyMuPDF and shapely."""
 import importlib.util
 import json
@@ -16,7 +17,8 @@ import os
 import sys
 
 import pymupdf as fitz
-from shapely.geometry import LineString, MultiLineString, Polygon, box
+from shapely import affinity
+from shapely.geometry import LineString, MultiLineString, MultiPoint, Polygon, box
 from shapely.ops import linemerge, unary_union
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -101,7 +103,8 @@ OURS = {"begum": {
                "booked": ["Multipurpose hall", "Swap + repair", "Dance / movement studio", "Yoga studio", "Small studio", "Kids play room", "Youth + gaming lounge", "Co-working", "Quiet study room 1",
                           "Quiet study room 2"],
                "service": ["Cafe kitchen", "Cafe store", "Hall store", "Storage", "WC men", "WC women", "Changing men", "Changing women"], "way": ["Stair + lift"]},
-    "words": {"booked": "Studios, events"}, "skip": []}}
+    "words": {"booked": "Studios, events"}, "skip": [],
+    "ramp": [1.0, 11.6, 47.5, 14.0, 0.1, 3.5], "ramp_users": [], "doors": [{"name": "Entrance between the blocks", "at": [44.5, 18.5]}, {"name": "Ramp", "at": [0.2, 12.8]}]}}
 
 
 def rects(ring):
@@ -152,7 +155,8 @@ def model_rooms(path):
                 decks.append({"name": "floor slab", "floor": fl, "rings": [[[round(v, 2) for v in c] for c in e.coords] for e in [q.exterior] + list(q.interiors)]})
     out = {"what": "Rooms (zones cut into rectangles) and floor slabs of %s, m in the building's own axes, from %s. access + users = Claude's reading, unchecked. people = zone area / m2 per person, "
                    "rates in capacities_v1.json (estimate)." % (O["name"], O["file"]), "building": key, "groups": list(O["users"]), "floors": ["Ground floor", "First floor"], "words": O["words"],
-           "rooms": rooms, "decks": decks, "doors": []}
+           "rooms": rooms, "decks": decks, "doors": O.get("doors", [])}
+    out.update({k: O[k] for k in ("ramp", "ramp_users") if k in O})
     json.dump(out, open(os.path.join(DATA, "rooms_%s.json" % key), "w", encoding="utf-8"), indent=0, ensure_ascii=False)
     log("rooms_%s.json: %d zones, %d slabs" % (key, len(J["rooms"]), len(decks)))
 
@@ -169,6 +173,9 @@ class Page:
             s.draw_polyline([(x * MM, y * MM) for x, y in q])
         s.finish(fill=f, color=c, width=mm * MM, closePath=close, lineJoin=1, lineCap=1, even_odd=bool(holes))
         s.commit()
+
+    def dash(self, a, b, c, mm):
+        self.pg.draw_line((a[0] * MM, a[1] * MM), (b[0] * MM, b[1] * MM), color=c, width=mm * MM, dashes="[%.2f %.2f] 0" % (1.2 * MM, 0.9 * MM))
 
     def dot(self, x, y, r, f):
         self.pg.draw_circle((x * MM, y * MM), r * MM, color=None, fill=f)
@@ -221,13 +228,36 @@ class View:
         if z1 - z0 > 0.01:
             for a, b, t in (((x1, y0), (x1, y1), 0.86), ((x0, y0), (x1, y0), 0.72)):
                 self.p.poly([self.at(*a, z0), self.at(*b, z0), self.at(*b, z1), self.at(*a, z1)], dark(t), dark(t), 0.05)
-        self.p.poly([self.at(x0, y0, z1), self.at(x1, y0, z1), self.at(x1, y1, z1), self.at(x0, y1, z1)], f, f, 0.05)
+        self.p.poly([self.at(x0, y0, z1), self.at(x1, y0, z1), self.at(x1, y1, z1), self.at(x0, y1, z1)], f, f, 0.12)
         for g in free:
             self.p.poly([self.at(*q, z1) for q in g], None, c, mm, close=False)
 
-    def floors(self, colour, lined, mm=0.1, decks=True):
+    def guides(self, c, mm):
+        """dashed lines from the corners of the upper floor down to the slab they stand over; the floor above is drawn over them"""
+        for x, y in self.D["corners"]:
+            self.fl = 1
+            a = self.at(x, y, -0.3)
+            self.fl = 0
+            self.p.dash(a, self.at(x, y, ROOM_H), c, mm)
+        if "ramp" in self.D:                                         # the ramp ends where the floor above starts
+            x0, y0, x1, y1, z0, z1 = self.D["ramp"]
+            for y in (y0, y1):
+                self.fl = 1
+                a = self.at(x1, y, -0.3)
+                self.fl = 0
+                self.p.dash(a, self.at(x1, y, z1), c, mm)
+
+    def ramp(self, f, c, mm):
+        x0, y0, x1, y1, z0, z1 = self.D["ramp"]
+        g = tuple(v * 0.72 for v in f)
+        self.p.poly([self.at(x0, y0, z0), self.at(x1, y0, z1), self.at(x1, y0, z1 - 0.35), self.at(x0, y0, z0 - 0.1)], g, g, 0.05)
+        self.p.poly([self.at(x0, y0, z0), self.at(x1, y0, z1), self.at(x1, y1, z1), self.at(x0, y1, z0)], f, c, mm)
+
+    def floors(self, colour, lined, mm=0.1, decks=True, guides=None):
         """every room of both floors, back to front; colour(room) -> fill, lined = colour of the lines"""
         for fl in range(len(self.D["floors"])):
+            if fl and guides:
+                self.guides(*guides)
             self.fl, z = fl, 0.0
             for d in self.D["decks"]:
                 if d["floor"] == fl:
@@ -241,9 +271,17 @@ class View:
                 whole.setdefault(r["space"], []).append(box(*r["rect"]))
             edge = {s: unary_union(g).buffer(0.01, join_style=2).boundary for s, g in whole.items()}
             todo = list(R)
+            ramp = "ramp" in self.D and not fl
             behind = lambda a, b: a["rect"][2] <= b["rect"][0] + 1e-6 or a["rect"][1] >= b["rect"][3] - 1e-6      # a stands behind b
             while todo:
                 n = next((a for a in todo if not any(b is not a and behind(b, a) and not behind(a, b) for b in todo)), todo[0])
+                if ramp:                                             # behind it the block left of its upper end, before it the rest
+                    left = [a for a in todo if a["rect"][2] < self.D["ramp"][2]]
+                    if left:
+                        n = next((a for a in left if not any(b is not a and behind(b, a) and not behind(a, b) for b in left)), left[0])
+                    else:
+                        self.ramp(colour({"access": "open", "users": self.D["ramp_users"]}), lined, mm)
+                        ramp = False
                 todo.remove(n)
                 x0, y0, x1, y1 = n["rect"]
                 g = LineString([(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]).intersection(edge[n["space"]].buffer(0.05))
@@ -256,6 +294,9 @@ class View:
         for q in self.D["rooms"] + self.D["decks"]:
             self.fl = q["floor"]
             P += [self.at(x, y, z) for x, y in (q["rings"][0] if "rings" in q else [(x, y) for x in q["rect"][::2] for y in q["rect"][1::2]]) for z in (0, ROOM_H)]
+        if "ramp" in self.D:
+            self.fl = 0
+            P.append(self.at(self.D["ramp"][0], self.D["ramp"][1]))
         return min(p[0] for p in P), min(p[1] for p in P), max(p[0] for p in P), max(p[1] for p in P)
 
 
@@ -268,6 +309,33 @@ def fit(page, D, x, y, w, h, step):
 
 def people(D, u):
     return sum(r["people"] or 0 for r in D["rooms"] if u in r["users"])
+
+
+def lift(D):
+    """m on the page the first floor has to go up to leave the whole ground floor free; also notes the three corners the viewer sees"""
+    seen = lambda fl: unary_union([MultiPoint([flat(x, y, z) for x in (a, c) for y in (b, d) for z in (0, ROOM_H)]).convex_hull
+                                   for r in D["rooms"] if r["floor"] == fl for a, b, c, d in [r["rect"]]])
+    low, top, n = seen(0), seen(1), 0.0
+    while affinity.translate(top, 0, -n).distance(low) < 2.0:
+        n += 0.5
+    Q = [q for r in D["rooms"] if r["floor"] == 1 for a, b, c, d in [r["rect"]] for q in ((a, b), (c, b), (c, d), (a, d))]
+    D["corners"] = [min(Q, key=lambda q: q[0] + q[1]), max(Q, key=lambda q: q[0] - q[1]), max(Q, key=lambda q: q[0] + q[1])]
+    return n
+
+
+def users_exploded(D, out, w, h):
+    """one small exploded building per user group, all in one row"""
+    n, gap = len(D["groups"]), 5.0
+    p, cw, up = Page(w, h), (w - (n - 1) * gap) / n, lift(D)
+    for i, u in enumerate(D["groups"]):
+        x = i * (cw + gap)
+        v = fit(p, D, x, 0, cw, h - 13, (0, up))
+        v.floors(lambda r: fill("marker") if u in r["users"] else fill("room_circ"), line("contour"), guides=(GREY, 0.12))
+        y = min(h - 0.8, v.size()[3] + 14)
+        p.text(x + cw / 2, y - 5.2, u, "caption", bold=True, al="c")
+        p.text(x + cw / 2, y, "up to %d people" % people(D, u), "drawing_label", GREY, al="c")
+        log("%s: %d, %.2f mm per m" % (u, people(D, u), v.k))
+    p.save(os.path.join(out, "users.pdf"))
 
 
 def users(D, out, w, h):
@@ -321,6 +389,35 @@ def access(D, out, w, h, name):
     p.save(os.path.join(out, name + ".pdf"))
 
 
+def exploded(D, out, w, h, name):
+    """access in one picture: the first floor lifted straight up until it leaves the whole ground floor free"""
+    p, step, up = Page(w, h), 6.2, lift(D)
+    pens = {a: k for a, _, k in ACCESS}
+    v = fit(p, D, 0, 0, w, h, (0, up))
+    v.o = (v.o[0] + w - 0.2 - v.size()[2], v.o[1])                    # to the right: the key stands at the left
+    v.floors(lambda r: fill(pens[r["access"]]), GREY, guides=(INK, 0.15))
+    log("%s: first floor lifted by %.1f m, %.2f mm per m" % (name, up, v.k))
+    v.fl = 0
+    for d in D["doors"]:
+        x, y = v.at(*d["at"], 0.0)
+        p.dot(x, y, 1.6, INK)
+    v.fl = 1
+    x, y = v.at(*D["corners"][0])
+    p.text(x - 3, y - 6, D["floors"][1], bold=True, al="r")
+    key = ([("Entrance", None)] if D["doors"] else []) + [(D.get("words", {}).get(a, s), k) for a, s, k in ACCESS if any(r["access"] == a for r in D["rooms"])]
+    v.fl = 0
+    x, y = v.at(*D["corners"][0])
+    p.text(x - 3, y - 1, D["floors"][0], bold=True, al="r")
+    for i, (s, k) in enumerate(key):
+        y = h - step * (len(key) - 1 - i) - 0.8
+        if k:
+            p.poly([(0, y - 3.4), (4.4, y - 3.4), (4.4, y), (0, y)], fill(k), GREY)
+        else:
+            p.dot(2.2, y - 1.7, 1.6, INK)
+        p.text(6, y, s)
+    p.save(os.path.join(out, name + ".pdf"))
+
+
 def legend(D, out, w, h):
     """key of the 1:200 drawings: the pens they are printed in"""
     p = Page(w, h)
@@ -341,8 +438,12 @@ def main():
         D, out = load(arg("--rooms", "rooms_n6.json")), os.path.abspath(arg("--out", "room_diagrams"))
         os.makedirs(out, exist_ok=True)
         w, h = [float(v) for v in arg("--box", "88.25x105").split("x")]
-        users(D, out, w, h)
-        access(D, out, w, h, arg("--access-name", "public_lab"))
+        if "--exploded" in sys.argv:
+            exploded(D, out, w, h, arg("--access-name", "public_lab"))
+            users_exploded(D, out, *[float(v) for v in arg("--users-box", "300x76").split("x")])
+        else:
+            users(D, out, w, h)
+            access(D, out, w, h, arg("--access-name", "public_lab"))
         legend(D, out, 95.0, 66.0)
     log("RESULT ok" if not FLAGS else "RESULT %d flags" % len(FLAGS))
 
