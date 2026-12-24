@@ -1,7 +1,7 @@
 """Material plan: the surfaces along a section line seen from above, with real textures and a table of widths.
 Lies below the section at the same scale and with the same x, so both line up.
 Runs in the cloud:  python3 bergama_material_plan_v1.py DATA.json --textures DIR --out FILE.pdf
-DATA.json: scale, x [from, to], v [from, to], surfaces [{texture, outline, holes}], water [{o, h}], hub {SLAB, PAVING, WALL, COLUMN, WINDOW, DOOR, STAIR, FURN},
+DATA.json: scale, x [from, to], v [from, to], surfaces [{texture, outline, holes}], water [{o, h}], hub {PAVING, SLAB (upper floor edge), ROOF: each [{o, h, n = roof slope}]},
            objects [{x, v, lib, dim, angle}], people [[x, v, heading]], names {texture: text}, named_at [[x, text]], places [[text, from, to]]
 Widths are measured along the cut (v = 0) out of the surfaces, never typed in. PNG preview beside the PDF."""
 import argparse, io, json, math, os
@@ -14,6 +14,7 @@ from shapely.ops import unary_union
 MM = 72 / 25.4
 PX = 64                      # picture pixels per metre
 CAP = 3.96                   # font points for 1 mm of capital height
+TIMBER = (221, 192, 163)      # board timber C69666, 40 % lighter
 SMALL, LABEL = 2.5, 3.5      # letter heights in mm (text_sizes_v1: small_room, drawing_label)
 INK, GREY = (0.07, 0.07, 0.07), (0.55, 0.55, 0.55)
 LAID = ("pavers", "quay", "cycle", "terrace")      # turned to the direction of their strip
@@ -24,6 +25,11 @@ def parse():
     a = argparse.ArgumentParser()
     a.add_argument("data"); a.add_argument("--textures", required=True); a.add_argument("--out", required=True)
     return a.parse_args()
+
+
+def thin_piece(s):
+    p = Polygon(s["outline"]).buffer(0)
+    return p.area < 0.5 or p.buffer(-0.12).is_empty
 
 
 class Plan:
@@ -57,6 +63,8 @@ class Plan:
             yy, xx = np.mgrid[c:e, a:b].astype(np.float32); co, si = math.cos(turn), math.sin(turn)
             src = t[((xx * si + yy * co) % n).astype(int) % n, ((xx * co - yy * si) % n).astype(int) % n]
             if dark != 1.0: src = (src * dark).clip(0, 255).astype(np.uint8)
+        elif callable(name):
+            yy, xx = np.mgrid[c:e, a:b].astype(np.float32); src = name(self.x0 + xx / PX, self.v1 - yy / PX)
         else: src = np.array(name, np.uint8)
         old = self.im[c:e, a:b]
         self.im[c:e, a:b] = ((old * (255 - k) + src * k) // 255).astype(np.uint8)
@@ -66,12 +74,21 @@ class Plan:
         k = 1 - rough + rough * (np.sin(lobes * t + s[0]) + 0.6 * np.sin((lobes + 4) * t + s[1]) + 0.5 * np.sin(3 * t + s[2])) / 2.1
         return np.c_[x + r * k * np.cos(t), v + r * k * np.sin(t)].tolist()
 
+    def roof(self, s):
+        nx, nv, nz = s["n"]; tone = 1 + 0.55 * (nv * 0.77 - nx * 0.64); f = math.hypot(nx, nv) or 1.0      # light from the upper left, as for the crowns
+        noise = self.rnd.uniform(-0.035, 0.035, 997)
+
+        def boards(x, v):                                               # boards of 25 cm laid across the fall
+            d = (x * nx + v * nv) / f / 0.25; t = tone * (1 + noise[np.floor(d).astype(int) % 997]) * np.where(d % 1 < 0.09, 0.86, 1.0)
+            return (np.array(TIMBER, np.float32) * t[..., None]).clip(0, 255).astype(np.uint8)
+        self.fill(boards, s["o"], s["h"])
+
     def draw(self):
         d = self.d
         for s in d["surfaces"]:
             p = Polygon(s["outline"])
-            if p.area < 0.5:                                            # sliver between two covers: looks like its neighbour
-                s["texture"] = min((t for t in d["surfaces"] if Polygon(t["outline"]).area > 5), key=lambda t: Polygon(t["outline"]).distance(p))["texture"]
+            if thin_piece(s):                                            # sliver between two covers: looks like its neighbour
+                s["texture"] = min((t for t in d["surfaces"] if not thin_piece(t) and t["texture"] not in ("riverbed", "ground")), key=lambda t: Polygon(t["outline"]).distance(p))["texture"]
             turn = 0.0
             if s["texture"] in LAID:                                    # long side of the strip = up in the texture
                 r = Polygon(s["outline"]).minimum_rotated_rectangle.exterior.coords
@@ -80,9 +97,10 @@ class Plan:
             self.fill(s["texture"], s["outline"], s.get("holes", ()), turn=turn)
         for s in d.get("water", []): self.fill("water", s["o"], s["h"], alpha=0.72)
         hub = d.get("hub", {})
-        for s in hub.get("SLAB", []): self.fill((60, 60, 55), s["o"], alpha=0.45, soft=0.5 * PX)
         for s in hub.get("PAVING", []): self.fill("pavers", s["o"], s["h"])
-        for s in hub.get("SLAB", []): self.fill((250, 246, 238), s["o"], s["h"])
+        for s in hub.get("ROOF", []): self.fill((45, 45, 40), [[p[0] + 1.3, p[1] - 1.3] for p in s["o"]], alpha=0.42, soft=0.35 * PX)
+        for s in hub.get("SLAB", []): self.fill("wall", s["o"], s["h"])                    # only its edge shows beside the roof
+        for s in hub.get("ROOF", []): self.roof(s)
         ob = sorted(d.get("objects", []), key=lambda o: o["dim"]["z"])
         for o in ob:
             x, v, r = o["x"], o["v"], o["dim"]["x"] / 2; n = o["lib"]
@@ -103,7 +121,7 @@ class Plan:
 def widths(d):
     """[key, from, to] along the cut, the hub on top of the ground, slivers under 0.6 m joined to the piece before"""
     line = LineString([(d["x"][0], 0), (d["x"][1], 0)]); cover = [(s["texture"], Polygon(s["outline"], s.get("holes", ()))) for s in d["surfaces"]]
-    for k, n in (("PAVING", "terrace"), ("SLAB", "hub")): cover += [(n, Polygon(s["o"], s["h"])) for s in d.get("hub", {}).get(k, [])]
+    for k, n in (("PAVING", "terrace"), ("SLAB", "hub"), ("ROOF", "hub")): cover += [(n, Polygon(s["o"], s["h"])) for s in d.get("hub", {}).get(k, [])]
     N = int(round((d["x"][1] - d["x"][0]) * 100)); key = [None] * N
     for n, p in cover:
         g = p.buffer(0).intersection(line)
@@ -148,16 +166,28 @@ def main():
             n += 1
         if n: s.finish(fill=fill, color=line, width=width * MM, even_odd=True, closePath=True); s.commit()
     thin = page.new_shape()
-    hub = d.get("hub", {}); top = unary_union([Polygon(q["o"]) for n in ("SLAB", "PAVING") for q in hub.get(n, [])])
+    hub = d.get("hub", {}); top = unary_union([Polygon(q["o"]) for n in ("SLAB", "PAVING", "ROOF") for q in hub.get(n, [])])
+    bed = unary_union([Polygon(s["outline"]).buffer(0.05) for s in d["surfaces"] if s["texture"] == "riverbed"] or [Polygon()])
     for s in d["surfaces"]:
-        if Polygon(s["outline"]).area < 0.5: continue
+        if thin_piece(s) or s["texture"] == "riverbed": continue
         g = LineString(s["outline"]).difference(top)
+        if s["texture"] == "ground": g = g.difference(bed)              # the edge of the water is drawn there
         for q in getattr(g, "geoms", [g]):
             if not q.is_empty: thin.draw_polyline([P(p) for p in q.coords])
-    for q in hub.get("PAVING", []): thin.draw_polyline([P(p) for p in q["o"]])
+    for q in d.get("water", []): thin.draw_polyline([P(p) for p in q["o"]])
+    roof = unary_union([Polygon(q["o"]) for q in hub.get("ROOF", [])])
+    for r in hub.get("PAVING", []):
+        g = LineString(r["o"]).difference(roof)
+        for q in getattr(g, "geoms", [g]):
+            if not q.is_empty: thin.draw_polyline([P(p) for p in q.coords])
     thin.finish(color=(0.35, 0.35, 0.33), width=0.13 * MM, closePath=False); thin.commit()
-    shapes(hub.get("STAIR", []), None, GREY, 0.13); shapes(hub.get("FURN", []), (1, 1, 1), GREY, 0.1)
-    shapes(hub.get("WINDOW", []), None, INK, 0.13); shapes(hub.get("DOOR", []), None, INK, 0.1); shapes(hub.get("WALL", []) + hub.get("COLUMN", []), (0, 0, 0), None, 0)
+    shapes(hub.get("SLAB", []), None, (0.35, 0.35, 0.33), 0.13)
+    page_roof = page.new_shape()
+    for i, r in enumerate(hub.get("ROOF", [])):                         # edges and folds, not where a higher face covers them
+        g = LineString(r["o"]).difference(unary_union([Polygon(q["o"]).buffer(-0.02) for q in hub["ROOF"][i + 1:]]))
+        for q in getattr(g, "geoms", [g]):
+            if not q.is_empty: page_roof.draw_polyline([P(p) for p in q.coords])
+    page_roof.finish(color=INK, width=0.18 * MM, closePath=False); page_roof.commit()
     for o in d.get("objects", []):
         n, x, v, dim = o["lib"], o["x"], o["v"], o["dim"]
         if not (d["x"][0] + 0.5 < x < d["x"][1] - 0.5 and d["v"][0] + 0.5 < v < d["v"][1] - 0.5): continue
