@@ -331,66 +331,46 @@
     "x": 20,
     "y": 1157,
     "w": 801,
-    "h": 18,
+    "h": 24,
     "kind": "text",
     "label": "Names, sources, AI note",
     "detail": ""
    },
    {
-    "x": 20.0,
+    "x": 20,
     "y": 505,
-    "w": 125.2,
-    "h": 70,
-    "kind": "picture",
-    "label": "1  October: an ecological corridor",
-    "detail": "#st1"
+    "w": 192.8,
+    "h": 75,
+    "kind": "diagram",
+    "label": "1  October: one green corridor",
+    "detail": "#step_1_october"
    },
    {
-    "x": 155.2,
+    "x": 222.8,
     "y": 505,
-    "w": 125.2,
-    "h": 70,
-    "kind": "picture",
-    "label": "2  November, Panel II: six nodes",
-    "detail": "#st2"
-   },
-   {
-    "x": 290.3,
-    "y": 505,
-    "w": 125.2,
-    "h": 70,
-    "kind": "picture",
-    "label": "3  December, Panel III: the masterplan",
-    "detail": "#st3"
-   },
-   {
-    "x": 695.8,
-    "y": 505,
-    "w": 125.2,
-    "h": 70,
-    "kind": "picture",
-    "label": "5  Today: new colours, N6 follows",
-    "detail": "#st5"
+    "w": 192.8,
+    "h": 75,
+    "kind": "diagram",
+    "label": "2  November: six places",
+    "detail": "#step_2_november"
    },
    {
     "x": 425.5,
     "y": 505,
-    "w": 125.2,
-    "h": 70,
-    "kind": "picture",
-    "label": "4  N6 before: two buildings",
-    "detail": "#st4a",
-    "fit": true
+    "w": 192.8,
+    "h": 75,
+    "kind": "diagram",
+    "label": "3  December: green first",
+    "detail": "#step_3_december"
    },
    {
-    "x": 560.7,
+    "x": 628.2,
     "y": 505,
-    "w": 125.2,
-    "h": 70,
-    "kind": "picture",
-    "label": "N6 now: one building",
-    "detail": "#st4b",
-    "fit": true
+    "w": 192.8,
+    "h": 75,
+    "kind": "diagram",
+    "label": "4  December: N6 becomes one building",
+    "detail": "#step_4_n6"
    }
   ]
  },
