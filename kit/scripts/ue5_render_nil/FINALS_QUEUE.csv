@@ -1,0 +1,16 @@
+﻿job,from test,size px,samples,tiles,tile with overlap px,large scans,graphics peak test MiB,graphics peak estimate MiB (card 8188),Unreal memory estimate GB,real memory test GB,"minutes, upper estimate",still open
+f_h1,h1_r2_hub_stream,4095 x 1969,512,5 x 5,983 x 473,4k,6810,7702,25.5,18.5,38,-
+f_h2,h2_r3_hub_west,2277 x 1205,512,3 x 3,911 x 482,4k,6792,7684,25.3,18.3,16,-
+f_h3,h3_r5_hub_entrance,2277 x 1205,512,3 x 3,911 x 482,2k,7104,7104,26.0,18.5,17,-
+f_n3,n3_r13_hub_hall,2277 x 1205,512,3 x 3,911 x 482,4k,6635,7527,25.1,17,12,-
+f_n12,n12_r5_hub_reading_room,2277 x 1205,512,3 x 3,911 x 482,4k,6636,7528,25.1,17,10,-
+f_n4,n4_r6_panel,3115 x 1788,512,4 x 4,934 x 536,2k,7253,7253,26.9,18.6,73,-
+f_n5,n5_r4_begum_river,4095 x 1969,512,5 x 5,983 x 473,2k,6994,6994,26.1,18.9,30,-
+f_n1,n1_r4_begum_hall_dusk,2277 x 1181,512,3 x 3,911 x 472,2k,7086,7086,25.9,18,11,-
+f_n2,n2_begum_court,2277 x 1181,512,3 x 3,911 x 472,2k,7556,7556,29.1,21.5,15,-
+f_n9,n9_r3_n6_title,4095 x 1247,512,5 x 5,983 x 299,2k,7832,7832,28.2,18.3,61,-
+f_n7,n7_r2_n6_open_way,2277 x 1070,512,3 x 3,911 x 428,2k,7908,7908,29.1,18.2,21,-
+f_n8,n8_r4_n6_cafe,2277 x 1070,512,3 x 3,911 x 428,4k,6024,6916,23.9,16.1,11,-
+f_n8b,n8b_r4_n6_library,2277 x 1070,512,3 x 3,911 x 428,4k,6073,6965,24.2,16.8,11,-
+f_n10,n10_r4_n6_lab,2277 x 1070,512,3 x 3,911 x 428,4k,6450,7342,24.7,16.5,11,-
+f_n11,n11_r3_n6_park_side,2960 x 643,512,4 x 4,888 x 193,2k,7887,7887,27.8,17.9,26,-
