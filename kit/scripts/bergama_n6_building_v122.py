@@ -2439,7 +2439,10 @@ def build(ac):
         cx_, cy_ = (r["cx0"] + r["cx1"]) / 2.0, (r["cy0"] + r["cy1"]) / 2.0
         near = [(1.0, q) for f_, q in FREE if f_ == r["fl"]] + [(5.0, q) for q in taken]
         if r["kind"] == "stair":                         # beside the lift shaft
-            near += [(1.0, (a_ - f_, b_ - f_, a_ + d_ + f_, b_ + d_ + f_)) for _n, a_, b_, _o, d_, f_ in CORES]
+            near += [(3.0, (a_, b_, a_ + d_, b_ + d_)) for _n, a_, b_, _o, d_, _f in CORES]           # the shaft, then the flights round it (none on the door side)
+            near += [(1.0, (a_ - f_ * (o_ != "W"), b_ - f_ * (o_ != "S"), a_ + d_ + f_ * (o_ != "E"), b_ + d_ + f_ * (o_ != "N"))) for _n, a_, b_, o_, d_, f_ in CORES]
+        near += [(2.0, (min(c["p0"][0], c["p1"][0]) - 0.05, min(c["p0"][1], c["p1"][1]) - 0.05, max(c["p0"][0], c["p1"][0]) + 0.05,
+                        max(c["p0"][1], c["p1"][1]) + 0.05)) for c in CUB if c["fl"] == r["fl"]]      # WC cubicle walls
         near = [(c_, q) for c_, q in near if q[0] < r["cx1"] + w_ and q[2] > r["cx0"] - w_ and q[1] < r["cy1"] + h_ and q[3] > r["cy0"] - h_]
         best = None
         nx, ny = int((r["cx1"] - r["cx0"]) / 0.25), int((r["cy1"] - r["cy0"]) / 0.25)
@@ -2520,7 +2523,8 @@ def build(ac):
     def label_boxes(lb_):
         bx_ = ac.t("Get2DBoundingBoxes", {"elements": [{"elementId": {"guid": g}} for g in lb_]})
         bx_ = [_find(e, lambda o_: isinstance(o_, dict) and "xMax" in o_) for e in bx_.get("boundingBoxes2D") or bx_.get("boundingBoxes") or []]
-        return [(b["xMin"], b["yMin"], b["xMax"], b["yMax"]) for b in bx_]
+        # Archicad's box always reaches 2.0 m right of the middle of the name: a frame narrower than 4 m is really 2 w - 4 wide
+        return [(b["xMin"], b["yMin"], b["xMin"] + min(b["xMax"] - b["xMin"], 2.0 * (b["xMax"] - b["xMin"]) - 4.0), b["yMax"]) for b in bx_]
     AT, CLS = [q for _g, _r, q in LR], {"labelClass": "Symbol"}
     lb = make_labels(AT, CLS)
     if LR and not any(lb):
