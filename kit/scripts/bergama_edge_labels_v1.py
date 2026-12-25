@@ -57,6 +57,18 @@ def points(b, J, special):
         q = (i >= 0) & (k >= 0) & (i < n) & (k < n)
         seen[q] &= ~(top[i[q], k[q]] > top[q] + step[2] * m + 0.05)
     names, out = dict(NAME, **special.get("names", {})), []
+    add = " ".join(J.get("additions", []))               # the cover of the bank decides its name
+    if names["bank"]:
+        names["bank"] = "Stone boulders" if "stone boulders set" in add else "Grass bank" if "grass on the river bank" in add else names["bank"]
+    more, reeds = [], np.array([p[1:5] for p in J["plants"] if p[0] == "reed"]).reshape(-1, 4)
+    for m in special.get("more", []):
+        if m[0] == "Reed bed":                               # points into the thickest reed group near the given place
+            if len(reeds) < 8:
+                continue
+            near = np.exp(-((reeds[:, None, :2] - reeds[None, :, :2]) ** 2).sum(2) / 0.18).sum(1) - 0.35 * np.hypot(*(reeds[:, :2] - m[1:3]).T)
+            q = reeds[near.argmax()]
+            m = (m[0], float(q[0]), float(q[1]), float(q[2] + 0.5 * q[3]))
+        more.append(m)
     xy = lambda i, k: ((i + 0.5) * st - H, (k + 0.5) * st - H)
     for role in names:
         q = (RG == role) & ~wet
@@ -81,7 +93,7 @@ def points(b, J, special):
     i, k = int((x + H) / st), int((y + H) / st)
     out.append(("%s water %.2f" % (b["season"].capitalize(), ZW[i, k]), (x, y, float(ZW[i, k])), False))
     lev = lambda x, y: float(top[int((x + H) / st), int((y + H) / st)])
-    return out + [(t.replace("{z}", "%.2f" % (lev(x, y) if z is None else z)), (x, y, lev(x, y) if z is None else z), True) for t, x, y, z in special.get("more", [])]
+    return out + [(t.replace("{z}", "%.2f" % (lev(x, y) if z is None else z)), (x, y, lev(x, y) if z is None else z), True) for t, x, y, z in more]
 
 
 def label(name, folder):
