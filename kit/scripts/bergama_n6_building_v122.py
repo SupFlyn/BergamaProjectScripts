@@ -2410,7 +2410,7 @@ def build(ac):
             pt = (lambda t: P(mid, t)) if v else (lambda t: P(t, mid))
             zr = lambda t: [under(c_, t, s_["fl"]) if v else under(t, c_, s_["fl"]) for c_ in (c0, c1)]
             base = {"floorIndex": s_["fl"], "width": round(wd, 4), "anchorPoint": "TopCenter", "circleBased": False,
-                    "isWidthAndHeightLinked": False, "begCut": {"cutType": "Vertical"}, "endCut": {"cutType": "Vertical"}}
+                    "isWidthAndHeightLinked": False}
             if frame:
                 base["buildingMaterialId"] = frame
             def beam(a, b, za, zb, h, fac=()):
@@ -2465,7 +2465,7 @@ def build(ac):
             bad = [(w_, b_) for w_, b_ in zip(want, boxes(guids)) if not b_ or abs(b_["zMin"] - w_[0]) > 0.02 or abs(b_["zMax"] - w_[1]) > 0.02]
             return len(bad), (" e.g. wanted z %.2f..%.2f, got %s" % (bad[0][0][0], bad[0][0][1], "no box" if not bad[0][1] else
                               "%.2f..%.2f" % (bad[0][1]["zMin"], bad[0][1]["zMax"]))) if bad else ""
-        bg = retry("CreateBeams", "beamsData", [b_[0] for b_ in BM], "timber rails of the glass walls", ("begCut", "endCut"))
+        bg = ac.create("CreateBeams", "beamsData", [b_[0] for b_ in BM], "timber rails of the glass walls")
         pg = ac.create("CreateColumns", "columnsData", [p_[0] for p_ in PO], "timber posts beside the doors in glass walls")
         for what, gs, want in (("rails", bg, [(b_[1], b_[2]) for b_ in BM]), ("door posts", pg, [(p_[0]["coordinates"]["z"], p_[1]) for p_ in PO])):
             pr = [(g, w_) for g, w_ in zip(gs, want) if g]
@@ -2473,9 +2473,12 @@ def build(ac):
             log("glass frames, %s: %d of %d made, %d at another height than planned%s%s" % (
                 what, len(pr), len(want), n_b, eg, "" if len(pr) == len(want) and not n_b else "  FLAG"))
         try:
-            r = ac.t("ModifyBeams", {"beamsWithDetails": [{"elementId": {"guid": g}, "showContourLines": "HideAlways", "showReferenceAxis": "HideAlways"} for g in bg if g]})
-            n_b = sum(1 for e in (r.get("executionResults") or []) if isinstance(e, dict) and e.get("success") is False)
-            log("rails: plan lines off%s" % ("  FLAG %d refused" % n_b if n_b else ""))
+            # "cut only": the rails lie above and below the plan's cut height, so the plan draws nothing of them
+            r = [ac.t("ModifyBeams", {"beamsWithDetails": [{"elementId": {"guid": g}, "uncutProjectionMode": "Projected", "overheadProjectionMode": "Projected",
+                                                            "displayOption": "CutOnly", "showReferenceAxis": "HideAlways"} for g in bg if g]}),
+                 ac.t("ModifyColumns", {"columnsWithDetails": [{"elementId": {"guid": g}, "coreSymbolType": "Plain"} for g in pg if g]})]
+            n_b = sum(1 for q in r for e in (q.get("executionResults") or []) if isinstance(e, dict) and e.get("success") is False)
+            log("rails: plan lines off, posts without core cross%s" % ("  FLAG %d refused" % n_b if n_b else ""))
         except Exception as ex:
             log("FLAG rails: plan lines not switched off: %s" % str(ex)[:200])
         links = []
@@ -2967,7 +2970,8 @@ def build(ac):
     wx = lambda s: dz(s["c"] if s["ax"] == "v" else s["a"])
     check("wall runs (foot on their floor, top as designed)",
           [(s.get("guid"), "floor %d %s wall at %.2f (%.2f..%.2f)" % (s["fl"], s["ax"], s["c"], s["a"], s["b"]),
-            [("zMin", s["fl"] * FLOOR_H + wx(s), 0.05), ("zMax", s["top"] + wx(s), 0.12)]) for s in SEG])
+            [("zMin", s["fl"] * FLOOR_H + wx(s), 0.05 + (FRAME_H if s["k"][0] == "gl" else 0.0)),     # glass stands on its foot rail
+             ("zMax", s["top"] + wx(s), 0.12)]) for s in SEG])
     check("roof infill pieces (top = highest underside of their plane)",
           [(s.get("guid"), "floor %d %s infill at %.2f (%.2f..%.2f)" % (s["fl"], s["ax"], s["c"], s["a"], s["b"]),
             [("zMax", s["exp"] + wx(s), 0.15)]) for s in XW if "exp" in s])
