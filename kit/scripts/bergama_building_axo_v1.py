@@ -165,7 +165,7 @@ def sort_parts(path, lev):
             foot = rect_of(*lo[:2], *hi[:2]).buffer(0.01)
             c_, k_ = c, k
             if c == "BUILDINGELEMENTPROXY" and wood:                # the converter joins classes: told apart by size again
-                c_ = "ROOF" if lo[2] > lev[1] - 0.45 and (min(size[:2]) > 2.4 or min(size[:2]) < 0.02) else "COLUMN" if max(size[:2]) < 2 else c
+                c_ = "ROOF" if lo[2] > lev[1] - 0.45 and (min(size[:2]) > 2.4 or min(size[:2]) < 0.02) else "COLUMN" if max(size[:2]) < 2.3 else c
                 k_ = "timber" if c_ == "COLUMN" else k
             if not loose and sorted(size)[1] < 0.1:                 # railing bars: thin grey, like furniture
                 k_ = "furniture"
