@@ -192,6 +192,13 @@ def main():
     bpy.ops.wm.open_mainfile(filepath=os.path.join(OUT, "corner_v1.blend"))
     sc = bpy.context.scene
     sc.render.engine = "octane"
+    w = bpy.data.worlds.new("black")                       # no sky, as in Unreal; Octane's own default sky is white
+    w.use_nodes = True
+    sc.world, wt = w, w.node_tree
+    wt.nodes.clear()
+    env, wo = wt.nodes.new("OctaneTextureEnvironment"), wt.nodes.new("OctaneEditorWorldOutputNode")
+    env.inputs["Texture"].default_value, env.inputs["Power"].default_value = (0.0, 0.0, 0.0), 0.0
+    wt.links.new(env.outputs["Environment out"], wo.inputs["Environment"])
     for m in {s.material for o in sc.objects if o.type == "MESH" for s in o.material_slots if s.material}:
         octane(m)
     for o in sc.objects:
