@@ -93,7 +93,8 @@ OURS = {"begum": {
                "booked": ["Kitchen Workshop", "Textile Workshop", "Scroll Workshop", "Scroll Drying", "Event hall"], "service": ["Kitchen", "Storage", "WC", "Store / technical"]},
     "words": {"booked": "Workshops, events"}, "skip": ["Atrium"]},
     "hub": {
-    "name": "Connection Hub", "file": "Bergama_hub_windows_roof_2026-12-25", "levels": [0.0, 3.5],
+    "name": "Connection Hub", "why": {"Residents": "Meet, make and move", "Students": "Quiet, away from the noise", "Youth": "Their own corner upstairs", "Visitors": "Open right at the way in"},
+        "file": "Bergama_hub_windows_roof_2026-12-25", "levels": [0.0, 3.5],
     # who uses a room, who may enter = Claude's reading of the zone names, 23 Dec 2026, not checked by Nil yet
     "users": {"Residents": ["Multipurpose hall", "Swap + repair", "Dance / movement studio", "Yoga studio", "Small studio"],
               "Students": ["Reading room + library", "Quiet study room 1", "Quiet study room 2"],
@@ -156,7 +157,7 @@ def model_rooms(path):
     out = {"what": "Rooms (zones cut into rectangles) and floor slabs of %s, m in the building's own axes, from %s. access + users = Claude's reading, unchecked. people = zone area / m2 per person, "
                    "rates in capacities_v1.json (estimate)." % (O["name"], O["file"]), "building": key, "groups": list(O["users"]), "floors": ["Ground floor", "First floor"], "words": O["words"],
            "rooms": rooms, "decks": decks, "doors": O.get("doors", [])}
-    out.update({k: O[k] for k in ("ramp", "ramp_users") if k in O})
+    out.update({k: O[k] for k in ("ramp", "ramp_users", "why") if k in O})
     json.dump(out, open(os.path.join(DATA, "rooms_%s.json" % key), "w", encoding="utf-8"), indent=0, ensure_ascii=False)
     log("rooms_%s.json: %d zones, %d slabs" % (key, len(J["rooms"]), len(decks)))
 
@@ -406,8 +407,8 @@ def exploded(D, out, w, h, name):
     p.text(x - 3, y - 6, D["floors"][1], bold=True, al="r")
     key = ([("Entrance", None)] if D["doors"] else []) + [(D.get("words", {}).get(a, s), k) for a, s, k in ACCESS if any(r["access"] == a for r in D["rooms"])]
     v.fl = 0
-    x, y = v.at(*D["corners"][0])
-    p.text(x - 3, y - 1, D["floors"][0], bold=True, al="r")
+    x, y = v.at(*D["ramp"][:2]) if D.get("ramp") else v.at(*D["corners"][0])      # clear of a ramp that starts at the left
+    p.text(x - 3, y - (4 if D.get("ramp") else 1), D["floors"][0], bold=True, al="r")
     for i, (s, k) in enumerate(key):
         y = h - step * (len(key) - 1 - i) - 0.8
         if k:

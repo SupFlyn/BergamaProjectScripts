@@ -1,5 +1,5 @@
 {
- "what": "three sections of the hub on the lines drawn by the team on 24 Dec 2026; coordinates of the render model hub.glb (Archicad file nilSon3 minus 14, 1)",
+ "what": "three sections of the hub on the lines drawn by the team on 24 Dec 2026; coordinates of the render model hub.glb (Archicad file Bergama_hub_windows_roof_2026-12-25 minus 14, 1)",
  "scale": 200,
  "ground_m": 0.2,
  "sections": [
@@ -31,7 +31,7 @@
      "+3.50"
     ]
    ],
-   "level_x": 9.4,
+   "level_x": 5.0,
    "title_at": [
     10,
     -3.65
@@ -138,7 +138,7 @@
       14,
       40
      ],
-     "x": 9.4
+     "x": 5.0
     },
     {
      "in": [
@@ -176,11 +176,11 @@
      "t": "Block wall",
      "at": [
       44.4,
-      6.0
+      7.9
      ],
      "to": [
       49.6,
-      6.3
+      8.1
      ]
     }
    ],
@@ -195,8 +195,8 @@
     "side": 1,
     "turn": 0.766,
     "text_at": [
-     79.4,
-     6.75
+     73.5,
+     9.55
     ]
    }
   },
@@ -207,15 +207,15 @@
    "looks": "-x",
    "at": 63.8,
    "x": [
-    -4,
-    28.4
+    -6.6,
+    25.8
    ],
    "z": [
     -4.0,
     11.0
    ],
    "paving": [
-    -1.2,
+    -2.55,
     26.6
    ],
    "levels": [
@@ -228,19 +228,12 @@
      "+3.50"
     ]
    ],
-   "level_x": -3.9,
+   "level_x": -6.5,
    "title_at": [
-    1,
+    -1.6,
     -3.65
    ],
    "people": [
-    {
-     "x": -0.2,
-     "z": 0,
-     "who": "stand_4",
-     "flip": true,
-     "on_cut": false
-    },
     {
      "x": 6.5,
      "z": 0,
@@ -284,7 +277,7 @@
       -1,
       26
      ],
-     "x": -3.9
+     "x": -6.5
     }
    ]
   },
@@ -336,7 +329,7 @@
     },
     {
      "x": -13.2,
-     "z": 0.7,
+     "z": 0,
      "who": "walk_1",
      "flip": true,
      "on_cut": true
