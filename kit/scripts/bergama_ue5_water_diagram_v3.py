@@ -59,6 +59,10 @@ def _wd_master(name, code, cols, nums, rough):
 def wd_mat(n):
     """material from the name of a mesh"""
     kind, _, r = n.partition("__")
+    if n.startswith("hex__D9C2A4"):                                # roof of the lab: timber boards as in the building renders
+        return mat("soffit", two=True)
+    if n.startswith("hex__D3BFA9"):
+        return mat("timber", two=True)
     if kind == "hex":
         return hex_mat(re.match(r"hex__[0-9A-Fa-f]{6}_\d+", n).group(0))
     if kind == "role":
