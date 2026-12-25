@@ -70,10 +70,10 @@ SCENE.update({
     "e1_reed_bank": dict(auto=dict(walk=6, pair=2, bike=3, bench=2, dog=1, pigeon=1, duck=4, heron=2, leaves=40), tree=[("tamarisk", -5.3, 10.6, 4.2), ("tamarisk", -1.0, -4.4, 2.4)], sun=SUN),
     "e2_natural_bank": dict(bank="mixed", auto=dict(walk=6, pair=2, bench=1, dog=1, duck=5, heron=2, leaves=60), tree=[("tamarisk", -5.9, 8.8, 2.8), ("tamarisk", -6.4, -7.4, 2.4), ("willow", -5.9, 1.6, 4.4)], sun=SUN),
     "g_inlet": dict(auto=dict(walk=7, pair=3, bike=1, bench=3, table=1, dog=1, pigeon=1, duck=5, heron=1, boulder=5, leaves=40), flowers=0.42, tree=[("willow", -2.4, 10.4, 7.0), ("plane", -9.6, 8.6, 7.4)], sun=SUN),
-    "h_old_bridge": dict(foot=0.35, auto=dict(walk=7, street=5, far_side=True, pair=2, bike=2, dog=1, duck=4, heron=1, boulder=5, reed=5, leaves=40), tree=[("plane", 10.4, 8.6, 6.8), ("tamarisk", -8.9, 4.4, 2.2)], sun=SUN),
+    "h_old_bridge": dict(bank="mixed", foot=0.35, auto=dict(walk=7, street=5, far_side=True, pair=2, bike=2, dog=1, duck=4, heron=1, boulder=5, reed=5, leaves=40), tree=[("plane", 10.4, 8.6, 6.8), ("tamarisk", -8.9, 4.4, 2.2)], sun=SUN),
     "i1_lawn_seats": dict(auto=dict(sit=5, walk=5, pair=2, bike=2, dog=1, pigeon=1, duck=5, heron=1, boulder=6, reed=5, leaves=60), tree=[("willow", -9.6, 9.6, 6.6), ("tamarisk", 0.4, -8.0, 2.4), ("tamarisk", 0.2, 6.6, 2.7)], sun=SUN),
     "f1_timber_deck": dict(auto=dict(deck=1, walk=7, pair=3, bench=2, table=6, dog=1, duck=4, heron=2, leaves=40), tree=[("tamarisk", 4.0, 9.4, 2.6), ("tamarisk", 4.4, -3.4, 2.2)], sun=SUN),
-    "i2_seat_reeds": dict(auto=dict(sit=3, walk=6, pair=2, bike=2, bench=1, dog=1, pigeon=1, duck=4, heron=1, leaves=40), tree=[("tamarisk", -2.4, -10.6, 4.4)], own=[("willow", -6.5, -8.5)], bank="stone", sun=SUN),
+    "i2_seat_reeds": dict(auto=dict(sit=3, walk=6, pair=2, bike=2, bench=1, dog=1, pigeon=1, duck=4, heron=1, leaves=40), tree=[("tamarisk", -2.4, -10.6, 4.4)], own=[("willow", -6.5, -8.5)], bank="mixed", sun=SUN),
 })
 
 
