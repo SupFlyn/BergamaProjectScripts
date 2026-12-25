@@ -40,7 +40,9 @@ def shapes(kind):
     for x, y in pts:
         k = R.uniform(0.82, 1.08)
         body = h * k * (0.62 if form == "spike" else 0.80)
-        out.append((leaf, "cone", x, y, -0.15, body + 0.15, r * k, r * k * 0.55, 6))
+        wide = body * R.uniform(0.40, 0.55)                                # leaves widest at mid height, a round bush instead of a cone
+        out.append((leaf, "cone", x, y, -0.15, wide + 0.15, r * k * 0.45, r * k, 7))
+        out.append((leaf, "cone", x, y, wide, body - wide, r * k, r * k * 0.42, 7))
         for i in range(m):
             a = 2 * math.pi * (i + R.uniform(-0.3, 0.3)) / m
             d = r * k * (0.25 if i % 3 == 0 else 0.62) * R.uniform(0.8, 1.15)
@@ -53,7 +55,7 @@ def shapes(kind):
 
 
 def gdl(kind):
-    s, mat = ["PEN 1", "SHADOW ON"], None
+    s, mat = ["PEN 61", "SHADOW ON"], None
     for q in sorted(shapes(kind), key=lambda t: t[0]):
         if q[0] != mat:
             mat = q[0]
@@ -66,7 +68,7 @@ def gdl(kind):
     return "MULX A\nMULY B\nMULZ ZZYZX\n" + "\n".join(s) + "\nDEL 3\n"
 
 
-GDL2 = "PEN 1\nHOTSPOT2 0, 0\nCIRCLE2 -0.30*A, 0, 0.26*A\nCIRCLE2 0.12*A, 0.10*B, 0.30*A\nCIRCLE2 0.38*A, -0.12*B, 0.22*A\n"
+GDL2 = "PEN 61\nHOTSPOT2 0, 0\nCIRCLE2 -0.30*A, 0, 0.26*A\nCIRCLE2 0.12*A, 0.10*B, 0.30*A\nCIRCLE2 0.38*A, -0.12*B, 0.22*A\n"
 
 
 class AC(object):
