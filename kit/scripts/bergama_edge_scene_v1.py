@@ -68,7 +68,7 @@ SCENE.update({
     "j_road_wall": dict(auto=dict(street=6, street_up=-0.05, car_at=-5.0, duck=5, heron=1, boulder=7, reed=7, leaves=90), tree=[], own=[("willow", -0.3, 8.1), ("willow", -0.6, 2.2), ("tamarisk", -2.0, -5.3), ("tamarisk", -0.6, -10.5), ("tamarisk", 0.3, -1.0)], sun=SUN),
     "d1_gravel_promenade": dict(auto=dict(walk=7, pair=2, bike=3, bench=2, dog=1, pigeon=1, duck=5, heron=1, boulder=10, reed=6, leaves=50), tree=[("tamarisk", -11.5, -5.0, 4.4), ("plane", -11.5, 4.4, 6.0), ("tamarisk", -1.6, 9.2, 2.4)], sun=SUN),
     "e1_reed_bank": dict(auto=dict(walk=6, pair=2, bike=3, bench=2, dog=1, pigeon=1, duck=4, heron=2, leaves=40), tree=[("tamarisk", -5.3, 10.6, 4.2), ("tamarisk", -1.0, -4.4, 2.4)], sun=SUN),
-    "e2_natural_bank": dict(auto=dict(walk=6, pair=2, bench=1, dog=1, duck=5, heron=2, leaves=60), tree=[("tamarisk", -5.9, 8.8, 2.8), ("tamarisk", -6.4, -7.4, 2.4), ("willow", -5.9, 1.6, 4.4)], sun=SUN),
+    "e2_natural_bank": dict(bank="mixed", auto=dict(walk=6, pair=2, bench=1, dog=1, duck=5, heron=2, leaves=60), tree=[("tamarisk", -5.9, 8.8, 2.8), ("tamarisk", -6.4, -7.4, 2.4), ("willow", -5.9, 1.6, 4.4)], sun=SUN),
     "g_inlet": dict(auto=dict(walk=7, pair=3, bike=1, bench=3, table=1, dog=1, pigeon=1, duck=5, heron=1, boulder=5, leaves=40), flowers=0.42, tree=[("willow", -2.4, 10.4, 7.0), ("plane", -9.6, 8.6, 7.4)], sun=SUN),
     "h_old_bridge": dict(foot=0.35, auto=dict(walk=7, street=5, far_side=True, pair=2, bike=2, dog=1, duck=4, heron=1, boulder=5, reed=5, leaves=40), tree=[("plane", 10.4, 8.6, 6.8), ("tamarisk", -8.9, 4.4, 2.2)], sun=SUN),
     "i1_lawn_seats": dict(auto=dict(sit=5, walk=5, pair=2, bike=2, dog=1, pigeon=1, duck=5, heron=1, boulder=6, reed=5, leaves=60), tree=[("willow", -9.6, 9.6, 6.6), ("tamarisk", 0.4, -8.0, 2.4), ("tamarisk", 0.2, 6.6, 2.7)], sun=SUN),
@@ -745,7 +745,7 @@ def natural_bank(b, RG, ZG, H, st, soft, added, foot):
             for i in range(n - 1):
                 if g_[i] or g_[i + 1]:
                     a = (H + 0.003) * (1 if sd else -1)
-                    P = [(X[i], z0[i] - 0.35), (X[i + 1], z0[i + 1] - 0.35), (X[i + 1], z1[i + 1]), (X[i], z1[i])]
+                    P = [(X[i], z0[i] - 0.35), (X[i + 1], z0[i + 1] - 0.35), (X[i + 1], z1[i + 1] - 0.05), (X[i], z1[i] - 0.05)]
                     m = len(V)
                     V += [(a, p, z) if ax == 0 else (p, a, z) for p, z in P]
                     T += [(m, m + 1, m + 2), (m, m + 2, m + 3)] if (sd > 0) == (ax == 0) else [(m, m + 2, m + 1), (m, m + 3, m + 2)]
@@ -754,6 +754,85 @@ def natural_bank(b, RG, ZG, H, st, soft, added, foot):
     ZG[near], RG[grown] = Z[near], "bank"
     added.append("river bank shaped: rounded top, foot up to %.1f m further into the river (the site file has a straight slope)" % float(((t < 0.97) * (Dk * st))[near & bed].max() if (near & bed).any() else 0))
     return dict(b, cut=cut, faces=dict(b["faces"], **{k: v for k, v in out.items() if v}))
+
+
+def broken_rock(rb):
+    """one boulder of about 1 m radius: a broken block with flat faces and worn edges"""
+    P_ = np.array([[rb.gauss(0, 1) for _ in range(3)] for _ in range(rb.randint(11, 17))])
+    P_ /= np.linalg.norm(P_, axis=1)[:, None]
+    P_ = np.sign(P_) * np.abs(P_) ** 0.75                    # a little towards a block
+    P_ *= np.array((rb.uniform(1.0, 1.35), rb.uniform(0.8, 1.05), rb.uniform(0.62, 0.9)))
+    m = trimesh.convex.convex_hull(P_)
+    v, t = trimesh.remesh.subdivide_to_size(m.vertices, m.faces, 0.30, max_iter=8)
+    m = trimesh.Trimesh(v, t)                                # joined corners, so that the edges can wear off
+    trimesh.smoothing.filter_laplacian(m, lamb=0.45, iterations=2)
+    q = np.array(m.vertices)
+    for f_, a_ in ((2.7, 0.035), (6.3, 0.018), (13.0, 0.008)):
+        w_ = [rb.uniform(0, 6.3) for _ in range(3)]
+        q *= (1 + a_ * np.sin(q @ (f_, 0.7 * f_, 0.4 * f_) + w_[0]) * np.sin(q @ (-0.5 * f_, f_, 0.8 * f_) + w_[1]))[:, None]
+    return q, np.array(m.faces)
+
+
+def rocky_bank(RG, ZG, H, st, wl, soft, P, th, site, slope):
+    """steep natural bank: open earth, broken boulders in groups that sit deep in it, gravel round them, a little grass and reed only (Aras 25 Dec: "boulder and dirt mixed"; rock groups after no. 2 of his reference board)"""
+    rb, n = random.Random(17), len(ZG)
+    bank = RG == "bank"
+    ZS = ndimage.gaussian_filter(ZG[tuple(ndimage.distance_transform_edt(~bank, return_indices=True)[1])], 0.25 / st)
+    gx, gy = np.gradient(ZS, st)
+    room = ndimage.distance_transform_edt(np.pad(np.isin(RG, ("bank", "riverbed", "ground")), 1, constant_values=True))[1:-1, 1:-1] * st
+    cells, zfoot = np.argwhere(bank), float(site["site__cut"][0][:, 2].min()) + 0.02
+    area = len(cells) * st * st
+    group = lambda x, y: 0.62 * soft(0, x + 23, y + 5, 3.4) + 0.38 * soft(1, x + 7, y + 19, 1.5)
+    level = float(np.quantile([group((i + 0.5) * st - H, (j + 0.5) * st - H) for i, j in cells[::7]], 0.60))      # less than half of the bank carries the groups
+    kinds = [broken_rock(rb) for _ in range(28)]
+    Q, Rr = np.zeros((0, 3)), np.zeros(0)
+    for rad, per, inside_ in ((0.95, 0.10, 1), (0.70, 0.26, 1), (0.50, 0.42, 1), (0.34, 0.60, 0.97), (0.22, 0.85, 0.93), (0.13, 1.8, 0.85), (0.075, 5.0, 0.70)):
+        put = 0
+        for _ in range(int(area * per * 14)):
+            if put >= area * per:
+                break
+            i, j = cells[rb.randrange(len(cells))]
+            r = rad * rb.uniform(0.82, 1.2)
+            x, y, z = (i + rb.random()) * st - H, (j + rb.random()) * st - H, ZS[i, j]
+            c, up = group(x, y) - level, z - wl(x, y)
+            c += 0.16 * max(0.0, 1 - abs(up) / 0.7)           # more stone along the water, washed free
+            if (c < 0.02 * rad / 0.3 if rb.random() < inside_ else c > 0.06) or room[i, j] < 0.95 * r or up < -0.45:
+                continue
+            if len(Q) and (np.linalg.norm(Q - (x, y, z), axis=1) < 0.80 * (Rr + r)).any():
+                continue
+            Q, Rr, put = np.vstack((Q, (x, y, z))), np.append(Rr, r), put + 1
+            q, t = kinds[rb.randrange(len(kinds))]
+            N = np.array((-0.75 * gx[i, j], -0.75 * gy[i, j], 1.0)); N /= np.linalg.norm(N)
+            a, U = rb.uniform(0, 6.283) if rad < 0.4 else rb.gauss(0, 0.5), np.cross((0, 0, 1.0), N)
+            U = U / np.linalg.norm(U) if np.linalg.norm(U) > 1e-6 else np.array((1.0, 0, 0))
+            V_ = np.cross(N, U)
+            U, V_ = U * math.cos(a) + V_ * math.sin(a), V_ * math.cos(a) - U * math.sin(a)
+            q = (q[:, :1] * U + q[:, 1:2] * V_ + q[:, 2:] * N) * r + np.array((x, y, z)) + N * r * rb.uniform(-0.25, 0.18)
+            q[:, :2] = np.clip(q[:, :2], -H + 0.004, H - 0.004)
+            q[:, 2] = np.maximum(q[:, 2], zfoot)
+            th.add("site__" + rb.choice(("rock", "rock", "rock_warm", "rock_dark")), q, t)
+    free = lambda x, y, z, k: (np.hypot(Q[:, 0] - x, Q[:, 1] - y) > k * Rr).all()
+    ng = nr = nb = 0
+    for _ in range(int(area * 60)):                          # thin grass and herbs in patches, mostly beside the stones and towards the path; the earth stays open
+        i, j = cells[rb.randrange(len(cells))]
+        x, y, z = (i + rb.random()) * st - H, (j + rb.random()) * st - H, float(ZG[i, j])
+        up, f = z - wl(x, y), 0.55 * soft(2, x + 3, y + 31, 1.5) + 0.45 * soft(1, x + 13, y + 2, 0.55)
+        if up < 0.02 or max(abs(x), abs(y)) > H - 0.12 or f < 0.55 - 0.22 * max(0.0, 1 - room[i, j] / 0.7) or rb.random() > 0.55 or not free(x, y, z, 0.85):
+            continue
+        k = rb.random()
+        P("kit_dry" if k < 0.34 else "kit_mid" if k < 0.62 else "kit_short" if k < 0.80 else "kit_herb" if k < 0.95 else "kit_white", x, y, z - 0.02, rb.uniform(0.14, 0.40))
+        ng += 1
+    for _ in range(int(area * 12)):
+        i, j = cells[rb.randrange(len(cells))]
+        x, y, z = (i + rb.random()) * st - H, (j + rb.random()) * st - H, float(ZG[i, j])
+        up, f = z - wl(x, y), 0.7 * soft(0, x + 7, y + 31, 2.0) + 0.3 * soft(1, x, y, 0.6)
+        if -0.22 < up < REED_UP and f > 0.60 and max(abs(x), abs(y)) < H - 0.8 and free(x, y, z, 0.8):
+            P("reed", x, y, z - 0.03, rb.uniform(1.1, 1.9))
+            nr += 1
+        elif up > 0.6 and nb < area / 16 and max(abs(x), abs(y)) < H - 0.8 and room[i, j] > 0.6 and free(x, y, z, 1.05) and rb.random() < 0.12:
+            P("kit_mound", x, y, z - 0.05, rb.uniform(0.25, 0.5))
+            nb += 1
+    return "rocky river bank: open earth with %d stones and boulders in groups (%.1f to %.1f m), %d grass tufts, %d low bushes, %d reed clumps (mean slope as drawn %.0f degrees; the Archicad file has plain ground there)" % (len(Q), 2 * Rr.min(), 2.4 * Rr.max(), ng, nb, nr, slope)
 
 
 # ---------------------------------------------------------------- the scene
@@ -784,7 +863,8 @@ def build(b, log):
         u, v = [w * w * (3 - 2 * w) for w in (u - i, v - j)]
         L = lat[k]
         return (L[i, j] * (1 - u) + L[i + 1, j] * u) * (1 - v) + (L[i, j + 1] * (1 - u) + L[i + 1, j + 1] * u) * v
-    if (C.get("bank") or "grass") == "grass":
+    mixed = C.get("bank") == "mixed"                         # earth with half-buried boulders instead of the green cover (Aras 25 Dec, natural bank)
+    if (C.get("bank") or "grass") in ("grass", "mixed"):
         b = green_banks(b, RG, ZG, H, st)
     A = np.concatenate([np.asarray(v)[t] for v, t, _ in b["faces"].get("bank", [])]) if b["faces"].get("bank") else np.zeros((0, 3, 3))
     nz = np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0])
@@ -793,7 +873,7 @@ def build(b, log):
     k = (tilt > 15) & (tilt < 85)
     if ar[k].sum() / 2 > 15:                                 # m2 of real slope
         slope = float((tilt[k] * ar[k]).sum() / ar[k].sum())
-        kind_ = C.get("bank") or "grass"
+        kind_ = "grass" if mixed else C.get("bank") or "grass"
     if kind_ == "grass":
         b = natural_bank(b, RG, ZG, H, st, soft, added, C.get("foot", FOOT))
     if kind_:                                                # above the water: green ground, under the grass blades and between the set stones
@@ -833,7 +913,7 @@ def build(b, log):
         if r == "water" or not L:
             continue
         k = np.cumsum([0] + [len(v) for v, _, _ in L])
-        site["site__" + str(r)] = (np.concatenate([v for v, _, _ in L]), np.concatenate([t + i for (_, t, _), i in zip(L, k)]), 32, None)
+        site["site__" + ("soil" if mixed and r == "meadow" else str(r))] = (np.concatenate([v for v, _, _ in L]), np.concatenate([t + i for (_, t, _), i in zip(L, k)]), 32, None)
     kc = np.cumsum([0] + [len(v) for v, _ in b["cut"]])
     site["site__cut"] = (np.concatenate([v for v, _ in b["cut"]]), np.concatenate([t + i for (_, t), i in zip(b["cut"], kc)]), 0, None)
     # ---- water: closed body = top (depth stored per corner) + sides
@@ -1062,7 +1142,7 @@ def build(b, log):
         nb_ += bushes(law, 7.0, 1.15, rl, 0.42)
         added.append("grass on the modelled green (%.0f m2)" % m2)
     law = np.argwhere((green | (RG == "ground") & (ZG > np.where(ZW > -1e8, ZW, -1e9))) & near)
-    for _ in range(int(len(law) * st * st * COVER)):
+    for _ in range(int(len(law) * st * st * COVER * (0.2 if mixed else 1))):
         i, j = law[rl.randrange(len(law))]
         x, y = (i + rl.random()) * st - H, (j + rl.random()) * st - H
         if inside(x, y, 0.06):
@@ -1173,7 +1253,9 @@ def build(b, log):
         added.append("reeds thinned to loose groups with open edge between them (%d of %d tufts drawn)" % (sum(q[0] == "reed" for q in plants), len(rd)))
     # ---- the bank itself: closed grass cover with some taller meadow grass and flowers, or stone boulders set side by side
     rb = random.Random(7)
-    if kind_ == "grass":
+    if kind_ == "grass" and mixed:
+        added.append(rocky_bank(RG, ZG, H, st, wl, soft, P, th, site, slope))
+    elif kind_ == "grass":
         for r_ in ("meadow",):
             for v, t, _ in b["faces"].get(r_, []):
                 A = v[t]
