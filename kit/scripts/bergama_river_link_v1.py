@@ -32,7 +32,7 @@ VB = Z.PLAN["artboard"][0]                                                   # w
 # place on the site (MB_TABLE of the site model script), offset of the render model, court (or another starting point: say = its name; at = its place in the window, win = width of the window in m) in model m
 PLACE = {"begum": {"origin": (30523.937, 31516.079), "rot": 321.588, "offset": (54, -77), "court": (44.0, 10.0), "file": "link_to_the_river", "at": (0.5, 0.40), "win": 230.0, "left": ("stream",),
                    # views = cameras of the pictures on the sheet (place, looks to)
-                   "levels": [("±0.00 = +54.48", (76.0, 38.0))], "views": [("Title", (38, -61.5), (40, 6)), ("3", (68, -52.5), (29, -9))]},
+                   "levels": [("±0.00 = +54.48", (76.0, 38.0))], "views": [("Title", (38, -61.5), (40, 6)), ("3", (72, -69.5), (32, -10))]},
          # N6: zone plan v27, model v122 in building metres; the place is a proposal, floor 0.00 = +50.40 the highest ground under it. 1:1000 in a box of 177 x 150 mm
          "n6": {"origin": (30887.153, 31207.937), "rot": 325.1244, "offset": (0, 0), "court": (63.0, -2.0), "say": "Entrance", "at": (0.52, 0.40), "win": 152.2, "file": "site_plan_1_1000", "title": "Site plan 1:1000",
                 "levels": [("±0.00 = +50.40", (80.0, 26.0))],
