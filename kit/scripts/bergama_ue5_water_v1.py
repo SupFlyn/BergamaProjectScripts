@@ -10,13 +10,13 @@ What is new: colour comes from depth and the length of the view through the wate
 All numbers of WATER_LOOK are drawing choices, not measurements."""
 
 # Body = colour of the cloudy part, Loss = light lost per metre in red, green, blue, Cloudy = share hidden per metre (1 - exp(-Cloudy * way)),
-# Slope = mean steepness of the waves, Len = longest wave in cm, Foam 0-1
+# Slope = mean steepness of the waves, Len = longest wave in cm, Foam 0-1, Mirror 0.255 = real water (0.9 = stronger mirror, for steep views from above)
 WATER_LOOK = {
-    "calm":   {"Body": "7F9FA6", "Loss": (0.90, 0.35, 0.30), "Cloudy": 0.6, "Slope": 0.045, "Len": 70.0, "Foam": 0.0},      # 15 cm, bed clearly visible
-    "run":    {"Body": "8FA9AE", "Loss": (0.90, 0.35, 0.30), "Cloudy": 1.5, "Slope": 0.180, "Len": 45.0, "Foam": 0.35},     # 10 cm, fast over stones
-    "winter": {"Body": "4F6B73", "Loss": (1.10, 0.50, 0.45), "Cloudy": 2.2, "Slope": 0.085, "Len": 220.0, "Foam": 0.0},     # 40-100 cm, bed fades
-    "flood":  {"Body": "7D7058", "Loss": (1.50, 2.50, 5.00), "Cloudy": 12.0, "Slope": 0.160, "Len": 300.0, "Foam": 0.12},   # brown, not see-through
-    "store":  {"Body": "4F7480", "Loss": (0.90, 0.35, 0.30), "Cloudy": 1.2, "Slope": 0.010, "Len": 90.0, "Foam": 0.0},      # still water in a tank
+    "calm":   {"Body": "7F9FA6", "Loss": (0.90, 0.35, 0.30), "Cloudy": 0.6, "Slope": 0.045, "Len": 70.0, "Foam": 0.0, "Mirror": 0.255},      # 15 cm, bed clearly visible
+    "run":    {"Body": "8FA9AE", "Loss": (0.90, 0.35, 0.30), "Cloudy": 1.5, "Slope": 0.180, "Len": 45.0, "Foam": 0.35, "Mirror": 0.255},     # 10 cm, fast over stones
+    "winter": {"Body": "4F6B73", "Loss": (1.10, 0.50, 0.45), "Cloudy": 2.2, "Slope": 0.085, "Len": 220.0, "Foam": 0.0, "Mirror": 0.255},     # 40-100 cm, bed fades
+    "flood":  {"Body": "7D7058", "Loss": (1.50, 2.50, 5.00), "Cloudy": 12.0, "Slope": 0.160, "Len": 300.0, "Foam": 0.12, "Mirror": 0.255},   # brown, not see-through
+    "store":  {"Body": "4F7480", "Loss": (0.90, 0.35, 0.30), "Cloudy": 1.2, "Slope": 0.010, "Len": 90.0, "Foam": 0.0, "Mirror": 0.255},      # still water in a tank
 }
 WATER_USE = "winter"      # look of mat("water")
 WATER_FLOW = 0.0          # direction of the river in the Unreal level, degrees from the x axis
@@ -96,7 +96,7 @@ def water_top_master():
     o = E(unreal.MaterialExpressionThinTranslucentMaterialOutput, 1300)
     if not ML.connect_material_expressions(through, "", o, ""):
         log(u"FLAG water: colour of the light through it not connected")
-    spec = E(unreal.MaterialExpressionConstant, 1400, r=0.255)      # 2 % mirror straight on (water 1.33), more at flat angles by itself
+    spec = F("Mirror", 0.255, 1400)      # 0.255 = 2 % mirror straight on (water 1.33), more at flat angles by itself
     return _w_out(m, ((body, P.MP_BASE_COLOR), (hide, P.MP_OPACITY), (wave, P.MP_NORMAL), (rough, P.MP_ROUGHNESS), (spec, P.MP_SPECULAR)))
 
 
@@ -132,7 +132,7 @@ def water_real(name, look="calm", depth=0.0, tex=None, size_m=24.0, mid_cm=(0.0,
     if not depth and tex is None:
         log(u"FLAG water %s: no depth given, drawn 2 m deep" % name)
     mi = _w_inst(name, water_top_master(), {"Body": lin(L["Body"]), "Loss": unreal.LinearColor(*(tuple(L["Loss"]) + (1.0,))), "Mid": unreal.LinearColor(mid_cm[0], mid_cm[1], 0.0, 1.0)},
-                 {"Cloudy": L["Cloudy"], "Slope": L["Slope"], "Len": L["Len"], "Foam": L["Foam"], "OneDepth": depth, "Size": size_m * 100.0, "Flow": WATER_FLOW if flow is None else flow}, tex)
+                 {"Cloudy": L["Cloudy"], "Slope": L["Slope"], "Len": L["Len"], "Foam": L["Foam"], "Mirror": L["Mirror"], "OneDepth": depth, "Size": size_m * 100.0, "Flow": WATER_FLOW if flow is None else flow}, tex)
     log(u"water %s: look %s, %s" % (name, look, u"%.2f m deep" % depth if depth else u"depth from the picture"))
     return mi
 
