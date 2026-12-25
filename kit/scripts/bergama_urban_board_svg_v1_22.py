@@ -46,6 +46,7 @@ NODES = [("N1", u"Neighbourhoods", (29765.68, 32609.39)), ("N2", u"Cultural Heri
 NODE_SLIDE = {"N1": 30.0}
 NODE_W, NODE_D = 230.0, 100.0     # m, one 460 x 200 mm plan at 1:500
 MM = 72.0 / 25.4
+CITY_PALE, ASPHALT = 0.55, "909090"     # measured on masterplan copy v7: how far the town is mixed into the paper, colour of the car bridges
 LOG = []
 
 
@@ -333,7 +334,8 @@ def main():
     txt(p1, x, y + 41, u"%s    %s" % (TX["group"], u", ".join(TX["names"])), "drawing_title", GREY)
     x, y, w, h = I["Legend"]
     LEG = (("water", "Water"), ("route", "River path and bike lane"), ("deck", "Timber deck, terraces"), ("lawn", "Lawn"), ("tree", "Trees"),
-           ("park", "Existing park"), ("proposed", "Proposed building"), ("existing", "Existing building"), ("heritage", "Heritage building"), ("paving", "Paving"))
+           ("park", "Existing park"), ("proposed", "Proposed building"), ("existing", "Existing building"), ("heritage", "Heritage building"), ("paving", "Paving"), ("road", "Car bridge"))
+    pale = lambda c: tuple(v + CITY_PALE * (250 / 255 - v) for v in rgb(c))        # as the town in the masterplan copy v7
     cw = w / 5.0
     X = x + 4 * cw                                             # canopies: the crossed square his drawing uses
     rect(p1, (X + 3, y + 35, 8, 8), INK, wline)
@@ -342,7 +344,8 @@ def main():
     txt(p1, X + 18, y + 39, "Canopy", "caption")
     for i, (k, s) in enumerate(LEG):
         X_, Y = x + (i // 3) * cw, y + 8 + (i % 3) * 15.5
-        rect(p1, (X_, Y - 4, 14, 8), rgb(E[k]["line"]), max(wline, E[k]["mm"]["1:500"]), fill=rgb(E[k]["fill"][0]))
+        tone = pale if k in ("park", "existing") else rgb
+        rect(p1, (X_, Y - 4, 14, 8), tone(E[k]["line"]), max(wline, E[k]["mm"]["1:500"]), fill=rgb(ASPHALT) if k == "road" else tone(E[k]["fill"][0]))
         txt(p1, X_ + 18, Y, s, "caption")
     rect(p1, (X, y + 4, 14, 8), MARK, 2 * wmark)
     txt(p1, X + 18, y + 8, "Node, drawn on B2 1:500", "caption")
