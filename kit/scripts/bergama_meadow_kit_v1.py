@@ -150,7 +150,7 @@ def models():
     for j, (q, s) in enumerate((("white", 0.027), ("yellow", 0.023), ("blue", 0.020))):
         K += [herb("%s_%d" % (q, i), 50 + 10 * j + i, 7, (0.24, 0.50), q, 3 if q != "blue" else 6, s) for i in range(3)]
     K += [reed("reed_%d" % i, 80 + i, 9, (1.2, 2.0)) for i in range(4)]
-    K += [mound("mound_%d" % i, 70 + i, 3400, (0, 0.10, 0.22, 0, 0.05)[i]) for i in range(5)]
+    K += [mound("mound_%d" % i, 70 + i, 3400, 0) for i in range(5)]
     return K + [shrub("shrub_%d" % i, 90 + i, 5200, 5 + i % 3) for i in range(4)]
 
 

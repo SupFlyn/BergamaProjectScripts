@@ -1203,6 +1203,8 @@ def build(b, log):
     inside = lambda x, y, r: max(abs(x), abs(y)) < H - r and all(RG[cell(x + r * math.cos(a), y + r * math.sin(a))] in ("lawn", "bank", "ground") for a in np.linspace(0, 6.3, 9))
     nf, nb_ = 0, 0
 
+    slant = lambda q, x, y, a, b_: soft(q, (y + 0.5 * x) / a + 31, (x - 0.5 * y) / b_ + 23, 1.0)      # long patches that run slanting along the slope
+
     def wild(x, y, z, rw):                                    # one plant of the closed meadow: grass of changing height, leafy herbs between, small flowers spread through it
         up, e = z - wl(x, y), H - max(abs(x), abs(y))
         w = 0.45 * soft(0, x, y, 1.9) + 0.55 * soft(1, x, y, 0.75)
@@ -1210,15 +1212,18 @@ def build(b, log):
         if e < 0.05:
             return 0
         r, f = rw.random(), drift(x, y)
-        k = "short" if e < 0.25 else "dry" if soft(2, x + 5, y + 3, 1.5) + 0.35 * r > 0.86 else "mid"
+        d_, straw = slant(2, x, y, 2.6, 0.95), slant(1, x + 13, y + 5, 3.0, 1.1) + (0.10 if up > 1.1 else -0.10)
+        k = "short" if e < 0.25 else "mid"
         h = (0.13 + 0.42 * w) * rw.uniform(0.75, 1.3)
         if e > 0.5:
-            if r < 0.03 + 0.16 * w * w + (0.15 if up < 0.4 else 0):
+            if d_ > 0.72 and up > 0.35 and r < min(0.36, 3.2 * (d_ - 0.72)) or r > 0.9985:      # flowers grow in a few dense patches of one kind, hardly any outside
+                k, h = ("white", "yellow", "blue", "white")[int(soft(0, x + 3, y + 37, 5.0) * 8) % 4], (0.28 + 0.26 * w) * rw.uniform(0.85, 1.2)
+            elif straw > 0.62 and rw.random() < min(0.85, 6 * (straw - 0.62)):                 # patches of straw-coloured grass, more on the upper half
+                k, h = "dry", (0.38 + 0.30 * w) * rw.uniform(0.8, 1.2)
+            elif r < 0.03 + 0.16 * w * w + (0.15 if up < 0.4 else 0):
                 k, h = "tall", (0.45 + 0.55 * w) * rw.uniform(0.7, 1.15)
             elif r < 0.52:
                 k, h = "herb", (0.20 + 0.42 * w) * rw.uniform(0.8, 1.25)
-            elif r < 0.52 + 0.16 * max(0.0, f - 0.30) and up > 0.25:
-                k, h = rw.choice(("white", "white", "white", "white", "yellow", "blue")), (0.26 + 0.34 * w) * rw.uniform(0.85, 1.2)
         else:
             h = min(h, 0.12 if e < 0.25 else 0.32)
         P("kit_" + k, x, y, z - 0.02, h)
@@ -1384,9 +1389,25 @@ def build(b, log):
                         if max(abs(c[0]), abs(c[1])) < H - 0.12 and RG[cell(c[0], c[1])] == "bank":
                             nf += wild(c[0], c[1], c[2], rb)
         cells = np.argwhere(RG == "bank")
-        nb_ += bushes(cells, 16.0, 1.35, rb, 0.75)
         rim = ndimage.distance_transform_edt(~np.isin(RG, ("quay", "pavers", "kerb", "cycle", "path", "terrace", "deck", "step", "concrete", "asphalt", "wall"))) * st
-        put, area = [], len(cells) * st * st
+        put, area, mass = [], len(cells) * st * st, []
+        for _ in range(4000):                                 # shrubs in masses of two to five that have grown together, at uneven distances, none alone
+            if len(mass) >= max(2, area / 24):
+                break
+            i, j = cells[rb.randrange(len(cells))]
+            x, y = (i + rb.random()) * st - H, (j + rb.random()) * st - H
+            if ZG[i, j] - wl(x, y) < 0.8 or max(abs(x), abs(y)) > H - 1.2 or rim[i, j] < 0.9 or any(math.hypot(x - u, y - v) < rb.uniform(3.2, 7.5) for u, v in mass) or any(math.hypot(x - u, y - v) < 1.2 for u, v in tr_):
+                continue
+            mass.append((x, y))
+            q, top, a = rb.randint(3, 5), rb.uniform(1.3, 1.9), rb.uniform(-0.5, 0.5)
+            for k in range(q):
+                h = top * rb.uniform(0.55, 1.0)
+                u, v = x + 0.45 * k * math.sin(a) + rb.uniform(-0.3, 0.3), y + 0.72 * k * math.cos(a) * (-1 if y > 0 else 1) + rb.uniform(-0.15, 0.15)
+                if max(abs(u), abs(v)) > H - 0.8 or RG[cell(u, v)] != "bank" or rim[cell(u, v)] < 0.55 * h:
+                    continue
+                P("kit_shrub", u, v, g(u, v) - 0.10, h)
+                put.append((u, v, h))
+                nb_ += 1
         for _ in range(int(area * 30)):                       # low leafy bushes grown together into uneven groups: they give the slope its light and dark
             i, j = cells[rb.randrange(len(cells))]
             x, y = (i + rb.random()) * st - H, (j + rb.random()) * st - H
@@ -1404,7 +1425,7 @@ def build(b, log):
             x, y = (i + rb.random()) * st - H, (j + rb.random()) * st - H
             c = min(1.0, max(0.0, (0.7 * soft(0, x + 7, y + 31, 2.3) + 0.3 * soft(1, x, y, 0.6) - 0.44) / 0.20))
             if max(abs(x), abs(y)) < H - 0.8 and rb.random() < c:
-                P("reed", x, y, ZG[i, j] - 0.03, rb.uniform(1.4, 2.2) * (0.6 + 0.4 * c))
+                P("reed", x, y, ZG[i, j] - 0.03, rb.uniform(1.5, 2.5) * (0.6 + 0.4 * c))
                 nw += 1
         for _ in range(int(len(foot) * st * st * 70)):        # wet edge: tall grass thins out into the shallow water, no hard line
             i, j = foot[rb.randrange(len(foot))]
