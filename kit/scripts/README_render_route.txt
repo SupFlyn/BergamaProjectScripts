@@ -23,7 +23,7 @@ python = %LOCALAPPDATA%\Python\bin\python.exe -X utf8
    Site faces further than SITE_M = 450 m from the building are left out; people are left out.
 
 3. RENDER  .glb -> .png    (Unreal 5.8, project R\ue5\Bergama, path tracer)
-   Script: scripts\bergama_ue5_render_v1_92.py
+   Script: scripts\bergama_ue5_render_v1_93.py
    BGA_ONLY = begum,hub,n6v115   BGA_VIEWS = S1,A1,C1,I1   BGA_LOOK = soft | day | sun | blue   BGA_PALETTE = board2 (default) | board_warm | board | ref | v4 | now
    BGA_PX = width, default 1920   BGA_PY = height, default 1080   BGA_SPP = samples   BGA_STANDINS = 1 | 0   BGA_PLINTH = 1 | 0
    In the script: CAMS (cameras + purpose), PALETTES (all colours), LOOKS (light), SITE_RULES / RULES (Archicad surface -> material), PLACE and ROT (building frame -> survey).
