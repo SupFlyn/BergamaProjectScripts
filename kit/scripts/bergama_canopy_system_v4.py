@@ -2,7 +2,7 @@
 """bergama_canopy_system_v4.py (24 Dec 2026): concept sheet A0-2, box "Canopy system" (395.5 x 121 mm without its title).
 One real canopy of the slim canopy model (Archicad file Bergama_AC_v2.20db_canopies.pln, exported shapes): large with the names and sizes of its parts,
 three steps of the rule that makes it, and three simulations with the floor pulled out below it: felt temperature (UTCI) at summer and winter noon, and rain.
-v4 (Aras 24 Dec 16:46 UTC, card "Slot drains in the paving"): the rain picture shows the slot drains under the drip edges (drip_edges()), which lead to the store below the canopy.
+v4 (Aras 24 Dec 16:46 UTC, card "Slot drains in the paving"): the rain picture shows the slot drains under the drip edges (drip_edges()), which lead to the stores below the pavings (Aras 25 Dec 07:51 UTC: no stores under canopies).
 v3 (Aras 24 Dec 13:45 to 13:47 UTC: "we need how much it effects the comfort level underneath", "you show glass permuable to water", "make them detailed"): comfort() and rainfall() replace the shade and rain shares of v2.
 Runs without Archicad: python bergama_canopy_system_v4.py --shapes canopy_shapes.json --at X,Y --side 180 --out DIR [--only hero,steps,sum,win,rain]
 --at = survey point inside the canopy to draw; figures, names and their places = kit/Data/canopy_system_v3.json (canopy metres), another file with --people.
@@ -683,7 +683,7 @@ def page(cv, out):
             low.draw(s, ox, top, (), COL, floor=lambda xy: col(fl.at(r["map"], xy)), people=who(key))
             s.poly(posts, None, LINE, 0.13, close=False, dash="[1.2 1.2] 0")
             up.draw(s, ox, top, ALL, COL, ground=False, shadow=0.85)
-            s.text(ox, 54.0, "%.0f m\u00b3 a year to the store below" % r["year"], "drawing_label")
+            s.text(ox, 54.0, "%.0f m\u00b3 a year, stored below paving" % r["year"], "drawing_label")
             s.text(ox + cw, 48.5, "%.0f %% stays dry" % (r["dry"] * 100), "caption", al="r")
             low.lines(s, ox, top, [cv.ground(e) for e in drains(cv)], INK, 0.5)
             rain_lines(cv, s, r, up, low, ox, top)
