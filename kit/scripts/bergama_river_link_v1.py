@@ -44,7 +44,7 @@ PLACE = {"begum": {"origin": (30523.937, 31516.079), "rot": 321.588, "offset": (
                  # places around the building; levels as the masterplan writes them, floor 0 = PLACE of the render script; views = cameras of the pictures on the sheet (place, looks to)
                  "names": [("Market square", (-32.0, 44.0)), ("Play area", (117.0, 8.0)), ("River walk", (66.0, -57.5))],
                  "levels": [("+89.22", (-17.0, 61.0)), ("+76.59", (50.0, -49.5)), ("±0.00 = +81.92", (85.0, 27.5))],
-                 "views": [("Title", (62, -97), (50, 0)), ("1", (-38, 24), (6, 24)), ("2", (69.5, -15.8), (52, -4.5))]}}
+                 "views": [("Title", (116, -87), (64, 1)), ("1", (10.6, -0.4), (44.6, 8.6)), ("2", (48, 4.8), (74, 0.4))]}}
 CELL = 0.5                                                          # m, raster of the ways
 
 
