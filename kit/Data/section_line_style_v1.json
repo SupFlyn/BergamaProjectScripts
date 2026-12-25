@@ -7,35 +7,35 @@
  "head_width_m": 6.5,
  "name_m": 7,
  "name_off_m": 5,
- "drawn_what": "metres along each line of section_lines.json, from its first point, where the drawing of node sections v15 begins and ends",
+ "drawn_what": "metres along each line of section_lines.json, from its first point, where the drawing of node sections v15 begins and ends; the five lines of 25 Dec 20:30 UTC (N1-B, N2-B, N3-B, N4-A, N5-B) are not drawn yet: whole line",
  "drawn_m": {
   "N1-A": [
    -6,
    232
   ],
   "N1-B": [
-   -6.0,
-   203.3
+   0,
+   235.0
   ],
   "N2-A": [
    -6.0,
    152.0
   ],
   "N2-B": [
-   -6.0,
-   152.0
+   0,
+   155.0
   ],
   "N3-A": [
    -6.0,
    152.0
   ],
   "N3-B": [
-   -6.0,
-   137.4
+   0,
+   160.0
   ],
   "N4-A": [
-   -34.0,
-   152.0
+   0,
+   176.0
   ],
   "N4-B": [
    13.7,
@@ -46,8 +46,8 @@
    182.0
   ],
   "N5-B": [
-   -6.0,
-   182.0
+   0,
+   240.0
   ],
   "N6-A": [
    -6.0,
@@ -63,7 +63,7 @@
   [
    "masterplan_section_lines",
    [
-    250,
+    0,
     0,
     5300,
     1240
@@ -72,20 +72,6 @@
   ]
  ],
  "mark_what": "ends of the mark where they differ from the drawing, so that the N2 marks don't run into each other",
- "mark_m": {
-  "N2-A": [
-   -20,
-   152
-  ],
-  "N2-B": [
-   -3,
-   152
-  ]
- },
- "name_on_the_back": [
-  [
-   "N2-B",
-   0
-  ]
- ]
+ "mark_m": {},
+ "name_on_the_back": []
 }
