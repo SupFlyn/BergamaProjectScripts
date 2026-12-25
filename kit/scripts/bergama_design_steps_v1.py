@@ -188,6 +188,9 @@ def main():
         s.pg.insert_image(fitz.Rect(0, 0, W * MM, H * MM), stream=q)
     put(s, canopy, pen("marker")[0])
     put(s, houses + [n6], INK)
+    s.flush()
+    for q in C.pictures(root, "begum", INK, 1.0, "roof"):             # her house is a picture in the masterplan
+        s.pg.insert_image(fitz.Rect(0, 0, W * MM, H * MM), stream=q)
     put(s, heritage, *pen("heritage"))
     close(s, "step_3_december", [leg[k] for k in "gtdbc"], study, True)
 
