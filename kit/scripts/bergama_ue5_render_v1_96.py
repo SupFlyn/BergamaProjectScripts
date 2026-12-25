@@ -17,6 +17,18 @@ REWRITTEN in v1.46 (v1.45 and older stay beside this file). Why, from the v1.45 
 
 v1.78: reed belt up to 3 m deep, dense at the water and thinning out behind; bush groups 1 per 32 m2 (was 48);
 handles on the glazed doors, and a middle joint where one pane is wider than 1.5 m (<key>_doors.json; additions, not in Archicad).
+v1.91: standard for all pictures: denoiser network OIDN High Quality (NNEDenoiser.Asset 3) and 512 samples; the Balanced network left speckles behind glass even at 512 (Aras 24 Dec "renders have too much noise");
+cycle path and bridge stone with the rows of the stream edge blocks (8628fb8d); the bridge stone had fallen to the terrace stone;
+v1.90 (Aras 24 Dec "renders have too much noise"): a camera may carry crop (left, top, size as shares of the picture), spp and cvars of its own: cut-outs at final sharpness for noise tests;
+CFG tiles = n renders one picture in n x n overlapping parts that Unreal joins (print sizes on 8 GB graphics memory; bird's-eye title picture 3115 x 1850);
+v1.96: writes the outside models that stand in the scene, with number, author and licence, into the log (lines MODEL); pictures as with v1.95;
+v1.95: hooks KEEP_FREE, EXTRA_PLANTS and CFG "edge_tree" for the N6 view script; pictures of the other buildings stay as with v1.94;
+v1.89 (Aras 24 Dec "find better bookshelves"): book rows of the library shelves (bergama_ue5_library_shelves_v1.py): heights vary more, steel bookends where a row stops before a gap;
+v1.88 (Aras 24 Dec "add things like salt and pepper, napkin holder"): every round table of a dining room or cafe carries a small set (shakers, napkins, oil and vinegar or a vase); additions, not in Archicad;
+v1.94: the sky photo seen by the camera (BACK) is fetched when it is not on the PC; an error clears the busy mark of the dev watcher;
+v1.93: Unreal 5.9 and newer: r.RayTracing.Nanite.Mode 0 (1 closes Unreal 5.9.0 at render start, driver error 8007000E, found on Nil's laptop); then every mesh of the level is checked to be without Nanite; 5.8 unchanged;
+v1.92: parchment sheets and scrolls on the tables of a workshop (CFG "sheets"); additions, not in Archicad;
+v1.87: books before seated readers only (<key>_books.json, bergama_ue5_reading_books_v1.py); additions, not in Archicad;
 v1.86: court: low plants and flowers along walls, round post feet and at the front (<key>_court.json, bergama_ue5_court_planting_v1.py), lawn there less even; additions, not in Archicad;
 v1.85: promenade paving lighter, long slabs 150 x 50 cm (values of the stream edge blocks, 24 Dec);
 v1.84 (Aras 24 Dec "sky view needs some work on"): dusk look: seen sky darker and bluer, clouds stay, daylight on garden and paths lowered to the same level; lamps unchanged;
@@ -134,7 +146,7 @@ Works when the log ends with "done (ok)" and 0 FLAG lines.
 import os, csv, json, math, glob, time, shutil, datetime, urllib.request, random, re
 import unreal
 
-VERSION = "v1.86"
+VERSION = "v1.96"
 ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
 UEC = os.path.join(ROOT, "cached", "bergama_ue5")
 TEX_DIR, VEG_DIR, HDR_DIR, IFC_DIR = (os.path.join(UEC, x) for x in ("textures", "plants_polyhaven", "hdri", "ifc"))
@@ -357,6 +369,9 @@ MAT = {k_: (v_[0],) + tuple(PAL["mat"][k_]) + v_[1:] for k_, v_ in {
 MAT.update({"rail_metal": (None, "7E8182", 1.0, 1.0, 0.35, 0.0, 0, 0.7), "glass_edge": (None, "7DA895", 1.0, 1.0, 0.08, 0.0, 0, 0.0)})
 BOOKS = ("8B5A4A", "6E7F86", "A89878", "5F6B58", "C9BBA0", "4F5560", "9A7B5A", "D8D0C0")
 MAT.update({"book%d" % i_: (None, h_, 1.0, 1.0, 0.6, 0.0, 0, 0.0) for i_, h_ in enumerate(BOOKS)})
+MAT["bench_fabric"] = ("poly_wool_herringbone", "89986A", 0.95, 0.25, 1.0, 0.8, 0, 0.0)      # v1.90: indoor benches of bergama_ue5_begum_changes_v1.py, sage of the board palette
+MAT["parchment"] = (None, "DCC9A0", 1.0, 1.0, 0.75, 0.0, 0, 0.0)              # v1.92: sheets and scrolls (colour: drawing choice)
+MAT["book_page"] = (None, "F2EEE4", 1.0, 1.0, 0.8, 0.0, 0, 0.0)              # v1.87: open pages
 JOINT = {"paving": (120.0, 60.0), "pavers": (60.0, 30.0), "quay": (100.0, 50.0), "terrace": (120.0, 60.0), "soffit": (400.0, 14.0)}                          # v1.53: slab size cm (drawing choice)
 PATCH = {"lawn": 1.0, "ground": 1.0}                                      # v1.53: light-dark and green-yellow patches, share
 # how much of the scan's light-dark pattern stays (1 = all): new plaster and new boards, not weathered ones (drawing choice)
@@ -367,8 +382,9 @@ for r_, row_, con_, slab_ in (
         ("quay", ("concrete_floor_worn_001", "FBF0DA", 0.95, 3.0, 1.0, 0.7, 0, 0.0), 0.30, (150.0, 50.0)),
         ("pavers", ("concrete_floor_worn_001", "DEDEDA", 0.85, 2.0, 1.1, 1.0, 0, 0.0), 0.50, (30.0, 15.0)),
         ("kerb", ("concrete_floor_worn_001", "B4B3AF", 0.85, 2.0, 1.0, 0.8, 0, 0.0), 0.50, (0.0, 0.0)),
-        ("asphalt", ("asphalt_02", "A3A3A1", 0.80, 2.5, 1.0, 1.0, 0, 0.0), 0.50, (0.0, 0.0)),
-        ("bridge", ("large_sandstone_blocks", "C9BCA4", 0.65, 3.0, 1.0, 1.0, 0, 0.0), 0.80, (0.0, 0.0)),
+        ("asphalt", ("concrete_floor_worn_001", "A3A3A1", 0.85, 2.0, 1.0, 0.8, 0, 0.0), 0.35, (0.0, 0.0)),      # v1.92: shared row of the edge blocks, without the long cracks
+        ("bridge", ("rock_tile_floor", "BBAE97", 0.65, 2.4, 1.0, 1.0, 0, 0.0), 0.80, (0.0, 0.0)),
+        ("cycle", ("concrete_floor_worn_001", "EBC8A8", 0.85, 2.0, 1.0, 0.6, 0, 0.0), 0.35, (0.0, 0.0)),
         ("bridge_road", ("concrete_floor_worn_001", "B9B3A8", 0.80, 2.0, 1.1, 1.2, 0, 0.0), 0.60, (20.0, 10.0)),
         ("railing", (None, "565A5E", 1.0, 1.0, 0.45, 0.0, 0, 0.6), 1.0, (0.0, 0.0))):
     MAT[r_], CONTRAST[r_], JOINT[r_] = row_, con_, slab_
@@ -378,6 +394,7 @@ RULES = [
     (r"OBJECT", r"asfalt|asphalt", "asphalt"), (r"OBJECT", r"clay brick|tuğla", "terrace"),   # v1.54: street piece; planter box of the Archicad library
     (r"WALL|OBJECT|RAILING", r"glass|glazing|cam -|cam_-", "glass_wall"),
     (r".*", r"glass|glazing|cam -|cam_-", "glass"),
+    (r"OBJECT", r"bench fabric", "bench_fabric"),
     (r"OBJECT", r"buttons|pcdesktop", "dark"),
     (r"OBJECT", r"pictmat", "gloss_white"),
     (r"OBJECT", r"blue|mavi", "blue_paint"),
@@ -413,7 +430,7 @@ SITE_RULES = [                                             # v1.54: (group and c
     (r"Canopy.*BEAM", r"timber", "timber"),
     (r"Proposal|Other|BGreg|Streets", r"quay", "quay"), (r"Proposal|Other", r"terrace", "terrace"), (r"Proposal|Other|Canopy", r"timber deck", "deck"),
     (r"Canopy", r"facet white", "facet"), (r"Canopy|Other", r"frame grey", "frame_grey"), (r".*", r"stonework|pavement|paver", "pavers"),
-    (r".*", r"clay roof tile", "rooftile"), (r".*", r"sport court", "court"), (r".*", r"market stall", "canvas"), (r".*", r"bridge stone", "terrace"),
+    (r".*", r"clay roof tile", "rooftile"), (r".*", r"sport court", "court"), (r".*", r"market stall", "canvas"), (r".*", r"bridge stone", "bridge"),
     (r"Plinth", r".*", "concrete"), (r"Buildings", r"clay brick", "plaster"), (r"folke_rectangular_planter", r".*", "terrace"),
     (r"Boulder", r".*", "rock"), (r"Canopy.*(ROOF|SLAB)", r"wood|timber|pine|ahşap|osb|larch|oak", "soffit")]
 if PAL.get("faded"):                                        # surroundings pale: every surface of the neighbouring buildings but the glass
@@ -1277,7 +1294,7 @@ def books(key):
     p = os.path.join(IFC_DIR, key + "_shelf.json")
     if not os.path.isfile(p):
         return
-    rnd, X, n = random.Random(41), {}, 0
+    rnd, X, n, ends = random.Random(41), {}, 0, 0
     rows = json.load(open(p, encoding="utf-8"))["rows"]
     for x0, y0, x1, y1, z, clear in rows:
         ax = x1 - x0 >= y1 - y0
@@ -1300,9 +1317,9 @@ def books(key):
                     n += 1
                 s += 0.27
             else:
-                H = rnd.uniform(0.72, 0.97) * top            # one series of similar height
+                H, same = rnd.uniform(0.70, 0.97) * top, rnd.random() < 0.3      # one series of similar height; v1.89: most rows are mixed
                 for _ in range(rnd.randint(5, 16)):
-                    w, h, d = rnd.uniform(0.014, 0.042), max(0.14, H * rnd.uniform(0.86, 1.0)), min(dep - 0.05, rnd.uniform(0.15, 0.22))
+                    w, h, d = rnd.uniform(0.014, 0.042), max(0.14, H * rnd.uniform(0.96 if same else 0.76, 1.0)), min(dep - 0.05, rnd.uniform(0.15, 0.22))
                     if s + w > L - 0.03:
                         break
                     one(s + w / 2, z + h / 2, w - 0.001, h, d)
@@ -1314,11 +1331,84 @@ def books(key):
                     one(s + q / 2 + 0.002, z + (h * math.cos(a) + w * math.sin(a)) / 2, w, h, min(dep - 0.05, 0.18), math.degrees(a))
                     s += q
                     n += 1
+                elif rnd.random() < 0.6 and s + 0.14 < L - 0.03:                       # v1.89: a steel bookend closes the row: upright plate and its foot
+                    for u0, w, h in ((0.0012, 0.0018, 0.16), (0.055, 0.108, 0.0018)):
+                        u, v = (x0 + s + u0, cy) if ax else (cx, y0 + s + u0)
+                        X.setdefault("rail_metal", []).append(unreal.Transform(unreal.Vector(u * 100, -v * 100, (z + h / 2) * 100), unreal.Rotator(roll=0, pitch=0, yaw=yaw), unreal.Vector(w, 0.11, h)))
+                    s += 0.12
+                    ends += 1
             s += rnd.uniform(0.0, 0.08) if rnd.random() < 0.6 else rnd.uniform(0.1, 0.4)
     cube = EAL.load_asset("/Engine/BasicShapes/Cube")
     for q, xf in X.items():
         scatter(cube, xf, "BGA_" + q).get_component_by_class(unreal.InstancedStaticMeshComponent).set_material(0, mat(q))
-    log(u"books %s: %d book shapes on %d shelf boards (added by this script, sizes and colours are drawing choices)" % (key, n, len(rows)))
+    log(u"books %s: %d book shapes and %d bookends on %d shelf boards (added by this script, sizes and colours are drawing choices)" % (key, n, ends, len(rows)))
+
+
+def parchment(key):
+    """v1.92: plain sheets and scrolls on the drawn tables inside CFG "sheets" = (x0, y0, x1, y1, floor height); nothing written on them, no tools"""
+    if not CFG.get("sheets"):
+        return
+    x0, y0, x1, y1, zf = CFG["sheets"]
+    J = json.load(open(os.path.join(IFC_DIR, key + ".rooms.json"), encoding="utf-8"))
+    T = [f for f in J["furniture"] if re.match("dining table", f["lib"], re.I) and x0 < f["at"][0] < x1 and y0 < f["at"][1] < y1 and abs(f["z"] - zf) < 0.3]
+    rnd, flat, roll = random.Random(92), [], []
+    for f in T:
+        a, top = math.radians(f["turn"]), (f["z"] + f["size"][2]) * 100
+        L, W = max(f["size"][:2]), min(f["size"][:2])
+        if f["size"][1] > f["size"][0]:
+            a += math.pi / 2
+        yaw = -math.degrees(a)
+        for u in (-0.27 * L, 0.06 * L, 0.33 * L):           # three places along the table; u along it, v across it, m from its middle
+            u, v, t = u + rnd.uniform(-0.05, 0.05), rnd.uniform(-0.05, 0.05) * W, rnd.uniform(-7, 7)
+            x, y = (f["at"][0] + u * math.cos(a) - v * math.sin(a)) * 100, -(f["at"][1] + u * math.sin(a) + v * math.cos(a)) * 100
+            b, w = math.radians(yaw + t), rnd.uniform(0.26, 0.34)
+            if rnd.random() < 0.72:                         # an open sheet, more than half of them with rolled ends
+                n = rnd.uniform(0.34, 0.46)
+                flat.append(unreal.Transform(unreal.Vector(x, y, top + 0.25), unreal.Rotator(roll=0, pitch=0, yaw=yaw + t), unreal.Vector(n, w, 0.002)))
+                if rnd.random() < 0.6:
+                    for e in (-1, 1):
+                        roll.append(unreal.Transform(unreal.Vector(x + e * n * 50 * math.cos(b), y + e * n * 50 * math.sin(b), top + 1.7), unreal.Rotator(roll=90, pitch=0, yaw=yaw + t), unreal.Vector(0.032, 0.032, w)))
+                continue
+            for i in range(rnd.choice((2, 3))):             # closed scrolls side by side
+                d = rnd.uniform(3.4, 5.0)
+                roll.append(unreal.Transform(unreal.Vector(x + i * 6.0 * math.cos(b), y + i * 6.0 * math.sin(b), top + d / 2 + 0.1), unreal.Rotator(roll=90, pitch=0, yaw=yaw + t), unreal.Vector(d / 100, d / 100, w)))
+    for x, y, z, turn, w in CFG.get("scrolls_at", ()):      # single scrolls, also in somebody's hands: x, y, z of the middle, direction of the axis (deg from east), length
+        roll.append(unreal.Transform(unreal.Vector(x * 100, -y * 100, z * 100), unreal.Rotator(roll=90, pitch=0, yaw=90 - turn), unreal.Vector(0.045, 0.045, w)))
+    for shape, xf in (("Cube", flat), ("Cylinder", roll)):
+        if xf:
+            scatter(EAL.load_asset("/Engine/BasicShapes/" + shape), xf, "BGA_parchment_" + shape).get_component_by_class(unreal.InstancedStaticMeshComponent).set_material(0, mat("parchment"))
+    log(u"%sparchment %s: %d tables, %d open sheets, %d rolls (additions in Unreal, not in Archicad)" % ("" if T else "FLAG ", key, len(T), len(flat), len(roll)))
+
+
+def reading_books(key, views):
+    """v1.87: an open book or a small closed pile before seated readers, at the free places of <key>_books.json"""
+    p = os.path.join(IFC_DIR, key + "_books.json")
+    if not os.path.isfile(p):
+        return
+    D = json.load(open(p, encoding="utf-8"))
+    if D["view"] not in list(views) + [CFG.get("people_of")]:
+        return
+    X, rnd, cube = {}, random.Random(87), EAL.load_asset("/Engine/BasicShapes/Cube")
+    for q in D["books"]:
+        a, yaw = math.radians(q["face"]), 90.0 - q["face"]      # local x = to the reader's right, local y (UE) = towards the reader
+
+        def slab(side, z, w, d, h, roll, m):
+            X.setdefault(m, []).append(unreal.Transform(unreal.Vector((q["x"] + side * math.sin(a)) * 100, -(q["y"] - side * math.cos(a)) * 100, (q["z"] + z) * 100),
+                                                        unreal.Rotator(roll=0, pitch=roll, yaw=yaw), unreal.Vector(w, d, h)))
+        cover = "book%d" % rnd.randrange(len(BOOKS))
+        if q["kind"] == "open":
+            slab(0.0, 0.003, 0.37, 0.25, 0.004, 0, cover)
+            for e in (-1, 1):
+                slab(e * 0.090, 0.0135, 0.178, 0.238, 0.011, -3.0 * e, "book_page")
+        else:
+            z = 0.002
+            for i in range(q["n"]):
+                h = rnd.uniform(0.018, 0.032)
+                slab(0.0, z + h / 2, rnd.uniform(0.20, 0.23), rnd.uniform(0.145, 0.165), h, 0, "book%d" % rnd.randrange(len(BOOKS)))
+                z += h
+    for m, xf in X.items():
+        scatter(cube, xf, "BGA_read_" + m).get_component_by_class(unreal.InstancedStaticMeshComponent).set_material(0, mat(m))
+    log(u"books before readers %s: %d (additions)" % (key, len(D["books"])))
 
 
 LOW_M = -25.0                                              # lower = the underside of a terrain body, not ground
@@ -1692,6 +1782,11 @@ def sky(look, gz):
     bk = BACK.get(look)
     if bk:                                                  # v1.79: what the camera sees: the photo itself
         b1, b4 = (os.path.join(HDR_DIR, "%s_%s.hdr" % (bk[0], q)) for q in ("1k", "4k"))
+        if not (os.path.isfile(b1) and os.path.isfile(b4)):      # v1.94: fetched like the other skies; before, a PC without it stopped here
+            fl = _get(PH_API + "/files/" + bk[0])["hdri"]
+            for r, f in (("1k", b1), ("4k", b4)):
+                if not os.path.isfile(f):
+                    _get(fl[r]["hdr"]["url"], f)
         _e, baz, _el, _pk = hdr_stats(b1)
         res = "4k" if os.path.isfile(b4) else "1k"              # v1.81: the small photo where the large one is not on the PC (softer clouds)
         if res == "1k":
@@ -2184,6 +2279,55 @@ def set_table(x, y, z, rnd, P):
     return len(P)
 
 
+SET_ROOM = r"dining|cafe"                                  # v1.88: rooms whose round tables carry a table set; not reading rooms, workshops, offices
+MAT.update({"set_salt": (None, "F4F1EA", 1.0, 1.0, 0.15, 0.0, 0, 0.0), "set_pepper": (None, "3A3633", 1.0, 1.0, 0.18, 0.0, 0, 0.0), "set_napkin": (None, "FAF8F3", 1.0, 1.0, 0.9, 0.0, 0, 0.0),
+            "set_oil": (None, "B08A2E", 1.0, 1.0, 0.06, 0.0, 0, 0.0), "set_vinegar": (None, "4A1F16", 1.0, 1.0, 0.06, 0.0, 0, 0.0)})
+
+
+def table_sets(J, key, eyes):
+    """v1.88: the small set in the middle of every dining table, with people or without: within 14.5 cm of the middle, so clear of plates (from 16 cm) and hands (from 29 cm)"""
+    X, n, nv = {}, 0, 0
+    room = lambda f: next((q["long"] for q in J.get("rooms", []) if abs(q["z0"] - f["z"]) < 0.6 and inside(f["at"], q["poly"])), "")
+    for f in J.get("furniture", []):
+        if not re.search(r"^round table", f["lib"].lower()) or not re.search(SET_ROOM, room(f).lower()) or not any(math.hypot(f["at"][0] - c["pos"][0], f["at"][1] - c["pos"][1]) < 30 for c in eyes):
+            continue
+        (x, y), top = f["at"], f["z"] + f["size"][2] + 0.002
+        rnd = random.Random(int(round(x * 100)) * 7919 + int(round(y * 100)))      # from the place only: the same set in every picture
+        a = rnd.uniform(0, 2 * math.pi)
+
+        def bit(shape, m, lx, ly, z, dx, dy, dz, turn=0.0):        # z = middle over the table top; sizes m
+            X.setdefault((shape, m), []).append(unreal.Transform(unreal.Vector((x + lx * math.cos(a) - ly * math.sin(a)) * 100, -(y + lx * math.sin(a) + ly * math.cos(a)) * 100, (top + z) * 100),
+                                                                 unreal.Rotator(roll=0, pitch=0, yaw=turn - math.degrees(a)), unreal.Vector(dx, dy, dz)))
+        hx, ht = rnd.uniform(-0.008, 0.008), rnd.uniform(-4, 4)
+        bit("Cube", "timber", hx, 0.045, 0.005, 0.150, 0.056, 0.010, ht)
+        for e in (-1, 1):
+            bit("Cube", "timber", hx - e * 0.0235 * math.sin(math.radians(-ht)), 0.045 + e * 0.0235 * math.cos(math.radians(ht)), 0.050, 0.150, 0.008, 0.080, ht)
+        for i in range(rnd.randint(7, 10)):                 # folded paper napkins, standing
+            bit("Cube", "set_napkin", hx + rnd.uniform(-0.003, 0.003), 0.045 + (i - 4.5) * 0.0036, 0.066 + rnd.uniform(-0.003, 0.003), 0.125, 0.0028, 0.112, ht + rnd.uniform(-1.2, 1.2))
+        for m, lx in (("set_salt", -0.045), ("set_pepper", 0.012)) if rnd.random() < 0.5 else (("set_pepper", -0.045), ("set_salt", 0.012)):
+            ly = -0.045 + rnd.uniform(-0.012, 0.008)
+            bit("Cylinder", m, lx, ly, 0.030, 0.042, 0.042, 0.060)
+            bit("Cylinder", "rail_metal", lx, ly, 0.0615, 0.044, 0.044, 0.005)
+            bit("Sphere", "rail_metal", lx, ly, 0.063, 0.042, 0.042, 0.034)
+        if rnd.random() < 0.35:                              # a small vase in place of oil and vinegar
+            aid = rnd.choice(("ceramic_vase_01", "ceramic_vase_02", "ceramic_vase_04"))
+            g = fur(aid)
+            if g:
+                h = max(m.get_bounding_box().max.z for m in g[0]) - min(m.get_bounding_box().min.z for m in g[0])
+                thing(aid, "", x + 0.105 * math.cos(a) + 0.035 * math.sin(a), y + 0.105 * math.sin(a) - 0.035 * math.cos(a), top, rnd.uniform(0, 360), 13.0 / max(h, 1.0))
+                nv += 1
+        else:
+            for m, ly in (("set_oil", 0.000), ("set_vinegar", -0.058)):
+                bit("Cylinder", m, 0.108, ly, 0.052, 0.048, 0.048, 0.104)
+                bit("Sphere", m, 0.108, ly, 0.104, 0.048, 0.048, 0.036)
+                bit("Cylinder", m, 0.108, ly, 0.134, 0.018, 0.018, 0.040)
+                bit("Cylinder", "rail_metal", 0.108, ly, 0.160, 0.021, 0.021, 0.014)
+        n += 1
+    for (shape, m), xf in X.items():
+        scatter(EAL.load_asset("/Engine/BasicShapes/" + shape), xf, "BGA_set_%s_%s" % (shape, m)).get_component_by_class(unreal.InstancedStaticMeshComponent).set_material(0, mat(m))
+    log(u"table sets %s (additions, not in Archicad; shapes of this script, vases Poly Haven CC0): %d dining tables, %d with a vase, %d with oil and vinegar" % (key, n, nv, n - nv))
+
+
 def life(J, key, C):
     """v1.54: the added things of LIFE, tableware on the tables near the inside cameras, lamps over the tables, filled planters"""
     _LX.clear(); _LN.clear(); del _LANT[:]
@@ -2208,6 +2352,10 @@ def life(J, key, C):
             n += set_table(x, y, f["z"] + f["size"][2] + 0.003, rnd, P)
             bare += not P
     log(u"tables %s: %d places set before seated people, %d tables bare" % (key, n, bare))
+    reading_books(key, C)
+    parchment(key)
+    if eyes:
+        table_sets(J, key, eyes)
     for x, y, w, d, top in D.get("planters", []):
         a = spawn(unreal.StaticMeshActor, (x * 100, -y * 100, top * 100 - 12), None, "BGA_env")
         c = a.get_component_by_class(unreal.StaticMeshComponent)
@@ -2336,6 +2484,41 @@ def scatter(mesh, xf, label):
     return a
 
 
+# v1.96: author and licence of the outside models (authors: api.polyhaven.com/info, read on 25 Dec 2026; the last three: makers and licence as noted at GREEN)
+_PH = "Poly Haven, CC0"
+MAKER = {"grass_medium_02": "Rico Cilliers", "tree_small_02": "Rico Cilliers", "jacaranda_tree": "Rob Tuytel, Rico Cilliers", "island_tree_02": "Rob Tuytel, Rico Cilliers", "searsia_lucida": "James Ray Cock, Jenelle van Heerden",
+         "wild_rooibos_bush": "James Ray Cock, Jenelle van Heerden", "shrub_02": "Rico Cilliers", "shrub_03": "Rico Cilliers", "shrub_04": "Rico Cilliers", "periwinkle_plant": "Amal Kumar", "modern_coffee_table_01": "Amin",
+         "potted_plant_02": "Rico Cilliers", "wooden_table_02": "Serhii Khromov", "tea_set_01": "James Ray Cock, Rico Cilliers, Jurita Burger", "carrot_cake": "Greg Zaal, James Ray Cock",
+         "strawberry_chocolate_cake": "Kuutti Siitonen", "croissant": "Greg Zaal, Dario Barresi", "ceramic_vase_01": "James Ray Cock", "ceramic_vase_02": "James Ray Cock", "ceramic_vase_04": "James Ray Cock",
+         "calathea_orbifolia_01": "Rob Tuytel, Rico Cilliers", "fern_02": "Rob Tuytel, Rico Cilliers", "hanging_picture_frame_01": "James Ray Cock", "modern_arm_chair_01": "Vibrant Nordic", "modern_ceiling_lamp_01": "James Ray Cock",
+         "modern_wooden_cabinet": "Patrik Pangerl", "planter_box_02": "James Ray Cock", "potted_plant_01": "Rico Cilliers", "potted_plant_04": "James Ray Cock", "wicker_basket_01": "Kuutti Siitonen",
+         "wicker_basket_02": "Kuutti Siitonen", "wooden_bowl_01": "Oliver Harries", "wooden_display_shelves_01": "James Ray Cock", "wooden_lantern_01": "James Ray Cock", "celandine_01": "Rob Tuytel, Rico Cilliers",
+         "dandelion_01": "Rob Tuytel, Rico Cilliers", "Ottoman_01": "Caspian Fortune"}
+MAKER = {k: v + ", " + _PH for k, v in MAKER.items()}
+MAKER.update(aras_bush="Bush models pack by LOLIPOP, CC BY 4.0", aras_reed="Reed Plants Pack by Nicholas-3D, CC BY 4.0", aras_tamarisk="French tamarisk by PlantCatalog, CC BY 4.0")
+
+
+def models_in_scene():
+    """every plant, furniture and figure model that stands in the open level, counted from its components, not from the script's lists"""
+    n = {}
+    for a in EAS.get_all_level_actors():
+        for c in a.get_components_by_class(unreal.MeshComponent):
+            m = c.get_editor_property("static_mesh") if isinstance(c, unreal.StaticMeshComponent) else c.get_editor_property("skeletal_mesh_asset") if isinstance(c, unreal.SkeletalMeshComponent) else None
+            q = re.search(r"/(Veg|Furn|People)/([^/]+)/", m.get_path_name()) if m else None
+            if q:
+                e = n.setdefault(q.groups(), {})
+                e[m.get_name()] = e.get(m.get_name(), 0) + (c.get_instance_count() if isinstance(c, unreal.InstancedStaticMeshComponent) else 1)
+    for (kind, aid), e in sorted(n.items()):
+        k = sum(e.values()) if kind == "Veg" else max(e.values())      # a piece of furniture or a figure can have several meshes
+        log(u"MODEL %s x %d | %s" % (aid, k, u"Microsoft Rocketbox Avatar Library, (c) 2020 Microsoft, MIT License" if kind == "People" else MAKER.get(aid, u"FLAG author not noted")))
+    log(u"MODEL list: %d kinds in the scene; in the scene does not mean visible in the picture" % len(n))
+
+
+# v1.95: hooks for one building's view script: places without trees, extra planting without a site model, no tree at the frame edge (CFG "edge_tree")
+KEEP_FREE = lambda p: False
+EXTRA_PLANTS = None
+
+
 def shade_trees(J, cams, T, put, rnd, dist):
     """v1.53: trees whose shadow falls on the sunlit walls in the picture while their crown stays out of it. Crown = ball of 0.34 x tree
     height at 0.66 x height (planning model). Then one tree at the frame edge near each camera. -> places (m)"""
@@ -2391,7 +2574,7 @@ def shade_trees(J, cams, T, put, rnd, dist):
                 q = rnd.choice(L)                            # a sunlit point; the tree stands on its line to the sun
                 t = (gz + 0.66 * h - q[2]) / S[2] + rnd.uniform(-2.5, 2.5)
                 x, y = q[0] + S[0] * t + rnd.uniform(-1.5, 1.5), q[1] + S[1] * t + rnd.uniform(-1.5, 1.5)
-                if t < 2 or dist((x, y)) < 1.6 or any(math.hypot(x - a, y - b) < 4.5 for a, b, _h in spots):
+                if t < 2 or dist((x, y)) < 1.6 or KEEP_FREE((x, y)) or any(math.hypot(x - a, y - b) < 4.5 for a, b, _h in spots):
                     continue
                 c = (x, y, gz + 0.66 * h)
                 g = sum(1 for p, z in zip(L, dark) if not z and shades(c, 0.3 * h, p))
@@ -2404,7 +2587,7 @@ def shade_trees(J, cams, T, put, rnd, dist):
             dark = [z or shades((x, y, gz + 0.66 * h), 0.3 * h, p) for p, z in zip(L, dark)]
         note.append(u"%d of %d sunlit points shaded" % (sum(dark), len(L)))
     ns = len(spots)
-    for cam, (e, P) in zip(cams, V):                        # one tree near the camera, its crown reaching into an upper corner
+    for cam, (e, P) in zip(cams, V) if CFG.get("edge_tree", True) else ():      # one tree near the camera, its crown reaching into an upper corner
         vx, vy = cam["to"][0] - e[0], cam["to"][1] - e[1]
         l, half = math.hypot(vx, vy), math.atan(18.0 / cam["lens"])
         opt = []
@@ -2975,6 +3158,8 @@ def surroundings(J, cams, key):
         spots = shade_trees(J, cams, T, put, rnd, dist)      # v1.53: first the trees that throw the shadows
     H = {m: m.get_bounding_box().max.z - m.get_bounding_box().min.z for m in T}
     nb = beds(J, Q, put, rnd, out, dist)
+    if EXTRA_PLANTS:
+        nb += EXTRA_PLANTS(J, Q, put, rnd, out, dist)
     if gr:
         greens(key, J, cams, put, gr, spots, dist)
         if COURT:
@@ -2991,7 +3176,7 @@ def surroundings(J, cams, key):
         d = dist(p)
         if d < (6.0 if near else 5.5) or (near and d > 17):
             continue
-        if in_front(p):                                     # in the picture: only behind the building
+        if in_front(p) or KEEP_FREE(p):                     # in the picture: only behind the building
             continue
         if any(math.hypot(p[0] - s[0], p[1] - s[1]) < 5.0 for s in spots):
             continue
@@ -3047,6 +3232,10 @@ def camera(key, view, v, W, H, ev):
     sp(fb, sensor_width=36.0, sensor_height=36.0 * H / W)
     if v.get("shift"):
         ssp(fb, sensor_vertical_offset=36.0 * H / W * v["shift"])
+    if v.get("crop"):                                       # v1.90: the same view, only a part of it
+        x0, y0, s = v["crop"]
+        sp(fb, sensor_width=36.0 * s, sensor_height=36.0 * H / W * s)
+        ssp(fb, sensor_horizontal_offset=36.0 * (x0 + s / 2 - 0.5), sensor_vertical_offset=36.0 * H / W * (v.get("shift", 0) + 0.5 - y0 - s / 2))
     N = v.get("fstop", 8.0)                                 # v1.51: aperture per camera; the shutter below keeps the exposure
     sp(cc, filmback=fb, current_focal_length=v["lens"], current_aperture=N)
     fs = cc.get_editor_property("focus_settings")
@@ -3175,7 +3364,34 @@ def build(key, look, views):
     return out
 
 
+ENGINE = tuple(int(q) for q in re.findall(r"\d+", unreal.SystemLibrary.get_engine_version())[:2])      # v1.93
+NANITE_MODE = 0 if ENGINE >= (5, 9) else 1
+
+
+def nanite_check():
+    """v1.93: with mode 0 a Nanite mesh would be traced as its reduced stand-in: switch it off wherever it is still on in the open level"""
+    seen, on, still = set(), [], []
+    for a in EAS.get_all_level_actors():
+        for c in a.get_components_by_class(unreal.StaticMeshComponent):
+            sm = c.get_editor_property("static_mesh")
+            if sm and sm.get_path_name() not in seen:
+                seen.add(sm.get_path_name())
+                if nanite_off(sm):
+                    on.append(sm.get_name())
+                if sm.get_editor_property("nanite_settings").get_editor_property("enabled"):
+                    still.append(sm.get_name())
+    log(u"Unreal %d.%d: r.RayTracing.Nanite.Mode %d; %d meshes in the level, Nanite was still on for %d, now off%s" % (ENGINE + (NANITE_MODE, len(seen), len(on), u": " + u", ".join(sorted(on))[:200] if on else u"")))
+    if still:
+        log(u"FLAG Nanite could not be switched off: %s" % u", ".join(sorted(still))[:260])
+
+
 def render(jobs, look, t0):
+    if NANITE_MODE == 0:
+        for lv_ in sorted(set(q[3] for q in jobs)):
+            if world().get_path_name().split(".")[0] != lv_:
+                LES.load_level(lv_)
+            nanite_check()
+            LES.save_current_level()
     out = CFG["out"] or os.path.join(OUT_DIR, "overnight", VERSION.replace(".", "_") + "_" + look)
     os.makedirs(out, exist_ok=True)
     W, H = CFG["px"], CFG.get("py") or int(round(CFG["px"] * 9 / 16.0))
@@ -3188,17 +3404,23 @@ def render(jobs, look, t0):
         sp(j, job_name="%s_%s" % (key, v), sequence=unreal.SoftObjectPath(seq.get_path_name()),
            map=unreal.SoftObjectPath(lv + "." + lv.split("/")[-1]))
         cf = j.get_configuration()
+        own = CAMS[key][v]                                  # v1.90
+        part = own["crop"][2] if own.get("crop") else 1.0
         o = cf.find_or_add_setting_by_class(unreal.MoviePipelineOutputSetting)
         sp(o, output_directory=unreal.DirectoryPath(tmp), file_name_format="{sequence_name}.{frame_number}",
-           output_resolution=unreal.IntPoint(W, H), override_existing_output=True)
+           output_resolution=unreal.IntPoint(int(round(W * part)), int(round(H * part))), override_existing_output=True)
         cf.find_or_add_setting_by_class(unreal.MoviePipelineDeferredPass_PathTracer)
         cf.find_or_add_setting_by_class(unreal.MoviePipelineImageSequenceOutput_PNG)
         aa = cf.find_or_add_setting_by_class(unreal.MoviePipelineAntiAliasingSetting)
-        ssp(aa, override_anti_aliasing=True, anti_aliasing_method=unreal.AntiAliasingMethod.AAM_NONE, spatial_sample_count=CFG["spp"],
+        ssp(aa, override_anti_aliasing=True, anti_aliasing_method=unreal.AntiAliasingMethod.AAM_NONE, spatial_sample_count=own.get("spp", CFG["spp"]),
             temporal_sample_count=1, engine_warm_up_count=32, render_warm_up_count=32)
+        if CFG.get("tiles", 1) > 1:                         # v1.90
+            hr = cf.find_or_add_setting_by_class(unreal.MoviePipelineHighResSetting)
+            sp(hr, tile_count=CFG["tiles"], overlap_ratio=CFG.get("overlap", 0.1))
+            log(u"tiles %s %s: %s x %s, overlap %s" % (key, v, hr.get_editor_property("tile_count"), hr.get_editor_property("tile_count"), hr.get_editor_property("overlap_ratio")))
         cv = cf.find_or_add_setting_by_class(unreal.MoviePipelineConsoleVariableSetting)
-        for k_, v_ in (("r.MotionBlurQuality", 0), ("r.ScreenPercentage", 100), ("r.RayTracing.Nanite.Mode", 1),
-                       ("r.RayTracing.Culling", 0), ("r.PathTracing.MISMode", 2), ("r.PathTracing.VisibleLights", 1 if CFG.get("strips") else 0), ("r.PathTracing.DispatchSize", 512)) + tuple(CFG.get("cvars", ())):
+        for k_, v_ in (("r.MotionBlurQuality", 0), ("r.ScreenPercentage", 100), ("r.RayTracing.Nanite.Mode", NANITE_MODE),
+                       ("r.RayTracing.Culling", 0), ("r.PathTracing.MISMode", 2), ("r.PathTracing.VisibleLights", 1 if CFG.get("strips") else 0), ("r.PathTracing.DispatchSize", 512), ("NNEDenoiser.Asset", 3)) + tuple(CFG.get("cvars", ())) + tuple(own.get("cvars", ())):
             cv.add_or_update_console_variable(k_, v_)
     try:
         LES.editor_set_viewport_realtime(False)             # the editor window must not take graphics memory from the render
@@ -3207,6 +3429,10 @@ def render(jobs, look, t0):
     unreal.SystemLibrary.execute_console_command(world(), "Editor.AsyncAssetCompilationFinishAll")      # v1.54: no texture or mesh still being built when the render starts
     unreal.SystemLibrary.execute_console_command(world(), "r.Streaming.PoolSize 3000")      # MB for textures: all scans at full size
     unreal.SystemLibrary.collect_garbage()
+    try:
+        models_in_scene()
+    except Exception as ex:
+        log(u"FLAG list of models: %s" % str(ex)[:160])
     log(u"queue: %d views, path tracer, %d samples, %d x %d px, %.0f s to set up" % (len(jobs), CFG["spp"], W, H, time.time() - t0))
     flush()
 
@@ -3277,6 +3503,15 @@ def guarded(f):
 
 
 def main():
+    """v1.94: after an error the dev watcher is told that nothing runs any more (before, Unreal stayed open for ever)"""
+    try:
+        _main()
+    except Exception:
+        unreal._bga_busy = False
+        raise
+
+
+def _main():
     del LOG[:]
     del PASSES[:]
     del CAM_ROWS[:]
