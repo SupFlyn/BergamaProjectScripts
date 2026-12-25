@@ -333,12 +333,13 @@ GFSLAB = [("public floor", 12.0, 0.0, 57.0, 18.0), ("entrance atrium", 57.0, 0.0
           ("river terrace", 30.0, -3.0, 45.0, 0.0)]
 # first floor slabs inside the bodies (stair wells, lift shafts, atrium and entrance hall left open); cut where the wall under an edge changes
 F1SLAB = [("cafe + library", 22.0, 0.0, 45.0, 18.0), ("library over the entrance hall", 45.0, 0.0, 51.0, 18.0),
-          ("public east part", 51.0, 0.0, 57.0, 9.0), ("public core lobby", 51.0, 9.0, 57.0, 10.5), ("public core store", 51.0, 14.4, 57.0, 18.0),
+          ("public east part", 51.0, 0.0, 57.0, 9.0), ("public core lobby", 51.0, 9.0, 57.0, 10.5), ("public core store", 51.0, 14.6, 57.0, 18.0),
           ("teaching lab west", 69.0, 0.0, 75.0, 6.0), ("education corridor west", 69.0, 6.0, 75.0, 9.0), ("education core strip", 69.0, 9.0, 75.0, 9.66),
-          ("education core lobby", 73.64, 9.66, 75.0, 15.9), ("education core store", 69.0, 15.9, 75.0, 18.0),
+          ("education core lobby", 73.64, 9.66, 75.0, 15.9), ("education core store", 69.0, 16.1, 75.0, 18.0),
           ("education", 75.0, 0.0, 81.0, 18.0), ("education over the foyer", 81.0, 0.0, 87.0, 18.0), ("education east", 87.0, 0.0, 93.0, 18.0),
           ("staff lounge", 99.0, -18.0, 117.0, -9.0), ("laboratory core strip", 99.0, -9.0, 117.0, -8.34),
-          ("laboratory core lobby", 103.64, -8.34, 117.0, -2.1), ("laboratory WC", 99.0, -2.1, 117.0, 0.0), ("laboratory", 99.0, 0.0, 117.0, 18.0)]
+          ("laboratory core lobby", 103.64, -8.34, 117.0, -2.1), ("laboratory WC", 99.0, -1.9, 105.0, 0.0),
+          ("laboratory corridor + wash-up", 105.0, -2.1, 117.0, 0.0), ("laboratory", 99.0, 0.0, 117.0, 18.0)]
 # folding partitions (normal walls with folding doors in them): (floor, axis, line, from, to)
 FOLDW = [(1, "v", 84.0, 9.0, 18.0)]
 # guard rails on the first floor: (axis, line, from, to); G = gap to a wall. Last 5 lines of the list = stair wells
@@ -431,7 +432,8 @@ def layout():
     # ---------------------------------------------------------------- laboratory, first floor
     R(b, 1, "void", "Void over the entrance hall", 93, -18, 99, -10.5, grp="lng", kind="void", glass="NWS", win="none")
     R(b, 1, "lngA", "Staff lounge + recreation", 99, -18, 117, -12, "staff", "7.1/7.2", [("S", 108.0, W)], grp="lng", kind="lounge", glass="S", win="big")
-    R(b, 1, "lngB", "Staff lounge + recreation", 99, -12, 113, -9, "staff", "7.1/7.2", [("W", -9.75, 1.0)], grp="lng", win="big", free=True)
+    R(b, 1, "lngC", "Staff lounge + recreation", 99, -12, 113, -10.5, "staff", "7.1/7.2", grp="lng", win="big", free=True)
+    R(b, 1, "lngB", "Staff lounge + recreation", 99, -10.5, 113, -9, "staff", "7.1/7.2", [("W", -9.75, 1.0)], grp="lng", win="big", free=True)
     R(b, 1, "kit", "Staff kitchen", 113, -12, 117, -9, "staff", "7.3", [("W", None, 0.9)], kind="kitchen", win="high")
     R(b, 1, "cor1", "Corridor", 105, -9, 108, 12, grp="lng")
     R(b, 1, "st1", "Stairs", 99, -9, 105, -2, grp="lng", kind="stair")
@@ -971,7 +973,11 @@ def wall_tops():
         if mode == "f1":
             over_ = any((x0 + 0.01 < s["c"] < x1 - 0.01 and y0 < (s["a"] + s["b"]) / 2.0 < y1) if s["ax"] == "v" else
                         (y0 + 0.01 < s["c"] < y1 - 0.01 and x0 < (s["a"] + s["b"]) / 2.0 < x1) for _t, x0, y0, x1, y1 in F1SLAB + DECKS)
-            s["top"] = FLOOR_H if s["k"][0] in ("ex", "gl") and not over_ else FLOOR_H - SLAB_T     # v122: under a passing slab
+            # v122: 3.70 only under a passing slab; full height for the inner back wall of a stair well (the slab stops behind it)
+            m_ = (s["a"] + s["b"]) / 2.0
+            near_ = any((x0 - 0.05 < s["c"] < x1 + 0.05 and y0 < m_ < y1) if s["ax"] == "v" else
+                        (y0 - 0.05 < s["c"] < y1 + 0.05 and x0 < m_ < x1) for _t, x0, y0, x1, y1 in F1SLAB + DECKS)
+            s["top"] = FLOOR_H if not over_ and (s["k"][0] in ("ex", "gl") or not near_) else FLOOR_H - SLAB_T
             n_f1 += 1
             continue
         n_roof += 1
@@ -2411,6 +2417,41 @@ def build(ac):
                 continue
             out.append(q)
         return out
+    # ---- furniture is laid out before the zones, so that each room name finds the emptiest place in its room
+    empty = []
+    for r in ZR:
+        if r["kind"] and r["kind"] not in ("stair", "lift", "ustore", "tech0") and furnish(r) == 0:
+            empty.append(r["name"])
+    for nm, fl, x0, y0, x1, y1, kd in OUTSEAT:
+        if furnish({"fl": fl, "kind": kd, "key": nm, "name": nm, "cx0": x0, "cy0": y0, "cx1": x1, "cy1": y1,
+                    "x0": x0, "y0": y0, "x1": x1, "y1": y1}) == 0:
+            empty.append(nm)
+    for n_, x_, y_, fl_ in N6_PEOPLE:
+        OBJ.append({"libraryPartName": n_, "coordinates": {"x": x_, "y": y_, "z": fl_ * FLOOR_H}, "angle": 0.0, "floorIndex": fl_})
+    log("people: %d 3D figures (%d ground, %d first floor)" % (len(N6_PEOPLE), sum(1 for q in N6_PEOPLE if q[3] == 0), sum(1 for q in N6_PEOPLE if q[3] == 1)))
+    clash_pass()
+    META = [(e.pop("_rc", None), e.pop("_snap", None)) for e in OBJ]     # v98: private keys off before sending
+    FREE = [(e["floorIndex"], m_[0]) for e, m_ in zip(OBJ, META) if m_[0]]
+
+    def stamp_xy(r):
+        """middle of the name block (about 0.20 m per letter x 2.3 m at 1:200) where it covers the least furniture and wall"""
+        w_, h_ = max(2.0, 0.20 * len(r["name"])) / 2.0, 1.15
+        cx_, cy_ = (r["cx0"] + r["cx1"]) / 2.0, (r["cy0"] + r["cy1"]) / 2.0
+        near = [q for f_, q in FREE if f_ == r["fl"] and q[0] < r["cx1"] and q[2] > r["cx0"] and q[1] < r["cy1"] and q[3] > r["cy0"]]
+        if r["kind"] == "stair":                         # beside the lift shaft, on the landing side
+            near += [(a_ - f_, b_ - f_, a_ + d_ + f_, b_ + d_ + f_) for _n, a_, b_, _o, d_, f_ in CORES]
+        best = None
+        nx, ny = int((r["cx1"] - r["cx0"]) / 0.25), int((r["cy1"] - r["cy0"]) / 0.25)
+        for i_ in range(nx + 1):
+            for k_ in range(ny + 1):
+                x_, y_ = r["cx0"] + i_ * 0.25, r["cy0"] + k_ * 0.25
+                b0, b1, b2, b3 = x_ - w_, y_ - h_, x_ + w_, y_ + h_
+                inside_ = max(0.0, min(b2, r["cx1"]) - max(b0, r["cx0"])) * max(0.0, min(b3, r["cy1"]) - max(b1, r["cy0"]))
+                c_ = 2.0 * (4.0 * w_ * h_ - inside_) + 0.01 * (abs(x_ - cx_) + abs(y_ - cy_))
+                c_ += sum(max(0.0, min(b2, q[2]) - max(b0, q[0])) * max(0.0, min(b3, q[3]) - max(b1, q[1])) for q in near)
+                if best is None or c_ < best[0] - 1e-9:
+                    best = (c_, x_, y_)
+        return P(best[1], best[2])
     for r in ZR:
         r["zh"], r["zh_max"] = room_h(r)
     groups, used = [], set()
@@ -2446,7 +2487,7 @@ def build(ac):
                       "height": round(r["zh"], 3), "floorThickness": 0.0, "relativeTopStory": 0, "topOffset": 0.0,
                       "bottomOffset": 0.0,
                       "geometry": {"polygonCoordinates": pc},
-                      "stampPosition": P((r["cx0"] + r["cx1"]) / 2.0, (r["cy0"] + r["cy1"]) / 2.0)})
+                      "stampPosition": stamp_xy(r)})
             ZR_.append(r)
     log("zones merged: %d pieces joined into their open space, %d zones for %d rooms%s" % (
         n_mg, len(Z), len(ZR), "  FLAG %d groups left split" % n_split if n_split else ""))
@@ -2477,19 +2518,6 @@ def build(ac):
         ac.create("CreateLabels", "labelsData", LB, "zone labels (%s, favorite class)" % ZFAV)
     ZR = ZR0                                               # v91: furniture + checks per room again
     # ---- furniture (first floor objects: absolute height first; one probe object shows how Tapir reads z on floor 1)
-    empty = []
-    for r in ZR:
-        if r["kind"] and r["kind"] not in ("stair", "lift", "ustore", "tech0") and furnish(r) == 0:
-            empty.append(r["name"])
-    for nm, fl, x0, y0, x1, y1, kd in OUTSEAT:
-        if furnish({"fl": fl, "kind": kd, "key": nm, "name": nm, "cx0": x0, "cy0": y0, "cx1": x1, "cy1": y1,
-                    "x0": x0, "y0": y0, "x1": x1, "y1": y1}) == 0:
-            empty.append(nm)
-    for n_, x_, y_, fl_ in N6_PEOPLE:
-        OBJ.append({"libraryPartName": n_, "coordinates": {"x": x_, "y": y_, "z": fl_ * FLOOR_H}, "angle": 0.0, "floorIndex": fl_})
-    log("people: %d 3D figures (%d ground, %d first floor)" % (len(N6_PEOPLE), sum(1 for q in N6_PEOPLE if q[3] == 0), sum(1 for q in N6_PEOPLE if q[3] == 1)))
-    clash_pass()
-    META = [(e.pop("_rc", None), e.pop("_snap", None)) for e in OBJ]     # v98: private keys off before sending
     up = [e for e in OBJ if e["floorIndex"] == 1 and e.get("dimensions")]
     up += [e for e in OBJ if e["floorIndex"] == 1 and not e.get("dimensions")]
     if up:
