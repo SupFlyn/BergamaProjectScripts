@@ -1345,12 +1345,20 @@ def build(b, log):
             V = np.array([(-l, 0, 0.004), (0, -w, 0.012), (0, 0, 0.004), (0, w, 0.012), (l, 0, 0.012)]) / 1.0
             th.add("hex__%s_85" % rnd.choice(("B08A4E", "9A6B3A", "C2A15E", "7F7A45")), frame(x, y, max(g(x, y), wz(x, y)) + 0.002, rnd.uniform(0, 360))(V), [(0, 1, 2), (0, 2, 3), (1, 4, 2), (2, 4, 3)])
             nl += 1
-    for _ in range(C.get("float_leaves", 0)):                 # leaves on the water, gathered along the steps and the reeds
-        x, y = 2.3 + abs(rnd.gauss(0, 3.2)), rnd.uniform(-H + 0.1, H - 0.1)
-        if x < H - 0.1 and wz(x, y) > g(x, y):
+    rw_ = random.Random(31)                                   # leaves on the water: in loose lines along the current, a few on their own
+    wet_ = [(x, y) for x, y in ((rw_.uniform(-H, H), rw_.uniform(-H, H)) for _ in range(3000)) if wz(x, y) > g(x, y) + 0.03]
+    line_ = [(*rw_.choice(wet_), rw_.uniform(1.5, 4.0), rw_.uniform(0, 6.3)) for _ in range(6)] if wet_ else []      # middle, half length, bend
+    for _ in range(C.get("float_leaves", 0) if wet_ else 0):
+        if rw_.random() < 0.85:
+            u, v, q, f = rw_.choice(line_)
+            t = q * (1 - 2 * rw_.random() ** 0.7) if rw_.random() < 0.5 else q * rw_.uniform(-1, 1)
+            x, y, turn_ = u + 0.22 * math.sin(t / 1.3 + f) + rw_.gauss(0, 0.07), v + t, 90 + rw_.gauss(0, 35)
+        else:
+            (x, y), turn_ = rw_.choice(wet_), rw_.uniform(0, 360)
+        if max(abs(x), abs(y)) < H - 0.1 and wz(x, y) > g(x, y):
             l, w = rnd.uniform(0.05, 0.085), rnd.uniform(0.025, 0.04)
             V = np.array([(-l, 0, 0.002), (0, -w, 0.005), (0, 0, 0.002), (0, w, 0.005), (l, 0, 0.004)])
-            th.add("hex__%s_60" % rnd.choice(("B08A4E", "9A6B3A", "C2A15E", "7F7A45")), frame(x, y, wz(x, y) + 0.002, rnd.uniform(0, 360))(V), [(0, 1, 2), (0, 2, 3), (1, 4, 2), (2, 4, 3)])
+            th.add("hex__%s_60" % rnd.choice(("B08A4E", "9A6B3A", "C2A15E", "7F7A45")), frame(x, y, wz(x, y) + 0.002, turn_)(V), [(0, 1, 2), (0, 2, 3), (1, 4, 2), (2, 4, 3)])
             nl += 1
     if nl:
         added.append("%d fallen leaves" % nl)
@@ -1538,6 +1546,7 @@ def build(b, log):
          "corners_survey": {k: sv(x, y) for k, x, y in (("land_left", -H, -H), ("water_left", H, -H), ("water_right", H, H), ("land_right", -H, H))}, "base_level": b["zb"], "lowest_bed": round(b["bed"], 3),
          "camera": {"type": "orthographic", "elevation_deg": b["up"], "width_m": round(width, 4), "pixels": [W, Hp], "target_local": [round(float(v), 4) for v in tgt], "target_survey": sv(tgt[0], tgt[1]) + [round(float(tgt[2]), 3)],
                     "view_direction_local": [round(float(-v), 5) for v in R[2]]},
+         "river_flows_to_local_y": 1 if 0.51 * -math.sin(a) - 0.86 * math.cos(a) > 0 else -1,      # the river falls to the south-east in the whole site: survey direction (0.51, -0.86)
          "axes": "local x = land to water, y = along the bank (90 deg counter-clockwise), z = level in m",
          "sun": {"to_sun_local": [sx / l * math.cos(math.radians(sh)), sy / l * math.cos(math.radians(sh)), math.sin(math.radians(sh))], "height_deg": sh},
          "water_level": round(float(np.median(ZW[(ZW > -1e8) & (ZW > ZG)])), 3), "labels": lab, "plants_from_archicad": dict(own), "additions": added, "triangles": cnt, "plants": plants}
