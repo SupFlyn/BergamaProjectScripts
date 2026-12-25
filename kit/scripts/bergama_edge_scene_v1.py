@@ -258,9 +258,20 @@ def auto_scene(C, b, rnd):
         p = find(0.8)
         if p:
             t = rnd.uniform(0, 360)
+            t = t - (t - 45 + 90) % 180 + 90 + max(-40, min(40, (t - 45 + 90) % 180 - 90))      # side by side for the camera, nobody hides the other
             u = math.radians(t)
             C["stand"] += [(rnd.choice(("Man Hands in Pockets", "Man Waiting")), p[0] - 0.42 * math.cos(u), p[1] - 0.42 * math.sin(u), t + rnd.uniform(-15, 15), 1.78, col()),
                            ("Woman Waiting", p[0] + 0.42 * math.cos(u), p[1] + 0.42 * math.sin(u), t + 180 + rnd.uniform(-15, 15), 1.67, col())]
+    hid = lambda x, y, z: abs((x + y) - (z[1] + z[2])) * S2 < 0.40 and abs((x - y) - (z[1] - z[2])) * S2 < 2.4
+    for i, q in enumerate(C["stand"]):                       # one behind the other for the camera: the later one steps on along the own way
+        rest_ = C["stand"][:i]
+        if "Walking" in q[0] and any(hid(q[1], q[2], z) for z in rest_):
+            c, s = math.cos(math.radians(q[3])), math.sin(math.radians(q[3]))
+            for k in (0.5, -0.5, 0.8, -0.8, 1.1, -1.1, 1.5, -1.5, 2.0, -2.0):
+                x, y = q[1] + k * c, q[2] + k * s
+                if max(abs(x), abs(y)) < H - 0.6 and role(x, y) in WALK and abs(zat(x, y) - zat(q[1], q[2])) < 0.12 and not any(hid(x, y, z) or math.hypot(x - z[1], y - z[2]) < 0.55 for z in C["stand"] if z is not q) and all(math.hypot(x - z[0], y - z[1]) > 1.1 for z in rest):
+                    C["stand"][i] = (q[0], x, y) + tuple(q[3:])
+                    break
     for _ in range(A.get("dog", 0)):                          # on a leash, half a step in front of its walker
         for q in [q for q in C["stand"] if "Walking" in q[0] and q[4] > 1.5]:
             c, s = math.cos(math.radians(q[3])), math.sin(math.radians(q[3]))
@@ -1051,7 +1062,7 @@ def build(b, log):
                 q[:, :2] = np.clip(q[:, :2], -H + 0.004, H - 0.004)
                 q[:, 2] = np.maximum(q[:, 2], zfoot)
                 th.add("site__" + rb.choice(("rock", "rock", "rock_warm", "rock_dark")), q, ico.faces)
-        for _ in range(int(len(bare) * st * st * 11)):       # short grass in the joints and on the strip above the stones
+        for _ in range(int(len(bare) * st * st * 40)):       # short grass in the joints and on the strip above the stones
             i, j = bare[rb.randrange(len(bare))]
             x, y, z = (i + rb.random()) * st - H, (j + rb.random()) * st - H, ZK[i, j]
             if z - wl(x, y) > 0.15 and max(abs(x), abs(y)) < H - 0.3 and (np.linalg.norm(Q - (x, y, z), axis=1) > 0.80 * Rr).all():
