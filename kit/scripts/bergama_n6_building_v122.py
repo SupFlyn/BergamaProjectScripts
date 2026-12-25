@@ -1994,6 +1994,10 @@ def build(ac):
                 cos_ = ux * n_[0] + uy * n_[1]          # < 0: the glass comes from the body side
                 if cos_ < -0.5:
                     cut = max(cut, t_j / -cos_)
+            # end to end with an outer wall on the same line: 3 mm gap, or Archicad joins them and the glass runs into its insulation
+            if any(s_j["k"][0] == "ex" and d_j["floorIndex"] == d_i["floorIndex"] and s_j["ax"] == s_i["ax"] and
+                   any(math.hypot(d_j[q]["x"] - E_["x"], d_j[q]["y"] - E_["y"]) < 0.002 for q in ("begCoordinate", "endCoordinate")) for d_j, s_j in zip(W, WS)):
+                cut = max(cut, 0.003)
             if cut > 1e-4 and cut < ln - 0.3:
                 d_i[end_] = P(E_["x"] - ux * cut, E_["y"] - uy * cut)
                 if end_ == "begCoordinate":
@@ -2057,6 +2061,8 @@ def build(ac):
         n_in += sum(1 for q in ins if q)
         slab(x0 + ins[0], y0 + ins[1], x1 - ins[2], y1 - ins[3], FLOOR_H, 1)
     log("first floor slabs + decks: %d edges stop at the inner face of the ground floor outer wall under them" % n_in)
+    for _n, a_, b_, _o, d_, _f in CORES:                # cover of the lift shafts
+        slab(a_, b_, a_ + d_, b_ + d_, 2 * FLOOR_H + 0.2, 1, 0.2)
     for x0, y0, x1, y1 in LAND:
         slab(x0, y0, x1, y1, FLOOR_H / 2.0, 0, 0.2)
     n_floor = len(SL)
@@ -2119,7 +2125,7 @@ def build(ac):
             log("FLAG stair railing: landing height not read (%s), 1.20 m taken" % str(ex)[:120])
         y_ = ly_ - fw_ + 0.05
         RD.append({"floorIndex": 0, "height": RAIL_H, "polylineCoordinates": [
-            {"x": lx_ + sd_, "y": y_, "z": 0.0}, {"x": lx_, "y": y_, "z": round(zl, 3)}, {"x": lx_ - fw_ + 0.05, "y": y_, "z": round(zl, 3)}]})
+            {"x": lx_ - fw_ + 0.22, "y": y_, "z": round(zl, 3)}, {"x": lx_, "y": y_, "z": round(zl, 3)}, {"x": lx_ + sd_, "y": y_, "z": 0.0}]})   # from the top: handrail on the stair side
         log("stair railing %s: first landing at +%.2f" % (_n, zl))
     ac.create("CreateRailingsFromPolyline", "railingsData", RD, "stair railings along the open first flight (Railing defaults of the file)")
     # ---- doors + windows
