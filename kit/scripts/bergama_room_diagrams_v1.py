@@ -93,18 +93,18 @@ OURS = {"begum": {
                "booked": ["Kitchen Workshop", "Textile Workshop", "Scroll Workshop", "Scroll Drying", "Event hall"], "service": ["Kitchen", "Storage", "WC", "Store / technical"]},
     "words": {"booked": "Workshops, events"}, "skip": ["Atrium"]},
     "hub": {
-    "name": "Connection Hub", "file": "nilSon3 (14 Dec 2026)", "levels": [0.0, 3.5],
+    "name": "Connection Hub", "file": "Bergama_hub_windows_roof_2026-12-25", "levels": [0.0, 3.5],
     # who uses a room, who may enter = Claude's reading of the zone names, 23 Dec 2026, not checked by Nil yet
     "users": {"Residents": ["Multipurpose hall", "Swap + repair", "Dance / movement studio", "Yoga studio", "Small studio"],
-              "Students": ["Reading room + library", "Quiet study room 1", "Quiet study room 2", "Co-working"],
+              "Students": ["Reading room + library", "Quiet study room 1", "Quiet study room 2"],
               "Youth": ["Kids play room", "Youth + gaming lounge"],
               "Visitors": ["Exhibition hall", "Cafe + lounge", "Foyer + info", "Entry + info", "Terrace lobby + reading lounge"]},
     "access": {"open": ["Exhibition hall", "Cafe + lounge", "Foyer + info", "Entry + info", "Info", "Reading room + library", "Terrace lobby + reading lounge"],
-               "booked": ["Multipurpose hall", "Swap + repair", "Dance / movement studio", "Yoga studio", "Small studio", "Kids play room", "Youth + gaming lounge", "Co-working", "Quiet study room 1",
+               "booked": ["Multipurpose hall", "Swap + repair", "Dance / movement studio", "Yoga studio", "Small studio", "Kids play room", "Youth + gaming lounge", "Quiet study room 1",
                           "Quiet study room 2"],
                "service": ["Cafe kitchen", "Cafe store", "Hall store", "Storage", "WC men", "WC women", "Changing men", "Changing women"], "way": ["Stair + lift", "Core corridor", "East landing"]},
     "words": {"booked": "Studios, events"}, "skip": [],
-    "ramp": [1.0, 11.6, 47.5, 14.0, 0.1, 3.5], "ramp_users": [], "doors": [{"name": "Entrance between the blocks", "at": [44.5, 18.5]}, {"name": "Ramp", "at": [0.2, 12.8]}]}}
+    "ramp": [42.2, -2.2, 88.7, 0.2, 0.0, 3.5], "ramp_users": [], "doors": [{"name": "Entrance between the blocks", "at": [44.5, 18.5]}, {"name": "Ramp", "at": [41.4, -1.0]}]}}
 
 
 def rects(ring):
@@ -271,18 +271,15 @@ class View:
                 whole.setdefault(r["space"], []).append(box(*r["rect"]))
             edge = {s: unary_union(g).buffer(0.01, join_style=2).boundary for s, g in whole.items()}
             todo = list(R)
-            ramp = "ramp" in self.D and not fl
+            if "ramp" in self.D and not fl:
+                todo.append({"rect": self.D["ramp"][:4], "ramp": 1})
             behind = lambda a, b: a["rect"][2] <= b["rect"][0] + 1e-6 or a["rect"][1] >= b["rect"][3] - 1e-6      # a stands behind b
             while todo:
                 n = next((a for a in todo if not any(b is not a and behind(b, a) and not behind(a, b) for b in todo)), todo[0])
-                if ramp:                                             # behind it the block left of its upper end, before it the rest
-                    left = [a for a in todo if a["rect"][2] < self.D["ramp"][2]]
-                    if left:
-                        n = next((a for a in left if not any(b is not a and behind(b, a) and not behind(a, b) for b in left)), left[0])
-                    else:
-                        self.ramp(colour({"access": "open", "users": self.D["ramp_users"]}), lined, mm)
-                        ramp = False
                 todo.remove(n)
+                if "ramp" in n:
+                    self.ramp(colour({"access": "open", "users": self.D["ramp_users"]}), lined, mm)
+                    continue
                 x0, y0, x1, y1 = n["rect"]
                 g = LineString([(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]).intersection(edge[n["space"]].buffer(0.05))
                 g = linemerge(g) if isinstance(g, MultiLineString) else g

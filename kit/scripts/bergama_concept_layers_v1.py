@@ -47,7 +47,7 @@ def on(p):
 
 
 LEFT = {"access": 72}                                               # mm from the right edge to the legend
-TAGS = {"public_life": [("Connection Hub", (465, 476), (14, -7), "l"), ("Community Production Center", (3670, 825), (12, -17), "l"), ("Research + Education Centre", (4800, 350), (0, -9), "l")],
+TAGS = {"public_life": [("Connection Hub", (465, 476), (14, -7), "l"), ("Community Production Center", (3670, 825), (12, -17), "l"), ("Research + Education Centre", (4660, 505), (0, -9), "l")],
         "landscape_heritage": [("Kızıl Avlu", (2190, 700), (16, -8), "l"), ("Ulu Cami", (1140, 640), (13, -9), "l")]}
 
 
@@ -163,7 +163,7 @@ def main():
     green, houses = Z.lawns(root), sh("_proposed_buildings", 50, lambda i, f: i.startswith("bina") or i in ("nil", "hub_from_archicad", "begum", "n6_roof"))
     n6 = Polygon(json.load(open(os.path.join(Z.KDATA, "n6_outline_v1.json"), encoding="utf-8"))["outline"])       # one building; the masterplan still draws the two older ones
     houses.append(n6)
-    canopy, bridge = sh("kanopi", 4), sh("kopruler", 10)
+    canopy, bridge = sh("kanopi", 4), Z.bridges(root, 10)
     heritage = sh("tarihi", 10, Z.monument)
     plots, steps, courts = sh("sera", 4), sh("begum_su_merdiven", 3), sh("sport_courts", 150) + sh("oyun_ve_spor_alani", 30) + sh("tea_area", 30) + sh("pazar", 60)
     parks = json.load(open(os.path.join(Z.KDATA, "existing_parks_v1.json"), encoding="utf-8"))["parks"]
