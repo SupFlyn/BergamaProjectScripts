@@ -30,8 +30,9 @@ LOOKS["edge"] = {"wb": 6400.0, "wb2": 6400.0, "ev1": LIGHT["ev"], "ev2": LIGHT["
 DIST = 900.0                                                       # camera distance, m: a long lens from far away = isometric to within 2 %
 MAT["step"] = MAT["terrace"]
 MAT["lawn"] = MAT["lawn"][:1] + ("A1B182", 0.92) + MAT["lawn"][3:]          # calm green like the trees (coordinator 23 Dec 22:51 UTC: about 7F8C62 in the picture; C1C7BB of the board table looked frosted between the blades)
-PATCH.update(lawn=0.2, ground=0.3, bank=0.35)
-CONTRAST.update(lawn=0.35, ground=0.6)
+MAT["meadow"] = MAT["lawn"][:1] + ("93A66E", 0.92) + MAT["lawn"][3:]        # grass on the river banks, a little deeper than the lawn (Aras 24 Dec: "make over here grass aswell")
+PATCH.update(lawn=0.2, ground=0.3, bank=0.35, meadow=0.35)
+CONTRAST.update(lawn=0.35, ground=0.6, meadow=0.4)
 MAT["cycle"], CONTRAST["cycle"] = ("concrete_floor_worn_001", "EBC8A8", 0.85, 2.0, 1.0, 0.6, 0, 0.0), 0.35      # no crack lines of the asphalt scan; board colour table kit/Data/element_pens_v7.json, 23 Dec: river and cycle path EBC8A8
 MAT["wall"] = MAT["concrete"][:1] + ("C9C3BC", 0.75) + MAT["concrete"][3:]     # walls without slab joints; colour of the check drawing
 MAT["bank"] = ("rock_ground_02", "B9AD9A", 0.6, 3.5, 1.0, 1.0, 0, 0.0)     # steep parts of the river bed: earth with loose stones, mapped from three sides
