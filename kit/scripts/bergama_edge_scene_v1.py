@@ -1026,10 +1026,11 @@ def build(b, log):
         gx, gy = [np.full_like(ZK, np.nan) for _ in range(2)]
         gx[k:-k, :] = (ZK[2 * k:, :] - ZK[:-2 * k, :]) / (2 * k * st)
         gy[:, k:-k] = (ZK[:, 2 * k:] - ZK[:, :-2 * k]) / (2 * k * st)
-        free = ~np.isnan(ZK)
+        free = ~np.isnan(ZK) & (np.abs(ZG - ZK) < 0.12)      # only where the bank is the visible ground, not under the paving
         room = ndimage.distance_transform_edt(np.pad(free, 1, constant_values=True))[1:-1, 1:-1] * st      # distance to the upper edge or to the bed; the cut sides do not count
         steep = np.hypot(np.nan_to_num(gx), np.nan_to_num(gy))
-        cand, bare = np.argwhere(free & (steep > 0.27)), np.argwhere(free)
+        bare = np.argwhere(free)
+        cand = np.array([(i, j) for i, j in bare if steep[i, j] > 0.27 or ZK[i, j] - wl((i + 0.5) * st - H, (j + 0.5) * st - H) < 0.5]).reshape(-1, 2)      # also on the flat foot along the water
         zfoot = float(site["site__cut"][0][:, 2].min()) + 0.02         # no stone sticks out under the block
         reeds = np.array([(q[1], q[2]) for q in plants if q[0] == "reed"]).reshape(-1, 2)
         Q, Rr, ico = np.zeros((0, 3)), np.zeros(0), trimesh.creation.icosphere(subdivisions=3)

@@ -163,7 +163,7 @@ def role(e, sf):
         return "metal" if any(k in s for k in ("steel", "metal", "iron", "alumin", "chrome")) else "terrace"
     if e["type"] == "Stair":
         return "step"
-    if "river bank" in w:
+    if "river bank" in w or (e.get("id") or "").startswith("MF-bank"):
         return "bank"
     for k, r in (("kerb granite", "kerb"), ("retaining wall concrete", "wall"), ("bridge roadway", "bridge_road"), ("railing steel", "railing"), ("river bed", "riverbed"), ("timber deck", "deck"), ("cycle", "cycle"), ("quay paving", "quay"), ("concrete pavers", "pavers"), ("road", "asphalt"), ("park path", "path"),
                  ("park green", "lawn"), ("stepped terrace", "kerb" if "kerb" in w else "terrace"), ("bridge stone", "wall" if "wall" in w or "pier" in w or "streetwall" in (e.get("id") or "") else "bridge"), ("historic red", "wall"), ("generic", "wall"), ("bergama ground", "ground")):
