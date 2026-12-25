@@ -4,7 +4,8 @@ like this in sense of being apparent, thin, straight, but should have arrow to f
 python bergama_section_lines_v1.py --out DIR [--print master_print.pdf]
 Reads kit/Data: section_lines.json (lines + viewing direction), section_line_style_v1.json (the style + how far each section is drawn), masterplan_place_v1.json.
 Writes section_lines_layer.svg (same artboard as the masterplan, put it on top) and, with --print, pictures of the masterplan with the lines.
-Works when it prints 12 lines and RESULT ok: every arrow is checked to be square to its line and on the side the section looks to."""
+Works when it prints 12 lines and RESULT ok: every arrow is checked to be square to its line and on the side the section looks to,
+and the two lines of every area to be square to each other."""
 import json, math, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -90,6 +91,10 @@ def main():
             r = fitz.Rect(*[v * z for v in box])
             pg.get_pixmap(matrix=fitz.Matrix(width / r.width, width / r.width), clip=r).save(os.path.join(OUT, name + ".jpg"), jpg_quality=90)
             print("picture", name)
+    ang = lambda k: math.atan2(SL["lines"][k][1][1] - SL["lines"][k][0][1], SL["lines"][k][1][0] - SL["lines"][k][0][0])
+    for q in sorted({k[:2] for k in m}):                            # Aras's rule: the two lines of an area are square to each other
+        if abs(math.cos(ang(q + "-A") - ang(q + "-B"))) > 0.02:
+            bad.append(q + "-A and " + q + "-B are not square to each other")
     print("RESULT ok" if not bad and len(m) == 12 else "FLAG check " + ", ".join(bad))
 
 
