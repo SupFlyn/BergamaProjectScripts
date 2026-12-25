@@ -577,7 +577,7 @@ def build(key, look, views):
                 if kind == "hex":
                     m = hex_mat(re.match(r"hex__[0-9A-Fa-f]{6}_\d+", n).group(0))
                 elif n.startswith("water__top"):
-                    m = water_real(key, "winter", tex=depth_map(key, S), size_m=S["size_m"]) if SHARED_WATER else water_mat(key, S)
+                    m = water_real(key, "winter", tex=depth_map(key, S), size_m=S["size_m"], Body="475E65", Mirror=0.9) if SHARED_WATER else water_mat(key, S)
                     ssp(c, cast_shadow=False)
                 elif n.startswith("water__side"):
                     m = water_cut(key, "winter", S["water_level"]) if SHARED_WATER else mat("water_side")
