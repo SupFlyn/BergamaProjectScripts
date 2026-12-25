@@ -16,7 +16,13 @@ for e in ("octane", "OCTANE"):
         R["engine_error"] = str(ex)
 mt = bpy.data.materials.new("probe")
 mt.use_nodes = True
-for n in sorted(q for q in dir(bpy.types) if "octane" in q.lower()):
+
+
+def subs(c):
+    return {c.__name__} | {n for q in c.__subclasses__() for n in subs(q)}
+
+
+for n in sorted(q for q in subs(bpy.types.Node) if "octane" in q.lower()):      # dir(bpy.types) does not list the add-on's nodes
     try:
         x = mt.node_tree.nodes.new(n)
     except Exception:
