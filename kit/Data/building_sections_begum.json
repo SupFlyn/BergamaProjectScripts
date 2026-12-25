@@ -298,6 +298,312 @@
     22,
     -3.85
    ]
+  },
+  {
+   "name": "elevation_southwest",
+   "file": "south_west_elevation_1_200",
+   "say": "South-west elevation",
+   "title": "",
+   "looks": "+y",
+   "at": -1.0,
+   "x": [
+    -3.2,
+    90.977
+   ],
+   "z": [
+    -2.55,
+    9.2
+   ],
+   "front": 24,
+   "ground_at": 2.0,
+   "paving": [
+    [
+     1000,
+     1001
+    ]
+   ],
+   "levels": [
+    [
+     0,
+     "±0.00"
+    ],
+    [
+     3,
+     "+3.00"
+    ],
+    [
+     8.05,
+     "+8.05"
+    ]
+   ],
+   "level_x": -3.0,
+   "title_at": [
+    0.5,
+    -2.15
+   ],
+   "people": [
+    {
+     "x": 10,
+     "z": -0.05,
+     "who": "stand_1",
+     "flip": false
+    },
+    {
+     "x": 33,
+     "z": -0.1,
+     "who": "walk_1",
+     "flip": false
+    },
+    {
+     "x": 44,
+     "z": -0.2,
+     "who": "adult_child_1",
+     "flip": false
+    },
+    {
+     "x": 52,
+     "z": -0.15,
+     "who": "stand_2",
+     "flip": true
+    }
+   ],
+   "bar_at": [
+    65.5,
+    -2.35
+   ],
+   "names": [
+    {
+     "t": "Timber columns",
+     "at": [
+      30.2,
+      -1.35
+     ],
+     "to": [
+      30.1,
+      1.6
+     ]
+    },
+    {
+     "t": "Folding doors",
+     "at": [
+      47,
+      -1.35
+     ],
+     "to": [
+      47,
+      1.2
+     ]
+    },
+    {
+     "t": "Timber roof",
+     "at": [
+      80,
+      6.9
+     ],
+     "to": [
+      80,
+      4.45
+     ]
+    }
+   ]
+  },
+  {
+   "name": "elevation_northeast",
+   "file": "north_east_elevation_1_200",
+   "say": "North-east elevation",
+   "title": "",
+   "looks": "-y",
+   "at": 36.0,
+   "x": [
+    -91.2,
+    2.977
+   ],
+   "z": [
+    -2.55,
+    9.2
+   ],
+   "front": 18,
+   "ground_at": 2.7,
+   "paving": [
+    [
+     1000,
+     1001
+    ]
+   ],
+   "levels": [
+    [
+     0,
+     "±0.00"
+    ],
+    [
+     3,
+     "+3.00"
+    ],
+    [
+     8.05,
+     "+8.05"
+    ]
+   ],
+   "level_x": -90.9,
+   "title_at": [
+    -87.8,
+    -2.15
+   ],
+   "people": [
+    {
+     "x": -30,
+     "z": -0.05,
+     "who": "walk_2",
+     "flip": true
+    },
+    {
+     "x": -55,
+     "z": -0.05,
+     "who": "stand_3",
+     "flip": false
+    }
+   ],
+   "bar_at": [
+    -20.0,
+    -2.35
+   ],
+   "names": [
+    {
+     "t": "Timber roof",
+     "at": [
+      -77,
+      6.6
+     ],
+     "to": [
+      -77,
+      4.65
+     ]
+    },
+    {
+     "t": "Painted plaster",
+     "at": [
+      -66,
+      -1.2
+     ],
+     "to": [
+      -66.0,
+      1.8
+     ]
+    },
+    {
+     "t": "Steel railing",
+     "at": [
+      -25.0,
+      -1.2
+     ],
+     "to": [
+      -25.0,
+      3.5
+     ]
+    }
+   ]
+  },
+  {
+   "name": "elevation_southeast",
+   "file": "south_east_1_200",
+   "say": "South-east elevation",
+   "title": "",
+   "looks": "-x",
+   "at": 90.0,
+   "x": [
+    -3.0,
+    35.85
+   ],
+   "z": [
+    -2.55,
+    9.2
+   ],
+   "front": 27,
+   "ground_at": 1.5,
+   "paving": [
+    [
+     1000,
+     1001
+    ]
+   ],
+   "levels": [
+    [
+     0,
+     "±0.00"
+    ],
+    [
+     3,
+     "+3.00"
+    ],
+    [
+     8.05,
+     "+8.05"
+    ]
+   ],
+   "level_x": -2.9,
+   "title_at": [
+    0.4,
+    -2.15
+   ],
+   "people": [
+    {
+     "x": 18.5,
+     "z": -0.45,
+     "who": "stand_4",
+     "flip": false
+    }
+   ]
+  },
+  {
+   "name": "elevation_northwest",
+   "file": "north_west_1_200",
+   "say": "North-west elevation",
+   "title": "",
+   "looks": "+x",
+   "at": -3.0,
+   "x": [
+    -35.85,
+    3.0
+   ],
+   "z": [
+    -2.55,
+    9.2
+   ],
+   "front": 32,
+   "ground_at": 2.1,
+   "paving": [
+    [
+     1000,
+     1001
+    ]
+   ],
+   "levels": [
+    [
+     0,
+     "±0.00"
+    ],
+    [
+     3,
+     "+3.00"
+    ],
+    [
+     8.05,
+     "+8.05"
+    ]
+   ],
+   "level_x": -35.7,
+   "title_at": [
+    -32.4,
+    -2.15
+   ],
+   "people": [
+    {
+     "x": -26,
+     "z": -0.05,
+     "who": "walk_1",
+     "flip": false
+    }
+   ]
   }
  ],
  "note_sun": "turn = cosine between the direction of the noon sun (south) and section B. The sun passes over the roof edge of the textile house (12.36, +4.16), so only the window above +1.80 is lit"

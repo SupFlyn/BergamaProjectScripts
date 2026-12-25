@@ -421,7 +421,7 @@ def stage_archicad():
         return bool(c) and c[0] <= b[0] + tol and c[2] >= b[2] - tol and c[3] >= b[3] - tol
 
     for n, d in enumerate(D):
-        ni = d.pop("item", None) or next((q for p, q in pm if (q.get("type") == "StoryItem" and d["kind"] == "plan" and q.get("name") == sidx[d["story"]]) or
+        ni = d.pop("item", None) or next((q for p, q in pm if (q.get("type") == "StoryItem" and d["kind"] == "plan" and (q.get("name") == sidx[d["story"]] or (not sidx[d["story"]] and q.get("prefix") == "%d." % d["story"]))) or
                    (d["kind"] != "plan" and d["nav"] in (q.get("name") or ""))), None)
         if not ni:
             log("FLAG %s: not in the Project Map, left out" % d["key"])
