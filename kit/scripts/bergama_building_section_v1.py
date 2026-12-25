@@ -4,6 +4,7 @@ python bergama_building_section_v1.py kit/Data/building_sections_hub.json --mode
 
 Runs in the cloud, no Archicad needed. The JSON gives for each section the line, the side it looks to, the frame and the people.
 --site = ground and trees around the building in the coordinates of the model (triangles, material names, tree list).
+An elevation is the same with a line outside the building: "say" = its title, "front" = m from the line to the facade.
 Colours, line weights and trees come from kit/Data/section_look_v1.json, letter sizes from kit/Data/text_sizes_v1.json.
 Works when every section prints its cut area and its levels and the last line says RESULT ok."""
 import argparse, json, os, sys
@@ -50,7 +51,8 @@ def turned(P, s):
     """model x, y, height -> along the section, height, distance behind the cut"""
     a, z = P[..., 0], P[..., 2]
     b = P[..., 1]
-    return {"+y": np.stack([a, z, b - s["at"]], -1), "-x": np.stack([b, z, s["at"] - a], -1), "+x": np.stack([-b, z, a - s["at"]], -1)}[s["looks"]]
+    return {"+y": np.stack([a, z, b - s["at"]], -1), "-x": np.stack([b, z, s["at"] - a], -1), "+x": np.stack([-b, z, a - s["at"]], -1),
+            "-y": np.stack([-a, z, s["at"] - b], -1)}[s["looks"]]
 
 
 def cut_faces(P):
@@ -114,6 +116,8 @@ def main():
             tone += [t] * len(q)
         hub_n = len(tri)
         q = turned(site, s)
+        if s.get("front"):                                          # an elevation shows the ground from the facade on
+            q = np.where(q[..., 2:].min(1, keepdims=True) > s["front"], q, 0.0)
         i = np.where((q[..., 2].max(1) > EPS) & (q[..., 2].min(1) < 70))[0]
         for t in np.unique(mat[i]):
             c = X.clip_z(q[i[mat[i] == t]], EPS, 500)
@@ -135,6 +139,7 @@ def main():
         im = np.array([rgb(TONE[t]) for t in names])[C]
         im *= (1 - 0.06 * N[..., :1])                               # faces turned to the side a little darker
         land = has & land_[F]
+        D = np.maximum(D - s.get("front", 0), 0)                     # an elevation: the facade stands this far behind the line
         fade = np.clip(D / 60 + 0.2 * land, 0, 1)[..., None] * 0.8
         im = im * (1 - fade) + 255 * fade
         e = cv2.dilate(lines(D, N, C, land), np.ones((2, 2), np.uint8)).astype(np.float32)
@@ -157,7 +162,7 @@ def main():
         # the ground: the paving of the building at 0, outside it the surface of the site
         g = []
         xs = np.arange(x0 - 1, x1 + 1.01, 0.1)
-        cut = turned(site[mat != "kerb"], s)
+        cut = turned(site[mat != "kerb"], s) - (0, 0, s.get("front", 0))
         cut = cut[(cut[..., 2].min(1) < 0) & (cut[..., 2].max(1) >= 0)]
         E = []
         for t in cut:
@@ -238,7 +243,7 @@ def main():
             x, z = q["text_at"]
             text(x, z, "21 December, noon", SIZES["drawing_label"])
         x, z = s["title_at"]
-        text(x, z, "Section %s  1:%d" % (s["title"], J["scale"]), SIZES["drawing_title"])
+        text(x, z, "%s  1:%d" % (s.get("say") or "Section " + s["title"], J["scale"]), SIZES["drawing_title"])
         if s.get("bar_at"):
             x, z = s["bar_at"]
             for u, v, c in ((0, 5, "141414"), (5, 10, "FFFFFF"), (10, 20, "141414")):
@@ -250,7 +255,7 @@ def main():
         area = sum(c.area for c in U)
         top = max(c.bounds[3] for c in U) if U else 0
         print("%s: cut %.1f m² in %d pieces, highest cut point %+.2f, ground %+.2f to %+.2f outside the paving, %d trees, %.1f x %.1f mm" % (s["name"], area, len(U), top, gx[:, 1].min(), gx[:, 1].max(), len(tr), page.rect.width / MM, page.rect.height / MM))
-        if area < 3:
+        if area < 3 and not s.get("say"):
             flags.append(s["name"])
     print("RESULT ok" if not flags else "FLAG almost nothing cut in " + ", ".join(flags))
 

@@ -1,5 +1,5 @@
 {
-"what": "Rooms of the Research + Education Centre as rectangles on wall centre lines, m, from bergama_n6_building_v115.py. access + users = Claude's reading, unchecked. people = capacities_v1.json (estimate), conference hall = drawn seats.",
+"what": "Rooms (zones cut into rectangles) and floor slabs of Research + Education Centre, m in the building's own axes, from Bergama_N6_building_v122.pln (zone plan v27). access + users = Claude's reading, unchecked. people = zone area / m2 per person, rates in capacities_v1.json (estimate).",
 "building": "n6",
 "groups": [
 "Visitors",
@@ -11,539 +11,319 @@
 "Ground floor",
 "First floor"
 ],
+"words": {},
 "rooms": [
 {
-"key": "labA",
+"key": "2.1_0",
+"name": "Exhibition",
+"floor": 0,
+"rect": [
+12.4,
+0.4,
+34.9,
+2.2
+],
+"space": "z0",
+"access": "open",
+"users": [
+"Visitors"
+],
+"people": 258
+},
+{
+"key": "2.1_0",
+"name": "Exhibition",
+"floor": 0,
+"rect": [
+12.4,
+2.2,
+35.1,
+3.8
+],
+"space": "z0",
+"access": "open",
+"users": [
+"Visitors"
+],
+"people": null
+},
+{
+"key": "2.1_0",
+"name": "Exhibition",
+"floor": 0,
+"rect": [
+12.4,
+3.8,
+34.9,
+6.7
+],
+"space": "z0",
+"access": "open",
+"users": [
+"Visitors"
+],
+"people": null
+},
+{
+"key": "2.1_0",
+"name": "Exhibition",
+"floor": 0,
+"rect": [
+12.4,
+6.7,
+35.1,
+8.3
+],
+"space": "z0",
+"access": "open",
+"users": [
+"Visitors"
+],
+"people": null
+},
+{
+"key": "2.1_0",
+"name": "Exhibition",
+"floor": 0,
+"rect": [
+12.4,
+8.3,
+34.9,
+13.9
+],
+"space": "z0",
+"access": "open",
+"users": [
+"Visitors"
+],
+"people": null
+},
+{
+"key": "2.1_0",
+"name": "Exhibition",
+"floor": 0,
+"rect": [
+12.4,
+13.9,
+35.1,
+15.1
+],
+"space": "z0",
+"access": "open",
+"users": [
+"Visitors"
+],
+"people": null
+},
+{
+"key": "2.1_0",
+"name": "Exhibition",
+"floor": 0,
+"rect": [
+12.4,
+15.1,
+34.9,
+17.6
+],
+"space": "z0",
+"access": "open",
+"users": [
+"Visitors"
+],
+"people": null
+},
+{
+"key": "1.4_1",
+"name": "Cafe",
+"floor": 1,
+"rect": [
+22.12,
+0.12,
+32.9,
+6.7
+],
+"space": "z1",
+"access": "open",
+"users": [
+"Visitors"
+],
+"people": 125
+},
+{
+"key": "1.4_1",
+"name": "Cafe",
+"floor": 1,
+"rect": [
+22.12,
+6.7,
+33.1,
+8.3
+],
+"space": "z1",
+"access": "open",
+"users": [
+"Visitors"
+],
+"people": null
+},
+{
+"key": "1.4_1",
+"name": "Cafe",
+"floor": 1,
+"rect": [
+22.12,
+8.3,
+32.9,
+17.6
+],
+"space": "z1",
+"access": "open",
+"users": [
+"Visitors"
+],
+"people": null
+},
+{
+"key": "4.5_2",
+"name": "Library working area",
+"floor": 1,
+"rect": [
+40.5,
+8.9,
+41.5,
+9.1
+],
+"space": "z2",
+"access": "booked",
+"users": [
+"Students"
+],
+"people": 15
+},
+{
+"key": "4.5_2",
+"name": "Library working area",
+"floor": 1,
+"rect": [
+33.1,
+9.1,
+50.9,
+17.6
+],
+"space": "z2",
+"access": "booked",
+"users": [
+"Students"
+],
+"people": null
+},
+{
+"key": "7.1/7.2_3",
+"name": "Staff lounge + recreation",
+"floor": 1,
+"rect": [
+99.0,
+-17.88,
+116.6,
+-12.1
+],
+"space": "z3",
+"access": "staff",
+"users": [
+"Researchers"
+],
+"people": null
+},
+{
+"key": "7.1/7.2_3",
+"name": "Staff lounge + recreation",
+"floor": 1,
+"rect": [
+99.4,
+-12.1,
+112.9,
+-9.1
+],
+"space": "z3",
+"access": "staff",
+"users": [
+"Researchers"
+],
+"people": null
+},
+{
+"key": "5.1_4",
 "name": "Soil + water lab",
 "floor": 0,
 "rect": [
--12,
-3,
--3,
-18
+108.1,
+5.1,
+116.6,
+17.6
 ],
-"space": "labA",
+"space": "z4",
 "access": "staff",
 "users": [
 "Researchers"
 ],
-"people": 6
+"people": 5
 },
 {
-"key": "instr",
-"name": "Instrument + balance room",
-"floor": 0,
-"rect": [
--12,
--3,
--3,
-3
-],
-"space": "instr",
-"access": "staff",
-"users": [
-"Researchers"
-],
-"people": null
-},
-{
-"key": "wash",
-"name": "Wash-up + drying room",
-"floor": 0,
-"rect": [
--12,
--9,
--3,
--3
-],
-"space": "wash",
-"access": "staff",
-"users": [
-"Researchers"
-],
-"people": null
-},
-{
-"key": "grow",
-"name": "Growth chambers + seed suite",
-"floor": 0,
-"rect": [
--12,
--15,
--3,
--9
-],
-"space": "grow",
-"access": "staff",
-"users": [
-"Researchers"
-],
-"people": null
-},
-{
-"key": "labB",
-"name": "Plant + seed lab",
-"floor": 0,
-"rect": [
--12,
--30,
--3,
--15
-],
-"space": "labB",
-"access": "staff",
-"users": [
-"Researchers"
-],
-"people": 6
-},
-{
-"key": "cor0",
-"name": "Corridor",
-"floor": 0,
-"rect": [
--3,
--24,
-0,
-12
-],
-"space": "rcore0",
-"access": "way",
-"users": [],
-"people": null
-},
-{
-"key": "samp",
-"name": "Sample receiving + prep",
-"floor": 0,
-"rect": [
--3,
-12,
-6,
-18
-],
-"space": "samp",
-"access": "staff",
-"users": [
-"Researchers"
-],
-"people": null
-},
-{
-"key": "ris0",
-"name": "Riser + server room",
-"floor": 0,
-"rect": [
-0,
-9,
-6,
-12
-],
-"space": "ris0",
-"access": "service",
-"users": [],
-"people": null
-},
-{
-"key": "chem",
-"name": "Chemical store",
-"floor": 0,
-"rect": [
-0,
-6,
-6,
-9
-],
-"space": "chem",
-"access": "service",
-"users": [],
-"people": null
-},
-{
-"key": "wcW0",
-"name": "WC women",
-"floor": 0,
-"rect": [
-0,
-1.8,
-6,
-6
-],
-"space": "wcW0",
-"access": "service",
-"users": [],
-"people": null
-},
-{
-"key": "wcM0",
-"name": "WC men",
-"floor": 0,
-"rect": [
-0,
--2.4,
-6,
-1.8
-],
-"space": "wcM0",
-"access": "service",
-"users": [],
-"people": null
-},
-{
-"key": "st0",
-"name": "Vertical circulation",
-"floor": 0,
-"rect": [
-0,
--9,
-6,
--2.4
-],
-"space": "rcore0",
-"access": "way",
-"users": [],
-"people": null
-},
-{
-"key": "hall0",
+"key": "_5",
 "name": "Entrance hall",
 "floor": 0,
 "rect": [
-0,
--15,
-6,
--9
+99.0,
+-17.9,
+105.0,
+-17.88
 ],
-"space": "rcore0",
+"space": "z5",
 "access": "way",
 "users": [],
 "people": null
 },
 {
-"key": "hallG",
+"key": "_5",
 "name": "Entrance hall",
 "floor": 0,
 "rect": [
-6,
--18,
-12,
--9
+93.12,
+-17.88,
+105.0,
+-9.12
 ],
-"space": "rcore0",
+"space": "z5",
 "access": "way",
 "users": [],
 "people": null
 },
 {
-"key": "chW",
-"name": "Changing room women",
+"key": "_5",
+"name": "Entrance hall",
 "floor": 0,
 "rect": [
-0,
--18,
-6,
--15
+99.0,
+-9.12,
+105.0,
+-9.0
 ],
-"space": "chW",
-"access": "staff",
-"users": [],
-"people": null
-},
-{
-"key": "chM",
-"name": "Changing room men",
-"floor": 0,
-"rect": [
-0,
--21,
-6,
--18
-],
-"space": "chM",
-"access": "staff",
-"users": [],
-"people": null
-},
-{
-"key": "waste",
-"name": "Waste store",
-"floor": 0,
-"rect": [
-0,
--24,
-6,
--21
-],
-"space": "waste",
-"access": "service",
-"users": [],
-"people": null
-},
-{
-"key": "plant",
-"name": "Plant room",
-"floor": 0,
-"rect": [
--3,
--30,
-6,
--24
-],
-"space": "plant",
-"access": "service",
-"users": [],
-"people": null
-},
-{
-"key": "roff",
-"name": "Research office",
-"floor": 1,
-"rect": [
--12,
-3,
--3,
-10.5
-],
-"space": "roff",
-"access": "staff",
-"users": [
-"Researchers"
-],
-"people": 6
-},
-{
-"key": "admin",
-"name": "Administration",
-"floor": 1,
-"rect": [
--12,
-10.5,
--3,
-18
-],
-"space": "admin",
-"access": "staff",
-"users": [
-"Researchers"
-],
-"people": 6
-},
-{
-"key": "meet2",
-"name": "Meeting room 2",
-"floor": 1,
-"rect": [
--12,
--3,
--3,
-3
-],
-"space": "meet2",
-"access": "staff",
-"users": [
-"Researchers"
-],
-"people": 33
-},
-{
-"key": "meet",
-"name": "Meeting room 1",
-"floor": 1,
-"rect": [
--12,
--9,
--3,
--3
-],
-"space": "meet",
-"access": "staff",
-"users": [
-"Researchers"
-],
-"people": 31
-},
-{
-"key": "cor1",
-"name": "Corridor",
-"floor": 1,
-"rect": [
--3,
--9,
-0,
-12
-],
-"space": "lng",
+"space": "z5",
 "access": "way",
 "users": [],
 "people": null
 },
 {
-"key": "osrv",
-"name": "Office service + archive",
-"floor": 1,
-"rect": [
--3,
-12,
-6,
-18
-],
-"space": "osrv",
-"access": "staff",
-"users": [],
-"people": null
-},
-{
-"key": "lead",
-"name": "Lead researchers' office",
-"floor": 1,
-"rect": [
-0,
-9,
-6,
-12
-],
-"space": "lead",
-"access": "staff",
-"users": [
-"Researchers"
-],
-"people": null
-},
-{
-"key": "dir",
-"name": "Director",
-"floor": 1,
-"rect": [
-0,
-6,
-6,
-9
-],
-"space": "dir",
-"access": "staff",
-"users": [
-"Researchers"
-],
-"people": null
-},
-{
-"key": "wcW1",
-"name": "WC women",
-"floor": 1,
-"rect": [
-0,
-1.8,
-6,
-6
-],
-"space": "wcW1",
-"access": "service",
-"users": [],
-"people": null
-},
-{
-"key": "wcM1",
-"name": "WC men",
-"floor": 1,
-"rect": [
-0,
--2.4,
-6,
-1.8
-],
-"space": "wcM1",
-"access": "service",
-"users": [],
-"people": null
-},
-{
-"key": "st1",
-"name": "Vertical circulation",
-"floor": 1,
-"rect": [
-0,
--9,
-6,
--2.4
-],
-"space": "lng",
-"access": "way",
-"users": [],
-"people": null
-},
-{
-"key": "lngA",
-"name": "Staff lounge + recreation",
-"floor": 1,
-"rect": [
--6,
--15,
-6,
--9
-],
-"space": "lng",
-"access": "staff",
-"users": [],
-"people": null
-},
-{
-"key": "lngB",
-"name": "Staff lounge + recreation",
-"floor": 1,
-"rect": [
--1.5,
--18,
-6,
--15
-],
-"space": "lng",
-"access": "staff",
-"users": [],
-"people": null
-},
-{
-"key": "kit",
-"name": "Staff kitchen",
-"floor": 1,
-"rect": [
--6,
--18,
--1.5,
--15
-],
-"space": "kit",
-"access": "service",
-"users": [],
-"people": null
-},
-{
-"key": "stage",
-"name": "Stage",
-"floor": 0,
-"rect": [
-12,
-6,
-15,
-18
-],
-"space": "conf",
-"access": "booked",
-"users": [
-"Farmers"
-],
-"people": null
-},
-{
-"key": "seat",
+"key": "3.1_6",
 "name": "Conference hall",
 "floor": 0,
 "rect": [
-15,
-6,
-24,
-18
+87.7,
+5.9,
+89.3,
+6.1
 ],
-"space": "conf",
+"space": "z6",
 "access": "booked",
 "users": [
 "Farmers"
@@ -551,183 +331,272 @@
 "people": 80
 },
 {
-"key": "back",
-"name": "Backstage",
+"key": "3.1_6",
+"name": "Conference hall",
 "floor": 0,
 "rect": [
-12,
-0,
-16.5,
-6
+87.1,
+6.1,
+96.0,
+17.6
 ],
-"space": "back",
+"space": "z6",
 "access": "booked",
-"users": [],
-"people": null
-},
-{
-"key": "tech",
-"name": "Technical + control room",
-"floor": 0,
-"rect": [
-16.5,
-0,
-21,
-6
-],
-"space": "tech",
-"access": "booked",
-"users": [],
-"people": null
-},
-{
-"key": "chst",
-"name": "Chair store",
-"floor": 0,
-"rect": [
-21,
-0,
-24,
-6
-],
-"space": "chst",
-"access": "service",
-"users": [],
-"people": null
-},
-{
-"key": "esec",
-"name": "Info + security",
-"floor": 0,
-"rect": [
-24,
-0,
-27,
-3
-],
-"space": "esec",
-"access": "service",
-"users": [],
-"people": null
-},
-{
-"key": "ehA",
-"name": "Entrance hall",
-"floor": 0,
-"rect": [
-27,
-0,
-30,
-9
-],
-"space": "ecore0",
-"access": "way",
-"users": [],
-"people": null
-},
-{
-"key": "ehB",
-"name": "Entrance hall",
-"floor": 0,
-"rect": [
-24,
-3,
-27,
-9
-],
-"space": "ecore0",
-"access": "way",
-"users": [],
-"people": null
-},
-{
-"key": "elB0",
-"name": "Lobby",
-"floor": 0,
-"rect": [
-24,
-9,
-30,
-11.3
-],
-"space": "ecore0",
-"access": "way",
-"users": [],
-"people": null
-},
-{
-"key": "est0",
-"name": "Vertical circulation",
-"floor": 0,
-"rect": [
-24,
-11.3,
-30,
-18
-],
-"space": "ecore0",
-"access": "way",
-"users": [],
-"people": null
-},
-{
-"key": "ecor0",
-"name": "Corridor",
-"floor": 0,
-"rect": [
-30,
-6,
-42,
-9
-],
-"space": "ecore0",
-"access": "way",
-"users": [],
-"people": null
-},
-{
-"key": "wlob",
-"name": "Workshop lobby",
-"floor": 0,
-"rect": [
-30,
-9,
-33,
-12
-],
-"space": "ecore0",
-"access": "way",
 "users": [
 "Farmers"
 ],
 "people": null
 },
 {
-"key": "jan",
-"name": "Janitor room",
+"key": "_7",
+"name": "Corridor",
 "floor": 0,
 "rect": [
-30,
-12,
-33,
-18
+105.7,
+-24.1,
+107.3,
+-23.9
 ],
-"space": "jan",
-"access": "service",
+"space": "z7",
+"access": "way",
 "users": [],
 "people": null
 },
 {
-"key": "wshop",
+"key": "_7",
+"name": "Corridor",
+"floor": 0,
+"rect": [
+105.1,
+-23.9,
+107.9,
+-21.8
+],
+"space": "z7",
+"access": "way",
+"users": [],
+"people": null
+},
+{
+"key": "_7",
+"name": "Corridor",
+"floor": 0,
+"rect": [
+105.1,
+-21.8,
+108.1,
+-20.2
+],
+"space": "z7",
+"access": "way",
+"users": [],
+"people": null
+},
+{
+"key": "_7",
+"name": "Corridor",
+"floor": 0,
+"rect": [
+105.1,
+-20.2,
+107.9,
+-10.55
+],
+"space": "z7",
+"access": "way",
+"users": [],
+"people": null
+},
+{
+"key": "_7",
+"name": "Corridor",
+"floor": 0,
+"rect": [
+105.1,
+-10.55,
+108.1,
+-8.95
+],
+"space": "z7",
+"access": "way",
+"users": [],
+"people": null
+},
+{
+"key": "_7",
+"name": "Corridor",
+"floor": 0,
+"rect": [
+105.1,
+-8.95,
+107.9,
+8.2
+],
+"space": "z7",
+"access": "way",
+"users": [],
+"people": null
+},
+{
+"key": "_7",
+"name": "Corridor",
+"floor": 0,
+"rect": [
+105.1,
+8.2,
+108.1,
+9.8
+],
+"space": "z7",
+"access": "way",
+"users": [],
+"people": null
+},
+{
+"key": "_7",
+"name": "Corridor",
+"floor": 0,
+"rect": [
+105.1,
+9.8,
+107.9,
+11.9
+],
+"space": "z7",
+"access": "way",
+"users": [],
+"people": null
+},
+{
+"key": "4.5_8",
+"name": "Library",
+"floor": 1,
+"rect": [
+33.1,
+0.4,
+50.9,
+5.9
+],
+"space": "z8",
+"access": "booked",
+"users": [
+"Students"
+],
+"people": 9
+},
+{
+"key": "5.1_9",
+"name": "Plant + seed lab",
+"floor": 0,
+"rect": [
+108.1,
+-29.6,
+116.6,
+-18.1
+],
+"space": "z9",
+"access": "staff",
+"users": [
+"Researchers"
+],
+"people": 4
+},
+{
+"key": "4.1_10",
+"name": "Classroom B",
+"floor": 1,
+"rect": [
+75.1,
+9.1,
+83.98,
+9.28
+],
+"space": "z10",
+"access": "booked",
+"users": [
+"Students"
+],
+"people": 50
+},
+{
+"key": "4.1_10",
+"name": "Classroom B",
+"floor": 1,
+"rect": [
+75.1,
+9.28,
+83.98,
+13.28
+],
+"space": "z10",
+"access": "booked",
+"users": [
+"Students"
+],
+"people": null
+},
+{
+"key": "4.1_10",
+"name": "Classroom B",
+"floor": 1,
+"rect": [
+75.1,
+13.28,
+83.98,
+13.53
+],
+"space": "z10",
+"access": "booked",
+"users": [
+"Students"
+],
+"people": null
+},
+{
+"key": "4.1_10",
+"name": "Classroom B",
+"floor": 1,
+"rect": [
+75.1,
+13.53,
+83.98,
+17.52
+],
+"space": "z10",
+"access": "booked",
+"users": [
+"Students"
+],
+"people": null
+},
+{
+"key": "4.1_10",
+"name": "Classroom B",
+"floor": 1,
+"rect": [
+75.1,
+17.52,
+83.98,
+17.6
+],
+"space": "z10",
+"access": "booked",
+"users": [
+"Students"
+],
+"people": null
+},
+{
+"key": "4.6_11",
 "name": "Farmer workshop",
 "floor": 0,
 "rect": [
-33,
-9,
-42,
-18
+79.2,
+8.9,
+80.8,
+9.1
 ],
-"space": "wshop",
+"space": "z11",
 "access": "booked",
 "users": [
 "Farmers"
@@ -735,631 +604,1121 @@
 "people": 15
 },
 {
-"key": "wshop2",
+"key": "4.6_11",
 "name": "Farmer workshop",
 "floor": 0,
 "rect": [
-42,
-9,
-48,
-18
+75.1,
+9.1,
+83.9,
+17.6
 ],
-"space": "wshop2",
+"space": "z11",
 "access": "booked",
 "users": [
 "Farmers"
 ],
-"people": 9
-},
-{
-"key": "wcW2",
-"name": "WC women",
-"floor": 0,
-"rect": [
-30,
-0,
-33,
-6
-],
-"space": "wcW2",
-"access": "service",
-"users": [],
 "people": null
 },
 {
-"key": "wcM2",
-"name": "WC men",
-"floor": 0,
-"rect": [
-33,
-0,
-36,
-6
-],
-"space": "wcM2",
-"access": "service",
-"users": [],
-"people": null
-},
-{
-"key": "brk",
-"name": "Break lounge",
-"floor": 0,
-"rect": [
-36,
-0,
-42,
-6
-],
-"space": "brk",
-"access": "staff",
-"users": [],
-"people": null
-},
-{
-"key": "wst",
-"name": "Workshop store",
-"floor": 0,
-"rect": [
-42,
-0,
-48,
-9
-],
-"space": "wst",
-"access": "service",
-"users": [],
-"people": null
-},
-{
-"key": "elA",
-"name": "Lobby gallery",
-"floor": 1,
-"rect": [
-24,
-6,
-30,
-9
-],
-"space": "ecore1",
-"access": "way",
-"users": [],
-"people": null
-},
-{
-"key": "elBr",
-"name": "Gallery bridge",
-"floor": 1,
-"rect": [
-24,
-0,
-27,
-6
-],
-"space": "ecore1",
-"access": "way",
-"users": [],
-"people": null
-},
-{
-"key": "elB",
-"name": "Lobby",
-"floor": 1,
-"rect": [
-24,
-9,
-30,
-11.3
-],
-"space": "ecore1",
-"access": "way",
-"users": [],
-"people": null
-},
-{
-"key": "est1",
-"name": "Vertical circulation",
-"floor": 1,
-"rect": [
-24,
-11.3,
-30,
-18
-],
-"space": "ecore1",
-"access": "way",
-"users": [],
-"people": null
-},
-{
-"key": "ecor1",
-"name": "Corridor",
-"floor": 1,
-"rect": [
-30,
-6,
-42,
-9
-],
-"space": "ecore1",
-"access": "way",
-"users": [],
-"people": null
-},
-{
-"key": "clsA",
+"key": "4.1_12",
 "name": "Classroom A",
 "floor": 1,
 "rect": [
-30,
-9,
-39,
-18
+84.1,
+9.1,
+92.6,
+17.6
 ],
-"space": "clsA",
+"space": "z12",
 "access": "booked",
 "users": [
 "Students"
 ],
-"people": 50
+"people": 48
 },
 {
-"key": "clsB",
-"name": "Classroom B",
-"floor": 1,
+"key": "1.1_13",
+"name": "Entrance hall",
+"floor": 0,
 "rect": [
-39,
-9,
-48,
-18
+45.1,
+0.12,
+56.88,
+6.0
 ],
-"space": "clsB",
-"access": "booked",
+"space": "z13",
+"access": "open",
 "users": [
-"Students"
+"Visitors"
 ],
-"people": 50
-},
-{
-"key": "wcW3",
-"name": "WC women",
-"floor": 1,
-"rect": [
-30,
-0,
-33,
-6
-],
-"space": "wcW3",
-"access": "service",
-"users": [],
 "people": null
 },
 {
-"key": "wcM3",
-"name": "WC men",
-"floor": 1,
-"rect": [
-33,
-0,
-36,
-6
-],
-"space": "wcM3",
-"access": "service",
-"users": [],
-"people": null
-},
-{
-"key": "prep",
-"name": "Prep room",
-"floor": 1,
-"rect": [
-36,
-0,
-39,
-6
-],
-"space": "prep",
-"access": "booked",
-"users": [],
-"people": null
-},
-{
-"key": "tlab",
-"name": "Teaching lab",
-"floor": 1,
-"rect": [
-39,
-0,
-48,
-6
-],
-"space": "tlab",
-"access": "booked",
-"users": [
-"Students"
-],
-"people": 9
-},
-{
-"key": "ecorE",
+"key": "_14",
 "name": "Corridor",
 "floor": 1,
 "rect": [
-42,
-6,
-60,
-9
+71.5,
+5.9,
+72.5,
+6.1
 ],
-"space": "ecore1",
+"space": "z14",
 "access": "way",
 "users": [],
 "people": null
 },
 {
-"key": "lib",
-"name": "Library",
+"key": "_14",
+"name": "Corridor",
 "floor": 1,
 "rect": [
-48,
-0,
-60,
-6
+69.12,
+6.1,
+92.88,
+8.9
 ],
-"space": "lib",
-"access": "booked",
+"space": "z14",
+"access": "way",
+"users": [],
+"people": null
+},
+{
+"key": "_14",
+"name": "Corridor",
+"floor": 1,
+"rect": [
+80.5,
+8.9,
+81.5,
+9.1
+],
+"space": "z14",
+"access": "way",
+"users": [],
+"people": null
+},
+{
+"key": "_14",
+"name": "Corridor",
+"floor": 1,
+"rect": [
+86.5,
+8.9,
+87.5,
+9.1
+],
+"space": "z14",
+"access": "way",
+"users": [],
+"people": null
+},
+{
+"key": "_15",
+"name": "Corridor",
+"floor": 1,
+"rect": [
+40.5,
+5.9,
+41.5,
+6.1
+],
+"space": "z15",
+"access": "way",
+"users": [],
+"people": null
+},
+{
+"key": "_15",
+"name": "Corridor",
+"floor": 1,
+"rect": [
+33.1,
+6.1,
+56.88,
+8.9
+],
+"space": "z15",
+"access": "way",
+"users": [],
+"people": null
+},
+{
+"key": "6.2_16",
+"name": "Research office",
+"floor": 1,
+"rect": [
+108.1,
+3.1,
+116.6,
+10.4
+],
+"space": "z16",
+"access": "staff",
 "users": [
-"Students"
+"Researchers"
 ],
 "people": 6
 },
 {
-"key": "sem1",
-"name": "Seminar room 1",
-"floor": 1,
+"key": "_17",
+"name": "Corridor",
+"floor": 0,
 "rect": [
-48,
-9,
-52.5,
-18
+35.1,
+6.1,
+56.88,
+8.9
 ],
-"space": "sem1",
-"access": "booked",
-"users": [
-"Students"
-],
-"people": 24
-},
-{
-"key": "sem2",
-"name": "Seminar room 2",
-"floor": 1,
-"rect": [
-52.5,
-9,
-57,
-18
-],
-"space": "sem2",
-"access": "booked",
-"users": [
-"Students"
-],
-"people": 24
-},
-{
-"key": "snich",
-"name": "Reading niche",
-"floor": 1,
-"rect": [
-57,
-9,
-60,
-12
-],
-"space": "ecore1",
+"space": "z17",
 "access": "way",
-"users": [
-"Students"
-],
+"users": [],
 "people": null
 },
 {
-"key": "libst",
-"name": "Library, seminar + classroom store",
+"key": "6.5-6.10_18",
+"name": "Administration",
 "floor": 1,
 "rect": [
-57,
-12,
-60,
-18
+108.1,
+10.6,
+116.6,
+17.6
 ],
-"space": "libst",
-"access": "service",
+"space": "z18",
+"access": "staff",
+"users": [
+"Researchers"
+],
+"people": 5
+},
+{
+"key": "_19",
+"name": "Corridor",
+"floor": 1,
+"rect": [
+105.1,
+-9.0,
+107.9,
+11.9
+],
+"space": "z19",
+"access": "way",
 "users": [],
 "people": null
 },
 {
-"key": "ex0b",
-"name": "Exhibition, ground floor",
-"floor": 0,
-"rect": [
-60,
-0,
-63,
-18
-],
-"space": "ex0",
-"access": "open",
-"users": [
-"Visitors"
-],
-"people": null
-},
-{
-"key": "ex0",
-"name": "Exhibition, ground floor",
-"floor": 0,
-"rect": [
-63,
-0,
-78,
-18
-],
-"space": "ex0",
-"access": "open",
-"users": [
-"Visitors"
-],
-"people": 214
-},
-{
-"key": "exin",
-"name": "Exhibition, ground floor",
-"floor": 0,
-"rect": [
-78,
-6,
-81,
-12
-],
-"space": "ex0",
-"access": "open",
-"users": [
-"Visitors"
-],
-"people": null
-},
-{
-"key": "sec",
-"name": "Info + security",
-"floor": 0,
-"rect": [
-78,
-0,
-81,
-6
-],
-"space": "sec",
-"access": "service",
-"users": [],
-"people": null
-},
-{
-"key": "xsto",
+"key": "S_20",
 "name": "Exhibition store",
 "floor": 0,
 "rect": [
-78,
-12,
-81,
-18
+35.1,
+0.4,
+44.9,
+5.9
 ],
-"space": "xsto",
+"space": "z20",
 "access": "service",
 "users": [],
 "people": null
 },
 {
-"key": "atrA",
-"name": "Entrance hall",
+"key": "_21",
+"name": "Corridor",
 "floor": 0,
 "rect": [
-81,
-0,
-93,
-10.24
+72.7,
+5.9,
+74.3,
+6.1
 ],
-"space": "atr0",
-"access": "open",
-"users": [
-"Visitors"
-],
-"people": null
-},
-{
-"key": "atrB",
-"name": "Entrance hall",
-"floor": 0,
-"rect": [
-81,
-10.24,
-88.69,
-18
-],
-"space": "atr0",
-"access": "open",
-"users": [
-"Visitors"
-],
-"people": null
-},
-{
-"key": "pst0",
-"name": "Vertical circulation",
-"floor": 0,
-"rect": [
-88.69,
-10.24,
-93,
-18
-],
-"space": "atr0",
-"access": "open",
+"space": "z21",
+"access": "way",
 "users": [],
 "people": null
 },
 {
-"key": "pcor",
-"name": "Side corridor",
+"key": "_21",
+"name": "Corridor",
 "floor": 0,
 "rect": [
-93,
-10.315,
-105,
-11.965
+69.12,
+6.1,
+86.9,
+6.7
 ],
-"space": "pcor",
-"access": "open",
+"space": "z21",
+"access": "way",
 "users": [],
 "people": null
 },
 {
-"key": "pwcW",
+"key": "_21",
+"name": "Corridor",
+"floor": 0,
+"rect": [
+69.12,
+6.7,
+87.1,
+8.3
+],
+"space": "z21",
+"access": "way",
+"users": [],
+"people": null
+},
+{
+"key": "_21",
+"name": "Corridor",
+"floor": 0,
+"rect": [
+69.12,
+8.3,
+86.9,
+8.9
+],
+"space": "z21",
+"access": "way",
+"users": [],
+"people": null
+},
+{
+"key": "5.2_22",
+"name": "Wash-up + drying room",
+"floor": 0,
+"rect": [
+108.1,
+-6.9,
+116.6,
+-1.1
+],
+"space": "z22",
+"access": "staff",
+"users": [
+"Researchers"
+],
+"people": null
+},
+{
+"key": "5.2_23",
+"name": "Instrument + balance room",
+"floor": 0,
+"rect": [
+108.1,
+-0.9,
+116.6,
+4.9
+],
+"space": "z23",
+"access": "staff",
+"users": [
+"Researchers"
+],
+"people": null
+},
+{
+"key": "6.11_24",
+"name": "Meeting room 1",
+"floor": 1,
+"rect": [
+108.1,
+-8.9,
+116.6,
+-3.1
+],
+"space": "z24",
+"access": "staff",
+"users": [
+"Researchers"
+],
+"people": 32
+},
+{
+"key": "6.11_25",
+"name": "Meeting room 2",
+"floor": 1,
+"rect": [
+108.1,
+-2.9,
+116.6,
+2.9
+],
+"space": "z25",
+"access": "staff",
+"users": [
+"Researchers"
+],
+"people": 32
+},
+{
+"key": "5.2_26",
+"name": "Sample receiving + prep",
+"floor": 0,
+"rect": [
+105.7,
+11.9,
+107.3,
+12.1
+],
+"space": "z26",
+"access": "staff",
+"users": [
+"Researchers"
+],
+"people": null
+},
+{
+"key": "5.2_26",
+"name": "Sample receiving + prep",
+"floor": 0,
+"rect": [
+99.2,
+12.1,
+107.9,
+17.6
+],
+"space": "z26",
+"access": "staff",
+"users": [
+"Researchers"
+],
+"people": null
+},
+{
+"key": "_27",
+"name": "Plant room",
+"floor": 0,
+"rect": [
+99.4,
+-29.6,
+107.9,
+-24.1
+],
+"space": "z27",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "4.3_28",
+"name": "Teaching lab",
+"floor": 1,
+"rect": [
+69.4,
+0.4,
+77.9,
+5.9
+],
+"space": "z28",
+"access": "booked",
+"users": [
+"Students"
+],
+"people": 9
+},
+{
+"key": "6.12/6.13_29",
+"name": "Office service + archive",
+"floor": 1,
+"rect": [
+99.4,
+12.1,
+107.9,
+17.6
+],
+"space": "z29",
+"access": "staff",
+"users": [
+"Researchers"
+],
+"people": null
+},
+{
+"key": "5.3/5.4_30",
+"name": "Growth chambers + seed suite",
+"floor": 0,
+"rect": [
+108.1,
+-12.4,
+116.6,
+-7.1
+],
+"space": "z30",
+"access": "staff",
+"users": [
+"Researchers"
+],
+"people": null
+},
+{
+"key": "1.10_31",
 "name": "WC women",
 "floor": 0,
 "rect": [
-93,
-11.965,
-96,
-18
+46.1,
+9.1,
+50.9,
+17.6
 ],
-"space": "pwcW",
+"space": "z31",
 "access": "service",
 "users": [],
 "people": null
 },
 {
-"key": "pwcM",
+"key": "_32",
+"name": "Stairs",
+"floor": 0,
+"rect": [
+99.4,
+-9.0,
+105.0,
+-2.1
+],
+"space": "z32",
+"access": "way",
+"users": [],
+"people": null
+},
+{
+"key": "_33",
+"name": "Stairs",
+"floor": 1,
+"rect": [
+99.4,
+-9.0,
+105.0,
+-2.1
+],
+"space": "z33",
+"access": "way",
+"users": [],
+"people": null
+},
+{
+"key": "_34",
+"name": "Stair core",
+"floor": 0,
+"rect": [
+69.4,
+9.0,
+74.9,
+15.9
+],
+"space": "z34",
+"access": "way",
+"users": [],
+"people": null
+},
+{
+"key": "_35",
+"name": "Stair core",
+"floor": 1,
+"rect": [
+69.4,
+9.0,
+74.9,
+15.9
+],
+"space": "z35",
+"access": "way",
+"users": [],
+"people": null
+},
+{
+"key": "7.1/7.2_36",
+"name": "Foyer + break lounge",
+"floor": 0,
+"rect": [
+81.1,
+0.12,
+86.9,
+6.0
+],
+"space": "z36",
+"access": "booked",
+"users": [
+"Farmers"
+],
+"people": null
+},
+{
+"key": "3.2_37",
+"name": "Stage",
+"floor": 0,
+"rect": [
+96.0,
+6.1,
+98.9,
+17.6
+],
+"space": "z37",
+"access": "booked",
+"users": [
+"Farmers"
+],
+"people": null
+},
+{
+"key": "4.5_38",
+"name": "Study lounge",
+"floor": 1,
+"rect": [
+87.1,
+0.12,
+92.6,
+6.0
+],
+"space": "z38",
+"access": "booked",
+"users": [
+"Students"
+],
+"people": null
+},
+{
+"key": "1.10_39",
 "name": "WC men",
 "floor": 0,
 "rect": [
-96,
-11.965,
-99,
-18
+42.1,
+9.1,
+45.9,
+17.6
 ],
-"space": "pwcM",
+"space": "z39",
 "access": "service",
 "users": [],
 "people": null
 },
 {
-"key": "faid",
-"name": "First aid",
-"floor": 0,
+"key": "S_40",
+"name": "Storage",
+"floor": 1,
 "rect": [
-99,
-11.965,
-102,
-18
+51.1,
+0.4,
+56.6,
+5.9
 ],
-"space": "faid",
-"access": "open",
-"users": [],
-"people": null
-},
-{
-"key": "baby",
-"name": "Baby room",
-"floor": 0,
-"rect": [
-102,
-11.965,
-105,
-18
-],
-"space": "baby",
-"access": "open",
-"users": [],
-"people": null
-},
-{
-"key": "pkit",
-"name": "Cafe kitchen",
-"floor": 0,
-"rect": [
-105,
-11.965,
-111,
-15
-],
-"space": "pkit",
+"space": "z40",
 "access": "service",
 "users": [],
 "people": null
 },
 {
-"key": "pjan",
+"key": "_41",
+"name": "Stair core",
+"floor": 0,
+"rect": [
+51.1,
+9.0,
+56.6,
+14.4
+],
+"space": "z41",
+"access": "way",
+"users": [],
+"people": null
+},
+{
+"key": "_42",
+"name": "Stair core",
+"floor": 1,
+"rect": [
+51.1,
+9.0,
+56.6,
+14.4
+],
+"space": "z42",
+"access": "way",
+"users": [],
+"people": null
+},
+{
+"key": "9.2_43",
+"name": "Waste store",
+"floor": 0,
+"rect": [
+108.1,
+-17.9,
+116.6,
+-14.6
+],
+"space": "z43",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "_44",
+"name": "Backstage",
+"floor": 0,
+"rect": [
+94.1,
+0.4,
+98.9,
+5.9
+],
+"space": "z44",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "S_45",
 "name": "Storage",
 "floor": 0,
 "rect": [
-105,
-15,
-111,
-18
+35.1,
+11.1,
+38.9,
+17.6
 ],
-"space": "pjan",
+"space": "z45",
 "access": "service",
 "users": [],
 "people": null
 },
 {
-"key": "cafe",
-"name": "Cafe",
+"key": "1.9_46",
+"name": "First aid + baby room",
 "floor": 0,
 "rect": [
-93,
-0,
-111,
-9
+39.1,
+9.1,
+41.9,
+17.6
 ],
-"space": "atr0",
-"access": "open",
-"users": [
-"Visitors"
-],
-"people": 126
+"space": "z46",
+"access": "service",
+"users": [],
+"people": null
 },
 {
-"key": "cafe2",
-"name": "Cafe",
+"key": "S_47",
+"name": "Workshop store",
 "floor": 0,
 "rect": [
-93,
-9,
-105,
-10.315
+69.4,
+0.4,
+74.9,
+2.9
 ],
-"space": "atr0",
-"access": "open",
-"users": [
-"Visitors"
-],
+"space": "z47",
+"access": "service",
+"users": [],
 "people": null
 },
 {
-"key": "cafe3",
-"name": "Cafe",
+"key": "S_47",
+"name": "Workshop store",
 "floor": 0,
 "rect": [
-105,
-9,
-111,
-11.965
+72.1,
+2.9,
+74.9,
+5.9
 ],
-"space": "atr0",
+"space": "z47",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "5.5_48",
+"name": "WC women",
+"floor": 0,
+"rect": [
+99.2,
+2.1,
+104.9,
+5.9
+],
+"space": "z48",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "3.4/9.4_49",
+"name": "Technical + control room",
+"floor": 0,
+"rect": [
+90.1,
+0.4,
+93.9,
+5.9
+],
+"space": "z49",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "5.5_50",
+"name": "WC men",
+"floor": 0,
+"rect": [
+99.4,
+-1.9,
+104.9,
+1.9
+],
+"space": "z50",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "5.5_51",
+"name": "WC men",
+"floor": 1,
+"rect": [
+99.4,
+-1.9,
+104.9,
+1.9
+],
+"space": "z51",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "5.5_52",
+"name": "WC women",
+"floor": 1,
+"rect": [
+99.4,
+2.1,
+104.9,
+5.9
+],
+"space": "z52",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "S_53",
+"name": "Storage",
+"floor": 0,
+"rect": [
+51.1,
+14.6,
+56.6,
+17.6
+],
+"space": "z53",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "S_54",
+"name": "Store",
+"floor": 1,
+"rect": [
+51.1,
+14.6,
+56.6,
+17.6
+],
+"space": "z54",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "5.2_55",
+"name": "Chemical store",
+"floor": 0,
+"rect": [
+99.2,
+6.1,
+104.9,
+8.9
+],
+"space": "z55",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "9.1_56",
+"name": "Riser + server room",
+"floor": 0,
+"rect": [
+99.2,
+9.1,
+104.9,
+11.9
+],
+"space": "z56",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "_57",
+"name": "Passage",
+"floor": 0,
+"rect": [
+108.0,
+-14.4,
+116.6,
+-12.6
+],
+"space": "z57",
+"access": "way",
+"users": [],
+"people": null
+},
+{
+"key": "4.7/5.5_58",
+"name": "WC men",
+"floor": 0,
+"rect": [
+75.1,
+0.4,
+77.9,
+5.9
+],
+"space": "z58",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "4.7/5.5_59",
+"name": "WC women",
+"floor": 0,
+"rect": [
+78.1,
+0.4,
+80.9,
+5.9
+],
+"space": "z59",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "3.3_60",
+"name": "Chair store",
+"floor": 0,
+"rect": [
+87.1,
+0.4,
+89.9,
+5.9
+],
+"space": "z60",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "7.5_61",
+"name": "Changing room women",
+"floor": 0,
+"rect": [
+99.4,
+-20.9,
+104.9,
+-18.1
+],
+"space": "z61",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "7.5_62",
+"name": "Changing room men",
+"floor": 0,
+"rect": [
+99.4,
+-23.9,
+104.9,
+-21.1
+],
+"space": "z62",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "4.4_63",
+"name": "Prep room",
+"floor": 1,
+"rect": [
+78.1,
+0.4,
+80.9,
+5.9
+],
+"space": "z63",
+"access": "booked",
+"users": [
+"Students"
+],
+"people": null
+},
+{
+"key": "4.7/5.5_64",
+"name": "WC women",
+"floor": 1,
+"rect": [
+84.1,
+0.4,
+86.9,
+5.9
+],
+"space": "z64",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "4.7/5.5_65",
+"name": "WC men",
+"floor": 1,
+"rect": [
+81.1,
+0.4,
+83.9,
+5.9
+],
+"space": "z65",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "6.4_66",
+"name": "Director",
+"floor": 1,
+"rect": [
+99.4,
+6.1,
+104.9,
+8.9
+],
+"space": "z66",
+"access": "staff",
+"users": [
+"Researchers"
+],
+"people": null
+},
+{
+"key": "6.1_67",
+"name": "Lead researchers' office",
+"floor": 1,
+"rect": [
+99.4,
+9.1,
+104.9,
+11.9
+],
+"space": "z67",
+"access": "staff",
+"users": [
+"Researchers"
+],
+"people": null
+},
+{
+"key": "S_68",
+"name": "Storage",
+"floor": 0,
+"rect": [
+84.1,
+13.1,
+86.9,
+17.6
+],
+"space": "z68",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "7.4_69",
+"name": "Janitor room",
+"floor": 0,
+"rect": [
+84.1,
+9.1,
+86.9,
+12.9
+],
+"space": "z69",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "7.3_70",
+"name": "Staff kitchen",
+"floor": 1,
+"rect": [
+113.1,
+-11.9,
+116.6,
+-9.1
+],
+"space": "z70",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "S_71",
+"name": "Storage",
+"floor": 0,
+"rect": [
+69.4,
+16.1,
+74.9,
+17.6
+],
+"space": "z71",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "S_72",
+"name": "Store",
+"floor": 1,
+"rect": [
+69.4,
+16.1,
+74.9,
+17.6
+],
+"space": "z72",
+"access": "service",
+"users": [],
+"people": null
+},
+{
+"key": "9.4_73",
+"name": "Info",
+"floor": 0,
+"rect": [
+69.4,
+3.1,
+71.9,
+5.9
+],
+"space": "z73",
 "access": "open",
 "users": [
 "Visitors"
@@ -1367,178 +1726,328 @@
 "people": null
 },
 {
-"key": "ex1b",
-"name": "Exhibition, first floor",
-"floor": 1,
+"key": "9.4_74",
+"name": "Security",
+"floor": 0,
 "rect": [
-60,
-0,
-63,
-18
+35.1,
+9.1,
+38.9,
+10.9
 ],
-"space": "ex1",
-"access": "open",
-"users": [
-"Visitors"
-],
-"people": null
-},
-{
-"key": "ex1",
-"name": "Exhibition, first floor",
-"floor": 1,
-"rect": [
-63,
-0,
-81,
-18
-],
-"space": "ex1",
-"access": "open",
-"users": [
-"Visitors"
-],
-"people": 240
-},
-{
-"key": "galA",
-"name": "Gallery + visitors' lounge",
-"floor": 1,
-"rect": [
-81,
-9,
-88.69,
-18
-],
-"space": "gal",
-"access": "open",
-"users": [
-"Visitors"
-],
-"people": null
-},
-{
-"key": "galC",
-"name": "Gallery + visitors' lounge",
-"floor": 1,
-"rect": [
-88.69,
-9,
-93,
-10.24
-],
-"space": "gal",
-"access": "open",
-"users": [
-"Visitors"
-],
-"people": null
-},
-{
-"key": "pst1",
-"name": "Vertical circulation",
-"floor": 1,
-"rect": [
-88.69,
-10.24,
-93,
-18
-],
-"space": "gal",
-"access": "open",
+"space": "z74",
+"access": "service",
 "users": [],
 "people": null
 }
 ],
 "decks": [
 {
-"name": "staff terrace in the west face",
-"floor": 1,
-"rect": [
--12.0,
--18.0,
--6.0,
--9.0
-]
-},
-{
-"name": "deck between the bodies",
-"floor": 1,
-"rect": [
-6.0,
--10.5,
-12.0,
-0.0
-]
-},
-{
-"name": "gallery deck",
-"floor": 1,
-"rect": [
-12.0,
--3.0,
+"name": "floor slab",
+"floor": 0,
+"rings": [
+[
+[
+45.01,
+-3.0
+],
+[
 30.0,
-0.0
-]
-},
-{
-"name": "cafe terrace on the roof",
-"floor": 1,
-"rect": [
-93.0,
-0.0,
-111.0,
-18.0
-]
-},
-{
-"name": "lab porch under the glass box",
-"floor": 0,
-"rect": [
-6.0,
--18.0,
-12.0,
+-3.01
+],
+[
+29.99,
+-0.01
+],
+[
+11.99,
+-0.01
+],
+[
+11.99,
+18.01
+],
+[
+117.0,
+18.01
+],
+[
+117.01,
+-30.0
+],
+[
+98.99,
+-30.0
+],
+[
+98.99,
+-18.01
+],
+[
+92.99,
+-18.0
+],
+[
+92.99,
 -9.0
+],
+[
+98.99,
+-8.99
+],
+[
+98.99,
+-0.01
+],
+[
+45.01,
+-0.01
+],
+[
+45.01,
+-3.0
+]
+],
+[
+[
+103.43,
+-4.31
+],
+[
+101.61,
+-4.31
+],
+[
+101.61,
+-6.13
+],
+[
+103.43,
+-6.13
+],
+[
+103.43,
+-4.31
+]
+],
+[
+[
+71.61,
+11.87
+],
+[
+73.43,
+11.87
+],
+[
+73.43,
+13.69
+],
+[
+71.61,
+13.69
+],
+[
+71.61,
+11.87
+]
+],
+[
+[
+54.79,
+12.59
+],
+[
+52.91,
+12.59
+],
+[
+52.91,
+10.71
+],
+[
+54.79,
+10.71
+],
+[
+54.79,
+12.59
+]
+]
 ]
 },
 {
-"name": "court between the blocks",
-"floor": 0,
-"rect": [
-6.0,
-0.0,
-12.0,
-18.0
-]
-},
-{
-"name": "covered yard under the new part",
-"floor": 0,
-"rect": [
-48.0,
-0.0,
-60.0,
-18.0
-]
-},
-{
-"name": "public terrace",
-"floor": 0,
-"rect": [
+"name": "floor slab",
+"floor": 1,
+"rings": [
+[
+[
+56.61,
+9.01
+],
+[
+69.07,
+8.99
+],
+[
+69.39,
+9.01
+],
+[
+69.4,
+9.67
+],
+[
+73.63,
+9.67
+],
+[
+73.63,
+15.89
+],
+[
+69.4,
+15.89
+],
+[
+69.4,
+17.61
+],
+[
+116.61,
+17.61
+],
+[
+116.61,
+-29.61
+],
+[
+99.39,
+-29.61
+],
+[
+99.39,
+-18.01
+],
+[
+98.99,
+-18.0
+],
+[
+98.99,
+-10.51
+],
+[
+92.99,
+-10.51
+],
+[
+92.99,
+-3.01
+],
+[
+87.0,
+-3.01
+],
+[
+86.99,
+0.11
+],
+[
 81.0,
--3.0,
-117.0,
-0.0
+0.11
+],
+[
+80.99,
+0.39
+],
+[
+69.4,
+0.39
+],
+[
+69.39,
+5.99
+],
+[
+56.89,
+5.99
+],
+[
+56.88,
+0.11
+],
+[
+45.0,
+0.11
+],
+[
+44.99,
+0.39
+],
+[
+12.4,
+0.39
+],
+[
+12.39,
+17.6
+],
+[
+56.6,
+17.61
+],
+[
+56.6,
+14.39
+],
+[
+51.01,
+14.39
+],
+[
+51.01,
+10.51
+],
+[
+56.6,
+10.51
+],
+[
+56.61,
+9.01
 ]
-},
-{
-"name": "public east cafe terrace",
-"floor": 0,
-"rect": [
-111.0,
-0.0,
-117.0,
-9.0
+],
+[
+[
+99.01,
+-9.11
+],
+[
+99.4,
+-8.33
+],
+[
+103.63,
+-8.33
+],
+[
+103.63,
+-2.11
+],
+[
+99.4,
+-2.11
+],
+[
+99.01,
+-1.3
+],
+[
+99.01,
+-9.11
+]
+]
 ]
 }
 ],
@@ -1546,23 +2055,24 @@
 {
 "name": "Public entrance",
 "at": [
-83.5,
-0.0
+57.0,
+7.5
 ]
 },
 {
 "name": "Conference and teaching",
 "at": [
-28.5,
-0.0
+69.0,
+7.5
 ]
 },
 {
 "name": "Laboratories",
 "at": [
-12.0,
+93.0,
 -13.5
 ]
 }
-]
+],
+"turn": 90
 }

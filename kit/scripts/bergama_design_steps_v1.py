@@ -39,7 +39,7 @@ NODES = {"N1": 465, "N2": 1190, "N3": 1700, "N4": 2380, "N5": 3670, "N6": 4705} 
 SAY = {"step_1_october": ["Planting on both banks ties the stream, the town and the", "monuments into one ecological corridor."],
        "step_2_november": ["Six places open the town to the water. The feedback:", "too much paving, too little green."],
        "step_3_december": ["The six places stay, inside one green landscape: about twice", "the planted ground. Paving is left for paths and squares."],
-       "step_4_n6": ["The critique asked for one building instead of two: laboratory", "education and public wing now meet under one roof."]}
+       "step_4_n6": ["The critique asked for one building instead of two: laboratory,", "education and public wing now meet under one roof."]}
 
 
 def m2mm(p):

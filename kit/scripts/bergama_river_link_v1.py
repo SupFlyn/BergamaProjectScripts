@@ -33,6 +33,9 @@ VB = Z.PLAN["artboard"][0]                                                   # w
 PLACE = {"begum": {"origin": (30523.937, 31516.079), "rot": 321.588, "offset": (54, -77), "court": (44.0, 10.0), "file": "link_to_the_river", "at": (0.5, 0.40), "win": 230.0, "left": ("stream",),
                    # views = cameras of the pictures on the sheet (place, looks to)
                    "levels": [("±0.00 = +54.48", (76.0, 38.0))], "views": [("Title", (38, -61.5), (40, 6)), ("3", (68, -52.5), (29, -9))]},
+         # N6: zone plan v27, model v122 in building metres; the place is a proposal, floor 0.00 = +50.40 the highest ground under it. 1:1000 in a box of 177 x 150 mm
+         "n6": {"origin": (30887.153, 31207.937), "rot": 325.1244, "offset": (0, 0), "court": (63.0, -2.0), "say": "Entrance", "at": (0.52, 0.40), "win": 152.2, "file": "site_plan_1_1000", "title": "Site plan 1:1000",
+                "levels": [("±0.00 = +50.40", (80.0, 26.0))]},
          "hub": {"origin": (29695.203, 32668.687), "rot": 310.094, "offset": (14, 1), "court": (44.5, 18.5), "say": "Entrance", "at": (0.58, 0.315), "win": 261.0, "file": "link_to_the_river",
                  # two ways in, drawn as one figure: the space between the blocks and the ramp that starts there and runs along the stream front; the way to the stream is measured from the foot of the ramp
                  "figure": [(39.6, 14.0, 49.6, 28.0), (39.45, -2.2, 42.2, 21.0), (42.2, -2.2, 88.7, 0.2)], "tip": ((88.7, -1.0), (93.2, -1.0)), "from": {"stream": (40.8, -4.0)}, "under": ("Ramp up", (90.0, -5.5)),
@@ -172,6 +175,8 @@ def main():
         t = on(p[-1:])[0]
         left = name in P.get("left", ())
         s.text(t[0] + (-4 if left else 4), t[1] + (4.5 if name == "stream" else 2.5), "Stream" if name == "stream" else "Street", "drawing_label", bold=True, al="r" if left else "l", halo=True)
+    if "title" in P:
+        s.text(3, H - 3, P["title"], "drawing_title", halo=True)
     for t, p in P.get("names", []):
         x, y = on(plan([p]))[0]
         s.text(x, y, t, "drawing_label", al="c", halo=True)

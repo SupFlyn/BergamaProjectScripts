@@ -26,7 +26,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bergama_building_axo_v1 as A
 
-ROT = {"begum": 321.588, "hub": 310.094}                                            # degrees counter-clockwise on the site: MB_TABLE of the site model script
+ROT = {"begum": 321.588, "hub": 310.094, "n6": 325.1244}                                            # degrees counter-clockwise on the site: MB_TABLE of the site model script
 LAT = 39.11952                                                      # bergama_environment.json
 TILT = 23.44                                                        # degrees, tilt of the earth's axis
 MM, CAP = 72 / 25.4, 0.716
@@ -43,8 +43,8 @@ def view(az=-45.0):
 
 
 # box, columns, drawn mm per m, open ground between the volumes (x0 y0 x1 y1, model m; a ramp also has its height at x0 and x1), words of the three steps
-IDEA = {"n6": {"box": (88.25, 105.0), "cols": 1, "k": 0.45, "open": [(23.2, 33.0, 28.8, 51.0), (65.2, 33.0, 76.8, 51.0)], "h": 3.3,
-               "say": ["Research, teaching, public", "Open ground between", "One roof over all three"]},
+IDEA = {"n6": {"box": (88.25, 105.0), "cols": 1, "k": 0.45, "open": [(57.0, 0.0, 69.0, 18.0)], "h": 3.3, "close": 2,
+               "say": ["Public, teaching, labs", "An open way through", "One roof over all"]},
         # court = open ground between the houses; ways = lines from it to the street and to the stream, m; lift = roofs drawn lifted
         "begum": {"box": (341.0, 76.0), "k": 0.98, "h": 2.9, "court": (28.5, 3.5, 56.5, 21.4), "ways": [[(42.5, 12.5), (25.6, 18.5), (25.6, 44.0)], [(42.5, 12.5), (42.5, -14.0)]], "lift": 9.0,
                   "say": ["1  Four houses", "2  They make room for a court", "3  Street and stream meet in it", "4  Folded roofs shelter it all"]},
@@ -86,7 +86,12 @@ def roof_planes(todo):
     rows = []
     for t, ar, u in out.values():
         q = np.concatenate(t)
-        rows.append({"box": (*q[:, :2].min(0), *q[:, :2].max(0)), "fall": (u[0] / u[2], u[1] / u[2]), "low": q[:, 2].min(), "high": q[:, 2].max(), "m2": ar, "tri": t})
+        b, g = (*q[:, :2].min(0), *q[:, :2].max(0)), A.unary_union([A.Polygon(s[:, :2]).buffer(0.001) for s in t])
+        ys = [b[1], b[3]] if g.area > 0.99 * (b[2] - b[0]) * (b[3] - b[1]) else sorted({round(float(y), 2) for y in q[:, 1]})       # an L is cut into rectangles
+        for y0, y1 in zip(ys, ys[1:]):
+            c = g.intersection(A.rect_of(b[0], y0 + 0.01, b[2], y1 - 0.01)).bounds if len(ys) > 2 else b
+            c = (c[0], y0, c[2], y1)
+            rows.append({"box": c, "fall": (u[0] / u[2], u[1] / u[2]), "low": q[:, 2].min(), "high": q[:, 2].max(), "m2": ar if len(ys) == 2 else (c[2] - c[0]) * (y1 - y0), "tri": t})
     return sorted(rows, key=lambda r: r["box"][0])
 
 
@@ -106,7 +111,7 @@ def follow(rows, step=0.25):
                     tx = ((q[2] if fx > 0 else q[0]) - x) / fx if abs(fx) > 1e-3 else 1e9
                     ty = ((q[3] if fy > 0 else q[1]) - y) / fy if abs(fy) > 1e-3 else 1e9
                     x, y = x + fx * min(tx, ty), y + fy * min(tx, ty)
-                    n = at(x + math.copysign(0.05, fx), y) if tx < ty else None
+                    n = at(x + math.copysign(0.05, fx), y) if tx < ty else at(x, y + math.copysign(0.05, fy))
                     if n is None:
                         eaves += dm
                         break
@@ -128,7 +133,7 @@ def arrow(p, X, Y, a, f, n, mm, col):
 def roof(key, todo, out, px):
     W, H = 136.0, 255.0
     rain = A.load("water_balance_key_figures.json")["climate"]["rain_normal_mm"]
-    R, v = view()
+    R, v = view(A.SHEET[key].get("az", -45))
     sun = -v * 0.35 + R[0] * -0.80
     sun = np.array([sun[0], sun[1], math.tan(math.radians(48)) * math.hypot(sun[0], sun[1])])
     sun /= np.linalg.norm(sun)
@@ -171,8 +176,8 @@ def roof(key, todo, out, px):
     if abs(v + e - sum(r["m2"] for r in rows)) > 0.01 * (v + e):
         A.log("FLAG areas do not add up: %.0f followed, %.0f in the planes" % (v + e, sum(r["m2"] for r in rows)))
     yb = Y(min(r["box"][1] for r in rows))
-    for i, l in enumerate(("Average rain in a year, %.1f mm" % rain, "Whole roof {:,.0f} m²: {}".format(v + e, m3(v + e)), "Four valleys %s, eaves %s" % (m3(v), m3(e)))):
-        text(p, W, yb - 11.5 + 5 * i, l, "small_room", 0, "r")
+    for i, l in enumerate(("Average rain in a year, %.1f mm" % rain, "Whole roof {:,.0f} m²: {}".format(v + e, m3(v + e)), "%s valleys %s, eaves %s" % (("One", "Two", "Three", "Four")[len(valley) - 1], m3(v), m3(e)))):
+        text(p, *((0, yb - 11.5 + 5 * i, l, "small_room") if "az" in A.SHEET[key] else (W, yb - 11.5 + 5 * i, l, "small_room", 0, "r")))
     if yb > H:
         A.log("FLAG the plan ends at %.0f mm, the box at %.0f" % (yb, H))
     d.save(os.path.join(out, "structure_roof_water.pdf"), garbage=4, deflate=True)
@@ -181,7 +186,7 @@ def roof(key, todo, out, px):
 def idea(key, todo, out, px):
     O = IDEA[key]
     W, H = O["box"]
-    R, v = view()
+    R, v = view(A.SHEET[key].get("az", -45))
     sun = -v * 0.35 + R[0] * -0.80
     sun = np.array([sun[0], sun[1], math.tan(math.radians(48)) * math.hypot(sun[0], sun[1])])
     sun /= np.linalg.norm(sun)
@@ -191,7 +196,7 @@ def idea(key, todo, out, px):
     for i, z in enumerate(A.SHEET[key]["levels"]):
         g = A.unary_union([A.rect_of(q["rect"][0] + dx, q["rect"][1] + dy, q["rect"][2] + dx, q["rect"][3] + dy) for q in rooms if q["floor"] == i]).buffer(0.4, join_style=2).buffer(-0.2, join_style=2)
         if i:                                                       # voids over the ground floor belong to the volume
-            g = g.buffer(6, join_style=2).buffer(-6, join_style=2)
+            g = g.buffer(O.get("close", 6), join_style=2).buffer(-O.get("close", 6), join_style=2)
             if O.get("upper") == "roof":                            # small voids or big ones: here the high roofs give the outline
                 g = A.unary_union([A.rect_of(*q["box"]) for q in roof_planes(todo) if q["low"] > z + 2]).buffer(-0.3, join_style=2)
         for q in getattr(g, "geoms", [g]):
@@ -212,7 +217,7 @@ def idea(key, todo, out, px):
         a, b, c = (60.0, h - 1, 0) if side else (w, h - 8, 8)
         I, *_ = A.render(say, [parts], R, sun, O["k"], a, b, px, frame=frame)
         put(p, I, x, y + c, a, b, out, "_idea%d" % (i + 1))
-        text(p, x + w if side else x, y + 5, say, "drawing_label", 1, "r" if side else "l")
+        text(p, x + w if side else x, y + (h - 2 if "az" in A.SHEET[key] else 5), say, "drawing_label", 1, "r" if side else "l")
         if width(say, "drawing_label", 1) > w:
             A.log("FLAG the words '%s' are wider than their picture" % say)
     d.save(os.path.join(out, "idea.pdf"), garbage=4, deflate=True)
@@ -351,7 +356,7 @@ def court(key, todo, out, px):
 
 def sun(key, todo, out, px):
     W, H = [float(v) for v in A.arg("--box", "152.2x76").split("x")]
-    R, _v = view()
+    R, _v = view(A.SHEET[key].get("az", -45))
     a = math.radians(90 - ROT[key])                                 # north in the axes of the building file
     north = np.array((math.cos(a), math.sin(a), 0))
     d = fitz.open()

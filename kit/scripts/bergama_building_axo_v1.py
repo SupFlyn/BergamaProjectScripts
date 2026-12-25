@@ -38,7 +38,7 @@ SHADE = 0.72                                                        # what stays
 SKIP = re.compile(r"^SITE")
 TONE = {"open": "room_public", "booked": "room_lab", "staff": "room_lab", "service": "room_service"}      # access -> room pen; the rest stays white
 # name of the sheet box -> mm, layers in it from top to bottom; high = a one-storey part is higher than the first floor; lift = m on the page between two layers; k = mm per m; shift = rooms file -> model
-SHEET = {"n6": {"levels": [0.0, 3.5], "k": 1.04, "lift": 57.0, "shift": (17, 33),
+SHEET = {"n6": {"levels": [0.0, 3.5], "k": 1.1, "lift": 56.0, "shift": (0, 0), "az": -135,      # az = where the viewer stands, degrees; the others -45
                 "boxes": {"exploded_axonometry": ((136, 255), ["Roof", "Timber structure", "First floor", "Ground floor"])}},
          "begum": {"levels": [0.0, 3.0], "k": 2.6, "lift": 34.0, "shift": (0, 0),
                    "corners": [(0.5, 6.4), (0.5, 22.3), (68.2, 32.4), (87.7, 16.0)],
@@ -256,7 +256,7 @@ def main():
     os.makedirs(out, exist_ok=True)
     O = SHEET[key]
     lev = O["levels"]
-    v = np.array((1.0, -1.0, 0)) / math.sqrt(2)                     # from the building to the viewer, in plan
+    v = np.array((math.cos(math.radians(O.get("az", -45))), math.sin(math.radians(O.get("az", -45))), 0))      # from the building to the viewer, in plan
     e = math.radians(35.264)
     R = np.array([np.cross((0, 0, 1), v), -math.sin(e) * v + (0, 0, math.cos(e)), math.cos(e) * v + (0, 0, math.sin(e))])
     sun = -v * 0.35 + R[0] * -0.80
@@ -391,6 +391,8 @@ def page(name, fp, w, h, layers, lo, hi, O, out):
         if "names" in O:                                            # beside the left end of its layer
             x, y = O["names"][s]
             x, y = max(0, x - 8 - fitz.Font(fontfile=font).text_length(O.get("say", {}).get(s, s), size) / MM), y + 1.2
+        elif O.get("az") == -135:                                   # the free corner is at the lower right
+            x = w - fitz.Font(fontfile=font).text_length(s, size) / MM - 0.5
         p.insert_text((x * MM, y * MM), O.get("say", {}).get(s, s), fontsize=T["drawing_label"] / 0.716 * MM, fontname="FB", fontfile=font, color=tuple(INK / 255))
     d.save(os.path.join(out, name + ".pdf"), garbage=4, deflate=True)
 
