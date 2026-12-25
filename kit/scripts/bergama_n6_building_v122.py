@@ -11,6 +11,8 @@ Method and parts = v121 (history of v66..v121 in the docstring of bergama_n6_bui
 - entrance atrium x 57..69 open to the roof (Aras "Open the yard to the roof"), bridge on the first floor.
 - main terrace = flat roof at +3.50 over the laboratory rooms y -30..-18 (instead of the low tail roof).
 - ONE folded roof over the whole length, highest over the entrance atrium; fold levels, eaves and V columns are DESIGN (Claude).
+- timber rails at the foot and the head of every glass wall and posts beside its doors (Aras 25 Dec "Only rails and door
+  posts"), single panes kept; glass_frames().
 - a wall under a passing slab ends under it; guard rails keep 2 mm off walls and are never used to line up a storey wall.
 
 Run on the PC with Archicad 30 + Tapir (3.1.0 or newer), with the own Archicad on port N:
@@ -53,6 +55,9 @@ POST_LEAN = 10.0          # public terrace V posts lean this many degrees (hub v
 MAXRUN = 8.0              # longest beam run without a support before a post is added
 WALL_INT = 0.20
 GLASS_T = 0.12
+FRAME_H, DOOR_POST = 0.10, 0.08   # timber rails at the foot and the head of every glass wall / posts beside its doors (Aras
+                          # 25 Dec "Only rails and door posts"; both sizes my choice). The panes stay single, no mullions
+FRAME_MAT = u"Bergama timber frame"
 CEIL_H = 2.7              # ceiling of small rooms
 OV = 0.6                  # eave overhang
 LAP = 0.10                # neighbouring roof plates lap this far over each tooth / fold line. First v35 run: plates that
@@ -1798,8 +1803,8 @@ def build(ac):
     # ---- v118: rail shoe + cap get their own building material = a copy of the metal found above with the LOWEST
     # junction priority, so every wall a rail end runs into cuts the metal exactly as it cuts the glass pane
     rail_glass = glass                                  # v119: the rail panes get a low-priority copy of the glass too
-    def low_copy(src, name):
-        """v118/v119: building material name = copy of src (fill, pens, surface) with junction priority 1; its id or None"""
+    def low_copy(src, name, prio=1):
+        """v118/v119: building material name = copy of src (fill, pens, surface) with its own junction priority; its id or None"""
         try:
             row = None
             for fields_ in (["cutFillIndex", "cutFillPen", "cutFillBackgroundPen", "cutSurfaceIndex"], ["cutFillIndex", "cutFillPen", "cutFillBackgroundPen"]):
@@ -1811,7 +1816,7 @@ def build(ac):
                         break
                 except Exception:
                     row = None
-            bm_ = {"name": name, "connPriority": 1}
+            bm_ = {"name": name, "connPriority": prio}
             for k_ in ("cutFillIndex", "cutFillPen", "cutFillBackgroundPen", "cutSurfaceIndex"):
                 if row and row.get(k_) is not None:
                     bm_[k_] = row[k_]
@@ -1819,7 +1824,7 @@ def build(ac):
             got_ = next((at for at in ac.t("GetAttributesByType", {"attributeType": "BuildingMaterial"}).get("attributes") or []
                          if at.get("name") == name), None)
             if got_:
-                log("guard rails: own building material %s, junction priority 1 (%s)" % (name, ", ".join(sorted(k for k in bm_ if k not in ("name", "connPriority"))) or "no fill / surface copied  FLAG"))
+                log("own building material %s, junction priority %d (%s)" % (name, prio, ", ".join(sorted(k for k in bm_ if k not in ("name", "connPriority"))) or "no fill / surface copied  FLAG"))
                 return got_.get("attributeId") or {"guid": got_.get("guid")}
             log("FLAG %s not found after creating it: the template material stays (rail ends may run into walls)" % name)
         except Exception as ex:
@@ -1829,6 +1834,7 @@ def build(ac):
         metal = low_copy(metal, RAIL_MAT) or metal
     if glass:
         rail_glass = low_copy(glass, RAIL_GLASS) or glass
+    frame = (low_copy(wood, FRAME_MAT, 800) or wood) if wood else None      # above the glass, so a joint never cuts the timber
     if not inner:
         log("FLAG material %s not found: inside walls keep the wall default" % INNER_MAT)
     if not glass:
@@ -2375,6 +2381,136 @@ def build(ac):
             log("FLAG %d infill pieces not trimmed: %d SubtractionUpwards links added instead" % (len(short), len(links)))
         except Exception as ex:
             log("FLAG %d infill pieces not trimmed and links refused: %s" % (len(short), ex))
+    # ---- timber rails and door posts of the glass walls (Aras 25 Dec "Only rails and door posts"): beams at the foot (left
+    # out at the doors) and at the head (along the roof underside), upright posts beside the doors, all inside the thickness
+    # of the glass and cut out of it by links. Their plan lines are off: the plans keep the plain glass line
+    def glass_frames():
+        ok_w = [(s_, d_) for s_, d_ in zip(WS, W) if s_.get("guid") and s_.get("tag") != "guard rail"]
+        bx_ = [(s_, q) for (s_, _d), q in zip(ok_w, boxes([s_["guid"] for s_, _d in ok_w])) if q]
+        glz = [(s_, q) for s_, q in bx_ if s_["k"][0] == "gl"]
+        BM, PO = [], []                                  # beams: (data, z low, z high, roof facets, run) / posts: (data, top z, run)
+        n_run, n_door = 0, 0
+        for s_, q in glz:
+            if s_.get("tag") == "roof infill":
+                continue
+            v = s_["ax"] == "v"
+            c0, c1, lo, hi = (q["xMin"], q["xMax"], q["yMin"], q["yMax"]) if v else (q["yMin"], q["yMax"], q["xMin"], q["xMax"])
+            for o_, b_ in bx_:                           # an end inside a crossing wall stops at that wall's face
+                if o_["ax"] == s_["ax"] or o_["fl"] != s_["fl"] or (v and o_["k"][0] == "gl"):
+                    continue
+                e0, e1, a0, a1 = (b_["yMin"], b_["yMax"], b_["xMin"], b_["xMax"]) if v else (b_["xMin"], b_["xMax"], b_["yMin"], b_["yMax"])
+                if not (a0 - 0.01 <= (c0 + c1) / 2.0 <= a1 + 0.01):
+                    continue
+                if e0 - 0.005 <= lo < e1:
+                    lo = e1
+                if e0 < hi <= e1 + 0.005:
+                    hi = e0
+            n_run += 1
+            mid, wd, z0 = (c0 + c1) / 2.0, c1 - c0, q["zMin"]
+            pt = (lambda t: P(mid, t)) if v else (lambda t: P(t, mid))
+            zr = lambda t: [under(c_, t, s_["fl"]) if v else under(t, c_, s_["fl"]) for c_ in (c0, c1)]
+            base = {"floorIndex": s_["fl"], "width": round(wd, 4), "anchorPoint": "TopCenter", "circleBased": False,
+                    "isWidthAndHeightLinked": False, "begCut": {"cutType": "Vertical"}, "endCut": {"cutType": "Vertical"}}
+            if frame:
+                base["buildingMaterialId"] = frame
+            def beam(a, b, za, zb, h, fac=()):
+                if b - a < 0.05:
+                    return
+                if za > zb:
+                    a, b, za, zb = b, a, zb, za          # always from the low end up
+                d = dict(base, begCoordinate=pt(a), endCoordinate=pt(b), zCoordinate=round(za, 4), height=round(h, 4))
+                if zb - za > 1e-3:
+                    d.update({"isSlanted": True, "slantAngle": round(math.atan((zb - za) / abs(b - a)), 6)})
+                BM.append((d, za - h, zb, list(fac), (s_["fl"], s_["ax"], c0, c1, min(a, b), max(a, b))))
+            # foot rail, open at the doors; posts 0.04 beside the opening = at the edge of the door frame
+            cuts = []
+            for kind, p, w, h, _sill in s_["ops"]:
+                if kind != "door":
+                    log("FLAG glass frame: a %s in the glass wall at %.2f is not framed" % (kind, s_["c"]))
+                    continue
+                n_door += 1
+                for sg in (-1.0, 1.0):
+                    e_ = p + sg * (w / 2.0 + 0.04 + DOOR_POST / 2.0)
+                    if not (lo + DOOR_POST / 2.0 - 0.001 <= e_ <= hi - DOOR_POST / 2.0 + 0.001):
+                        log("FLAG glass frame: no room for a post beside the door at %.2f / %.2f (floor %d)" % (s_["c"], p, s_["fl"]))
+                        continue
+                    zt = min(zr(e_)) - 0.06 if s_["k"][3] == "roof" else q["zMax"] - FRAME_H
+                    d = {"coordinates": dict(pt(e_), z=round(z0, 4)), "height": round(zt - z0, 4),
+                         "width": round(wd if v else DOOR_POST, 4), "depth": round(DOOR_POST if v else wd, 4), "coreAnchor": "Center",
+                         "circleBased": False, "isWidthAndHeightLinked": False, "isSlanted": False}
+                    if frame:
+                        d["buildingMaterialId"] = frame
+                    PO.append((d, zt, (s_["fl"], s_["ax"], c0, c1, e_, e_)))
+                cuts.append((p - w / 2.0 - 0.04 - DOOR_POST, p + w / 2.0 + 0.04 + DOOR_POST))
+            t = lo
+            for a_, b_ in sorted(cuts) + [(hi, hi)]:
+                beam(t, a_, z0 + FRAME_H, z0 + FRAME_H, FRAME_H)
+                t = max(t, b_)
+            # head rail: level under a floor; under the roof it follows each roof plane, 0.03 into it and cut by it
+            if s_["k"][3] != "roof":
+                beam(lo, hi, q["zMax"], q["zMax"], FRAME_H)
+                continue
+            br = [lo] + [x_ for x_, _z in N6_RP if not v and lo + 0.05 < x_ < hi - 0.05] + [hi]
+            for a_, b_ in zip(br, br[1:]):
+                za, zb = zr(a_ + 1e-4), zr(b_ - 1e-4)
+                if None in za + zb:
+                    log("FLAG glass frame: no roof over the head rail at %.2f (%.2f..%.2f)" % (s_["c"], a_, b_))
+                    continue
+                m_ = (mid, (a_ + b_) / 2.0) if v else ((a_ + b_) / 2.0, mid)
+                fac = [i for i, p_ in enumerate(PL) if rg[i] and p_["lvl"] == s_["fl"] and p_.get("abc") and in_facet(p_, *m_)]
+                beam(a_, b_, max(za) + 0.03, max(zb) + 0.03, FRAME_H + 0.03 + max(za) - min(za), fac)
+
+        def off(guids, want):
+            """how many boxes miss the wanted lowest / highest point by more than 0.02, and the first of them"""
+            bad = [(w_, b_) for w_, b_ in zip(want, boxes(guids)) if not b_ or abs(b_["zMin"] - w_[0]) > 0.02 or abs(b_["zMax"] - w_[1]) > 0.02]
+            return len(bad), (" e.g. wanted z %.2f..%.2f, got %s" % (bad[0][0][0], bad[0][0][1], "no box" if not bad[0][1] else
+                              "%.2f..%.2f" % (bad[0][1]["zMin"], bad[0][1]["zMax"]))) if bad else ""
+        bg = retry("CreateBeams", "beamsData", [b_[0] for b_ in BM], "timber rails of the glass walls", ("begCut", "endCut"))
+        pg = ac.create("CreateColumns", "columnsData", [p_[0] for p_ in PO], "timber posts beside the doors in glass walls")
+        for what, gs, want in (("rails", bg, [(b_[1], b_[2]) for b_ in BM]), ("door posts", pg, [(p_[0]["coordinates"]["z"], p_[1]) for p_ in PO])):
+            pr = [(g, w_) for g, w_ in zip(gs, want) if g]
+            n_b, eg = off([g for g, _w in pr], [w_ for _g, w_ in pr])
+            log("glass frames, %s: %d of %d made, %d at another height than planned%s%s" % (
+                what, len(pr), len(want), n_b, eg, "" if len(pr) == len(want) and not n_b else "  FLAG"))
+        try:
+            r = ac.t("ModifyBeams", {"beamsWithDetails": [{"elementId": {"guid": g}, "showContourLines": "HideAlways", "showReferenceAxis": "HideAlways"} for g in bg if g]})
+            n_b = sum(1 for e in (r.get("executionResults") or []) if isinstance(e, dict) and e.get("success") is False)
+            log("rails: plan lines off%s" % ("  FLAG %d refused" % n_b if n_b else ""))
+        except Exception as ex:
+            log("FLAG rails: plan lines not switched off: %s" % str(ex)[:200])
+        links = []
+        L_ = lambda t_, o_, op: links.append({"targetId": {"guid": t_}, "operatorId": {"guid": o_}, "operation": op})
+        def on(r_, s_, q):
+            fl, ax, c0, c1, a, b = r_
+            l0, l1, a0, a1 = (q["xMin"], q["xMax"], q["yMin"], q["yMax"]) if ax == "v" else (q["yMin"], q["yMax"], q["xMin"], q["xMax"])
+            return s_["fl"] == fl and s_["ax"] == ax and abs(l0 - c0) < 0.01 and abs(l1 - c1) < 0.01 and min(a1, b) - max(a0, a) > -1e-6
+        for g, (_d, z_, _t, fac, r_) in zip(bg, BM):
+            if not g:
+                continue
+            for i in fac:
+                L_(g, rg[i], "SubtractionUpwards")
+            for s_, q in glz:
+                if on(r_, s_, q):
+                    L_(s_["guid"], g, "SubtractionUpwards" if fac else "Subtraction")
+        for g, (_d, _t, r_) in zip(pg, PO):
+            if not g:
+                continue
+            for g2, (_e, _z, _t2, fac, q_) in zip(bg, BM):
+                if g2 and fac and q_[:4] == r_[:4] and q_[4] <= r_[4] <= q_[5]:
+                    L_(g, g2, "SubtractionUpwards")
+            for s_, q in glz:
+                if on(r_, s_, q):
+                    L_(s_["guid"], g, "Subtraction")
+        n_b = 0
+        for i in range(0, len(links), 200):
+            r = ac.t("CreateSolidElementLinks", {"solidLinks": links[i:i + 200]})
+            n_b += sum(1 for e in (r.get("executionResults") or []) if isinstance(e, dict) and e.get("success") is False)
+        log("glass frames: %d glass walls, %d doors, %d rails, %d posts, %d links%s" % (
+            n_run, n_door, len(BM), len(PO), len(links), "  FLAG %d links refused" % n_b if n_b else ""))
+    try:
+        glass_frames()
+    except Exception as ex:
+        log("FLAG glass frames not finished: %s" % str(ex)[:300])
     # ---- zones + framed labels, both floors. v52 (Aras 10 Dec 14:14 UTC "reshape the zones on the sections aswell to
     # not float outside of rooms"): each zone is as high as its room is clear (room_h), stands on the floor finish
     # (floor thickness 0) and is not linked to the storey above. Fields from the laptop probe of 10 Dec.
