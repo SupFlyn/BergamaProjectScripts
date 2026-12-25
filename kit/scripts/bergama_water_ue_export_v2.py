@@ -11,7 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ID_, OUTD = sys.argv[1], os.path.join(os.path.abspath(sys.argv[2]), sys.argv[1])
 os.makedirs(OUTD, exist_ok=True)
 pick = lambda *n: next(p for q in n for p in (os.path.join(HERE, q), q) if os.path.isfile(p))
-F = pick("bergama_water_longblock_scene_v8.py", "scene8.py") if ID_ == "long" else pick("bergama_water_seasonblocks_scene_v4.py", "seas4.py")
+F = pick("bergama_water_longblock_scene_v9.py", "scene9.py") if ID_ == "long" else pick("bergama_water_seasonblocks_scene_v4.py", "seas4.py")
 sys.argv = [F, os.path.join(OUTD, "x.png")] if ID_ == "long" else [F, ID_, os.path.join(OUTD, "x.png")]
 T = open(F, encoding="utf-8").read()
 R = "bpy.ops.render.render(write_still=True)"
