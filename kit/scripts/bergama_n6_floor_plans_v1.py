@@ -319,6 +319,7 @@ def main():
             poly(g, ln("cut"))
             cubs.append(g.buffer(0.05))
         # ------------------------------------------------ walls, glass, windows, doors
+        n_post = 0
         poly(W, fi("cut"), ln("cut"), 0.1)
         poly(Gl, fi("glass"), ln("glass"), wd("glass"))
         for s, o in ops:
@@ -339,6 +340,12 @@ def main():
                     line([pt_(u, mid - 0.08), pt_(u, mid + 0.08)], "opening")
                 continue
             poly(q, (1, 1, 1))
+            if s["k"][0] == "gl" and s.get("tag") != "roof infill":                        # timber posts beside a door in a glass wall, as in v122
+                for sg in (-1, 1):
+                    e = p + sg * (w / 2 + 0.08)
+                    if s["a"] <= e - 0.04 and e + 0.04 <= s["b"]:
+                        poly(seg_box(s, e - 0.04, e + 0.04), fi("cut"), ln("cut"), 0.1)
+                        n_post += 1
             if kind == "fold":
                 n = 8
                 line([pt_(p - w / 2 + w * i / n, mid + (0.22 if i % 2 else 0.0)) for i in range(n + 1)], "proposed")
@@ -360,6 +367,7 @@ def main():
                 line([pt_(hu, v), pt_(hu, v + into * w)], "proposed")
                 u1 = p + w / 2 if at_lo else p - w / 2
                 line([pt_(hu + (u1 - hu) * math.cos(math.radians(t)), v + into * w * math.sin(math.radians(t))) for t in range(0, 91, 9)], "opening")
+        print("%s: %d posts beside doors in glass walls" % (("ground floor", "first floor")[fl], n_post))
         if fl == 1:
             for ax, c, a, b in LAY.RAILS:
                 line([(c, a), (c, b)] if ax == "v" else [(a, c), (b, c)], "proposed", w=wd("proposed"))
