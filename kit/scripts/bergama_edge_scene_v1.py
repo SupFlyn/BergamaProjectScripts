@@ -50,7 +50,7 @@ SCENE = {
         boat=[(3.75, 6.2, 20), (4.15, 6.9, -35)],   # x, y, head, 1 = green-headed
         float_leaves=90,
         planter=[(-6.05, -5.6, 90), (-6.55, 1.6, 90), (-7.0, 9.9, 90)],
-        tree=[(-11.35, -8.6, 7.4), (-11.55, -1.2, 6.6)],
+        tree=[(-11.6, -8.6, 7.4), (-11.6, -1.2, 6.6)],
         reeds=[(3.1, 10.1, 1.1, 0.95, 16), (4.6, 11.1, 0.9, 0.7, 10), (8.3, 11.2, 1.7, 0.75, 20), (11.1, 10.0, 0.8, 1.5, 14), (11.3, -2.6, 0.55, 1.3, 9)],                            # x, y, half width x, half width y, clumps
         labels=[("seating_steps", 0.85, -10.6, "stone seating step, top %.2f"), ("stair", 0.4, 0.88, "stair 9 x 15 cm"), ("terrace", -4.2, -10.6, "stone terrace"),
                 ("promenade", -8.6, 3.0, "promenade, quay paving"), ("planting", -11.6, -4.6, "green strip with kerb"), ("water_level", 7.0, -12.0, "winter water %.2f"),
@@ -132,6 +132,20 @@ def auto_scene(C, b, rnd):
                 taken.append((x, y, r))
                 return x, y
         return None
+    e_ = math.radians(b["up"])
+    trees = [(q["at"][0], q["at"][1], q["at"][2], q["h"]) for q in b["plants"] if "tree" in q["lib"].lower() or "pine" in q["lib"].lower()] + [(x, y, zat(x, y), h) for x, y, h in C.get("tree", [])]
+
+    def hid(x, y, z, w=0.40):                                 # x, y stands straight behind or before z = (.., x, y) for the camera
+        return abs((x + y) - (z[1] + z[2])) * S2 < w and abs((x - y) - (z[1] - z[2])) * S2 < 2.4
+
+    def clear(x, y, w=0.55):                                  # nobody hides this place for the camera, no tree crown either
+        if any(hid(x, y, z, w) for z in C["stand"] + C["sit"] + C["chair"] + C["on_bench"]):
+            return False
+        for u, v, z, h in trees:
+            dx, dy, dz = x - u, y - v, zat(x, y) + 1.0 - z - 0.66 * h
+            if (dx - dy) * S2 * math.cos(e_) + dz * math.sin(e_) < 0 and math.hypot((dx + dy) * S2, (dy - dx) * S2 * math.sin(e_) + dz * math.cos(e_)) < 0.38 * h + 0.2:
+                return False
+        return True
     col = lambda: (rnd.randrange(10), rnd.randrange(6), rnd.randrange(3), rnd.randrange(4))
     W, M = ("Woman Walking", "Woman Hurrying"), ("Man Walking",)
     seats, S0 = [], ("Man Sitting 01", "Man Sitting 02", "Woman Sitting")
@@ -213,7 +227,7 @@ def auto_scene(C, b, rnd):
             C["planter"].append((p[0], p[1], 90))
     rest = [(q[0], q[1]) for q in C["bench"] + C["table"] + [(z[1], z[2]) for z in C["sit"]]]
     for _ in range(A.get("bike", 0)):                         # parked on its stand, near a place where someone sits, else at the side of the paving
-        p = find(0.7, ("quay", "path", "pavers", "terrace"), test=lambda x, y: any(1.0 < math.hypot(x - u, y - v) < 3.2 for u, v in rest) or not rest and side(x, y))
+        p = find(0.7, ("quay", "path", "pavers", "terrace"), test=lambda x, y: all(math.hypot(x - q[0], y - q[1]) > 2.3 for q in C["bike"]) and (any(1.0 < math.hypot(x - u, y - v) < 3.2 for u, v in rest) or not rest and side(x, y)))
         if p:
             C["bike"].append((p[0], p[1], rnd.choice((90, -90)) + rnd.uniform(-8, 8), 9, rnd.choice(("5C7A86", "8B4A45", "46525B", "B9A58A"))))
 
@@ -237,7 +251,7 @@ def auto_scene(C, b, rnd):
                 toward = np.array((-d[1], d[0])) * (1 if -d[1] - d[0] < 0 else -1)
                 Q = [q for q in Q if (q - m) @ toward > 0]
             for _ in range(A["street"]):
-                Q = [q for q in Q if all(math.hypot(q[0] - z[1], q[1] - z[2]) > 1.9 for z in C["stand"])]
+                Q = [q for q in Q if all(math.hypot(q[0] - z[1], q[1] - z[2]) > 1.9 for z in C["stand"]) and clear(*q)]
                 if Q:
                     x, y = Q[rnd.randrange(len(Q))]
                     f = rnd.choice(M + W)
@@ -246,25 +260,27 @@ def auto_scene(C, b, rnd):
             c = m + d * A.get("car_at", 0.0)
             C["car"] = [(float(c[0]), float(c[1]), math.degrees(math.atan2(d[1], d[0])))]
     for k in range(A.get("walk", 0)):
-        p = (find(0.75, dz=0.4, test=lambda x, y: zat(x, y) > A["up"][1]) if k < A.get("up", (0, 0))[0] else None) or find(0.75, dz=0.24 if k % 2 else 0.4) or find(0.5, ("quay", "path", "pavers"), dz=0.4)     # sloping and narrow paths too
+        p = (find(0.75, dz=0.4, test=lambda x, y: zat(x, y) > A["up"][1] and clear(x, y)) if k < A.get("up", (0, 0))[0] else None) or find(0.75, dz=0.24 if k % 2 else 0.4, test=clear) or find(0.5, ("quay", "path", "pavers"), dz=0.4, test=lambda x, y: clear(x, y, 0.42))     # sloping and narrow paths too
         if p:
             h = way(*p) + rnd.choice((0, 180)) + rnd.uniform(-10, 10)
             f = rnd.choice(M + W)
             C["stand"].append((f, p[0], p[1], h, rnd.uniform(1.74, 1.84) if f[0] == "M" else rnd.uniform(1.62, 1.72), col()))
             if k % 3 == 0:
-                u = math.radians(h + 90)
-                q = (p[0] + 0.62 * math.cos(u), p[1] + 0.62 * math.sin(u))
-                if role(*q) in WALK and abs(zat(*q) - zat(*p)) < 0.12:
+                c, s = math.cos(math.radians(h)), math.sin(math.radians(h))
+                for u, v in ((0.62, 0), (-0.62, 0), (0.62, 0.4), (0.62, -0.4), (-0.62, 0.4), (-0.62, -0.4)):
+                    q = (p[0] - u * s + v * c, p[1] + u * c + v * s)
+                    if role(*q) not in WALK or abs(zat(*q) - zat(*p)) >= 0.12 or not clear(*q, 0.42):
+                        continue
                     C["stand"].append((rnd.choice(M + W), q[0], q[1], h + rnd.uniform(-5, 5), rnd.choice((1.70, 1.78, 1.2)), col()))
+                    break
     for _ in range(A.get("pair", 0)):
-        p = find(0.8)
+        p = find(0.8, test=lambda x, y: clear(x, y, 0.95)) or find(0.8, test=clear)
         if p:
             t = rnd.uniform(0, 360)
             t = t - (t - 45 + 90) % 180 + 90 + max(-40, min(40, (t - 45 + 90) % 180 - 90))      # side by side for the camera, nobody hides the other
             u = math.radians(t)
             C["stand"] += [(rnd.choice(("Man Hands in Pockets", "Man Waiting")), p[0] - 0.42 * math.cos(u), p[1] - 0.42 * math.sin(u), t + rnd.uniform(-15, 15), 1.78, col()),
                            ("Woman Waiting", p[0] + 0.42 * math.cos(u), p[1] + 0.42 * math.sin(u), t + 180 + rnd.uniform(-15, 15), 1.67, col())]
-    hid = lambda x, y, z: abs((x + y) - (z[1] + z[2])) * S2 < 0.40 and abs((x - y) - (z[1] - z[2])) * S2 < 2.4
     for i, q in enumerate(C["stand"]):                       # one behind the other for the camera: the later one steps on along the own way
         rest_ = C["stand"][:i]
         if "Walking" in q[0] and any(hid(q[1], q[2], z) for z in rest_):
@@ -277,9 +293,9 @@ def auto_scene(C, b, rnd):
     for _ in range(A.get("dog", 0)):                          # on a leash, half a step in front of its walker
         for q in [q for q in C["stand"] if "Walking" in q[0] and q[4] > 1.5]:
             c, s = math.cos(math.radians(q[3])), math.sin(math.radians(q[3]))
-            for k in (0.7, -0.7):
-                x, y = q[1] + 0.35 * c - k * s, q[2] + 0.35 * s + k * c
-                if not C["dog"] and max(abs(x), abs(y)) < H - 0.7 and role(x, y) in WALK and abs(zat(x, y) - zat(q[1], q[2])) < 0.1 and all(math.hypot(x - z[1], y - z[2]) > 0.6 and (z is q or not hid(x, y, z)) for z in C["stand"]):
+            for k, f in ((0.7, 0.35), (-0.7, 0.35), (0.7, 0.8), (-0.7, 0.8), (0.55, -0.4), (-0.55, -0.4)):
+                x, y = q[1] + f * c - k * s, q[2] + f * s + k * c
+                if not C["dog"] and max(abs(x), abs(y)) < H - 0.7 and role(x, y) in WALK and abs(zat(x, y) - zat(q[1], q[2])) < 0.1 and all(math.hypot(x - z[1], y - z[2]) > 0.6 and not hid(x, y, z, 0.45) for z in C["stand"] + C["sit"] + C["chair"]):
                     C["dog"].append((x, y, q[3], 1.0, rnd.choice(("9A7B58", "4A4038", "C9B79A"))))
     for _ in range(A.get("pigeon", 0)):
         p = find(1.1, ("quay", "terrace", "path", "pavers"))
@@ -297,7 +313,7 @@ def auto_scene(C, b, rnd):
         i, j, k = int((x + H) / st), int((y + H) / st), int(r / st)
         return dry[max(0, i - k):i + k + 1, max(0, j - k):j + k + 1].any()
     for _ in range(A.get("heron", 0)):
-        p = find(0.3, water=True, test=lambda x, y: bank(x, y, 2.2) and ZW[int((x + H) / st), int((y + H) / st)] - zat(x, y) < 0.3 and all(math.hypot(x - q["at"][0], y - q["at"][1]) > 1.2 for q in b["plants"]))      # a heron stands only where it is shallow, beside the reeds
+        p = find(0.3, water=True, test=lambda x, y: bank(x, y, 2.2) and ZW[int((x + H) / st), int((y + H) / st)] - zat(x, y) < 0.3 and all(math.hypot(x - q["at"][0], y - q["at"][1]) > 1.2 for q in b["plants"]) and all(math.hypot(x - q[0], y - q[1]) > 3.0 for q in C["heron"]))      # a heron stands only where it is shallow, beside the reeds
         if p:
             C["heron"].append((p[0], p[1], rnd.uniform(-90, 90)))
     for _ in range(A.get("reed", 0)):
@@ -856,7 +872,7 @@ def build(b, log):
             continue
         for u in ok:
             P(kind, *u)
-    law = np.argwhere(RG == "lawn")
+    law = np.argwhere((RG == "lawn") & ~ndimage.binary_dilation(RG == "wall", iterations=int(0.22 / st)))      # no blades over the top of a wall
     if len(law):
         inside = lambda x, y, r: max(abs(x), abs(y)) < H - r and all(RG[cell(x + r * math.cos(a), y + r * math.sin(a))] == "lawn" for a in np.linspace(0, 6.3, 9))
         m2 = len(law) * st * st
@@ -892,7 +908,7 @@ def build(b, log):
                 ns += 1
         added.append("%d plants around the seats" % ns)
     for x, y, h in C.get("tree", []):
-        P("tree", x, y, g(x, y), h)
+        P("tree", x, y, g(x, y) - 0.10, h)                    # roots under the grass, not over the kerb
     if C.get("tree"):
         added.append("%d trees on the green strip (%s m high; none in this block in Archicad)" % (len(C["tree"]), " and ".join("%.1f" % t[2] for t in C["tree"])))
     nr = 0
@@ -1034,7 +1050,12 @@ def build(b, log):
         zfoot = float(site["site__cut"][0][:, 2].min()) + 0.02         # no stone sticks out under the block
         reeds = np.array([(q[1], q[2]) for q in plants if q[0] == "reed"]).reshape(-1, 2)
         Q, Rr, ico = np.zeros((0, 3)), np.zeros(0), trimesh.creation.icosphere(subdivisions=3)
-        for rad, tries in ((0.72, 900), (0.55, 1800), (0.42, 2600), (0.31, 3600), (0.22, 5000)) if len(cand) else ():
+        for rad, tries in ((0.72, 900), (0.55, 1800), (0.42, 2600), (0.31, 3600), (0.22, 5000), (0.12, 9000)) if len(cand) else ():
+            if rad < 0.2:                                    # small stones close the last gaps along the water
+                cand = np.array([q for q in cand if ZK[q[0], q[1]] - wl((q[0] + 0.5) * st - H, (q[1] + 0.5) * st - H) < 0.45]).reshape(-1, 2)
+                ico = trimesh.creation.icosphere(subdivisions=2)
+                if not len(cand):
+                    break
             for _ in range(tries):
                 i, j = cand[rb.randrange(len(cand))]
                 rr_ = rad * rb.uniform(0.88, 1.12)
@@ -1042,7 +1063,7 @@ def build(b, log):
                 c_ = 1 / math.hypot(1, steep[i, j])
                 if room[i, j] < 0.75 * rr_ * c_ or len(Q) and (np.linalg.norm(Q - (x, y, z), axis=1) < 0.86 * (Rr + rr_)).any():
                     continue
-                if len(reeds) and z - wl(x, y) < 0.5 and (np.hypot(*(reeds - (x, y)).T) < 0.35 * rr_ + 0.12).sum() > 2:       # the reeds keep their gaps between the stones
+                if rad > 0.2 and len(reeds) and z - wl(x, y) < 0.5 and (np.hypot(*(reeds - (x, y)).T) < 0.35 * rr_ + 0.12).sum() > 2:       # the reeds keep their gaps between the stones
                     continue
                 Q, Rr = np.vstack((Q, (x, y, z))), np.append(Rr, rr_)
                 q = np.array(ico.vertices)
