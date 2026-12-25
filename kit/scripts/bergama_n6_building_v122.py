@@ -68,7 +68,9 @@ EXT_COMP = u"Bergama wall - large / public (RC frame, AAC, EPS)"  # v9 (Aras 12:
 # turkey"): AcBuild's own composite (COMP["wall_large"], ALL ASSUMED common Turkish practice, no source), made in the
 # file by make_ext_comp(); skins outside -> in: plaster 0.03 / EPS 0.10 / CORE AAC block 0.25 / plaster 0.02 = 0.40
 EXT_SKINS = [("Finish", "plaster", 0.03), ("Other", "eps", 0.10), ("Core", "aac", 0.25), ("Finish", "plaster", 0.02)]
-EXT_MATS = {"plaster": (u"Bergama cement plaster", "Plaster", "Stucco - White Rough", 100),
+INNER_MAT = u"Bergama inside wall block"      # inside walls, shafts, WC partitions: block with plaster surface (ASSUMED)
+EXT_MATS = {"inner": (INNER_MAT, "Lightweight Concrete", "Stucco - White Rough", 590),
+            "plaster": (u"Bergama cement plaster", "Plaster", "Stucco - White Rough", 100),
             "eps": (u"Bergama EPS insulation", "Rigid Insulation", "Insulation - Solid Brown", 200),
             "aac": (u"Bergama aerated concrete block", "Lightweight Concrete", "Concrete - 02", 600)}  # AcBuild MAT/CUT_FILL/REAL_SURF/MAT_PRIO
 EXT_COMP_GUID = "CD3E1302-B01F-4E8C-BC30-BC39C990D268"  # v7 fallback only: template "215 Block Insulated Cavity Plastered"
@@ -1746,11 +1748,13 @@ def build(ac):
     if comp is None:
         comp = {"guid": EXT_COMP_GUID}
         log("FLAG composite missing: template guid %s used" % EXT_COMP_GUID)
-    glass = wood = metal = None
+    glass = wood = metal = inner = None
     try:
         for at in ac.t("GetAttributesByType", {"attributeType": "BuildingMaterial"}).get("attributes") or []:
             nm_ = (at.get("name") or "").lower()
             aid = at.get("attributeId") or {"guid": at.get("guid")}
+            if at.get("name") == INNER_MAT:
+                inner = aid
             if glass is None and "glass" in nm_:
                 glass = aid
                 log("glass: building material %s" % at.get("name"))
@@ -1796,6 +1800,8 @@ def build(ac):
         metal = low_copy(metal, RAIL_MAT) or metal
     if glass:
         rail_glass = low_copy(glass, RAIL_GLASS) or glass
+    if not inner:
+        log("FLAG material %s not found: inside walls keep the wall default" % INNER_MAT)
     if not glass:
         log("FLAG no glass building material in the file: glass walls + skylights take the defaults")
     if not wood:
@@ -1883,6 +1889,16 @@ def build(ac):
         s["rev"] = (s["ax"] == "v" and inside == 1) or (s["ax"] == "h" and inside == -1)   # interior on the LEFT of beg->end
         if inside and BODY[st_] == "right":
             s["rev"] = not s["rev"]                     # v95: the body goes right in this file: walk the other way
+        if typ == "in" and not inside and s.get("tag") is None:
+            # where an outer wall turns into glass at this wall, its reference line lies on the glass side, so the outer wall
+            # covers its whole end (first v122 build: notch 0.1 x 0.3 m under the bridge at x 69, y 6)
+            for e_ in (s["a"], s["b"]):
+                q = [w_ for w_ in SEG if w_["fl"] == fl and w_["ax"] != s["ax"] and abs(w_["c"] - e_) < 1e-6]
+                g_hi = any(w_["k"][0] == "gl" and abs(w_["a"] - s["c"]) < 1e-6 for w_ in q) and any(w_["k"][0] == "ex" and abs(w_["b"] - s["c"]) < 1e-6 for w_ in q)
+                g_lo = any(w_["k"][0] == "gl" and abs(w_["b"] - s["c"]) < 1e-6 for w_ in q) and any(w_["k"][0] == "ex" and abs(w_["a"] - s["c"]) < 1e-6 for w_ in q)
+                if g_hi or g_lo:
+                    s["rev"] = g_hi != ((s["ax"] == "v") == (BODY[st_] == "left"))
+                    break
         if s["rev"]:
             p0, p1 = p1, p0
         z0 = s.get("z0", fl * FLOOR_H)
@@ -1895,6 +1911,8 @@ def build(ac):
             if not inside:      # v93/v95: a wall between two rooms keeps its body centred on its line: the Outside line
                                 # moves half the thickness away from the measured body side
                 d["begCoordinate"], d["endCoordinate"] = off_right(p0, p1, t_ / 2.0 if BODY["Basic"] == "left" else -t_ / 2.0)
+            if typ == "in" and inner:
+                d["buildingMaterialId"] = inner
             if typ == "gl" and glass:
                 d["buildingMaterialId"] = glass
             if typ == "tw" and wood:
@@ -2020,6 +2038,9 @@ def build(ac):
                    "referencePlaneLocation": "Top", "polygonCoordinates": rect(x0, y0, x1, y1)})
     for _t, x0, y0, x1, y1 in GFSLAB:
         slab(x0, y0, x1, y1, 0.0, 0)
+        pit = [rect(a_ + SHAFT_T, b_ + SHAFT_T, a_ + d_ - SHAFT_T, b_ + d_ - SHAFT_T) for _n, a_, b_, _o, d_, _f in CORES if x0 < a_ < x1 and y0 < b_ < y1]
+        if pit:                                          # the lift part goes 1.30 m down through the floor
+            SL[-1]["holes"] = [{"polygonCoordinates": q_} for q_ in pit]
     def wall_under(ax, c, a, b, side):
         """thickness of the ground floor outer wall (composite or glass) under more than half of a slab edge, or 0.
         v104: side = where the slab lies from the line (1 = higher x / y, -1 = lower); only a wall whose body is on
@@ -2081,6 +2102,26 @@ def build(ac):
                 "" if ok_ else "FLAG ", q["_tag"], g_[0], g_[2], g_[1], g_[3], g_[4], w_[0], w_[2], w_[1], w_[3], w_[4]))
     except Exception as ex:
         log("FLAG stair self-check failed: %s" % ex)
+    RD = []
+    for (_n, lx_, ly_, op_, sd_, fw_), g in zip(CORES, stg):
+        if op_ != "E" or not g:
+            continue
+        zl = 1.2                                        # height of the first landing: read from the treads, else about 1.2 m
+        try:
+            tr = (ac.t("GetSubelementsOfHierarchicalElements", {"elements": [{"elementId": {"guid": g}}]}).get("subelements") or [{}])[0].get("stairTreads") or []
+            zz = [q["zMax"] for q in boxes([(t_.get("elementId") or t_).get("guid") for t_ in tr])
+                  if q and q["xMin"] - 0.05 < lx_ - fw_ / 2.0 < q["xMax"] + 0.05 and q["yMin"] - 0.05 < ly_ - fw_ / 2.0 < q["yMax"] + 0.05]
+            if zz and 0.8 < min(zz) < 1.6:
+                zl = min(zz)
+            else:
+                log("FLAG stair railing: landing height not read, 1.20 m taken")
+        except Exception as ex:
+            log("FLAG stair railing: landing height not read (%s), 1.20 m taken" % str(ex)[:120])
+        y_ = ly_ - fw_ + 0.05
+        RD.append({"floorIndex": 0, "height": RAIL_H, "polylineCoordinates": [
+            {"x": lx_ + sd_, "y": y_, "z": 0.0}, {"x": lx_, "y": y_, "z": round(zl, 3)}, {"x": lx_ - fw_ + 0.05, "y": y_, "z": round(zl, 3)}]})
+        log("stair railing %s: first landing at +%.2f" % (_n, zl))
+    ac.create("CreateRailingsFromPolyline", "railingsData", RD, "stair railings along the open first flight (Railing defaults of the file)")
     # ---- doors + windows
     doors, wins, folds = [], [], []
     for s in WS:
@@ -2467,6 +2508,24 @@ def build(ac):
                ("floorIndex",))
     if empty:
         log("FLAG rooms left without furniture: %s" % ", ".join(empty))
+    # ---- lifts: the part ignores "dimensions", so A and B are set as parameters and the part moves to the middle of its shaft
+    try:
+        LF = [(g, c_) for g, c_ in zip([g for g, e in zip(og, OBJ) if e["libraryPartName"] == "Elevator"], CORES) if g]
+        r_ = ac.t("SetGDLParametersOfElements", {"elementsWithGDLParameters": [
+            {"elementId": {"guid": g}, "gdlParameters": [{"name": q, "value": round(c_[4] - 2 * SHAFT_T - 0.02, 3)} for q in ("A", "B")]} for g, c_ in LF]})
+        bad_ = [q for q in r_.get("executionResults") or [] if isinstance(q, dict) and q.get("success") is False]
+        if bad_:
+            log("FLAG lift size: %s" % json.dumps(bad_)[:200])
+        mv_ = []
+        for (g, (_n, lx_, ly_, _o, sd_, _f)), q in zip(LF, boxes([g for g, _c in LF])):
+            mv_.append({"elementId": {"guid": g}, "moveVector": {"x": round(lx_ + sd_ / 2.0 - (q["xMin"] + q["xMax"]) / 2.0, 4),
+                                                                   "y": round(ly_ + sd_ / 2.0 - (q["yMin"] + q["yMax"]) / 2.0, 4), "z": 0.0}})
+            in_ = sd_ - 2 * SHAFT_T
+            log("lift %s: box %.2f x %.2f m, shaft inside %.2f m%s" % (_n, q["xMax"] - q["xMin"], q["yMax"] - q["yMin"], in_,
+                "" if max(q["xMax"] - q["xMin"], q["yMax"] - q["yMin"]) <= in_ + 0.005 else "  FLAG"))
+        ac.t("MoveElements", {"elementsWithMoveVectors": mv_})
+    except Exception as ex:
+        log("FLAG lifts not fitted to their shafts: %s" % str(ex)[:200])
     # ---- v98: accessible WC snapped by its built box (back on the plumbing wall, side on the end wall)
     sn_ = [(g, m_[1]) for g, m_ in zip(og, META) if g and m_[1]]
     if sn_:
@@ -2576,6 +2635,9 @@ def build(ac):
             CW_.append({"begCoordinate": b_, "endCoordinate": e_, "floorIndex": c_["fl"],
                         "zCoordinate": round(dz(c_["p0"][0]), 4), "height": 2.4, "structureType": "Basic",
                         "thickness": 0.10, "referenceLineLocation": "Outside"})
+        if inner:
+            for w_ in CW_:
+                w_["buildingMaterialId"] = inner
         _sh, n_cs = snap_ends(CW_, W + CW_)              # v99: cubicle walls meet the room walls / each other
         cg = ac.create("CreateWalls", "wallsData", CW_, "WC cubicle walls (%d, %d joined through, %d ends to line crossings)" % (
             len(CW_), n_join, n_cs))
