@@ -617,7 +617,7 @@ def figure(name):
 
 def person(bag, name, at, head, s, col):
     U, parts = figure(name)
-    c = {"skin": SKIN[col[2] % 3] + "_55", "hair": HAIR[col[3] % 4] + "_70", "top": TOPS[col[0] % 10] + "_90", "leg": LEGS[col[1] % 6] + "_90", "shoe": "2B2826_60", "dark": "2B2826_60", "eye": "E8E4DE_30"}
+    c = {"skin": SKIN[col[2] % 3] + "_55", "hair": HAIR[(0, 1, 1 if "Woman" in name else 2, 3)[col[3] % 4]] + "_70", "top": TOPS[col[0] % 10] + "_90", "leg": LEGS[col[1] % 6] + "_90", "shoe": "2B2826_60", "dark": "2B2826_60", "eye": "E8E4DE_30"}
     f = frame(at[0], at[1], at[2], head + 90, s)
     for r, T in parts:
         i = np.unique(T)
