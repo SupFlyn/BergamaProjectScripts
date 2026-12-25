@@ -17,7 +17,7 @@ import pymupdf as fitz
 from PIL import Image, ImageChops, ImageDraw
 from shapely.geometry import LineString, Point, Polygon, box as shape_box
 from shapely.ops import unary_union
-import bergama_section_look_v1_6 as site
+import bergama_section_look_v1_7 as site
 
 TREES, TEXTURES = "/mnt/project-files/library/trees_real_2026-12-24/", "/mnt/project-files/final_review_2026-12-23/surface_textures/"
 
