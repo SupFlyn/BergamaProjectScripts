@@ -674,6 +674,8 @@ def build(b, log):
                     out_ += [np.array((P_[0], P_[i], P_[i + 1])) for i in range(1, len(P_) - 1)]
         pack = lambda L: [(np.concatenate(L), np.arange(3 * len(L)).reshape(-1, 3), None)] if L else []
         b = dict(b, faces=dict(b["faces"], bank=pack(wet_), meadow=pack(dry)))
+    if kind_:                                                # single library boulders of the site file: under the grass or replaced by the set stones
+        b = dict(b, faces={k: v for k, v in b["faces"].items() if k != "rock"})
     # ---- model surfaces
     site = {}
     for r, L in b["faces"].items():
@@ -1014,7 +1016,8 @@ def build(b, log):
         free = ~np.isnan(ZK)
         room = ndimage.distance_transform_edt(np.pad(free, 1, constant_values=True))[1:-1, 1:-1] * st      # distance to the upper edge or to the bed; the cut sides do not count
         steep = np.hypot(np.nan_to_num(gx), np.nan_to_num(gy))
-        cand = np.argwhere(free & (steep > 0.27))
+        cand, bare = np.argwhere(free & (steep > 0.27)), np.argwhere(free)
+        zfoot = float(site["site__cut"][0][:, 2].min()) + 0.02         # no stone sticks out under the block
         reeds = np.array([(q[1], q[2]) for q in plants if q[0] == "reed"]).reshape(-1, 2)
         Q, Rr, ico = np.zeros((0, 3)), np.zeros(0), trimesh.creation.icosphere(subdivisions=3)
         for rad, tries in ((0.72, 900), (0.55, 1800), (0.42, 2600), (0.31, 3600), (0.22, 5000)) if len(cand) else ():
@@ -1046,9 +1049,10 @@ def build(b, log):
                 U, V_ = U * math.cos(a) + V_ * math.sin(a), V_ * math.cos(a) - U * math.sin(a)
                 q = q[:, :1] * U + q[:, 1:2] * V_ + q[:, 2:] * N + np.array((x, y, z)) + N * 0.12 * rr_
                 q[:, :2] = np.clip(q[:, :2], -H + 0.004, H - 0.004)
-                th.add("site__rock", q, ico.faces)
-        for _ in range(int(len(cand) * st * st * 5)):        # short grass in the joints
-            i, j = cand[rb.randrange(len(cand))]
+                q[:, 2] = np.maximum(q[:, 2], zfoot)
+                th.add("site__" + rb.choice(("rock", "rock", "rock_warm", "rock_dark")), q, ico.faces)
+        for _ in range(int(len(bare) * st * st * 11)):       # short grass in the joints and on the strip above the stones
+            i, j = bare[rb.randrange(len(bare))]
             x, y, z = (i + rb.random()) * st - H, (j + rb.random()) * st - H, ZK[i, j]
             if z - wl(x, y) > 0.15 and max(abs(x), abs(y)) < H - 0.3 and (np.linalg.norm(Q - (x, y, z), axis=1) > 0.80 * Rr).all():
                 for _k in range(5):
@@ -1105,7 +1109,7 @@ def preview(J, site, wat, fig, th, R, mid, width, path, W=1600, col=None):
     """quick shaded check picture on the processor (no graphics card): same camera as the render"""
     from PIL import Image
     items = []
-    cols = dict(cut="171614", riverbed="C6C3BC", bank="8B7D68", deck="D3BFA9", cycle="B9A99C", quay="C9C8C5", terrace="E4DFD4", lawn="8D9A72", meadow="7F9064", kerb="ADA89F", step="EADCC4", wall="C9C3BC", ground="8C8060", rock="8E8A84", timber="DEC19E", path="CFC6B8", asphalt="8F8F90", pavers="D6D3CC", concrete="C8C5BF", metal="4A4D50", railing="565A5E", bridge="C9BCA4", bridge_road="A9A49A", frame_grey="8F9294", facet="F4F2EE", glass="CBD8DD")
+    cols = dict(cut="171614", riverbed="C6C3BC", bank="8B7D68", deck="D3BFA9", cycle="B9A99C", quay="C9C8C5", terrace="E4DFD4", lawn="8D9A72", meadow="7F9064", kerb="ADA89F", step="EADCC4", wall="C9C3BC", ground="8C8060", rock="8E8A84", rock_warm="999080", rock_dark="7A7975", timber="DEC19E", path="CFC6B8", asphalt="8F8F90", pavers="D6D3CC", concrete="C8C5BF", metal="4A4D50", railing="565A5E", bridge="C9BCA4", bridge_road="A9A49A", frame_grey="8F9294", facet="F4F2EE", glass="CBD8DD")
     h = lambda s: tuple(int(s[i:i + 2], 16) for i in (0, 2, 4))
     for nm, q in list(site.items()) + list(fig.nodes(0).items()) + list(th.nodes(0).items()):
         k = nm.split("__")[1]
