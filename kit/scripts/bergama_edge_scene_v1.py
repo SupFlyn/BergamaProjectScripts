@@ -649,6 +649,34 @@ def car_in(C, g, th, added):
         print("FLAG no car model: geo_car.pkl is missing")
 
 
+def green_banks(b, RG, ZG, H, st):
+    """the site file draws river banks as park green since round 17: green ground that falls to the river is a bank, not a lawn. RG is changed in place"""
+    green = np.isin(RG, ("lawn", "bank", "ground")) & (ZG > -1e8)
+    if not (RG == "riverbed").any() or not (RG == "lawn").any():
+        return b
+    k = ndimage.distance_transform_edt(~green, return_indices=True)[1]
+    gx, gy = np.gradient(ndimage.gaussian_filter(ZG[k[0], k[1]], 0.3 / st), st)
+    steep = green & ((np.hypot(gx, gy) > 0.24) | (RG == "bank"))
+    steep = ndimage.binary_opening(ndimage.binary_closing(np.pad(steep, 8), iterations=int(0.6 / st)), iterations=int(0.3 / st))[8:-8, 8:-8] & green
+    lab, m = ndimage.label(steep)
+    keep = [q for q in np.unique(lab[ndimage.binary_dilation(RG == "riverbed", iterations=int(0.5 / st))]) if q]
+    new = np.isin(lab, keep) & (RG == "lawn")
+    if new.sum() * st * st < 2:
+        return b
+    F, n = {r: list(L) for r, L in b["faces"].items()}, len(ZG)
+    lawn, F["lawn"] = F.get("lawn", []), []
+    F.setdefault("bank", [])
+    for v, t, e in lawn:
+        v, t = trimesh.remesh.subdivide_to_size(np.asarray(v, float), t, 0.28, max_iter=12)
+        c = np.clip(((v[t].mean(1)[:, :2] + H) / st).astype(int), 0, n - 1)
+        q = new[c[:, 0], c[:, 1]]
+        for r_, w in (("lawn", ~q), ("bank", q)):
+            if w.any():
+                F[r_].append((v, t[w], e))
+    RG[new] = "bank"
+    return dict(b, faces={r: L for r, L in F.items() if L})
+
+
 def natural_bank(b, RG, ZG, H, st, soft, added, foot):
     """the straight slope of the site file gets the shape of a real river bank: rounded at the top, flatter towards the water, a planted foot running out into the river (Aras 25 Dec; shape after his reference board no. 2).
     The path edge stays, the ground is only raised, never lowered. RG and ZG are changed in place"""
@@ -689,6 +717,8 @@ def natural_bank(b, RG, ZG, H, st, soft, added, foot):
     rough = np.array([[0.70 * (soft(0, x, y, 1.9) - 0.5) + 0.20 * (soft(2, x, y, 0.8) - 0.5) for y in X] for x in X])
     Z = zb + (zt - zb) * np.interp(t, u, f) + rough * np.clip(D / 0.8, 0, 1) * np.clip((1 - t) / 0.25, 0, 1)
     near = (bank | bed) & (t < 1) & (Dk * st < 9)
+    Dh = ndimage.distance_transform_edt(~np.isin(RG, ("terrace", "wall", "step", "quay", "pavers", "concrete", "deck", "bridge")))
+    near &= ~bed | (Dk < Dh)                                 # the foot runs out from a bank, never from below a terrace or a wall
     Z = np.where(near, np.maximum(Z, ZG), ZG)
     grown = near & (Z > ZG + 0.03)
     k = ndimage.distance_transform_edt(~near, return_indices=True)[1]
@@ -754,6 +784,8 @@ def build(b, log):
         u, v = [w * w * (3 - 2 * w) for w in (u - i, v - j)]
         L = lat[k]
         return (L[i, j] * (1 - u) + L[i + 1, j] * u) * (1 - v) + (L[i, j + 1] * (1 - u) + L[i + 1, j + 1] * u) * v
+    if (C.get("bank") or "grass") == "grass":
+        b = green_banks(b, RG, ZG, H, st)
     A = np.concatenate([np.asarray(v)[t] for v, t, _ in b["faces"].get("bank", [])]) if b["faces"].get("bank") else np.zeros((0, 3, 3))
     nz = np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0])
     ar = np.linalg.norm(nz, axis=1)
