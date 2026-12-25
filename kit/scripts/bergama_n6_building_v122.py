@@ -1361,7 +1361,7 @@ def furnish(r):
         # meeting / seminar: 0.8 m of table edge per person, 0.8 m free behind the chairs (DGUV 115-401, 3.5)
         nt = max(1, int((L - 3.4) / 1.2))
         table_block(L / 2.0, Wd / 2.0, nt)
-        if not o("Projector Screen", mu(L - 0.2), Wd / 2.0, f_out, up=0.9) and not o("Projector Screen", mu(0.2), Wd / 2.0, f_in, up=0.9):
+        if not o("Projector Screen", mu(L - 0.2), Wd / 2.0, f_out) and not o("Projector Screen", mu(0.2), Wd / 2.0, f_in):
             log("FLAG %s: no wall free for the screen" % r["name"])
     elif k == "class":
         # movable tables 0.4 deep in pairs facing the board, teacher's desk at the front (Pittsburgh Division N). The
@@ -1404,7 +1404,7 @@ def furnish(r):
         for du in (-0.8, 0.0, 0.8):
             o("Chair 05", L / 2.0 + du, Wd / 2.0 - 0.75, VP)
         for du in (-1.5, -0.5, 0.5, 1.5):
-            o("Projector Screen", L / 2.0 + du, 0.2, VP, up=0.9)
+            o("Projector Screen", L / 2.0 + du, 0.2, VP)      # the part has its own floor stand
     elif k == "terrace":
         # v55 (Aras 18:59 UTC "the terrace furnishing is too overkill", "there is no circulattion path or anything this is
         # too unrealistic"): a 2.4 m route runs from the door along the terrace, a 2.0 m cross route at mid length; table
