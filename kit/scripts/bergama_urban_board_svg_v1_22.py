@@ -41,7 +41,7 @@ SITE_C = (3191.05 + PLAN["shift"][0], 625.4 + PLAN["shift"][1])     # middle of 
 # middle of Aras's hand-drawn node boxes (13 Dec 04:17 UTC), survey m
 NODES = [("N1", u"Neighbourhoods", (29765.68, 32609.39)), ("N2", u"Cultural Heritage", (29837.03, 32320.73)),
          ("N3", u"Bazaar", (29996.78, 32215.35)), ("N4", u"Archaeological Site", (30215.83, 31892.75)),
-         ("N5", u"Settled Housing", (30541.72, 31403.05)), ("N6", u"Industrial Area", (31244.93, 30881.12))]
+         ("N5", u"Settled Housing", (30541.72, 31403.05)), ("N6", u"Industrial Area", (30931.98, 31162.24))]      # N6: moved onto the building of zone plan v27, place proposed (his box of 13 Dec: 31244.93, 30881.12)
 # m the box is slid across the sheet toward the stream; 0 = exactly his own box (N1: his box does not reach the water)
 NODE_SLIDE = {"N1": 30.0}
 NODE_W, NODE_D = 230.0, 100.0     # m, one 460 x 200 mm plan at 1:500
@@ -300,6 +300,11 @@ def main():
     plan = I["Your masterplan"]
     m1 = place(p1, 1000, SITE_C, plan)
     for k in sorted(q for q in SL["lines"] if q[:2] in [n[0] for n in NODES]):
+        (x0, y0), (x1, y1) = [s2v(p) for p in SL["lines"][k]]
+        cx, cy = next(node_c(n[0], n[2]) for n in NODES if n[0] == k[:2])
+        if abs((x0 + x1) / 2 - cx) * u > NODE_W / 2 + 40:          # the node has moved, the line is not drawn there yet
+            log("FLAG section line %s lies away from its node, left out" % k)
+            continue
         section_mark(p1, m1, k, plan, k, 6.0)
     for q in TX["projects"]:                                   # name on a leader, on the first free height
         x, y = m1(q["svg"])

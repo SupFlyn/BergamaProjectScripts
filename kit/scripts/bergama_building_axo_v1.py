@@ -16,6 +16,7 @@ import time
 
 import cv2
 import numpy as np
+import shapely
 import trimesh
 from numba import njit
 from PIL import Image
@@ -302,6 +303,9 @@ def main():
             if not loose and i and lo < z - 0.62 and hi < z + 0.05:          # a ground floor wall that only reaches the slab
                 continue
             Q = clip_z(P, a if lo > a - 0.02 else z, b)
+            if i and O.get("high") and c in ("WINDOW", "DOOR") and len(Q):    # panes come as one body: those of the high part with one storey go
+                m = Q.mean(1)
+                Q = Q[shapely.contains_xy(area[1], m[:, 0], m[:, 1])]
             if i and loose and len(Q):                              # tall things in the parts with one storey
                 m = Q.mean(1)
                 for q, t in low:

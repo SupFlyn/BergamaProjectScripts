@@ -23,8 +23,8 @@
    "layer": "nil",
    "label": "Connection Hub",
    "svg": [
-    465.0,
-    476.0
+    468.2,
+    478.3
    ],
    "from": "outline of the nil layer, masterplan 123-son",
    "label_dy_mm": 40.0
@@ -38,6 +38,16 @@
     825.0
    ],
    "from": "middle of the begum layer, masterplan 123-son"
+  },
+  {
+   "node": "N6",
+   "layer": "n6",
+   "label": "Research + Education Centre",
+   "svg": [
+    4560.0,
+    515.0
+   ],
+   "from": "outline of zone plan v27, place proposed (n6_outline_v1.json)"
   }
  ],
  "criteria": [
