@@ -537,6 +537,8 @@ def main():
     del LOG[:], PASSES[:], CAM_ROWS[:]
     unreal._bga_busy = True
     log(u"UE %s, %s, colours %s, %d x %d px, %d samples, denoiser %s" % (unreal.SystemLibrary.get_engine_version(), VERSION, PAL_KEY, CFG["px"], CFG["py"], CFG["spp"], "on" if CFG["denoise"] else "off"))
+    if int(unreal.SystemLibrary.get_engine_version().split(".")[1]) >= 9:       # 5.9 closes itself with Nanite ray tracing on; every mesh here has Nanite off, so the picture stays the same
+        CFG["cvars"] = tuple(CFG.get("cvars", ())) + (("r.RayTracing.Nanite.Mode", 0),)
     if unreal.SystemLibrary.get_console_variable_int_value("r.RayTracing") != 1:
         raise RuntimeError(u"ray tracing is off in this project: the path tracer cannot run")
     for k in CFG["only"]:
