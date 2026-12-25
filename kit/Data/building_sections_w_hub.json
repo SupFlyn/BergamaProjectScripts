@@ -1,0 +1,25 @@
+{
+ "what": "hub section A-A in the style of W (Aras, 25 Dec 2026); line and paving as in building_sections_hub.json, coordinates of hub.glb",
+ "scale": 200,
+ "sections": [
+  {
+   "file": "hub_section_a_a_w_1_200", "title": "A-A", "looks": "+y", "at": 18.55,
+   "x": [-1.5, 100.5], "z": [-5.2, 23.0],
+   "paving": [[8.75, 92.25]],
+   "title_at": [10, -4.6], "bar_at": [72, -4.6],
+   "near_trees": 7,
+   "names": {"W01": "Reading room", "E22": "Terrace lobby"},
+   "people": [
+    {"x": 2.6, "who": "walk_1"}, {"x": 3.6, "who": "walk_2"},
+    {"x": 11.2, "z": 0, "who": "stand_2", "flip": true}, {"x": 11.9, "z": 0, "who": "stand_4"},
+    {"x": 18.2, "z": 0, "who": "stand_1"}, {"x": 26.6, "z": 0, "who": "stand_3"}, {"x": 27.2, "z": 0, "who": "stand_2"},
+    {"x": 33.0, "z": 0, "who": "adult_child_1"}, {"x": 37.6, "z": 0, "who": "stand_4", "flip": true},
+    {"x": 42.4, "z": 0, "who": "walk_2", "flip": true}, {"x": 45.6, "z": 0, "who": "stand_3"}, {"x": 46.2, "z": 0, "who": "stand_1", "flip": true}, {"x": 46.8, "z": 0, "who": "stand_4"},
+    {"x": 53.0, "z": 0, "who": "stand_2"}, {"x": 53.6, "z": 0, "who": "stand_3"}, {"x": 62.4, "z": 0, "who": "adult_child_1", "flip": true},
+    {"x": 71.6, "z": 0, "who": "walk_1"},
+    {"x": 78.0, "z": 0, "who": "stand_1"}, {"x": 78.6, "z": 0, "who": "stand_2", "flip": true}, {"x": 86.2, "z": 0, "who": "stand_4"}, {"x": 86.8, "z": 0, "who": "stand_3"}, {"x": 87.4, "z": 0, "who": "stand_1", "flip": true},
+    {"x": 52.2, "z": 3.5, "who": "stand_3"}, {"x": 57.0, "z": 3.5, "who": "walk_2"}, {"x": 65.5, "z": 3.5, "who": "walk_1", "flip": true}
+   ]
+  }
+ ]
+}
