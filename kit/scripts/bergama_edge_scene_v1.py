@@ -9,6 +9,7 @@ import numpy as np
 import trimesh
 from scipy import ndimage
 import bergama_edge_geo_v1 as G
+import bergama_meadow_kit_v1 as MK
 
 WORK = G.WORK
 S2 = 2 ** -0.5
@@ -54,12 +55,12 @@ SCENE = {
         labels=[("seating_steps", 0.85, -10.6, "stone seating step, top %.2f"), ("stair", 0.4, 0.88, "stair 9 x 15 cm"), ("terrace", -4.2, -10.6, "stone terrace"),
                 ("promenade", -8.6, 3.0, "promenade, quay paving"), ("planting", -11.6, -4.6, "green strip with kerb"), ("water_level", 7.0, -12.0, "winter water %.2f"),
                 ("river_bed", 12.0, 2.0, "river bed, concrete %.2f"), ("wall_foot", 2.35, -12.0, "foot of the lowest step")],
-        sun=(-0.45, -1.0, 46.0)),                                                                   # horizontal direction towards the sun (block frame), height in degrees
+        sun=(0.45, -1.0, 44.0)),                                                                   # horizontal direction towards the sun (block frame), height in degrees
 }
 
-EMPTY = dict(sit=[], stand=[], sun=(-0.45, -1.0, 46.0))
+EMPTY = dict(sit=[], stand=[], sun=(0.45, -1.0, 44.0))
 # the other blocks: "auto" = how many of each thing (up = so many walkers above this level: on the bridge); the places are found by the script on the modelled surfaces (same places in every run); "labels" as above
-SUN = (-0.45, -1.0, 46.0)
+SUN = (0.45, -1.0, 44.0)                                 # over the water: the banks face the light (behind them they were in grazing light and dark)
 SCENE.update({
     "d2_high_seating": dict(auto=dict(sit=16, walk=5, pair=2, bike=1, bench=1, table=1, dog=1, pigeon=1, duck=5, heron=1, boulder=7, reed=4, leaves=70), tree=[("tamarisk", -11.4, -11.0, 4.2)], sun=SUN),
     "a_low_terrace": dict(auto=dict(sit=5, walk=9, up=(5, 70.15), pair=2, bike=2, bench=2, table=2, dog=1, pigeon=1, duck=3, heron=1, boulder=4, reed=5, leaves=40), tree=[("tamarisk", -10.8, -9.8, 4.8), ("tamarisk", -11.0, -3.9, 5.2), ("willow", -9.9, 4.6, 7.2)], sun=SUN),
@@ -80,7 +81,9 @@ REED_UP = 0.15                                             # reeds only where th
 
 SPECIES_SRC = "species = nearest trees of the masterplan tree layer (TREES_BY_SPECIES_v38_survey.csv); planted a little further in, on the green of the block"
 # river banks: planted bank everywhere (Aras 25 Dec on the round of 25 Dec: "the boulders doesnt work here aswell", "it looks like uncompleted minecraft texture"), set boulders only where a block says bank="stone" (i2: "the boulders kind of work here")
-BARE = 0.66                                                # share of open earth on a planted bank: higher = less (0.66 = about a tenth)
+COVER = 46                                                 # plants per m2 of the closed meadow on the banks (drawing choice after Aras's reference board, no. 2)
+KIT = {"grass": (0.35, "kit_short"), "grass2": (0.35, "kit_short"), "grass3": (0.35, "kit_short"), "tall": (0.6, "kit_mid"), "straw": (0.6, "kit_tall"), "sedge": (0.6, "kit_tall"), "reed": (0.30, "kit_reed"), "bush": (1.0, "kit_shrub"),
+       "broom": (1.0, "kit_shrub"), "shrub": (1.0, "kit_shrub"), "flower": (0.7, "kit_white"), "fl_blue": (0.4, "kit_blue"), "fl_yellow": (0.7, "kit_yellow"), "fl_white": (0.7, "kit_white")}      # older plant kinds -> share kept, model of the kit
 REED_OPEN = 0.5                                            # part of the reed line that stays open between the groups (drawing choice)
 
 
@@ -705,17 +708,15 @@ def build(b, log):
         ZK, _ = G.raster([(v, t) for v, t, _ in b["faces"]["bank"] + b["faces"]["meadow"]], -H, -H, len(ZG), st)
         was = (RG == "rock") & (ZK > -1e8)
         ZG[was], RG[was] = ZK[was], "bank"
-    bare = lambda x, y: 0.6 * soft(2, x, y, 1.4) + 0.4 * soft(1, x, y, 0.45)      # over BARE = open earth between the plants
-    if kind_ == "grass" and b["faces"]["meadow"]:            # uneven earth instead of one flat plane, with open patches; edges stay where they are
+    if kind_ == "grass" and b["faces"]["meadow"]:            # uneven earth instead of one flat plane; edges stay where they are
         v, t, _ = b["faces"]["meadow"][0]
         v, t = trimesh.remesh.subdivide_to_size(v, t, 0.24, max_iter=12)
         on = np.pad((RG == "bank") & (ZG > np.where(ZW > -1e8, ZW, -1e9) + 0.08), 1)
         far = ndimage.distance_transform_edt(on)[1:-1, 1:-1] * st
         v = np.array(v)
         for p in v:
-            p[2] += min(1.0, far[cell(p[0], p[1])] / 0.5) * (0.22 * (soft(0, p[0], p[1], 1.3) - 0.5) + 0.10 * (soft(1, p[0], p[1], 0.5) - 0.5))
-        open_ = np.array([bare(*v[q][:, :2].mean(0)) > BARE for q in t])
-        b = dict(b, faces=dict(b["faces"], meadow=[(v, t[~open_], None)], soil=[(v, t[open_], None)] if open_.any() else []))
+            p[2] += min(1.0, far[cell(p[0], p[1])] / 0.5) * (0.55 * (soft(0, p[0], p[1], 1.7) - 0.5) + 0.14 * (soft(1, p[0], p[1], 0.6) - 0.5))
+        b = dict(b, faces=dict(b["faces"], meadow=[(v, t, None)]))
     if kind_ == "grass" and sum(np.linalg.norm(np.cross(v[t][:, 1] - v[t][:, 0], v[t][:, 2] - v[t][:, 0]), axis=1).sum() / 2 for v, t, _ in b["faces"]["meadow"] + b["faces"].get("soil", [])) < 10:
         kind_ = None                                         # only a strip under water at the foot of a wall: no bank to plant
     if kind_:                                                # single library boulders of the site file: under the grass or replaced by the set stones
@@ -890,7 +891,6 @@ def build(b, log):
         for u in ok:
             P(kind, *u)
     # ---- greens. wild = the strip between path and bank and the bank itself; the rest = kept lawn with flower drifts, low bushes and longer grass at the rims
-    tones = lambda x, y, r: ("grass", "grass2", "grass3")[min(2, max(0, int(3 * (0.75 * soft(1, x + 5, y + 3, 1.3) + 0.25 * r))))]
     bloom = lambda x, y: ("flower", "fl_blue", "fl_yellow", "fl_white")[min(3, int(4 * min(0.999, max(0.0, 1.6 * soft(2, x + 11, y + 7, 2.6) - 0.3))))]      # one kind per drift
     drift = lambda x, y: 0.75 * soft(0, x + 17, y + 9, 1.9) + 0.25 * soft(1, x + 3, y + 21, 0.6)
     many = C.get("flowers", 0.56)                             # lower = more flowers
@@ -900,21 +900,25 @@ def build(b, log):
     inside = lambda x, y, r: max(abs(x), abs(y)) < H - r and all(RG[cell(x + r * math.cos(a), y + r * math.sin(a))] in ("lawn", "bank", "ground") for a in np.linspace(0, 6.3, 9))
     nf, nb_ = 0, 0
 
-    def wild(x, y, z, rw):                                    # one tuft of the wild cover
-        up, w = z - wl(x, y), 0.7 * soft(0, x, y, 2.1) + 0.3 * soft(1, x, y, 0.7)
-        if bare(x, y) > BARE and rw.random() < 0.88 or max(abs(x), abs(y)) > H - 0.12:
+    def wild(x, y, z, rw):                                    # one plant of the closed meadow: grass of changing height, leafy herbs between, small flowers spread through it
+        up, e = z - wl(x, y), H - max(abs(x), abs(y))
+        w = 0.65 * soft(0, x, y, 2.3) + 0.35 * soft(1, x, y, 0.8)      # 0 low, 1 high places
+        if e < 0.05:
             return 0
-        r = rw.random()
-        if up < 0.35 and r < 0.20:
-            P("sedge", x, y, z - 0.03, rw.uniform(0.35, 0.80))
-        elif up > 0.3 and drift(x, y) > many + 0.04 and r < 0.10 and max(abs(x), abs(y)) < H - 0.7:
-            P(bloom(x, y), x, y, z - 0.01, rw.uniform(0.24, 0.46))
-            return 1
-        elif r < 0.015 + 0.42 * max(0.0, w - 0.48) and max(abs(x), abs(y)) < H - 0.5:
-            P(rw.choice(("tall", "tall", "straw")), x, y, z - 0.03, rw.uniform(0.30, 0.42) + 0.5 * max(0.0, w - 0.45) * rw.random() + 0.12 * w)
+        r, f = rw.random(), drift(x, y)
+        k = "short" if e < 0.25 else "dry" if soft(2, x + 5, y + 3, 1.5) + 0.35 * r > 0.86 else "mid"
+        h = max(0.12, 0.05 + 0.62 * w) * rw.uniform(0.75, 1.25)
+        if e > 0.5:
+            if r < 0.05 + 0.30 * max(0.0, w - 0.5) + (0.10 if up < 0.4 else 0):
+                k, h = "tall", (0.45 + 0.55 * w) * rw.uniform(0.7, 1.15)
+            elif r < 0.34:
+                k, h = "herb", (0.18 + 0.30 * w) * rw.uniform(0.8, 1.25)
+            elif r < 0.34 + 0.16 * max(0.0, f - 0.30) and up > 0.25:
+                k, h = rw.choice(("white", "white", "white", "white", "yellow", "blue")), (0.26 + 0.34 * w) * rw.uniform(0.85, 1.2)
         else:
-            P(tones(x, y, rw.random()), x, y, z - 0.01, (0.07 + 0.20 * w) * rw.uniform(0.75, 1.35))
-        return 0
+            h = min(h, 0.12 if e < 0.25 else 0.32)
+        P("kit_" + k, x, y, z - 0.02, h)
+        return int(k in ("white", "yellow", "blue"))
 
     def bushes(cells, per, top, rw, edge):                    # bushes in loose groups, never in a row
         put, out = [], 0
@@ -923,10 +927,10 @@ def build(b, log):
                 break
             i, j = cells[rw.randrange(len(cells))]
             x, y = (i + rw.random()) * st - H, (j + rw.random()) * st - H
-            if soft(0, x + 29, y + 13, 3.1) < 0.42 or not inside(x, y, edge) or g(x, y) - wl(x, y) < 0.45 or any(math.hypot(x - u, y - v) < 0.9 for u, v in tr_) or any(math.hypot(x - u, y - v) < 0.75 * (r + 0.45) for u, v, r in put):
+            if soft(0, x + 29, y + 13, 3.1) < 0.50 or not inside(x, y, edge) or g(x, y) - wl(x, y) < 0.45 or any(math.hypot(x - u, y - v) < 0.9 for u, v in tr_) or any(math.hypot(x - u, y - v) < 0.75 * (r + 0.45) for u, v, r in put):
                 continue
-            h = rw.uniform(0.45, 1.0) * top
-            P("bush" if h > 0.62 else "broom", x, y, g(x, y) - 0.04, h)
+            h = (0.35 + 0.65 * rw.random() ** 1.5) * top
+            P("kit_shrub", x, y, g(x, y) - 0.10, h)
             put.append((x, y, h))
             out += 1
         return out
@@ -935,7 +939,7 @@ def build(b, log):
     if len(law):
         m2 = len(law) * st * st
         rim = ndimage.distance_transform_edt(np.pad(RG == "lawn", 1, constant_values=True))[1:-1, 1:-1] * st
-        for _ in range(int(m2 * 300)):
+        for _ in range(int(m2 * 75)):
             i, j = law[rl.randrange(len(law))]
             x, y = (i + rl.random()) * st - H, (j + rl.random()) * st - H
             if not inside(x, y, 0.09):
@@ -947,17 +951,17 @@ def build(b, log):
             elif r < 0.02 + 0.10 * max(0.0, drift(x, y) - many) and inside(x, y, 0.3):
                 P(rl.choice(("tall", "straw", "tall")), x, y, g(x, y) - 0.02, rl.uniform(0.22, 0.45))
             else:
-                P(tones(x, y, rl.random()), x, y, g(x, y), rl.uniform(0.06, 0.12) * (1.5 if e < 0.3 else 1.0))
+                P("kit_short", x, y, g(x, y) - 0.01, rl.uniform(0.07, 0.12) * (1.5 if e < 0.3 else 1.0))
         nb_ += bushes(law, 7.0, 1.15, rl, 0.42)
         added.append("grass on the modelled green (%.0f m2)" % m2)
     law = np.argwhere((green | (RG == "ground") & (ZG > np.where(ZW > -1e8, ZW, -1e9))) & near)
-    for _ in range(int(len(law) * st * st * 230)):
+    for _ in range(int(len(law) * st * st * COVER)):
         i, j = law[rl.randrange(len(law))]
         x, y = (i + rl.random()) * st - H, (j + rl.random()) * st - H
         if inside(x, y, 0.06):
             nf += wild(x, y, g(x, y), rl)
     if len(law):
-        nb_ += bushes(law, 5.0, 0.80, rl, 0.35)
+        nb_ += bushes(law, 8.0, 0.80, rl, 0.45)
     if b["B"].get("seats"):                                  # the seats stand in planting: clumps at the sides and behind; the front edge stays free to sit
         rs, D, ns = random.Random(5), RG == "deck", 0
         for i, j in np.argwhere(ndimage.binary_dilation(D, iterations=9) & ~ndimage.binary_dilation(D, iterations=2) & (RG == "lawn")):
@@ -1063,42 +1067,34 @@ def build(b, log):
     # ---- the bank itself: closed grass cover with some taller meadow grass and flowers, or stone boulders set side by side
     rb = random.Random(7)
     if kind_ == "grass":
-        for r_ in ("meadow", "soil"):
+        for r_ in ("meadow",):
             for v, t, _ in b["faces"].get(r_, []):
                 A = v[t]
                 ar = np.linalg.norm(np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0]), axis=1) / 2
                 for T_, a_ in zip(A, ar):
-                    for _ in range(int(a_ * 230 + rb.random())):
+                    for _ in range(int(a_ * COVER + rb.random())):
                         p, q = sorted((rb.random(), rb.random()))
                         c = T_[0] * p + T_[1] * (q - p) + T_[2] * (1 - q)
                         if max(abs(c[0]), abs(c[1])) < H - 0.12 and RG[cell(c[0], c[1])] == "bank":
                             nf += wild(c[0], c[1], c[2], rb)
         cells = np.argwhere(RG == "bank")
-        nb_ += bushes(cells, 6.0, 1.15, rb, 0.4)
+        nb_ += bushes(cells, 9.0, 1.45, rb, 0.75)
         foot = np.array([(i, j) for i, j in cells if -0.22 < ZG[i, j] - wl((i + 0.5) * st - H, (j + 0.5) * st - H) < REED_UP]).reshape(-1, 2)
-        nw, stones = 0, 0
-        for _ in range(int(len(foot) * st * st * 60)):        # reed belt, dense but broken: groups with open water edge between them
+        nw = 0
+        for _ in range(int(len(foot) * st * st * 16)):        # reed belt, dense but broken: groups with open water edge between them
             i, j = foot[rb.randrange(len(foot))]
             x, y = (i + rb.random()) * st - H, (j + rb.random()) * st - H
-            c = min(1.0, max(0.0, (0.7 * soft(0, x + 7, y + 31, 2.3) + 0.3 * soft(1, x, y, 0.6) - 0.47) / 0.25))
-            if max(abs(x), abs(y)) < H - 0.45 and rb.random() < c:
+            c = min(1.0, max(0.0, (0.7 * soft(0, x + 7, y + 31, 2.3) + 0.3 * soft(1, x, y, 0.6) - 0.44) / 0.20))
+            if max(abs(x), abs(y)) < H - 0.8 and rb.random() < c:
                 P("reed", x, y, ZG[i, j] - 0.03, rb.uniform(1.4, 2.2) * (0.6 + 0.4 * c))
                 nw += 1
-        ico = trimesh.creation.icosphere(subdivisions=3)
-        for _ in range(400 if len(foot) else 0):              # a few half sunk stones in groups, not a stone slope
+        for _ in range(int(len(foot) * st * st * 70)):        # wet edge: tall grass thins out into the shallow water, no hard line
             i, j = foot[rb.randrange(len(foot))]
             x, y = (i + rb.random()) * st - H, (j + rb.random()) * st - H
-            if stones > 13 or soft(2, x + 3, y + 40, 2.0) < 0.66 or max(abs(x), abs(y)) > H - 0.7:
-                continue
-            r, q = rb.uniform(0.14, 0.42), np.array(ico.vertices)
-            for _k in range(10):
-                d = np.array([rb.gauss(0, 1) for _ in range(3)])
-                d /= np.linalg.norm(d)
-                q -= np.maximum(q @ d - rb.uniform(0.62, 0.88), 0)[:, None] * d * 0.85
-            q *= np.array((rb.uniform(1.1, 1.4), rb.uniform(0.9, 1.1), rb.uniform(0.55, 0.75))) * r
-            th.add("site__" + rb.choice(("rock", "rock_warm", "rock_dark")), frame(x, y, wl(x, y) - 0.05 * r, rb.uniform(0, 360))(q), ico.faces)
-            stones += 1
-        added.append("planted river bank: mixed wild grasses, %d reed tufts at the water, %d half sunk stones (mean slope %.0f degrees; the Archicad file has earth there)" % (nw, stones, slope))
+            dz = ZG[i, j] - wl(x, y)
+            if max(abs(x), abs(y)) < H - 0.5 and -0.16 < dz < 0.05 and rb.random() < (dz + 0.17) / 0.17 * (0.25 + 0.75 * soft(1, x + 9, y + 2, 0.7)):
+                P(rb.choice(("kit_tall", "kit_mid", "kit_mid")), x, y, ZG[i, j] - 0.02, rb.uniform(0.35, 0.75))
+        added.append("planted river bank: closed meadow of grasses, leafy herbs and small flowers, %d reed clumps at the water (mean slope %.0f degrees; the Archicad file has earth there)" % (nw, slope))
     elif kind_ == "stone":
         ZK, _ = G.raster([(v, t) for v, t, _ in b["faces"]["bank"] + b["faces"]["meadow"]], -H, -H, n, st)
         ZK = np.where(ZK > -1e8, ZK, np.nan)
@@ -1159,6 +1155,14 @@ def build(b, log):
         added.append("%d stone boulders set on the river bank (%.1f-%.1f m; mean slope %.0f degrees; the Archicad file has earth there)" % (len(Q), 2 * Rr.min(), 2.4 * Rr.max(), slope))
     if nf + nb_:
         added.append("%d flowers in drifts, %d bushes on the greens" % (nf, nb_))
+    # ---- all greens in the models of the meadow kit; dense small tufts of the older parts are thinned to the size of the new ones
+    rk, old = random.Random(29), plants[:]
+    plants.clear()
+    for q in old:
+        keep, k = KIT.get(q[0], (1.0, q[0]))
+        if rk.random() < keep:
+            plants.append([k] + q[1:])
+    MK.make(os.path.join(os.path.dirname(out), "meadow_kit.glb"))
     # ---- files
     cnt = {"site": glb(os.path.join(out, "site.glb"), site), "water": glb(os.path.join(out, "water.glb"), wat), "people": glb(os.path.join(out, "people.glb"), fig.nodes(48)), "things": glb(os.path.join(out, "things.glb"), th.nodes(38))}
     # ---- camera: isometric from the water corner; extent of everything in the picture plane
@@ -1168,7 +1172,7 @@ def build(b, log):
     for k, x, y, z, h, yaw, w in plants:
         if k.startswith("tree"):
             pts.append(np.array([(x + 0.36 * h * math.cos(a), y + 0.36 * h * math.sin(a), z + h * f) for a in np.linspace(0, 6.28, 9) for f in (0.35, 0.75, 1.0)]))
-        elif k in ("reed", "shrub", "bush"):
+        elif k in ("kit_reed", "kit_shrub"):
             pts.append(np.array([(x, y, z + h)]))
     Q = np.concatenate(pts) @ R.T
     lo, hi = Q[:, :2].min(0), Q[:, :2].max(0)
@@ -1223,9 +1227,9 @@ def preview(J, site, wat, fig, th, R, mid, width, path, W=1600, col=None):
             items.append((np.array(ico.vertices) * (0.33 * hh, 0.33 * hh, 0.33 * hh) + (x, y, z + 0.66 * hh), ico.faces, (95, 115, 80)))
             t = tube((x, y, z), (x, y, z + 0.5 * hh), 0.09)
             items.append((np.array(t.vertices), t.faces, (90, 75, 60)))
-        elif not k.startswith("grass"):
-            r = 0.05 if k in ("reed", "tall", "straw", "sedge") else 0.4 * hh
-            items.append((np.array(((x - r, y, z), (x + r, y, z), (x, y, z + hh), (x, y - r, z), (x, y + r, z))), np.array(((0, 1, 2), (3, 4, 2))),  {"flower": (150, 120, 180), "fl_blue": (110, 130, 200), "fl_yellow": (225, 200, 70), "fl_white": (240, 240, 235), "straw": (190, 170, 110), "bush": (80, 105, 65), "broom": (110, 125, 95)}.get(k, (120, 140, 80))))
+        elif k not in ("kit_short", "kit_mid", "kit_dry", "kit_herb"):
+            r = 0.05 if k in ("kit_reed", "kit_tall") else 0.4 * hh if k == "kit_shrub" else 0.04
+            items.append((np.array(((x - r, y, z), (x + r, y, z), (x, y, z + hh), (x, y - r, z), (x, y + r, z))), np.array(((0, 1, 2), (3, 4, 2))),  {"kit_blue": (110, 130, 200), "kit_yellow": (225, 200, 70), "kit_white": (240, 240, 235), "kit_shrub": (80, 105, 65)}.get(k, (120, 140, 80))))
     n, ext = W, width
     I = [((np.asarray(V) @ R.T) - (mid[0], mid[1], 0), np.asarray(T)) for V, T, _ in items]
     Z, K = G.raster(I, -ext / 2, -ext / 2, n, ext / n)

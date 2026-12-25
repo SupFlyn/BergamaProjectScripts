@@ -29,15 +29,15 @@ LIGHT = {"sun_lux": 42000.0, "sun_k": 5400.0, "sun_deg": 3.0,      # sun: streng
 LOOKS["edge"] = {"wb": 6400.0, "wb2": 6400.0, "ev1": LIGHT["ev"], "ev2": LIGHT["ev"], "glass": 0.35, "haze": 0.0}
 DIST = 900.0                                                       # camera distance, m: a long lens from far away = isometric to within 2 %
 MAT["step"] = MAT["terrace"]
-MAT["lawn"] = MAT["lawn"][:1] + ("83945F", 0.92) + MAT["lawn"][3:]          # calm green like the trees (coordinator 23 Dec 22:51 UTC: about 7F8C62 in the picture; C1C7BB of the board table looked frosted between the blades)
-MAT["meadow"] = MAT["lawn"][:1] + ("738452", 0.92) + MAT["lawn"][3:]        # grass on the river banks, a little deeper than the lawn (Aras 24 Dec: "make over here grass aswell")
+MAT["lawn"] = MAT["lawn"][:1] + ("737F48", 0.92) + MAT["lawn"][3:]          # calm green like the trees (coordinator 23 Dec 22:51 UTC: about 7F8C62 in the picture; C1C7BB of the board table looked frosted between the blades)
+MAT["meadow"] = MAT["lawn"][:1] + ("5F6A38", 0.92) + MAT["lawn"][3:]        # grass on the river banks, a little deeper than the lawn (Aras 24 Dec: "make over here grass aswell")
 MAT["rock"] = ("rock_boulder_dry", "B3B0A8", 0.45, 2.6, 1.0, 1.0, 0, 0.0)     # set boulders: scan of one big stone, not of gravel; three tones so that no two neighbours look cast
 MAT["rock_warm"], MAT["rock_dark"] = MAT["rock"][:1] + ("BBB09F",) + MAT["rock"][2:], MAT["rock"][:1] + ("94938E",) + MAT["rock"][2:]
 PATCH.update(lawn=0.2, ground=0.3, bank=0.35, meadow=0.35)
 CONTRAST.update(lawn=0.35, ground=0.6, meadow=0.4)
 MAT["cycle"], CONTRAST["cycle"] = ("concrete_floor_worn_001", "EBC8A8", 0.85, 2.0, 1.0, 0.6, 0, 0.0), 0.35      # no crack lines of the asphalt scan; board colour table kit/Data/element_pens_v7.json, 23 Dec: river and cycle path EBC8A8
 MAT["wall"] = MAT["concrete"][:1] + ("C9C3BC", 0.75) + MAT["concrete"][3:]     # walls without slab joints; colour of the check drawing
-MAT["bank"] = ("rock_ground_02", "B9AD9A", 0.6, 3.5, 1.0, 1.0, 0, 0.0)     # steep parts of the river bed: earth with loose stones, mapped from three sides
+MAT["bank"] = ("rock_ground_02", "8A7A60", 0.7, 3.5, 1.0, 1.0, 0, 0.0)     # steep parts of the river bed: earth with loose stones, mapped from three sides
 # ---- one material per surface (Aras 24 Dec 15:44 UTC: "we cant use same material on every object ... promanade is too dark"); the building renders use the same rows
 # role: scan, colour, share of the colour, tile m, roughness, relief, turn, metal | share of the scan's stains | slab cm. Seating steps and low terrace keep their row ("this ground ... look better")
 for r_, row_, con_, slab_ in (
@@ -54,10 +54,10 @@ CONTRAST["riverbed"] = 0.75                                        # share of th
 MAT["soil"] = ("rock_ground_02", "8E7657", 0.75, 2.5, 1.0, 1.0, 0, 0.0)      # open earth between the plants of a planted bank
 MAT["cut"] = (None, "171614", 1.0, 1.0, 0.95, 0.0, 0, 0.0)
 MAT["water_side"] = (None, "5F7680", 1.0, 1.0, 0.25, 0.0, 0, 0.0)  # the cut face of the water, darker blue-grey than the surface
-WATER = ("4A6875", "A9C0C6", "A2B6B5")                             # body colour, tint of the bed seen through it, light on the ripples (river colours of the board palette)
+WATER = ("475E65", "A9C0C6", "A2B6B5")                             # body colour (dark: the light on it comes from the waves), tint of the bed seen through it, colour of the old light lines
 WATER_CLEAR, WATER_DEEP, WATER_REF = 0.15, 0.88, 0.22              # share of the body colour in no water and in deep water; depth (m) at which 63 % of the way is reached
-WAVE = 0.9                                                         # wave height against the river water of the building renders
-RIPPLE = 0.27                                                      # how strongly the light lines on the ripples show
+WAVE = 0.55                                                        # steepness of the waves (0.55 = calm river, trial picture of 25 Dec)
+RIPPLE = 0.0                                                       # light lines painted on the water: off (Aras 25 Dec: "make the waters more realistic")
 # after picture 1: colour gain per plant kind, used on copies of the plant materials (folder EdgeVeg); the shared plant assets keep the values of v1_54
 GREY, THROUGH = 0.45, 0.45                                           # board2 draws the greens 80 % to grey: too dull here
 TINT = {"grass": (1.65, 1.95, 1.35), "grass2": (2.05, 2.10, 1.25), "grass3": (1.25, 1.65, 1.15), "tall": (1.55, 1.75, 1.10), "straw": (2.60, 2.15, 1.35), "sedge": (1.20, 1.55, 1.05), "reed": (1.45, 1.75, 1.10),
@@ -72,6 +72,49 @@ KINDS = {                                                          # plant kind 
     "grass": (_G12, 1.0), "grass2": (_G12, 1.0), "grass3": (_G2, 1.0), "tall": (_G12, 0.55), "straw": (["grass_medium_01"], 0.6), "sedge": (_G2, 0.45), "reed": (["aras_reed"], 1.0),
     "bush": (["searsia_lucida", "shrub_02"], 1.15), "broom": (["wild_rooibos_bush"], 1.1), "shrub": (["searsia_lucida"], 1.0),
     "flower": (["periwinkle_plant"], 1.0), "fl_blue": (["flower_heliophila"], 1.0), "fl_yellow": (["celandine_01", "dandelion_01"], 1.0), "fl_white": (["flower_heliophila"], 1.0)}
+
+
+SHARED_WATER = env("BGE_WATER", "own") == "shared"                   # "shared" = bergama_ue5_water_v1.py beside this script, the water of all renders
+KIT_GAIN, KIT_THROUGH = 1.35, 0.5                                   # light of the leaf colours of the meadow kit; light passing through a leaf
+
+
+def meadow_kit():
+    """plants of bergama_meadow_kit_v1.py (written by the scene script): real leaves, one material slot per colour -> {kit_<kind>: [(mesh, height cm)]}"""
+    src = os.path.join(BLK_DIR, "meadow_kit.glb")
+    dst = "%s/MeadowKit/k%08x" % (GP, zlib.crc32(open(src, "rb").read()) & 0xffffffff)      # a new kit file = a new folder
+    get = lambda: [m for m in (EAL.load_asset(p) for p in (EAL.list_assets(dst, recursive=True) if EAL.does_directory_exist(dst) else [])) if isinstance(m, unreal.StaticMesh)]
+    if not get():
+        pa = unreal.ImportAssetParameters()
+        sp(pa, is_automated=True)
+        unreal.InterchangeManager.get_interchange_manager_scripted().import_asset(dst, unreal.InterchangeManager.create_source_data(src), pa)
+    made, out = {}, {}
+    for m in sorted(get(), key=lambda q: q.get_name()):
+        nanite_off(m)
+        for i, sl in enumerate(m.get_editor_property("static_materials")):
+            hx = re.search(r"leaf__([0-9A-Fa-f]{6})", str(sl.get_editor_property("material_slot_name")) + " " + (sl.get_editor_property("material_interface").get_name() if sl.get_editor_property("material_interface") else ""))
+            if not hx:
+                log(u"FLAG meadow kit %s: slot %d without a colour" % (m.get_name(), i))
+                continue
+            hx = hx.group(1)
+            if hx not in made:
+                p = GP + "/EdgeVeg/MI_kit_" + hx
+                mi = EAL.load_asset(p) if EAL.does_asset_exist(p) else AT.create_asset("MI_kit_" + hx, GP + "/EdgeVeg", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+                ML.set_material_instance_parent(mi, leaf_master())
+                c = lin(hx)
+                ML.set_material_instance_vector_parameter_value(mi, "Tint", unreal.LinearColor(*([min(0.9, q * KIT_GAIN) for q in (c.r, c.g, c.b)] + [1.0])))
+                ML.set_material_instance_vector_parameter_value(mi, "Mask", unreal.LinearColor(0, 0, 0, 1))
+                for k, v in (("Through", KIT_THROUGH), ("Bark", 0.0), ("Grey", 0.0), ("Rough", 0.7), ("Patch", 0.25)):
+                    ML.set_material_instance_scalar_parameter_value(mi, k, v)
+                ML.update_material_instance(mi)
+                EAL.save_loaded_asset(mi)
+                made[hx] = mi
+            m.set_material(i, made[hx])
+        EAL.save_loaded_asset(m)
+        b = m.get_bounding_box()
+        w = re.search(r"([a-z]+)_\d+$", m.get_name().lower())
+        out.setdefault("kit_" + (w.group(1) if w else m.get_name()), []).append((m, b.max.z - b.min.z))
+    log(u"meadow kit: %s, %d colours" % ({k: len(v) for k, v in out.items()}, len(made)))
+    return out
 
 
 def real_models():
@@ -207,7 +250,7 @@ def depth_map(key, S):
 
 def water_master():
     """clear water: the body colour grows with the real depth, small gentle waves"""
-    m, fresh = new_mat("M_EdgeWater4")
+    m, fresh = new_mat("M_EdgeWater5")
     if not fresh:
         return m
     P = unreal.MaterialProperty
@@ -223,8 +266,8 @@ def water_master():
     op = cust(400, unreal.CustomMaterialOutputType.CMOT_FLOAT1, ("P", "Size", "A", "B", "R", "Tex"),
               "float d = Texture2DSampleLevel(Tex, TexSampler, P.xy / Size + 0.5, 0).r * 2.0; return lerp(A, B, 1.0 - exp(-d / R));")
     no = cust(700, unreal.CustomMaterialOutputType.CMOT_FLOAT3, ("P", "K"), _NOISE + """
-#define HH(q) (ns.n((q) / float2(120.0, 75.0)) * 2.0 + ns.n((q) / float2(43.0, 31.0) + 5.0) * 0.45)
-float2 q = P.xy; float e = 3.0;
+#define HH(q) (ns.n((q) / float2(110.0, 165.0)) * 14.0 + ns.n((q) / float2(33.0, 50.0) + 5.0) * 4.8 + ns.n((q) / float2(12.5, 18.0) + 11.0) * 1.6)
+float2 q = P.xy + 18.0 * float2(ns.n(P.xy / 90.0 + 3.0), ns.n(P.xy / 90.0 + 13.0)); float e = 1.2;
 float gx = (HH(q + float2(e, 0)) - HH(q - float2(e, 0))) / (2 * e), gy = (HH(q + float2(0, e)) - HH(q - float2(0, e))) / (2 * e);
 return normalize(float3(-gx * K, -gy * K, 1.0));""")
     bo = cust(0, unreal.CustomMaterialOutputType.CMOT_FLOAT3, ("P", "C", "L", "K"), _NOISE + """
@@ -238,7 +281,7 @@ return lerp(C, L, saturate(K * s * smoothstep(0.2, 0.7, ns.n(P.xy / 420.0))));""
     ok = [c(wp, "", op, "P"), c(F("Size", 2400.0, 450), "", op, "Size"), c(F("Clear", 0.1, 500), "", op, "A"), c(F("Deep", 0.6, 550), "", op, "B"), c(F("Ref", 0.3, 600), "", op, "R"), c(tx, "", op, "Tex"),
           c(wp, "", no, "P"), c(F("Wave", 0.5, 750), "", no, "K"), c(V("Through", "BDCDD2", 900), "", o, ""),
           c(wp, "", bo, "P"), c(V("Body", "5C7A86", 0), "", bo, "C"), c(V("Light", "A2B6B5", 100), "", bo, "L"), c(F("Ripple", 0.35, 200), "", bo, "K"), ML.connect_material_property(bo, "", P.MP_BASE_COLOR), ML.connect_material_property(op, "", P.MP_OPACITY), ML.connect_material_property(no, "", P.MP_NORMAL)]
-    for prop, v in ((P.MP_ROUGHNESS, 0.05), (P.MP_SPECULAR, 0.255)):
+    for prop, v in ((P.MP_ROUGHNESS, 0.05), (P.MP_SPECULAR, 0.9)):
         ok.append(ML.connect_material_property(E(unreal.MaterialExpressionConstant, -400, 100, r=v), "", prop))
     log(u"edge water material made" if all(ok) else u"FLAG edge water: not connected: %s" % [i for i, q in enumerate(ok) if not q])
     ML.recompile_material(m)
@@ -403,9 +446,15 @@ def plants(S):
     """every plant of scene.json at its place and height, drawn as a real plant model"""
     M, X, n, own = {}, {}, {}, {}
     real_models()
+    kit = meadow_kit()
     for k in sorted(set(p[0] for p in S["plants"])):
         if k.startswith("tree_"):                           # mesh, height and ground line in cm
             M[k] = [(m, None, h, lo) for m, h, lo in real_tree(k[5:])]
+            continue
+        if k.startswith("kit_"):
+            M[k] = [(m, "kit", h, 0.0) for m, h in kit.get(k, [])]
+            if not M[k]:
+                log(u"FLAG plant kind %s: not in the meadow kit" % k)
             continue
         M[k] = []
         for aid in KINDS[k][0]:
@@ -433,7 +482,7 @@ def plants(S):
             n[k] = n.get(k, 0) + 1
             continue
         s = h * 100.0 / max(hm, 1.0)
-        sw = s * w * KINDS[k][1]
+        sw = s * w * (KINDS[k][1] if k in KINDS else 1.0)
         cx, cy = (b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2
         if max(abs(cx), abs(cy)) <= 0.5 * max(b.max.x - b.min.x, b.max.y - b.min.y):
             cx = cy = 0.0                                   # stands on its own zero point
@@ -447,7 +496,7 @@ def plants(S):
     for (k, i), xf in X.items():
         m, aid = M[k][i][:2]
         a = scatter(m, xf, "BGE_%s_%s" % (k, m.get_name()))
-        if aid is None:
+        if aid in (None, "kit"):
             continue
         c = a.get_components_by_class(unreal.InstancedStaticMeshComponent)[0]
         for j in range(c.get_num_materials()):
@@ -528,10 +577,10 @@ def build(key, look, views):
                 if kind == "hex":
                     m = hex_mat(re.match(r"hex__[0-9A-Fa-f]{6}_\d+", n).group(0))
                 elif n.startswith("water__top"):
-                    m = water_mat(key, S)
+                    m = water_real(key, "winter", tex=depth_map(key, S), size_m=S["size_m"]) if SHARED_WATER else water_mat(key, S)
                     ssp(c, cast_shadow=False)
                 elif n.startswith("water__side"):
-                    m = mat("water_side")
+                    m = water_cut(key, "winter", S["water_level"]) if SHARED_WATER else mat("water_side")
                 elif r.startswith("deck"):
                     m = plank_mat()
                 elif r.startswith("glass"):                 # glass panels of the canopies
@@ -561,7 +610,7 @@ def build(key, look, views):
     json.dump({"block": key, "picture": [W, H], "season": S["season"], "centre_survey": S["centre_survey"], "labels": {k: {"text": q["text"], "pixel": pixel(q["local"]), "survey": q["survey"]} for k, q in S["labels"].items()}},
               open(os.path.join(out, key + "_labels.json"), "w", encoding="utf-8"), indent=1)
     with open(os.path.join(out, key + "_additions.txt"), "w", encoding="utf-8") as f:
-        f.write(u"Added for the picture, not in the Archicad files:\n" + u"\n".join(u"- " + q for q in S["additions"]) + u"\nPlants are drawn with free Poly Haven models (CC0).\n")
+        f.write(u"Added for the picture, not in the Archicad files:\n" + u"\n".join(u"- " + q for q in S["additions"]) + u"\nGrasses, herbs, flowers, reeds and shrubs are own models (bergama_meadow_kit_v1.py).\n")
     seq = make_seq("S_%s_iso" % key, cam)
     LES.save_current_level()
     return [(key, "iso", seq, lv)]
@@ -583,5 +632,10 @@ def main():
     next_pass()
 
 
+if SHARED_WATER:
+    _t = open(os.path.join(HERE, "bergama_ue5_render_v1_96.py"), encoding="utf-8-sig").read().replace("\r\n", "\n")
+    _a = _t.index("\n_NOISE_SKY = ") + 1
+    exec(compile(_t[_a:min(i for i in (_t.find("\n" + q, _a) for q in ("def ", "_", "\n", "#")) if i > 0) + 1], "noise", "exec"), globals())
+    exec(compile(open(os.path.join(HERE, "bergama_ue5_water_v1.py"), encoding="utf-8-sig").read(), "shared water", "exec"), globals())
 if __name__ == "__main__" and not os.environ.get("BGE_NORUN"):
     guarded(main)
