@@ -12,9 +12,9 @@ All numbers of WATER_LOOK are drawing choices, not measurements."""
 # Body = colour of the cloudy part, Loss = light lost per metre in red, green, blue, Cloudy = share hidden per metre (1 - exp(-Cloudy * way)),
 # Slope = mean steepness of the waves, Len = longest wave in cm, Foam 0-1, Mirror 0.255 = real water (0.9 = stronger mirror, for steep views from above)
 WATER_LOOK = {
-    "calm":   {"Body": "7F9FA6", "Loss": (0.90, 0.35, 0.30), "Cloudy": 0.6, "Slope": 0.045, "Len": 70.0, "Foam": 0.0, "Mirror": 0.255},      # 15 cm, bed clearly visible
+    "calm":   {"Body": "869CA4", "Loss": (0.60, 0.38, 0.32), "Cloudy": 0.35, "Slope": 0.045, "Len": 70.0, "Foam": 0.0, "Mirror": 0.255},      # 15 cm, bed clearly visible
     "run":    {"Body": "8FA9AE", "Loss": (0.90, 0.35, 0.30), "Cloudy": 1.5, "Slope": 0.180, "Len": 45.0, "Foam": 0.35, "Mirror": 0.255},     # 10 cm, fast over stones
-    "winter": {"Body": "4F6B73", "Loss": (1.10, 0.50, 0.45), "Cloudy": 2.2, "Slope": 0.085, "Len": 220.0, "Foam": 0.0, "Mirror": 0.255},     # 40-100 cm, bed fades
+    "winter": {"Body": "566A73", "Loss": (0.90, 0.60, 0.50), "Cloudy": 2.2, "Slope": 0.085, "Len": 220.0, "Foam": 0.0, "Mirror": 0.255},     # 40-100 cm, bed fades
     "flood":  {"Body": "7D7058", "Loss": (1.50, 2.50, 5.00), "Cloudy": 12.0, "Slope": 0.160, "Len": 300.0, "Foam": 0.12, "Mirror": 0.255},   # brown, not see-through
     "store":  {"Body": "4F7480", "Loss": (0.90, 0.35, 0.30), "Cloudy": 1.2, "Slope": 0.010, "Len": 90.0, "Foam": 0.0, "Mirror": 0.255},      # still water in a tank
 }
