@@ -7,17 +7,18 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bergama_unreal_tone_v1 as U
 import bergama_block_tone_v1 as T
-# exposure factor, local exposure, sharpening (b1 fits best without): the reference pictures of b1 and e2 are brighter than the pictures rendered on this laptop (fitted on paving, steps and water of b1)
-BRIGHT = {"b1_seating_steps": (1.2, 0.9, 0.0), "e2_boulders_and_earth": (1.2, 0.9, 0.0)}
+# exposure factor, local exposure, sharpening. The reference pictures were rendered in Unreal 5.9 on another laptop with its own project and are brighter; fitted on paving, steps and water of b1.
+# Pictures rendered on this laptop (folder final_site3) follow the settings of its own Unreal 5.8 project
+NEW59, OLD58 = (1.2, 0.9, 0.0), (1.0, 0.8, 2.0)
 KEY, MODE = sys.argv[1:3]
 REF = sys.argv[3] if len(sys.argv) > 3 else os.path.join(T.ROOT, "output", "edge_blocks", "final_site3", KEY + "_iso.png")
 B = json.load(open(os.path.join(T.ROOT, "cached", "bergama_octane", "blocks", KEY, "bake.json")))
 a = np.load(os.path.join(T.OUT, "%s_%s.npy" % (KEY, MODE))).astype(np.float64)
 al = np.clip(a[..., 3:], 0, 1)
 raw = a[..., :3] + (1 - al) * B["light"]["white"] * 1.2      # the background glows with white x 1.2 x 2^EV in the Unreal script
-gain, U.LE, SHARP = BRIGHT.get(KEY, (1.0, 0.8, 2.0))
+gain, U.LE, SHARP = OLD58 if "final_site3" in REF else NEW59
 p = U.picture(raw * gain, B["light"]["ev"], B["look"]["wb"] + B["white"], B["grade"], 1920, SHARP if a.shape[1] >= 1920 else 0.0, 0.0)
-if KEY in BRIGHT:                                            # pure white background, same step as bergama_edge_white.py
+if "final_site3" not in REF:                                            # pure white background, same step as bergama_edge_white.py
     bg = p[:12, :12].mean((0, 1))
     w = np.clip(((p - bg).min(2) * 255 + 14) / 12, 0, 1)
     w = (w * w * (3 - 2 * w))[..., None]
