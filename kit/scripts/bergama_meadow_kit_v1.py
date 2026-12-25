@@ -11,7 +11,8 @@ import numpy as np
 GREENS = ("5E6B34", "74823F", "8D994C", "A6A95E")            # dark to light olive: shares below
 DRY = "C6B47C"
 LEAFY = ("627539", "7B8F48", "97A85B")
-SHRUB = ("5D7041", "768A50", "93A566")
+SHRUB = ("56652F", "76853F", "98A455")
+MOUND = ("48532A", "69773A", "8F9A4C", "B9BC6C")           # hollow, side, top, young tips
 REED = ("7F884E", "A09C60", "BFAE78")
 FLOWER = {"white": "FFFFFF", "yellow": "E0BE55", "blue": "A79FD0"}
 
@@ -121,6 +122,25 @@ def shrub(name, seed, leaves, lobes):
     return k
 
 
+def mound(name, seed, leaves, heads):
+    """low leafy bush of a natural bank, 1 m high and about 2 m wide: several uneven heads, dark hollows between, light young tips, small white flowers"""
+    k = Kit(name, seed); r = k.r
+    C = [(np.array((0, 0, 0.28)), 0.55)] + [(np.array((d * math.cos(q), d * math.sin(q), r.uniform(0.10, 0.34))), r.uniform(0.28, 0.46)) for q in np.linspace(0, 6.283, 7, endpoint=False) + r.random() for d in (r.uniform(0.40, 0.78),)]
+    V = np.array([p for _, p in sorted((r.random(), i) for i in range(len(C)))])
+    for i in range(leaves):
+        c, R = C[V[i % len(C)]]
+        n = np.array([r.gauss(0, 1), r.gauss(0, 1), abs(r.gauss(0, 1)) * 1.1 - 0.15]); n /= np.linalg.norm(n)
+        f = 1 - 0.5 * r.random() ** 2.0
+        p = c + n * R * f * (1 + 0.20 * math.sin(7 * n[0] + 5 * n[1] + i % len(C)) + 0.13 * r.gauss(0, 1))
+        if p[2] < 0.0:
+            continue
+        hx = MOUND[min(3, max(0, int(4 * (1.1 * (f - 0.62) + 0.45 * max(0, n[2]) + 0.30 * r.random()))))]
+        k.blade(p, math.atan2(n[1], n[0]) + r.gauss(0, 0.9), r.uniform(0.10, 0.19), r.uniform(0.045, 0.075), math.acos(n[2]) * 0.8 + r.gauss(0, 0.4), r.uniform(0.1, 0.8), hx, 0.30, 2)
+        if heads and f > 0.93 and n[2] > 0.1 and r.random() < heads:
+            k.disc(p + n * 0.09, r.uniform(0.040, 0.065), FLOWER["white"])
+    return k
+
+
 def models():
     K = [tuft("short_%d" % i, 10 + i, 60, (0.07, 0.20), 0.13, 0.35, 0.007, 0.04) for i in range(4)]
     K += [tuft("mid_%d" % i, 20 + i, 70, (0.16, 0.46), 0.13, 0.40, 0.009, 0.06) for i in range(6)]
@@ -130,6 +150,7 @@ def models():
     for j, (q, s) in enumerate((("white", 0.027), ("yellow", 0.023), ("blue", 0.020))):
         K += [herb("%s_%d" % (q, i), 50 + 10 * j + i, 7, (0.24, 0.50), q, 3 if q != "blue" else 6, s) for i in range(3)]
     K += [reed("reed_%d" % i, 80 + i, 9, (1.2, 2.0)) for i in range(4)]
+    K += [mound("mound_%d" % i, 70 + i, 3400, (0, 0.10, 0.22, 0, 0.05)[i]) for i in range(5)]
     return K + [shrub("shrub_%d" % i, 90 + i, 5200, 5 + i % 3) for i in range(4)]
 
 
