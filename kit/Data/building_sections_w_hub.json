@@ -1,5 +1,5 @@
 {
- "what": "hub section A-A in the style of W (Aras, 25 Dec 2026); same line as in building_sections_hub.json, but looking to the stream (-y), where the glass, columns and ramp are; x = minus the x of hub.glb; v3: people in groups, room for the fading earth below",
+ "what": "hub section A-A in the style of W (Aras, 25 Dec 2026); same line as in building_sections_hub.json, but looking to the stream (-y), where the glass, columns and ramp are; x = minus the x of hub.glb; v3: people in groups, room for the fading earth below; v4: silhouettes of the 3D people (Microsoft Rocketbox, MIT), seated ones on the chairs of the model",
  "scale": 200,
  "sections": [
   {
@@ -36,283 +36,348 @@
    },
    "people": [
     {
-     "x": -3.6,
-     "who": "walk_2",
+     "x": -2.9,
+     "who": "walk_f02_90",
      "flip": true
     },
     {
-     "x": -2.6,
-     "who": "walk_1",
+     "x": -3.9,
+     "who": "child_walk_f01_90",
      "flip": true
     },
     {
-     "x": -12.6,
+     "x": -1.2,
+     "who": "walk_m04_130",
+     "flip": true
+    },
+    {
+     "x": -13.6,
      "z": 0,
-     "who": "stand_2",
+     "who": "stand_f01_130",
      "flip": false
     },
     {
-     "x": -12.05,
+     "x": -12.75,
      "z": 0,
-     "who": "stand_1",
+     "who": "stand_m02_90",
+     "flip": true
+    },
+    {
+     "x": -12.35,
+     "z": 0,
+     "who": "stand_m01_40",
      "flip": false
     },
     {
-     "x": -11.5,
+     "x": -10.4,
      "z": 0,
-     "who": "stand_4",
+     "who": "walk_f01_130",
      "flip": true
     },
     {
-     "x": -10.95,
+     "x": -24.2,
      "z": 0,
-     "who": "stand_3",
-     "flip": true
-    },
-    {
-     "x": -18.4,
-     "z": 0,
-     "who": "stand_3",
+     "who": "table_f03_0",
      "flip": false
     },
     {
-     "x": -17.82,
+     "x": -21.4,
      "z": 0,
-     "who": "stand_1",
-     "flip": true
-    },
-    {
-     "x": -17.24,
-     "z": 0,
-     "who": "stand_2",
-     "flip": true
-    },
-    {
-     "x": -23.2,
-     "z": 0,
-     "who": "walk_1",
-     "flip": true
-    },
-    {
-     "x": -28.0,
-     "z": 0,
-     "who": "stand_4",
+     "who": "table_m02_0",
      "flip": false
     },
     {
-     "x": -27.44,
+     "x": -20.5,
      "z": 0,
-     "who": "stand_1",
+     "who": "table_f05_40",
      "flip": false
     },
     {
-     "x": -26.88,
+     "x": -17.7,
      "z": 0,
-     "who": "stand_3",
+     "who": "table_m03_40",
      "flip": true
     },
     {
-     "x": -33.4,
+     "x": -28.6,
      "z": 0,
-     "who": "adult_child_1",
-     "flip": true
-    },
-    {
-     "x": -37.8,
-     "z": 0,
-     "who": "stand_2",
+     "who": "walk_m01_90",
      "flip": false
     },
     {
-     "x": -37.1,
+     "x": -26.3,
      "z": 0,
-     "who": "stand_4",
-     "flip": true
-    },
-    {
-     "x": -42.6,
-     "z": 0,
-     "who": "stand_1",
+     "who": "stand_f03_40",
      "flip": false
     },
     {
-     "x": -42.05,
+     "x": -25.8,
      "z": 0,
-     "who": "stand_3",
+     "who": "stand_m02_130",
+     "flip": true
+    },
+    {
+     "x": -37.4,
+     "z": 0,
+     "who": "walk_f02_130",
      "flip": false
     },
     {
-     "x": -41.5,
+     "x": -36.75,
      "z": 0,
-     "who": "stand_2",
-     "flip": true
-    },
-    {
-     "x": -40.95,
-     "z": 0,
-     "who": "stand_4",
-     "flip": true
-    },
-    {
-     "x": -47.6,
-     "z": 0,
-     "who": "stand_3",
+     "who": "walk_m02_90",
      "flip": false
     },
     {
-     "x": -47.04,
+     "x": -32.6,
      "z": 0,
-     "who": "stand_1",
+     "who": "bench_standing_m02_40",
      "flip": false
     },
     {
-     "x": -46.48,
+     "x": -47.9,
      "z": 0,
-     "who": "stand_2",
+     "who": "walk_m04_90",
      "flip": true
     },
     {
-     "x": -45.92,
+     "x": -46.5,
      "z": 0,
-     "who": "stand_3",
-     "flip": true
-    },
-    {
-     "x": -53.8,
-     "z": 0,
-     "who": "stand_2",
+     "who": "walk_f01_90",
      "flip": false
     },
     {
-     "x": -53.24,
+     "x": -66.85,
      "z": 0,
-     "who": "stand_3",
-     "flip": true
-    },
-    {
-     "x": -52.68,
-     "z": 0,
-     "who": "stand_1",
-     "flip": true
-    },
-    {
-     "x": -62.6,
-     "z": 0,
-     "who": "adult_child_1",
+     "who": "table_f01_90",
      "flip": false
+    },
+    {
+     "x": -65.15,
+     "z": 0,
+     "who": "table_m04_90",
+     "flip": true
+    },
+    {
+     "x": -53.6,
+     "z": 0,
+     "who": "walk_m02_130",
+     "flip": false
+    },
+    {
+     "x": -52.6,
+     "z": 0,
+     "who": "walk_f02_40",
+     "flip": true
+    },
+    {
+     "x": -73.6,
+     "z": 0,
+     "who": "walk_m04_90",
+     "flip": false
+    },
+    {
+     "x": -70.2,
+     "z": 0,
+     "who": "walk_f01_40",
+     "flip": true
+    },
+    {
+     "x": -86.6,
+     "z": 0,
+     "who": "table_m05_90",
+     "flip": false
+    },
+    {
+     "x": -84.95,
+     "z": 0,
+     "who": "table_f02_90",
+     "flip": true
+    },
+    {
+     "x": -83.15,
+     "z": 0,
+     "who": "table_f04_90",
+     "flip": false
+    },
+    {
+     "x": -81.4,
+     "z": 0,
+     "who": "table_m01_90",
+     "flip": true
+    },
+    {
+     "x": -89.2,
+     "z": 0,
+     "who": "stand_f03_90",
+     "flip": false
+    },
+    {
+     "x": -88.5,
+     "z": 0,
+     "who": "stand_m01_40",
+     "flip": true
+    },
+    {
+     "x": -78.9,
+     "z": 0,
+     "who": "stand_m02_130",
+     "flip": false
+    },
+    {
+     "x": -77.9,
+     "z": 0,
+     "who": "stand_f01_130",
+     "flip": true
+    },
+    {
+     "x": -77.4,
+     "z": 0,
+     "who": "child_walk_m01_40",
+     "flip": true
+    },
+    {
+     "x": -72.9,
+     "z": 3.5,
+     "who": "walk_m01_130",
+     "flip": false
+    },
+    {
+     "x": -71.9,
+     "z": 3.5,
+     "who": "walk_f01_130",
+     "flip": false
+    },
+    {
+     "x": -64.4,
+     "z": 3.5,
+     "who": "walk_m02_40",
+     "flip": true
+    },
+    {
+     "x": -62.9,
+     "z": 3.5,
+     "who": "stand_m01_130",
+     "flip": false
+    },
+    {
+     "x": -62.4,
+     "z": 3.5,
+     "who": "stand_f03_40",
+     "flip": false
+    },
+    {
+     "x": -61.7,
+     "z": 3.5,
+     "who": "stand_m02_90",
+     "flip": true
+    },
+    {
+     "x": -57.7,
+     "z": 3.5,
+     "who": "chair_m03_90",
+     "flip": false
+    },
+    {
+     "x": -55.7,
+     "z": 3.5,
+     "who": "chair_f01_90",
+     "flip": true
+    },
+    {
+     "x": -53.5,
+     "z": 3.5,
+     "who": "chair_f02_90",
+     "flip": false
+    },
+    {
+     "x": -51.5,
+     "z": 3.5,
+     "who": "chair_m04_90",
+     "flip": true
     },
     {
      "x": -59.2,
-     "z": 0,
-     "who": "stand_4",
+     "z": 3.5,
+     "who": "stand_f01_40",
      "flip": false
     },
     {
-     "x": -71.8,
+     "x": -58.9,
      "z": 0,
-     "who": "walk_1",
+     "who": "stand_m02_90",
+     "flip": false
+    },
+    {
+     "x": -58.15,
+     "z": 0,
+     "who": "stand_f03_130",
+     "flip": false
+    },
+    {
+     "x": -57.75,
+     "z": 0,
+     "who": "stand_m01_90",
      "flip": true
     },
     {
-     "x": -71.0,
+     "x": -57.3,
      "z": 0,
-     "who": "walk_2",
+     "who": "stand_f01_40",
      "flip": true
     },
     {
-     "x": -88.9,
+     "x": -61.4,
      "z": 0,
-     "who": "stand_1",
+     "who": "child_walk_f01_90",
      "flip": false
     },
     {
-     "x": -88.32,
+     "x": -60.7,
      "z": 0,
-     "who": "stand_2",
+     "who": "walk_f02_90",
      "flip": false
     },
     {
-     "x": -87.74,
+     "x": -43.0,
      "z": 0,
-     "who": "stand_4",
+     "who": "stand_m02_90",
+     "flip": false
+    },
+    {
+     "x": -42.3,
+     "z": 0,
+     "who": "stand_f03_40",
+     "flip": false
+    },
+    {
+     "x": -41.95,
+     "z": 0,
+     "who": "walk_m01_0",
+     "flip": false
+    },
+    {
+     "x": -41.55,
+     "z": 0,
+     "who": "stand_f03_130",
      "flip": true
     },
     {
-     "x": -83.1,
+     "x": -41.15,
      "z": 0,
-     "who": "sit_chair_1",
-     "flip": false
-    },
-    {
-     "x": -81.3,
-     "z": 0,
-     "who": "sit_chair_1",
+     "who": "stand_m01_40",
      "flip": true
     },
     {
-     "x": -78.8,
+     "x": -40.7,
      "z": 0,
-     "who": "walk_2",
+     "who": "stand_m02_0",
      "flip": false
     },
     {
-     "x": -77.7,
+     "x": -40.15,
      "z": 0,
-     "who": "stand_3",
-     "flip": true
-    },
-    {
-     "x": -66.8,
-     "z": 0,
-     "who": "sit_chair_1",
-     "flip": false
-    },
-    {
-     "x": -52.4,
-     "z": 3.5,
-     "who": "stand_1",
-     "flip": false
-    },
-    {
-     "x": -51.8,
-     "z": 3.5,
-     "who": "stand_3",
-     "flip": true
-    },
-    {
-     "x": -57.0,
-     "z": 3.5,
-     "who": "stand_2",
-     "flip": false
-    },
-    {
-     "x": -56.44,
-     "z": 3.5,
-     "who": "stand_4",
-     "flip": false
-    },
-    {
-     "x": -55.88,
-     "z": 3.5,
-     "who": "stand_1",
-     "flip": true
-    },
-    {
-     "x": -65.6,
-     "z": 3.5,
-     "who": "walk_1",
-     "flip": false
-    },
-    {
-     "x": -64.8,
-     "z": 3.5,
-     "who": "walk_2",
-     "flip": false
-    },
-    {
-     "x": -72.6,
-     "z": 3.5,
-     "who": "walk_1",
+     "who": "stand_f01_90",
      "flip": true
     }
    ],

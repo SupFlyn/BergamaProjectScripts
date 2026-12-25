@@ -48,3 +48,5 @@ Made by tools/cutouts/prep_library_cutouts.py from revision_2026-10-30/asset_lib
 
 ## Depth tones (R2-A 31 Oct 2026)
 Every cutout has `<name>_d1.png` and `<name>_d2.png`: colours mixed toward the section paper F1EDDF by 40 % and 62 % (figures.py FIG_DEPTH fades of layers 1 and 2), alpha unchanged, so back figures and trees are paler but never see-through. Made by `tools/cutouts/depth_tones.py`; cutouts.json entries carry `"depth": {"1": ..., "2": ...}`.
+
+people_rb/: 140 silhouettes of 35 posed 3D people (4 sides each), made by kit/scripts/bergama_people_silhouettes_v1.py from the Microsoft Rocketbox Avatar Library, (c) 2020 Microsoft, MIT License. Height and place of the hips per picture in the JSON of each figure.
