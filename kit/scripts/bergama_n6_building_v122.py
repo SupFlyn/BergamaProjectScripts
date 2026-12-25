@@ -975,8 +975,8 @@ def wall_tops():
                         (y0 + 0.01 < s["c"] < y1 - 0.01 and x0 < (s["a"] + s["b"]) / 2.0 < x1) for _t, x0, y0, x1, y1 in F1SLAB + DECKS)
             # v122: 3.70 only under a passing slab; full height for the inner back wall of a stair well (the slab stops behind it)
             m_ = (s["a"] + s["b"]) / 2.0
-            near_ = any((x0 - 0.05 < s["c"] < x1 + 0.05 and y0 < m_ < y1) if s["ax"] == "v" else
-                        (y0 - 0.05 < s["c"] < y1 + 0.05 and x0 < m_ < x1) for _t, x0, y0, x1, y1 in F1SLAB + DECKS)
+            near_ = any((x0 - 0.05 < s["c"] < x1 + 0.05 and y0 <= m_ <= y1) if s["ax"] == "v" else
+                        (y0 - 0.05 < s["c"] < y1 + 0.05 and x0 <= m_ <= x1) for _t, x0, y0, x1, y1 in F1SLAB + DECKS)
             s["top"] = FLOOR_H if not over_ and (s["k"][0] in ("ex", "gl") or not near_) else FLOOR_H - SLAB_T
             n_f1 += 1
             continue
@@ -2433,13 +2433,14 @@ def build(ac):
     META = [(e.pop("_rc", None), e.pop("_snap", None)) for e in OBJ]     # v98: private keys off before sending
     FREE = [(e["floorIndex"], m_[0]) for e, m_ in zip(OBJ, META) if m_[0]]
 
-    def stamp_xy(r):
-        """middle of the name block (about 0.20 m per letter x 2.3 m at 1:200) where it covers the least furniture and wall"""
-        w_, h_ = max(2.0, 0.20 * len(r["name"])) / 2.0, 1.15
+    def name_spot(r, w=None, h=2.3, taken=()):
+        """middle of the name block (w x h; without w about 0.20 m per letter) where it covers the least furniture, wall and names"""
+        w_, h_ = (w or max(2.0, 0.20 * len(r["name"]))) / 2.0, h / 2.0
         cx_, cy_ = (r["cx0"] + r["cx1"]) / 2.0, (r["cy0"] + r["cy1"]) / 2.0
-        near = [q for f_, q in FREE if f_ == r["fl"] and q[0] < r["cx1"] and q[2] > r["cx0"] and q[1] < r["cy1"] and q[3] > r["cy0"]]
-        if r["kind"] == "stair":                         # beside the lift shaft, on the landing side
-            near += [(a_ - f_, b_ - f_, a_ + d_ + f_, b_ + d_ + f_) for _n, a_, b_, _o, d_, f_ in CORES]
+        near = [(1.0, q) for f_, q in FREE if f_ == r["fl"]] + [(5.0, q) for q in taken]
+        if r["kind"] == "stair":                         # beside the lift shaft
+            near += [(1.0, (a_ - f_, b_ - f_, a_ + d_ + f_, b_ + d_ + f_)) for _n, a_, b_, _o, d_, f_ in CORES]
+        near = [(c_, q) for c_, q in near if q[0] < r["cx1"] + w_ and q[2] > r["cx0"] - w_ and q[1] < r["cy1"] + h_ and q[3] > r["cy0"] - h_]
         best = None
         nx, ny = int((r["cx1"] - r["cx0"]) / 0.25), int((r["cy1"] - r["cy0"]) / 0.25)
         for i_ in range(nx + 1):
@@ -2448,10 +2449,10 @@ def build(ac):
                 b0, b1, b2, b3 = x_ - w_, y_ - h_, x_ + w_, y_ + h_
                 inside_ = max(0.0, min(b2, r["cx1"]) - max(b0, r["cx0"])) * max(0.0, min(b3, r["cy1"]) - max(b1, r["cy0"]))
                 c_ = 2.0 * (4.0 * w_ * h_ - inside_) + 0.01 * (abs(x_ - cx_) + abs(y_ - cy_))
-                c_ += sum(max(0.0, min(b2, q[2]) - max(b0, q[0])) * max(0.0, min(b3, q[3]) - max(b1, q[1])) for q in near)
+                c_ += sum(k * max(0.0, min(b2, q[2]) - max(b0, q[0])) * max(0.0, min(b3, q[3]) - max(b1, q[1])) for k, q in near)
                 if best is None or c_ < best[0] - 1e-9:
                     best = (c_, x_, y_)
-        return P(best[1], best[2])
+        return best[1], best[2]
     for r in ZR:
         r["zh"], r["zh_max"] = room_h(r)
     groups, used = [], set()
@@ -2487,7 +2488,7 @@ def build(ac):
                       "height": round(r["zh"], 3), "floorThickness": 0.0, "relativeTopStory": 0, "topOffset": 0.0,
                       "bottomOffset": 0.0,
                       "geometry": {"polygonCoordinates": pc},
-                      "stampPosition": stamp_xy(r)})
+                      "stampPosition": P(*name_spot(r))})
             ZR_.append(r)
     log("zones merged: %d pieces joined into their open space, %d zones for %d rooms%s" % (
         n_mg, len(Z), len(ZR), "  FLAG %d groups left split" % n_split if n_split else ""))
@@ -2508,14 +2509,46 @@ def build(ac):
         sum(1 for r in ZR if r["fl"] == 0), sum(1 for r in ZR if r["fl"] == 1)),
         ("height", "floorThickness", "relativeTopStory", "topOffset", "bottomOffset"))
     ZFAV = "Zone Label - Framed"
-    LB = [{"favoriteName": ZFAV, "parentElementId": {"guid": g}, "begCoordinate": z_["stampPosition"],
-           "endCoordinate": z_["stampPosition"], "floorInd": r["fl"], "labelClass": "Symbol", "leaderLine": {"hasLeaderLine": False}}
-          for g, z_, r in zip(zg, Z, ZR) if g]
-    lb = ac.create("CreateLabels", "labelsData", LB, "zone labels (%s)" % ZFAV)
-    if LB and not any(lb):
-        for e in LB:
-            e.pop("labelClass", None)
-        ac.create("CreateLabels", "labelsData", LB, "zone labels (%s, favorite class)" % ZFAV)
+    LR = [(g, r, z_["stampPosition"]) for g, z_, r in zip(zg, Z, ZR) if g]
+
+    def make_labels(at, cls):
+        """framed name labels with their leader points at the given places (all three points: else Archicad takes its default place)"""
+        return ac.create("CreateLabels", "labelsData", [dict({"favoriteName": ZFAV, "parentElementId": {"guid": g}, "begCoordinate": q,
+                         "midCoordinate": q, "endCoordinate": q, "floorInd": r["fl"], "leaderLine": {"hasLeaderLine": False}}, **cls)
+                         for (g, r, _q), q in zip(LR, at)], "zone labels (%s)" % ZFAV)
+
+    def label_boxes(lb_):
+        bx_ = ac.t("Get2DBoundingBoxes", {"elements": [{"elementId": {"guid": g}} for g in lb_]})
+        bx_ = [_find(e, lambda o_: isinstance(o_, dict) and "xMax" in o_) for e in bx_.get("boundingBoxes2D") or bx_.get("boundingBoxes") or []]
+        return [(b["xMin"], b["yMin"], b["xMax"], b["yMax"]) for b in bx_]
+    AT, CLS = [q for _g, _r, q in LR], {"labelClass": "Symbol"}
+    lb = make_labels(AT, CLS)
+    if LR and not any(lb):
+        CLS = {}
+        lb = make_labels(AT, CLS)
+    try:                                                   # the real size of every label is read, then it is made again on the best spot
+        bx = label_boxes(lb)
+        TK, new = {0: [], 1: []}, [None] * len(LR)
+        for k in sorted(range(len(LR)), key=lambda k: (LR[k][1]["cx1"] - LR[k][1]["cx0"]) * (LR[k][1]["cy1"] - LR[k][1]["cy0"])):   # small rooms first
+            b, r = bx[k], LR[k][1]
+            w_, h_ = b[2] - b[0], b[3] - b[1]
+            x_, y_ = name_spot(r, w_, h_, TK[r["fl"]])
+            TK[r["fl"]].append((x_ - w_ / 2.0, y_ - h_ / 2.0, x_ + w_ / 2.0, y_ + h_ / 2.0))
+            new[k] = P(AT[k]["x"] + x_ - (b[0] + b[2]) / 2.0, AT[k]["y"] + y_ - (b[1] + b[3]) / 2.0)
+        lb2 = make_labels(new, CLS)
+        if all(lb2):
+            ac.t("DeleteElements", {"elements": [{"elementId": {"guid": g}} for g in lb]})
+            bx = label_boxes(lb2)
+        else:
+            ac.t("DeleteElements", {"elements": [{"elementId": {"guid": g}} for g in lb2 if g]})
+            log("FLAG zone labels stay on their first places")
+        hit = lambda p, q: min(p[2], q[2]) - max(p[0], q[0]) > 0.05 and min(p[3], q[3]) - max(p[1], q[1]) > 0.05
+        fl_ = [r["fl"] for _g, r, _q in LR]
+        log("zone labels: %d, on another name %d, touching furniture %d" % (len(bx),
+            sum(1 for a in range(len(bx)) if any(a != b and fl_[a] == fl_[b] and hit(bx[a], bx[b]) for b in range(len(bx)))),
+            sum(1 for a in range(len(bx)) if any(f_ == fl_[a] and hit(bx[a], q) for f_, q in FREE))))
+    except Exception as ex:
+        log("FLAG zone labels not placed by their real size: %s" % str(ex)[:200])
     ZR = ZR0                                               # v91: furniture + checks per room again
     # ---- furniture (first floor objects: absolute height first; one probe object shows how Tapir reads z on floor 1)
     up = [e for e in OBJ if e["floorIndex"] == 1 and e.get("dimensions")]
