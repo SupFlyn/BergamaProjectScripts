@@ -923,7 +923,7 @@ def build(b, log):
             ns += 1
     if ns:
         added.append("%d loose stones on the river bed (3-11 cm)" % ns)
-    C["boulder"] = [q for q in C.get("boulder", []) if RG[cell(q[0], q[1])] != "riverbed"]      # no boulders on the concrete bed
+    C["boulder"] = [q for q in C.get("boulder", []) if RG[cell(q[0], q[1])] != "riverbed" and not kind_]      # no boulders on the concrete bed
     for x, y, r in C["boulder"]:
         q = np.array(trimesh.creation.icosphere(subdivisions=4).vertices)
         for _k in range(9):
