@@ -82,14 +82,25 @@ for x, k in zip(X, KEYS):
         pipe([(x + 40, a - 9.5), (x + 40, c - 6.5)], 1.5, STREAM, SLINE)
     pipe([(x + 28, c + 3), (x + 28, a)] if k in ("summer", "autumn") else [(x + 28, a - 3), (x + 28, c)], 1.5, STORE if k in ("summer", "autumn") else STREAM, WHITE if k in ("summer", "autumn") else SLINE)
     x0 = x - 122
-    text(x0, 60, k.capitalize(), 8.1, 1)
-    text(x0, 67.5, WORD[k])
-    text(x0, 87, IN[k], 5.0, 1, "l", STORE)
-    text(x0, 93, "stream to stores")
+    text(x0, 34, k.capitalize(), 8.1, 1)
+    text(x0, 41.5, WORD[k])
+    text(x0, 47.5, "40 cm" if k == "winter" else "15 cm")
+    y = 58.0
+    for head, rows in (("into the stores", (("Selinos", ("fill", "f_stream")), ("rain", ("rain",)), ("town", ("f_town",)))),
+                       ("out of the stores", (("Selinos", ("r_store",)), ("croplands", ("f_stream", "f_store", "f_town"))))):
+        rows = [(n, sum(RIV[q][m] for q in Q for m in SEA[k])) for n, Q in rows]
+        rows = [r for r in rows if r[1] >= 50]
+        if rows:
+            text(x0, y, head, 3.5, 1)
+            for n, v in rows:
+                y += 6.4
+                text(x0 + 25, y, "{:,.0f}".format(round(v / 100) * 100), 3.5, 1, "r", STORE)
+                text(x0 + 27, y, n)
+            y += 10
     if k in BACK:
-        text(x0, 103, BACK[k], 5.0, 1, "l", STORE)
-        text(x0, 109, "stores to stream")
-    text(x0, 74, "40 cm" if k == "winter" else "15 cm")
+        need = sum(RIV["evap_m3"][m] for m in SEA[k])
+        assert sum(RIV["r_open"]) == 0 and need > 0
+        text(text(x0, y + 1, "100 %", 5.0, 1, "l", STORE) + 2, y + 1, "of what Selinos needs")
 
 # ---------------------------------------------------------------- the long block
 J = json.load(open(PIC[:-4] + ".json"))
@@ -202,8 +213,10 @@ for y, p, n in ((284.5, PCT[0], "Selinos"), (293, PCT[1], "stored water"), (301.
 
 q = P(-20, 28, 5); text(text(8, q[1] - 6, "Croplands", 8.1, 1) + 3, q[1] - 6, "36 ha", 5.0)
 text(93, 131, "Lab", 8.1, 1); text(93, 137, "enriches")
-q = P(108, 28, BED); text(q[0], q[1] - 19, "Selinos", 8.1, 1)
-text(text(q[0], q[1] - 11, th(sum(RIV["evap_m3"][6:9])), 5.0, 1, "l", STORE) + 2, q[1] - 11, "evaporate, July to September")
+q = P(108, 28, BED); text(q[0], q[1] - 22, "Selinos", 8.1, 1)
+text(text(q[0], q[1] - 12, th(sum(RIV["evap_m3"][6:9])), 5.0, 1, "l", STORE) + 2, q[1] - 12, "evaporate, July to September")
+e, a, c = (sum(RIV[k][6:9]) for k in ("evap_m3", "r_stream", "r_store"))
+text(q[0], q[1] - 5, "refilled in full: %.0f %% stream, %.0f %% stores" % (100 * a / e, 100 * c / e), 3.5, 1)
 for x, y0, y1, v, n, al in ((262, 119, 171, HARV["Roads"], "roads", "l"), (352, 119, P(52, 14, 7.6)[1], HARV["Buildings"], "roofs", "l"), (484, 119, 196, HARV["Pavings and quays"], "pavings and quays", "r"), (521, 119, P(90.6, 16, 6)[1], HARV["Canopies"], "canopies", "l")):
     pipe([(x, y0), (x, y1)], 2.0, STREAM, SLINE)
     if al == "l":
@@ -264,7 +277,7 @@ for y, f, n in ((338, STREAM, "Selinos"), (345, STORE, "stored water"), (352, WH
     text(13.6, y, n)
 text(8, G0 + 7, "Stores", 5.0, 1, "l", STORE); text(8, G0 + 12.5, "end of month")
 text(8, 390, "Cubes: the stream. Stacks: water for the 36 ha of croplands, drawn at a larger scale.")
-text(W - 8, 390, "Boxes below the section: rain harvested in a year. Stores, pipes and movable sills are proposed, amounts provisional.", 3.5, 0, "r")
+text(W - 8, 390, "Amounts in m³. Boxes below the section: rain harvested in a year. Stores, pipes and movable sills are proposed, amounts provisional.", 3.5, 0, "r")
 os.makedirs(OUT, exist_ok=True)
 doc.save(os.path.join(OUT, "water_merge_v3.pdf"), deflate=True, garbage=4)
 px = pg.get_pixmap(dpi=130)
