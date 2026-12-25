@@ -140,7 +140,7 @@ LAB = [("Bath (?)", "", (175, 330), (150, 268), "middle", 1), ("Ancient wall", "
        ("River tunnels", "", (2080, 756), (2210, 870), "start", 0), ("Octagon", "", (1900, 345), (1900, 322), "middle", 0),
        ("Odeum (?)", "", (2035, 1165), (2100, 1190), "start", 0), ("House", "", (2145, 1014), (2175, 1020), "start", 0),
        ("Üç Kemer Köprüsü", "bridge on the ancient map", (2625, 812), (2600, 870), "middle", 0),
-       ("Craft quarter", "late Roman · perhaps tannery or dye works", (2930, 790), (2905, 870), "middle", 1),
+       ("Craft quarter", "late antique · perhaps tannery or dye works", (2930, 790), (2905, 870), "middle", 1),
        ("Mosaic House", "4th century AD or later", (2940, 500), (2940, 462), "middle", 0), ("Bath", "", (2700, 300), (2690, 240), "middle", 0)]
 S.append('<g id="labels">')
 for n, sub, p, q, an, own in LAB:
