@@ -15,7 +15,7 @@ DATA = next(p for p in (os.path.join(HERE, "..", "Data"), "/home/user/bergamapro
 SCENE = json.load(open(os.path.join(DATA, "water_seasons_scene_v1.json"), encoding="utf-8"))
 TREES = "/mnt/project-files/library/trees_real_2026-12-24/"
 SOIL = "/mnt/project-files/final_review_2026-12-23/surface_textures/soil.png"
-CAN = "/mnt/project-files/canopy_slim_2026-12-23/canopies_db_shapes_%d.json"
+CAN = "/mnt/project-files/canopy_slim_2026-12-23/old_shapes_v2_20dd/canopies_db_shapes_%d.json"
 Y0, Y1, TOP, BASE = 0.0, 28.0, 49.46, float(os.environ.get("BASE", -9))                          # front and back of the slice, level 0 = the terrace, underside of the drawn earth
 AZD, ELD = float(os.environ.get("AZ", 20)), float(os.environ.get("EL", 30))
 AZ, EL = math.radians(AZD), math.radians(ELD)                         # the view: 20 degrees from the front, 30 degrees above the horizon
