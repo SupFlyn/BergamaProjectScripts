@@ -242,7 +242,7 @@ def reed(x, y, z, n, r, h=1.5, col=("A8A05A", "8E9450")):
 
 def canopy(cx, cy, z, c=13):
     """one canopy as built in the canopy file, turned along the river"""
-    E = [e for f in (1, 2) for e in json.load(open(SLIM + "canopies_db_shapes_%d.json" % f, encoding="utf-8"))["elements"] if e["c"] == c]
+    E = [e for f in (1, 2) for e in json.load(open(SLIM + "old_shapes_v2_20dd/canopies_db_shapes_%d.json" % f, encoding="utf-8"))["elements"] if e["c"] == c]
     P = np.concatenate([np.array(e["v"], float)[:, :3] for e in E])
     from shapely.geometry import MultiPoint
     q = np.array(MultiPoint(P[:, :2]).minimum_rotated_rectangle.exterior.coords)
