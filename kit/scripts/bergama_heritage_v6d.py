@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Bergama heritage buildings with their real facades, v6d (25 Dec 2026: new UCK = arched body under the Uc Kemer bridge). Archicad + Tapir, runs on the open site file.
+"""Bergama heritage buildings with their real facades, v6d (25 Dec 2026: new UCK = arched body under the Uc Kemer bridge; dark back of the tunnel mouths 0.6 m behind the face, in front of the earth). Archicad + Tapir, runs on the open site file.
 
 Aras 22 Dec 2026: "update the heritage buildings facades"; "Use street photos and etc to understand how the facades are";
 "update the site model accordingly".
@@ -729,14 +729,14 @@ def tun():
     g.face(p, q, DEEP, out, mat="stone_d")
     g.face(p, q, 0.5, [(-9.6, 8.6), (10.5, 8.6), (10.5, TOPZ), (-9.6, TOPZ)], mat="stone_d")
     for x in xs:
-        g.face(p, q, 0.05, [(x - R, -2.5), (x + R, -2.5), (x + R, SPR + R), (x - R, SPR + R)], mat="glass", proud=-(DEEP - 0.1))
+        g.face(p, q, 0.05, [(x - R, -2.5), (x + R, -2.5), (x + R, SPR + R), (x - R, SPR + R)], mat="glass", proud=-0.6)
         n = 25
         for i in range(n):
             a0, a1 = math.pi * (i + 0.04) / n, math.pi * (i + 0.96) / n
             f = lambda a, r: (x - r * math.cos(a), SPR + r * math.sin(a))
             g.face(p, q, 0.10, [f(a0, R), f(a1, R), f(a1, R + 0.75), f(a0, R + 0.75)][::-1], mat="stone", proud=0.04)
     g.rev(at(0), [(PIER / 2, -2.5), (PIER / 2, 2.7), (PIER / 2 + 0.18, 2.71), (PIER / 2 + 0.18, 3.1)], "stone", 20)
-    ASSUMED["TUN"] = ["portal position +-3 m (photo + plan)", "depth of the modelled vault 14 m (cut short on purpose)"]
+    ASSUMED["TUN"] = ["portal position +-3 m (photo + plan)", "arches closed by a dark plate 0.6 m behind the face (the site file has solid earth there)"]
     return g, [at(-10.9), at(10.9)], "H07 tunnel mouth"
 
 
