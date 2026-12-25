@@ -1,0 +1,486 @@
+######## jobs/n1_begum_hall_dusk.py
+# minutes 120
+import os, json, hashlib, urllib.request
+ROOT0 = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+SRC = os.path.join(ROOT0, "ue5_render_nil", "bergama_ue5_render_v1_94.py")
+os.environ["BGA_NORUN"] = "1"
+TXT = open(SRC, encoding="utf-8").read()
+LIGHT = False
+if LIGHT:                                                   # smaller scans, 1k stand-in models, own asset folder
+    for a, b in (('/Game/Bergama/V146', '/Game/Bergama/V146L'), ('CFG["px"] > 1300 else 2048', 'CFG["px"] > 1300 else 1024'), ('["gltf"]["2k"]["gltf"]', '["gltf"]["1k"]["gltf"]'), ('"furniture_polyhaven")', '"furniture_polyhaven_1k")')):
+        assert TXT.count(a) >= 1, a
+        TXT = TXT.replace(a, b)
+exec(compile(TXT, SRC, "exec"), globals())
+bad = 0
+for rel, url, md5 in json.load(open(os.path.join(UEC, "plants_list.json"))):      # Poly Haven, CC0; checked by md5
+    p = os.path.join(UEC, *rel.split("/"))
+    if not os.path.isfile(p):
+        d = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "asset-fetch/1.0"}), timeout=180).read()
+        if hashlib.md5(d).hexdigest() != md5:
+            bad += 1
+            continue
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        open(p, "wb").write(d)
+print("plants fetched, wrong checksum:", bad)
+CFG.update(only=["begum_paved"], look="blue", views=["I1"], people_of="I1", px=960, py=498, spp=512, cv=1, out=os.path.join(OUT_DIR, "nil", "n1"))
+try:
+    main()
+finally:
+    flush()
+
+
+######## jobs/n2_begum_court.py
+# minutes 120
+import os, json, hashlib, urllib.request
+ROOT0 = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+SRC = os.path.join(ROOT0, "ue5_render_nil", "bergama_ue5_render_v1_94.py")
+os.environ["BGA_NORUN"] = "1"
+TXT = open(SRC, encoding="utf-8").read()
+LIGHT = False
+if LIGHT:                                                   # smaller scans, 1k stand-in models, own asset folder
+    for a, b in (('/Game/Bergama/V146', '/Game/Bergama/V146L'), ('CFG["px"] > 1300 else 2048', 'CFG["px"] > 1300 else 1024'), ('["gltf"]["2k"]["gltf"]', '["gltf"]["1k"]["gltf"]'), ('"furniture_polyhaven")', '"furniture_polyhaven_1k")')):
+        assert TXT.count(a) >= 1, a
+        TXT = TXT.replace(a, b)
+exec(compile(TXT, SRC, "exec"), globals())
+bad = 0
+for rel, url, md5 in json.load(open(os.path.join(UEC, "plants_list.json"))) + json.load(open(os.path.join(UEC, "plants_list_2.json"))):      # Poly Haven, CC0; checked by md5
+    p = os.path.join(UEC, *rel.split("/"))
+    if not os.path.isfile(p):
+        d = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "asset-fetch/1.0"}), timeout=180).read()
+        if hashlib.md5(d).hexdigest() != md5:
+            bad += 1
+            continue
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        open(p, "wb").write(d)
+print("plants fetched, wrong checksum:", bad)
+CFG.update(only=["begum_paved"], look="soft", views=["C1"], people=True, px=960, py=498, spp=512, cv=1, out=os.path.join(OUT_DIR, "nil", "n2"))
+try:
+    main()
+finally:
+    flush()
+
+
+######## jobs/n3_r5_hub_hall.py
+# minutes 120
+import os, json, hashlib, urllib.request
+ROOT0 = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+SRC = os.path.join(ROOT0, "ue5_render_nil", "bergama_ue5_render_v1_95.py")
+os.environ["BGA_NORUN"] = "1"
+TXT = open(SRC, encoding="utf-8").read()
+LIGHT = False
+if LIGHT:                                                   # smaller scans, 1k stand-in models, own asset folder
+    for a, b in (('/Game/Bergama/V146', '/Game/Bergama/V146L'), ('CFG["px"] > 1300 else 2048', 'CFG["px"] > 1300 else 1024'), ('["gltf"]["2k"]["gltf"]', '["gltf"]["1k"]["gltf"]'), ('"furniture_polyhaven")', '"furniture_polyhaven_1k")')):
+        assert TXT.count(a) >= 1, a
+        TXT = TXT.replace(a, b)
+exec(compile(TXT, SRC, "exec"), globals())
+bad = 0
+for rel, url, md5 in json.load(open(os.path.join(UEC, "plants_list.json"))) + json.load(open(os.path.join(UEC, "plants_list_2.json"))):      # Poly Haven, CC0; checked by md5
+    p = os.path.join(UEC, *rel.split("/"))
+    if not os.path.isfile(p):
+        d = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "asset-fetch/1.0"}), timeout=180).read()
+        if hashlib.md5(d).hexdigest() != md5:
+            bad += 1
+            continue
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        open(p, "wb").write(d)
+print("plants fetched, wrong checksum:", bad)
+# fifth hub hall (as the fourth, brighter): low morning sun through the glazed south-east side (calculated: an afternoon sun does not reach this room; the hub file has no lamps)
+SET_ROOM = r"dining|cafe|multipurpose"
+CONTRAST["floor_stone"] = 0.7                                    # screed surface without joints, as in the file
+MAT["floor_stone"] = MAT["floor_stone"][:4] + (0.45,) + MAT["floor_stone"][5:]    # a soft reflection
+for r_, h_ in (("paint", "F4EEE3"), ("plaster", "F4EEE3"), ("concrete", "B9B6AF"), ("pavers", "7F7C76"), ("paving", "7F7C76")):                        # warm, not white
+    MAT[r_] = (MAT[r_][0], h_) + MAT[r_][2:]
+RULES.insert(0, (r"CEILING", r"concrete", "concrete"))                          # bare concrete, as the file names it (before: painted)
+LOOKS["soft"].update(date=(2026, 10, 21), elev=12.0)
+_sun, _rl = sun_dir_enu, room_lights
+sun_dir_enu = lambda h: _sun(24.0 - h)                                             # the search of the script runs over the evening: turned round for the morning
+SUN_LUX = 16000.0
+
+
+def room_lights(J, look, more=1.0):
+    _rl(J, look, more)
+    el, a = math.radians(LOOKS[look]["elev"]), SUN["az"]
+    c = spawn(unreal.DirectionalLight, (8000, -1900, 3000), unreal.Rotator(roll=0, pitch=-LOOKS[look]["elev"], yaw=math.degrees(math.atan2(math.cos(a), -math.sin(a)))), "BGA_room").get_component_by_class(unreal.DirectionalLightComponent)
+    c.set_mobility(unreal.ComponentMobility.MOVABLE)
+    ssp(c, intensity=SUN_LUX, use_temperature=True, temperature=4000.0, light_source_angle=0.8, cast_shadows=True)
+    log(u"morning sun: 21 October, %.0f deg high, %.0f deg from the building's y axis, %.0f lx across the beam (strength is a drawing choice)" % (LOOKS[look]["elev"], math.degrees(a) % 360, SUN_LUX))
+
+
+CAMS["hub"] = {"I6": dict(CAMS["hub"]["I2"], pos=(76.1, 24.2, 1.55), to=(88.5, 14.6), lens=23.0, shift=-0.10, room=0.85, ev={"soft": -0.5}, why="sheet view 3: multipurpose hall in use, morning sun from the side: windows run away at the left, timber wall at the right")}
+CFG.update(only=["hub"], look="soft", views=["I6"], people_of="I6n", px=960, py=508, spp=512, cv=1, out=os.path.join(OUT_DIR, "nil", "n3_r5"))
+try:
+    main()
+finally:
+    flush()
+
+
+######## jobs/n4_r2_site_above.py
+# minutes 120
+import os, json, hashlib, urllib.request
+ROOT0 = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+SRC = os.path.join(ROOT0, "ue5_render_nil", "bergama_ue5_render_v1_95.py")
+os.environ["BGA_NORUN"] = "1"
+TXT = open(SRC, encoding="utf-8").read()
+LIGHT = False
+if LIGHT:                                                   # smaller scans, 1k stand-in models, own asset folder
+    for a, b in (('/Game/Bergama/V146', '/Game/Bergama/V146L'), ('CFG["px"] > 1300 else 2048', 'CFG["px"] > 1300 else 1024'), ('["gltf"]["2k"]["gltf"]', '["gltf"]["1k"]["gltf"]'), ('"furniture_polyhaven")', '"furniture_polyhaven_1k")')):
+        assert TXT.count(a) >= 1, a
+        TXT = TXT.replace(a, b)
+exec(compile(TXT, SRC, "exec"), globals())
+bad = 0
+for rel, url, md5 in json.load(open(os.path.join(UEC, "plants_list.json"))) + json.load(open(os.path.join(UEC, "plants_list_2.json"))):      # Poly Haven, CC0; checked by md5
+    p = os.path.join(UEC, *rel.split("/"))
+    if not os.path.isfile(p):
+        d = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "asset-fetch/1.0"}), timeout=180).read()
+        if hashlib.md5(d).hexdigest() != md5:
+            bad += 1
+            continue
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        open(p, "wb").write(d)
+print("plants fetched, wrong checksum:", bad)
+M_ = os.path.join(ROOT0, "ue5_render_nil", "bergama_ue5_masterplan_v7.py")
+T_ = open(M_, encoding="utf-8").read()
+K_ = 'exec(compile(open(BASE, encoding="utf-8").read(), BASE, "exec"), globals())'
+assert T_.count(K_) == 1
+exec(compile(T_.replace(K_, "pass"), M_, "exec"), globals())      # the render script is already loaded above
+SITE = "siteair5"                                           # newer site file: its key here, see HANDOVER.md
+VIEW["A5"] = dict(pos=(-777.7, 941.0, 170.0), to=(182.0, 371.0, 20.0), lens=30.0, ev=-0.70, why="sheet A0-2 title: 60 m forward and 60 m to the park side of A4, same height and direction")
+CFG.update(only=[SITE], views=["A5"], px=960, py=551, spp=512, cv=1, out=os.path.join(OUT_DIR, "nil", "n4_r2"))
+try:
+    guarded(lambda: plan("soft"))
+finally:
+    flush()
+
+
+######## jobs/n5_begum_river.py
+# minutes 120
+import os, json, hashlib, urllib.request
+ROOT0 = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+SRC = os.path.join(ROOT0, "ue5_render_nil", "bergama_ue5_render_v1_96.py")
+os.environ["BGA_NORUN"] = "1"
+TXT = open(SRC, encoding="utf-8").read()
+LIGHT = False
+if LIGHT:                                                   # smaller scans, 1k stand-in models, own asset folder
+    for a, b in (('/Game/Bergama/V146', '/Game/Bergama/V146L'), ('CFG["px"] > 1300 else 2048', 'CFG["px"] > 1300 else 1024'), ('["gltf"]["2k"]["gltf"]', '["gltf"]["1k"]["gltf"]'), ('"furniture_polyhaven")', '"furniture_polyhaven_1k")')):
+        assert TXT.count(a) >= 1, a
+        TXT = TXT.replace(a, b)
+exec(compile(TXT, SRC, "exec"), globals())
+bad = 0
+for rel, url, md5 in json.load(open(os.path.join(UEC, "plants_list.json"))) + json.load(open(os.path.join(UEC, "plants_list_2.json"))):      # Poly Haven, CC0; checked by md5
+    p = os.path.join(UEC, *rel.split("/"))
+    if not os.path.isfile(p):
+        d = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "asset-fetch/1.0"}), timeout=180).read()
+        if hashlib.md5(d).hexdigest() != md5:
+            bad += 1
+            continue
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        open(p, "wb").write(d)
+print("plants fetched, wrong checksum:", bad)
+RIVER_VIEWS = ("T2",)
+R_ = os.path.join(ROOT0, "ue5_render_nil", "bergama_ue5_river_view_v1.py")
+exec(compile(open(R_, encoding="utf-8-sig").read(), R_, "exec"), globals())
+CFG.update(only=["begum_paved"], look="soft", views=["T2"], people=True, px=960, py=406, spp=512, cv=1, out=os.path.join(OUT_DIR, "nil", "n5"))
+try:
+    main()
+finally:
+    flush()
+
+
+######## jobs/n6_begum_river_low.py
+# minutes 120
+import os, json, hashlib, urllib.request
+ROOT0 = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+SRC = os.path.join(ROOT0, "ue5_render_nil", "bergama_ue5_render_v1_96.py")
+os.environ["BGA_NORUN"] = "1"
+TXT = open(SRC, encoding="utf-8").read()
+LIGHT = False
+if LIGHT:                                                   # smaller scans, 1k stand-in models, own asset folder
+    for a, b in (('/Game/Bergama/V146', '/Game/Bergama/V146L'), ('CFG["px"] > 1300 else 2048', 'CFG["px"] > 1300 else 1024'), ('["gltf"]["2k"]["gltf"]', '["gltf"]["1k"]["gltf"]'), ('"furniture_polyhaven")', '"furniture_polyhaven_1k")')):
+        assert TXT.count(a) >= 1, a
+        TXT = TXT.replace(a, b)
+exec(compile(TXT, SRC, "exec"), globals())
+bad = 0
+for rel, url, md5 in json.load(open(os.path.join(UEC, "plants_list.json"))) + json.load(open(os.path.join(UEC, "plants_list_2.json"))):      # Poly Haven, CC0; checked by md5
+    p = os.path.join(UEC, *rel.split("/"))
+    if not os.path.isfile(p):
+        d = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "asset-fetch/1.0"}), timeout=180).read()
+        if hashlib.md5(d).hexdigest() != md5:
+            bad += 1
+            continue
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        open(p, "wb").write(d)
+print("plants fetched, wrong checksum:", bad)
+RIVER_VIEWS = ("T1",)
+R_ = os.path.join(ROOT0, "ue5_render_nil", "bergama_ue5_river_view_v1.py")
+exec(compile(open(R_, encoding="utf-8-sig").read(), R_, "exec"), globals())
+CFG.update(only=["begum_paved"], look="soft", views=["T1"], people=True, px=960, py=406, spp=512, cv=1, out=os.path.join(OUT_DIR, "nil", "n6"))
+try:
+    main()
+finally:
+    flush()
+
+
+######## jobs/n7_r2_n6_open_way.py
+# minutes 120
+import os, json, hashlib, urllib.request
+ROOT0 = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+SRC = os.path.join(ROOT0, "ue5_render_nil", "bergama_ue5_render_v1_95.py")
+os.environ["BGA_NORUN"] = "1"
+TXT = open(SRC, encoding="utf-8").read()
+LIGHT = False
+if LIGHT:                                                   # smaller scans, 1k stand-in models, own asset folder
+    for a, b in (('/Game/Bergama/V146', '/Game/Bergama/V146L'), ('CFG["px"] > 1300 else 2048', 'CFG["px"] > 1300 else 1024'), ('["gltf"]["2k"]["gltf"]', '["gltf"]["1k"]["gltf"]'), ('"furniture_polyhaven")', '"furniture_polyhaven_1k")')):
+        assert TXT.count(a) >= 1, a
+        TXT = TXT.replace(a, b)
+exec(compile(TXT, SRC, "exec"), globals())
+bad = 0
+for rel, url, md5 in json.load(open(os.path.join(UEC, "plants_list.json"))) + json.load(open(os.path.join(UEC, "plants_list_2.json"))):      # Poly Haven, CC0; checked by md5
+    p = os.path.join(UEC, *rel.split("/"))
+    if not os.path.isfile(p):
+        d = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "asset-fetch/1.0"}), timeout=180).read()
+        if hashlib.md5(d).hexdigest() != md5:
+            bad += 1
+            continue
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        open(p, "wb").write(d)
+print("plants fetched, wrong checksum:", bad)
+N6_VIEW = "C7"
+R_ = os.path.join(ROOT0, "ue5_render_nil", "bergama_ue5_n6_view_v3.py")
+exec(compile(open(R_, encoding="utf-8").read(), R_, "exec"), globals())
+CFG.update(only=["n6v122"], look="soft", views=["C7"], people=True, people_of="C7", px=960, py=451, spp=512, cv=1, out=os.path.join(OUT_DIR, "nil", "n7_r2"))
+try:
+    main()
+finally:
+    flush()
+
+
+######## jobs/n8_r2_n6_cafe.py
+# minutes 120
+import os, json, hashlib, urllib.request
+ROOT0 = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+SRC = os.path.join(ROOT0, "ue5_render_nil", "bergama_ue5_render_v1_95.py")
+os.environ["BGA_NORUN"] = "1"
+TXT = open(SRC, encoding="utf-8").read()
+LIGHT = False
+if LIGHT:                                                   # smaller scans, 1k stand-in models, own asset folder
+    for a, b in (('/Game/Bergama/V146', '/Game/Bergama/V146L'), ('CFG["px"] > 1300 else 2048', 'CFG["px"] > 1300 else 1024'), ('["gltf"]["2k"]["gltf"]', '["gltf"]["1k"]["gltf"]'), ('"furniture_polyhaven")', '"furniture_polyhaven_1k")')):
+        assert TXT.count(a) >= 1, a
+        TXT = TXT.replace(a, b)
+exec(compile(TXT, SRC, "exec"), globals())
+bad = 0
+for rel, url, md5 in json.load(open(os.path.join(UEC, "plants_list.json"))) + json.load(open(os.path.join(UEC, "plants_list_2.json"))):      # Poly Haven, CC0; checked by md5
+    p = os.path.join(UEC, *rel.split("/"))
+    if not os.path.isfile(p):
+        d = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "asset-fetch/1.0"}), timeout=180).read()
+        if hashlib.md5(d).hexdigest() != md5:
+            bad += 1
+            continue
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        open(p, "wb").write(d)
+print("plants fetched, wrong checksum:", bad)
+N6_VIEW = "I8"
+R_ = os.path.join(ROOT0, "ue5_render_nil", "bergama_ue5_n6_view_v3.py")
+exec(compile(open(R_, encoding="utf-8").read(), R_, "exec"), globals())
+CFG.update(only=["n6v122"], look="soft", views=["I8"], people=True, people_of="I8", px=960, py=451, spp=512, cv=1, out=os.path.join(OUT_DIR, "nil", "n8_r2"))
+try:
+    main()
+finally:
+    flush()
+
+
+######## jobs/n8b_r2_n6_library.py
+# minutes 120
+import os, json, hashlib, urllib.request
+ROOT0 = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+SRC = os.path.join(ROOT0, "ue5_render_nil", "bergama_ue5_render_v1_95.py")
+os.environ["BGA_NORUN"] = "1"
+TXT = open(SRC, encoding="utf-8").read()
+LIGHT = False
+if LIGHT:                                                   # smaller scans, 1k stand-in models, own asset folder
+    for a, b in (('/Game/Bergama/V146', '/Game/Bergama/V146L'), ('CFG["px"] > 1300 else 2048', 'CFG["px"] > 1300 else 1024'), ('["gltf"]["2k"]["gltf"]', '["gltf"]["1k"]["gltf"]'), ('"furniture_polyhaven")', '"furniture_polyhaven_1k")')):
+        assert TXT.count(a) >= 1, a
+        TXT = TXT.replace(a, b)
+exec(compile(TXT, SRC, "exec"), globals())
+bad = 0
+for rel, url, md5 in json.load(open(os.path.join(UEC, "plants_list.json"))) + json.load(open(os.path.join(UEC, "plants_list_2.json"))):      # Poly Haven, CC0; checked by md5
+    p = os.path.join(UEC, *rel.split("/"))
+    if not os.path.isfile(p):
+        d = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "asset-fetch/1.0"}), timeout=180).read()
+        if hashlib.md5(d).hexdigest() != md5:
+            bad += 1
+            continue
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        open(p, "wb").write(d)
+print("plants fetched, wrong checksum:", bad)
+N6_VIEW = "I8b"
+R_ = os.path.join(ROOT0, "ue5_render_nil", "bergama_ue5_n6_view_v3.py")
+exec(compile(open(R_, encoding="utf-8").read(), R_, "exec"), globals())
+CFG.update(only=["n6v122"], look="soft", views=["I8b"], people=True, people_of="I8b", px=960, py=451, spp=512, cv=1, out=os.path.join(OUT_DIR, "nil", "n8b_r2"))
+try:
+    main()
+finally:
+    flush()
+
+
+######## jobs/n9_r3_n6_title.py
+# minutes 120
+import os, json, hashlib, urllib.request
+ROOT0 = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+SRC = os.path.join(ROOT0, "ue5_render_nil", "bergama_ue5_render_v1_95.py")
+os.environ["BGA_NORUN"] = "1"
+TXT = open(SRC, encoding="utf-8").read()
+LIGHT = False
+if LIGHT:                                                   # smaller scans, 1k stand-in models, own asset folder
+    for a, b in (('/Game/Bergama/V146', '/Game/Bergama/V146L'), ('CFG["px"] > 1300 else 2048', 'CFG["px"] > 1300 else 1024'), ('["gltf"]["2k"]["gltf"]', '["gltf"]["1k"]["gltf"]'), ('"furniture_polyhaven")', '"furniture_polyhaven_1k")')):
+        assert TXT.count(a) >= 1, a
+        TXT = TXT.replace(a, b)
+exec(compile(TXT, SRC, "exec"), globals())
+bad = 0
+for rel, url, md5 in json.load(open(os.path.join(UEC, "plants_list.json"))) + json.load(open(os.path.join(UEC, "plants_list_2.json"))):      # Poly Haven, CC0; checked by md5
+    p = os.path.join(UEC, *rel.split("/"))
+    if not os.path.isfile(p):
+        d = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "asset-fetch/1.0"}), timeout=180).read()
+        if hashlib.md5(d).hexdigest() != md5:
+            bad += 1
+            continue
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        open(p, "wb").write(d)
+print("plants fetched, wrong checksum:", bad)
+N6_VIEW = "C9"
+R_ = os.path.join(ROOT0, "ue5_render_nil", "bergama_ue5_n6_view_v3.py")
+exec(compile(open(R_, encoding="utf-8").read(), R_, "exec"), globals())
+CFG.update(only=["n6v122"], look="soft", views=["C9"], people=True, people_of="C9", px=960, py=292, spp=512, cv=1, out=os.path.join(OUT_DIR, "nil", "n9_r3"))
+try:
+    main()
+finally:
+    flush()
+
+
+######## jobs/n10_r3_n6_lab.py
+# minutes 120
+import os, json, hashlib, urllib.request
+ROOT0 = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+SRC = os.path.join(ROOT0, "ue5_render_nil", "bergama_ue5_render_v1_96.py")
+os.environ["BGA_NORUN"] = "1"
+TXT = open(SRC, encoding="utf-8").read()
+LIGHT = False
+if LIGHT:                                                   # smaller scans, 1k stand-in models, own asset folder
+    for a, b in (('/Game/Bergama/V146', '/Game/Bergama/V146L'), ('CFG["px"] > 1300 else 2048', 'CFG["px"] > 1300 else 1024'), ('["gltf"]["2k"]["gltf"]', '["gltf"]["1k"]["gltf"]'), ('"furniture_polyhaven")', '"furniture_polyhaven_1k")')):
+        assert TXT.count(a) >= 1, a
+        TXT = TXT.replace(a, b)
+exec(compile(TXT, SRC, "exec"), globals())
+bad = 0
+for rel, url, md5 in json.load(open(os.path.join(UEC, "plants_list.json"))) + json.load(open(os.path.join(UEC, "plants_list_2.json"))):      # Poly Haven, CC0; checked by md5
+    p = os.path.join(UEC, *rel.split("/"))
+    if not os.path.isfile(p):
+        d = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "asset-fetch/1.0"}), timeout=180).read()
+        if hashlib.md5(d).hexdigest() != md5:
+            bad += 1
+            continue
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        open(p, "wb").write(d)
+print("plants fetched, wrong checksum:", bad)
+N6_VIEW = "I10"
+R_ = os.path.join(ROOT0, "ue5_render_nil", "bergama_ue5_n6_view_v3.py")
+exec(compile(open(R_, encoding="utf-8").read(), R_, "exec"), globals())
+CFG.update(only=["n6v122"], look="soft", views=["I10"], people=True, people_of="I10", px=960, py=451, spp=512, cv=1, out=os.path.join(OUT_DIR, "nil", "n10_r3"))
+try:
+    main()
+finally:
+    flush()
+
+
+######## jobs/n11_r3_n6_park_side.py
+# minutes 120
+import os, json, hashlib, urllib.request
+ROOT0 = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+SRC = os.path.join(ROOT0, "ue5_render_nil", "bergama_ue5_render_v1_95.py")
+os.environ["BGA_NORUN"] = "1"
+TXT = open(SRC, encoding="utf-8").read()
+LIGHT = False
+if LIGHT:                                                   # smaller scans, 1k stand-in models, own asset folder
+    for a, b in (('/Game/Bergama/V146', '/Game/Bergama/V146L'), ('CFG["px"] > 1300 else 2048', 'CFG["px"] > 1300 else 1024'), ('["gltf"]["2k"]["gltf"]', '["gltf"]["1k"]["gltf"]'), ('"furniture_polyhaven")', '"furniture_polyhaven_1k")')):
+        assert TXT.count(a) >= 1, a
+        TXT = TXT.replace(a, b)
+exec(compile(TXT, SRC, "exec"), globals())
+bad = 0
+for rel, url, md5 in json.load(open(os.path.join(UEC, "plants_list.json"))) + json.load(open(os.path.join(UEC, "plants_list_2.json"))):      # Poly Haven, CC0; checked by md5
+    p = os.path.join(UEC, *rel.split("/"))
+    if not os.path.isfile(p):
+        d = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "asset-fetch/1.0"}), timeout=180).read()
+        if hashlib.md5(d).hexdigest() != md5:
+            bad += 1
+            continue
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        open(p, "wb").write(d)
+print("plants fetched, wrong checksum:", bad)
+N6_VIEW = "C11"
+R_ = os.path.join(ROOT0, "ue5_render_nil", "bergama_ue5_n6_view_v3.py")
+exec(compile(open(R_, encoding="utf-8").read(), R_, "exec"), globals())
+CFG.update(only=["n6v122"], look="blue", views=["C11"], people=True, people_of="C11", px=960, py=208, spp=512, cv=1, out=os.path.join(OUT_DIR, "nil", "n11_r3"))
+try:
+    main()
+finally:
+    flush()
+
+
+######## jobs/n12_r2_hub_reading_room.py
+# minutes 120
+import os, json, hashlib, urllib.request
+ROOT0 = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+SRC = os.path.join(ROOT0, "ue5_render_nil", "bergama_ue5_render_v1_96.py")
+os.environ["BGA_NORUN"] = "1"
+TXT = open(SRC, encoding="utf-8").read()
+LIGHT = False
+if LIGHT:                                                   # smaller scans, 1k stand-in models, own asset folder
+    for a, b in (('/Game/Bergama/V146', '/Game/Bergama/V146L'), ('CFG["px"] > 1300 else 2048', 'CFG["px"] > 1300 else 1024'), ('["gltf"]["2k"]["gltf"]', '["gltf"]["1k"]["gltf"]'), ('"furniture_polyhaven")', '"furniture_polyhaven_1k")')):
+        assert TXT.count(a) >= 1, a
+        TXT = TXT.replace(a, b)
+exec(compile(TXT, SRC, "exec"), globals())
+bad = 0
+for rel, url, md5 in json.load(open(os.path.join(UEC, "plants_list.json"))) + json.load(open(os.path.join(UEC, "plants_list_2.json"))):      # Poly Haven, CC0; checked by md5
+    p = os.path.join(UEC, *rel.split("/"))
+    if not os.path.isfile(p):
+        d = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "asset-fetch/1.0"}), timeout=180).read()
+        if hashlib.md5(d).hexdigest() != md5:
+            bad += 1
+            continue
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        open(p, "wb").write(d)
+print("plants fetched, wrong checksum:", bad)
+LOOKS["soft"].update(wb2=6500.0, glass=0.35)                              # warmer than 5900
+CONTRAST["plaster"] = 0.3                                   # Aras: the pattern was too strong
+CAMS["hub"] = {"I4": {"pos": (25.2, 18.9, 1.6), "to": (15.5, 18.2), "lens": 20.0, "shift": 0.06, "ev": {"soft": 0.0}, "room": 2.2, "why": "reading room W01: readers at the long tables, shelves, two windows in the back wall"}}
+
+
+def EXTRA_PLANTS(J, Q, put, rnd, out, dist):
+    """trees and bushes on the green ground outside the west windows (additions)"""
+    gr, n = GRD[0], [0, 0]
+    ok = lambda p: gr.grass(p) and gr.at(p)[0] is not None if gr else out(p)
+    T = [m for a in TREE_IDS for m in veg(a, LEAF_TINT)]
+    B = [(m, h, lo) for m, h, lo in aras("bush")]
+    spots = []
+    for _ in range(4000):
+        p = (rnd.uniform(-32, 7), rnd.uniform(2, 36))
+        if len(spots) < 14 and ok(p) and dist(p) > 3.0 and all(math.hypot(p[0] - q[0], p[1] - q[1]) > 5.0 for q in spots):
+            m = rnd.choice(T)
+            b = m.get_bounding_box()
+            put(m, p, rnd.uniform(650, 1000) / max(b.max.z - b.min.z, 1.0), -20.0)
+            spots.append(p)
+            n[0] += 1
+        elif n[1] < 420 and B and ok(p) and dist(p) > 0.8 and vn(p[0], p[1], 5.0, 31) > 0.42:
+            m, h, lo = rnd.choice(B)
+            s = rnd.uniform(0.8, 1.7) * 100.0 / h
+            put(m, p, s, -lo * s, None, 1.0, None, tone_at(*p))
+            n[1] += 1
+    log(u"%soutside the west windows: %d trees, %d bushes (additions, not in Archicad)" % ("" if n[0] and n[1] else "FLAG ", n[0], n[1]))
+    return n[1]
+
+
+CFG.update(only=["hub"], look="soft", views=["I4"], people_of="I4n", px=960, py=508, spp=512, cv=1, out=os.path.join(OUT_DIR, "nil", "n12_r2"))
+try:
+    main()
+finally:
+    flush()
+
+
