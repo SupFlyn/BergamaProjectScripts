@@ -652,12 +652,22 @@ def car_in(C, g, th, added):
 def natural_bank(b, RG, ZG, H, st, soft, added, foot):
     """the straight slope of the site file gets the shape of a real river bank: rounded at the top, flatter towards the water, a planted foot running out into the river (Aras 25 Dec; shape after his reference board no. 2).
     The path edge stays, the ground is only raised, never lowered. RG and ZG are changed in place"""
+    rk = RG == "rock"
+    if rk.any():                                             # boulders of the site file that this picture leaves out: closed with the ground around them, or they leave pits
+        R_ = ndimage.distance_transform_edt(ndimage.binary_dilation(rk, iterations=2) & np.isin(RG, ("rock", "bank", "ground", "riverbed")), return_indices=True)[1]
+        fill = ndimage.binary_dilation(rk, iterations=2) & np.isin(RG, ("rock", "bank", "ground", "riverbed"))
+        RG[fill], ZG[fill] = RG[R_[0], R_[1]][fill], ZG[R_[0], R_[1]][fill]
     bank, bed = RG == "bank", RG == "riverbed"
     land = np.isin(RG, ("lawn", "quay", "pavers", "kerb", "cycle", "ground", "path", "terrace", "asphalt", "step", "concrete", "deck")) & (ZG > -1e8) & ndimage.binary_dilation(bank, iterations=int(0.3 / st))
     if not land.any() or not bed.any():
         return b
     J0 = ndimage.distance_transform_edt(~bed, return_indices=True)[1]
     low = np.isin(RG, ("ground", "lawn")) & (ZG > -1e8) & (ZG < ZG[J0[0], J0[1]] + 0.6)   # scraps of ground at the foot are part of the bank, not its top
+    lab, m = ndimage.label(np.isin(RG, ("ground", "lawn", "kerb")))
+    if m:                                                    # ... and so are single scraps in the middle of it, or they leave pits
+        size = ndimage.sum_labels(np.ones_like(lab), lab, np.arange(m + 1)) * st * st
+        edge = ndimage.binary_dilation(np.isin(RG, ("quay", "pavers", "cycle", "path", "terrace", "asphalt", "step", "concrete", "deck")), iterations=int(0.3 / st))
+        low |= (size[lab] < 4.0) & (lab > 0) & ~np.isin(lab, np.unique(lab[edge & (lab > 0)]))
     land &= ~low
     bank = bank | (low & ndimage.binary_dilation(bank, iterations=int(0.5 / st)))
     if not land.any():
