@@ -1,0 +1,505 @@
+# -*- coding: utf-8 -*-
+"""bergama_water_longblock_scene_v6.py (25 Dec 2026): the long cut block of the water diagram as ONE real render, underground included, 155 x 28 m, croplands to stream, Blender Cycles.
+python bergama_water_longblock_scene_v6.py OUT.png [--low]
+Real: stream bed, bank and stepped terrace (cut S4 of the site file, water_seasons_scene_v1.json), the lab wing of the Research + Education Centre, one canopy of the Archicad canopy file, tree models (plane, silver willow, olive).
+Composed for the diagram: their order in one line, road, paving, croplands, places of trees and people, pipes. Store area on the cut = m3 held, pipe width = m3 a year (water_river15_v9.json).
+TREES = trees.blend, made by bergama_render_trees_v1.py."""
+import json, math, os, sys
+import numpy as np
+HERE = os.path.dirname(os.path.abspath(__file__))
+TOOLS = next(p for p in (os.path.join(HERE, "bergama_water_blocks_scene_v1.py"), "/tmp/b/bergama_water_blocks_scene_v1.py") if os.path.isfile(p))
+OUT_, LOW_ = os.path.abspath(sys.argv[1]), "--low" in sys.argv
+src = open(TOOLS, encoding="utf-8").read()
+sys.argv = [sys.argv[0], "none", OUT_] + (["--low"] if LOW_ else [])
+exec(compile(src[:src.index("def street():")], TOOLS, "exec"))
+SEAS = next(p for p in (os.path.join(HERE, "bergama_water_seasonblocks_scene_v1.py"), "/tmp/b2/bergama_water_seasonblocks_scene_v1.py") if os.path.isfile(p))
+t_ = open(SEAS, encoding="utf-8").read()
+olive, SEASON = tree, "summer"
+GREEN = {"summer": ("8FA36A", "A3B47E", "7C9159")}
+exec(t_[t_.index("def tree("):t_.index("def reed(")])                  # the trees of the season blocks
+fork, tree = tree, olive
+
+
+def tex(N, L, kind, scale, detail=8):
+    """noise or stones, laid out in metres of the scene"""
+    g = N.new("ShaderNodeNewGeometry")
+    t = N.new("ShaderNodeTexNoise" if kind == "noise" else "ShaderNodeTexVoronoi")
+    t.inputs["Scale"].default_value = scale
+    if kind == "noise":
+        t.inputs["Detail"].default_value = detail
+    L.new(g.outputs["Position"], t.inputs["Vector"])
+    return t
+
+
+def bump(m, scale, dist, kind="noise"):
+    """small relief, so that the light catches the surface"""
+    N, L = m.node_tree.nodes, m.node_tree.links
+    b = N.new("ShaderNodeBump"); b.inputs["Strength"].default_value = .8; b.inputs["Distance"].default_value = dist
+    L.new(tex(N, L, kind, scale).outputs[0], b.inputs["Height"]); L.new(b.outputs[0], N["Principled BSDF"].inputs["Normal"])
+    return m
+
+
+_mat, _seen = mat, {}
+
+
+def mat(h, rough=.85, var=0.0, brick=None, alpha=1.0, scale=1.0):
+    """every matt surface gets tone variation and relief; glass stays clear"""
+    k = (h, rough, var, brick, alpha, scale)
+    if k not in _seen:
+        if alpha == 1 and rough >= .6:
+            var, scale = max(var, .10), scale if var else 1.6
+        m = _seen[k] = _mat(h, rough, var, brick, alpha, scale)
+        if alpha == 1 and rough >= .6:
+            bump(m, 9, .03)
+    return _seen[k]
+
+
+def ramp(N, L, src, stops):
+    c = N.new("ShaderNodeValToRGB")
+    while len(c.color_ramp.elements) < len(stops):
+        c.color_ramp.elements.new(.5)
+    for e, (p, h) in zip(c.color_ramp.elements, stops):
+        e.position, e.color = p, lin(h)
+    L.new(src, c.inputs[0])
+    return c.outputs[0]
+
+
+def soil(lift=0):
+    """the cut earth: dark topsoil, then loam, gravel in it, wavy layers"""
+    m = bpy.data.materials.new("soil"); m.use_nodes = True
+    N, L = m.node_tree.nodes, m.node_tree.links
+    b = N["Principled BSDF"]; b.inputs["Roughness"].default_value = .95
+    g, x = N.new("ShaderNodeNewGeometry"), N.new("ShaderNodeSeparateXYZ")
+    L.new(g.outputs["Position"], x.inputs[0])
+    w = N.new("ShaderNodeMath"); w.operation = "MULTIPLY_ADD"; w.inputs[1].default_value = 1.6
+    L.new(tex(N, L, "noise", .16).outputs[0], w.inputs[0]); L.new(x.outputs[2], w.inputs[2])
+    r_ = N.new("ShaderNodeMapRange"); r_.inputs[1].default_value, r_.inputs[2].default_value = -12.5 + lift, .8 + lift
+    L.new(w.outputs[0], r_.inputs[0])
+    c = ramp(N, L, r_.outputs[0], ((0, "6E655B"), (.22, "766B5E"), (.27, "857868"), (.50, "8A7C6A"), (.55, "786A59"), (.80, "76644F"), (.87, "54463A"), (1, "43382E")))
+    v = N.new("ShaderNodeMapRange"); v.inputs[1].default_value, v.inputs[2].default_value, v.inputs[3].default_value, v.inputs[4].default_value = .3, .7, .78, 1.2
+    L.new(tex(N, L, "noise", 1.4, 12).outputs[0], v.inputs[0])
+    s_ = N.new("ShaderNodeVectorMath"); s_.operation = "SCALE"; L.new(c, s_.inputs[0]); L.new(v.outputs[0], s_.inputs["Scale"])
+    L.new(s_.outputs[0], b.inputs["Base Color"])
+    return bump(m, 3.2, .22)
+
+
+def water(c0, c1=None, xa=0, xb=1, alpha=1.0, rough=.07, deep=None):
+    """water, its colour changing from c0 at xa to c1 at xb"""
+    m = bpy.data.materials.new("water"); m.use_nodes = True
+    N, L = m.node_tree.nodes, m.node_tree.links
+    b = N["Principled BSDF"]
+    b.inputs["Base Color"].default_value = lin(c0); b.inputs["Roughness"].default_value = rough; b.inputs["Alpha"].default_value = alpha
+    b.inputs["Coat Weight"].default_value = 1; b.inputs["Coat Roughness"].default_value = .03
+    if c1:
+        g, x, r_ = N.new("ShaderNodeNewGeometry"), N.new("ShaderNodeSeparateXYZ"), N.new("ShaderNodeMapRange")
+        L.new(g.outputs["Position"], x.inputs[0]); L.new(x.outputs[0], r_.inputs[0])
+        r_.inputs[1].default_value, r_.inputs[2].default_value = xa, xb
+        L.new(ramp(N, L, r_.outputs[0], ((0, c0), (1, c1))), b.inputs["Base Color"])
+    if deep:                                                       # darker towards the floor of the store
+        g, x, r_ = N.new("ShaderNodeNewGeometry"), N.new("ShaderNodeSeparateXYZ"), N.new("ShaderNodeMapRange")
+        L.new(g.outputs["Position"], x.inputs[0]); L.new(x.outputs[2], r_.inputs[0])
+        r_.inputs[1].default_value, r_.inputs[2].default_value, r_.inputs[3].default_value, r_.inputs[4].default_value = *deep, .55, 1.25
+        q = b.inputs["Base Color"].links[0].from_socket if c1 else None
+        v = N.new("ShaderNodeVectorMath"); v.operation = "SCALE"; v.inputs[0].default_value = lin(c0)[:3]
+        if q:
+            L.new(q, v.inputs[0])
+        L.new(r_.outputs[0], v.inputs["Scale"]); L.new(v.outputs[0], b.inputs["Base Color"])
+    return bump(m, 1.1, .10)
+
+
+TREES = next(p for p in (os.path.join(HERE, "trees.blend"), "/tmp/tm/trees.blend") if os.path.isfile(p))
+with bpy.data.libraries.load(TREES) as (a_, b_):
+    b_.meshes = [n for n in a_.meshes if n in ("plane", "willow", "olive")]
+
+
+def real_tree(kind, x, y, z, h, wide=1.0):
+    o = bpy.data.objects.new(kind, bpy.data.meshes[kind])
+    o.location, o.rotation_euler, o.scale = (x, y, z - .03 * h), (0, 0, rnd.uniform(0, 6.28)), (h * wide, h * wide, h)
+    S.collection.objects.link(o)
+
+
+def soft(f):
+    """what gets no drawn lines: plants and people"""
+    def g(*a, **k):
+        n = set(S.collection.objects)
+        f(*a, **k)
+        for o in S.collection.objects:
+            if o not in n:
+                o.pass_index = 1
+    return g
+
+
+leaves, reed, who, bike = map(soft, (leaves, reed, who, bike))
+DATA = next(p for p in (os.path.join(HERE, "..", "Data"), "/home/user/bergamaprojectscripts/kit/Data") if os.path.isdir(p))
+SCENE = json.load(open(os.path.join(DATA, "water_seasons_scene_v1.json"), encoding="utf-8"))
+CAN = "/mnt/project-files/canopy_slim_2026-12-23/old_shapes_v2_20dd/canopies_db_shapes_%d.json"
+Y0, Y1, TOP, BASE = 0.0, 28.0, 49.46, float(os.environ.get("BASE", -13))                          # front and back of the slice, level 0 = the terrace, underside of the drawn earth
+AZD, ELD = float(os.environ.get("AZ", 9)), float(os.environ.get("EL", 22))
+AZ, EL = math.radians(AZD), math.radians(ELD)                         # the view: 20 degrees from the front, 30 degrees above the horizon
+X_STEP = 100.0                                                      # upper edge of the stone steps
+
+# ---- ground line: left part level, right part = the real cut, mirrored
+real = [(X_STEP + 65.73 - x, z - TOP) for x, z in [(13.0, 50.11)] + SCENE["ground"] if 13.0 <= x <= 65.73][::-1]
+XW = 0.0                                                            # west end: croplands (the lab stands between road and pavings, Aras 25 Dec 09:12 UTC)
+LINE = [(XW, 0.0), (27.6, 0.0)] + real
+XE = LINE[-1][0]
+
+
+def earth(h):
+    """the cut faces: one plain tone, no picture"""
+    m = bpy.data.materials.new("earth")
+    m.use_nodes = True
+    e = m.node_tree.nodes.new("ShaderNodeEmission")
+    e.inputs[0].default_value = lin(h)
+    m.node_tree.links.new(e.outputs[0], m.node_tree.nodes["Material Output"].inputs[0])
+    return m
+
+
+RIV = json.load(open(os.path.join(DATA, "water_river15_v9.json"), encoding="utf-8"))
+sm = lambda *k: sum(sum(RIV[i]) for i in k)
+OWN, TOWN, TAKE, BACK = sm("f_stream", "f_store"), sm("f_town"), sm("fill", "f_stream"), sm("r_store")
+FIELD = OWN + TOWN
+HELD = {"Buildings": 13422, "Pavings": 50400, "Quays": 14500}
+PW = 11 / FIELD / 4.85                                              # m of pipe width for 1 m3 a year, 4.85 mm on the sheet = 1 m
+ZP, BED, KA = -9.6, -3.38, 1.5 / 1000
+ST = (("Buildings", 43.5, 67, -1.15), ("Pavings", 71.5, 84.0, -1.35), ("Quays", 95.2, 101.2, -2.05))
+DEP = {n: HELD[n] * KA / (b - a) / .9 for n, a, b, _ in ST}         # at most 90 % full
+LABT = (43.5, 59.5, -3.0, -6.8)                                     # the vessels of the lab
+C_ST, C_SEL, C_ENR, C_TOWN = "43607A", "9DBAC6", "7D8766", "E4E5E2"
+
+
+def face(P, holes, m, y=0.0):
+    """flat piece of the cut with openings"""
+    c = bpy.data.curves.new("f", "CURVE"); c.dimensions, c.fill_mode = "2D", "BOTH"
+    for q in [P] + holes:
+        s_ = c.splines.new("POLY"); s_.points.add(len(q) - 1); s_.use_cyclic_u = True
+        for p, (x, z) in zip(s_.points, q):
+            p.co = (x, z, 0, 1)
+    c.materials.append(m)
+    o = bpy.data.objects.new("f", c); o.rotation_euler = (math.pi / 2, 0, 0); o.location.y = y
+    S.collection.objects.link(o)
+
+
+box = lambda a, b, z0, z1: [(a, z0), (b, z0), (b, z1), (a, z1)]
+T_ = .3                                                             # wall
+
+
+def tank(a, b, z1, z0, m, cols, baffles=False, D=5.0):
+    """store: concrete box, open where the block is cut, columns, water to 90 %"""
+    k = mat("C9C5BC", .85, .08)
+    for q in ((a - T_, Y0, z0 - T_, b + T_, D, z0), (a - T_, Y0, z1, b + T_, D, z1 + T_), (a - T_, Y0, z0, a, D, z1), (b, Y0, z0, b + T_, D, z1), (a - T_, D, z0 - T_, b + T_, D + T_, z1 + T_)):
+        o = cube(q[0], q[1] - .05 if q[1] == Y0 else q[1], *q[2:], k)
+    wl = z1 - .1 * (z1 - z0) if not baffles else z1 - .5
+    o = cube(a, Y0 + .12, z0, b, D, wl, m)
+    for i in range(1, cols):
+        x = a + (b - a) * i / cols
+        if baffles:
+            cube(x - .1, Y0 - .02, *((z0 + .9, x + .1, D, z1) if i % 2 else (z0, x + .1, D, wl - .9)), k)
+        else:
+            for y in (.55, 2.8):
+                rod((x, y, z0), (x, y, z1), .16, .16, k, 16)
+    l = bpy.data.lights.new("l", "AREA"); l.shape, l.size, l.size_y, l.energy = "RECTANGLE", b - a, 1, 9 * (b - a)      # daylight reaches the air above the water
+    o = bpy.data.objects.new("l", l); o.location = ((a + b) / 2, D / 2, z1 - .02); S.collection.objects.link(o)
+
+
+def tube(P, w, m, r=2.4, f0=0, f1=0, y=0.0):
+    """pipe full of water, half out of the cut face; soft bends, flared ends"""
+    P, C = [np.array(p, float) for p in P], []
+    C.append(P[0])
+    for a, b, c in zip(P, P[1:], P[2:]):
+        u, v = (a - b) / np.linalg.norm(a - b), (c - b) / np.linalg.norm(c - b)
+        k = min(r, np.linalg.norm(a - b) * .9, np.linalg.norm(c - b) * .9)
+        s_, e = b + u * k, b + v * k
+        C += [s_ * (1 - t) ** 3 + 3 * (b + u * k * .45) * t * (1 - t) ** 2 + 3 * (b + v * k * .45) * t * t * (1 - t) + e * t ** 3 for t in np.linspace(0, 1, 20)]
+    C.append(P[-1])
+    C = np.array(C); l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]
+    t = np.linspace(0, l[-1], max(40, int(l[-1] / .15)))
+    X = np.c_[np.interp(t, l, C[:, 0]), np.interp(t, l, C[:, 1])]
+    R = w / 2 + f0 * np.exp(-t / max(.15, f0 * .9)) + f1 * np.exp(-(l[-1] - t) / max(.15, f1 * .9))
+    c = bpy.data.curves.new("t", "CURVE"); c.dimensions, c.bevel_depth, c.bevel_resolution, c.use_fill_caps = "3D", 1, 8, True
+    s_ = c.splines.new("POLY"); s_.points.add(len(X) - 1)
+    for p, q, k in zip(s_.points, X, R):
+        p.co, p.radius = (q[0], y, q[1], 1), k
+    c.materials.append(m)
+    o = bpy.data.objects.new("t", c); S.collection.objects.link(o)
+    for q in c.splines:
+        q.use_smooth = True
+
+
+def filt(x, z):
+    """filter: a steel case on the pipe"""
+    m = mat("D5D8D8", .35)
+    m.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value = .6
+    cube(x - .75, -1.15, z - 1.0, x + .75, .5, z + 1.0, m)
+    for q in (-.6, -.2, .2, .6):
+        cube(x - .8, -1.2, z + q - .05, x + .8, .5, z + q + .05, mat("8E9494", .4))
+
+
+def under():
+    """stores, lab vessels and pipes"""
+    ws = water(C_ST)
+    for n, a, b, z in ST:
+        tank(a, b, z, z - DEP[n], water(C_ST, alpha=.8, deep=(z - DEP[n], z - .3)), max(2, round((b - a) / 2.3)))
+    B0, B1, BT, BB = LABT
+    tank(B0, B1, BT, BB, water(C_ENR, C_ST, B0 + 3, B1 - 2, .88, deep=(BB, BT)), 7, True)
+    q = -2.05 - DEP["Quays"]
+    tube([(97.2, q + .1), (97.2, ZP), (56.9, ZP), (56.9, BB + .1)], OWN * PW, ws, f0=.35)
+    for x, z, w in ((63, -1.15 - DEP["Buildings"], 3 / 4.85), (77.8, -1.35 - DEP["Pavings"], 4 / 4.85)):
+        tube([(x, z + .1), (x, ZP), (x - 3.5, ZP)], w, ws, 2.4, f0=.3)
+    tube([(113, BED + .1), (113, -5.2), (101.2, -5.2)], TAKE * PW, water(C_ST, C_SEL, 103, 112), 2.4, f0=.7)
+    tube([(86.7, zat(86.7) - .05), (86.7, -3.9), (84.0, -3.9)], .45, water(C_ST, C_SEL, 84, 86.6), 2.4, f0=.35)
+    tube([(100.1, q + .1), (100.1, ZP + .3), (131, ZP + .3), (131, BED + .1)], max(.35, BACK * PW), ws, 2, f0=.3, f1=.3)
+    tube([(-8 if False else XW, ZP), (52.8, ZP), (52.8, BB + .1)], TOWN * PW, water(C_TOWN), 2.4)
+    tube([(B0, -4.9), (20, -4.9), (20, .1)], FIELD * PW, water(C_ENR), 3.4)
+    cube(12.0, -.14, .02, 27.0, .14, .3, water(C_ENR))                # the pipe that feeds the rows
+    for x, z in ((107.4, -5.2), (131, -6.2), (65, ZP)):
+        filt(x, z)
+
+
+def ground():
+    E = soil()
+    hole = [box(a - .05, b + .05, z - DEP[n] - .05, z + .05) for n, a, b, z in ST] + [box(LABT[0] - .05, LABT[1] + .05, LABT[3] - .05, LABT[2] + .05)]
+    face([(x, z) for x, z in LINE] + [(XE, BASE), (XW, BASE)], hole, E)
+    mesh([(XE, Y0, LINE[-1][1]), (XE, Y1, LINE[-1][1]), (XE, Y1, BASE), (XE, Y0, BASE)], [(0, 1, 2, 3)], E)
+    for x0, x1, k, m in ((28.4, 34.8, .28, mat("4A4A49", .95, .1)), (34.8, 37.4, .22, mat("A8A59D", .9, .1)), (37.4, XE, .38, mat("BDB8AE", .9, .1))):      # what the ground is built of
+        P = [(x0, zat(x0))] + [p for p in LINE if x0 < p[0] < x1] + [(x1, zat(x1))]
+        n = len(P)
+        mesh([(x, Y0 - .06, z + .02) for x, z in P] + [(x, Y0 - .06, z - k) for x, z in P], [(i, n + i, n + i + 1, i + 1) for i in range(n - 1)], m)
+    z = LINE[-1][1]
+    mesh([(XE + .02, Y0, z), (XE + .02, Y1, z), (XE + .02, Y1, z - .38), (XE + .02, Y0, z - .38)], [(0, 1, 2, 3)], mat("BDB8AE", .9, .1))
+    rock = [mat(h, .9, .15, None, 1, 3) for h in ("8A8072", "998F80", "6B6156")]      # gravel in the cut
+    for i in range(1100):
+        x, z = rnd.uniform(XW + .3, XE - .3), BASE + .3 + (rnd.random() ** 1.5) * (abs(BASE) - 1.2)
+        if z > zat(x) - .9 or -10.7 < z < -8.5 or (-6.3 < z < -3.6 and (17 < x < 44 or 84 < x < 88 or 101 < x < 116)) or abs(x - 63) < 1 or abs(x - 131) < 1.2 or any(a[0][0] - .4 < x < a[1][0] + .4 and a[0][1] - .4 < z < a[2][1] + .4 for a in hole):
+            continue
+        r_ = .05 * rnd.paretovariate(1.9) if rnd.random() < .97 else rnd.uniform(.2, .34)
+        bpy.data.meshes.get("rock%d" % (i % 3)) or stone("rock%d" % (i % 3), rock[i % 3])
+        o = bpy.data.objects.new("r", bpy.data.meshes["rock%d" % (i % 3)])
+        o.location, o.scale, o.rotation_euler = (x, 0, z), (r_ * 1.5, r_, r_), (rnd.random() * 6, rnd.random() * .6, rnd.random() * .6)
+        o.scale = [min(v, .42) for v in o.scale]
+        S.collection.objects.link(o)
+
+
+def stone(n, m):
+    b = bmesh.new(); bmesh.ops.create_icosphere(b, subdivisions=2, radius=1)
+    for v in b.verts:
+        v.co *= 1 + .25 * noise.noise(v.co * 1.3 + Vector((ord(n[-1]) * 3, 0, 0)))
+    me = bpy.data.meshes.new(n); b.to_mesh(me); b.free(); me.materials.append(m); me.shade_smooth()
+
+
+def top(x0, x1, m, dz=0.0):
+    """surface between x0 and x1 on the ground line"""
+    P = [(x0, float(np.interp(x0, *zip(*LINE))))] + [p for p in LINE if x0 < p[0] < x1] + [(x1, float(np.interp(x1, *zip(*LINE))))]
+    n = len(P)
+    return mesh([(x, y, z + dz) for y in (Y0, Y1) for x, z in P], [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)], m)
+
+
+zat = lambda x: float(np.interp(x, *zip(*LINE)))
+
+GH = (11.8, 9.6, 14.0, 17.7)                                          # greenhouse: x, y of its corner, width of its two bays, length (masterplan 125); eaves 3.0, ridge 4.5 m assumed
+
+
+def greenhouse():
+    x0, y0, w, l = GH
+    g, f = mat("DCE8EC", 0.05, 0, None, 0.22), mat("F4F4F1", 0.5)
+    b, y1, E_, R_ = w / 2, y0 + l, 3.0, 4.5
+    G = []
+    for x in np.arange(x0 + .9, x0 + w - .4, 1.22):
+        cube(x - .32, y0 + .5, 0, x + .32, y1 - .5, .3, mat("BCA88C", 1))
+        for y in np.arange(y0 + .7, y1 - .6, .5):
+            for _ in range(26):
+                G.append((x + rnd.gauss(0, .16), y + rnd.gauss(0, .16), rnd.uniform(.35, 1.75)))
+    for i, c in enumerate(("7F9160", "93A06C")):
+        leaves(G[i::2], 0.13, mat(c, 0.8))
+    for i in (0, 1):
+        a, m, e = x0 + i * b, x0 + (i + .5) * b, x0 + (i + 1) * b
+        mesh([(a, y0, 0), (e, y0, 0), (e, y0, E_), (m, y0, R_), (a, y0, E_)], [(0, 1, 2, 3, 4)], g)
+        mesh([(a, y1, 0), (e, y1, 0), (e, y1, E_), (m, y1, R_), (a, y1, E_)], [(0, 1, 2, 3, 4)], g)
+        mesh([(a, y0, E_), (m, y0, R_), (m, y1, R_), (a, y1, E_), (e, y0, E_), (e, y1, E_)], [(0, 1, 2, 3), (1, 4, 5, 2)], g)
+        for y in np.linspace(y0, y1, 7):
+            for p, q in (((a, 0), (a, E_)), ((e, 0), (e, E_)), ((a, E_), (m, R_)), ((m, R_), (e, E_))):
+                rod((p[0], y, p[1]), (q[0], y, q[1]), .06, .06, f)
+        for x, z in ((a, E_), (m, R_), (e, E_)):
+            rod((x, y0, z), (x, y1, z), .07, .07, f)
+        for x in np.linspace(a, e, 5)[1:-1]:
+            rod((x, y0, 0), (x, y0, R_ - abs(x - m) / (b / 2) * (R_ - E_)), .045, .045, f)
+        rod((a, y0, E_), (e, y0, E_), .05, .05, f)
+    for x in (x0, x0 + w):
+        mesh([(x, y0, 0), (x, y1, 0), (x, y1, E_), (x, y0, E_)], [(0, 1, 2, 3)], g)
+
+
+def croplands():
+    top(XW, 27.6, mat("BCA88C", 1, 0.12, None, 1, 1.5), 0.02)
+    G = []
+    for x in np.arange(12.2, 27.2, 1.5):
+        for y in np.arange(Y0 + .15, GH[1] - .8, 0.55):
+            for _ in range(42):
+                q = Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), rnd.gauss(0, 1))).normalized() * rnd.uniform(0.55, 1)
+                G.append((x + q.x * .42, min(Y1, max(Y0, y + q.y * .33)), 0.52 + q.z * .42))
+    for i, c in enumerate(("93A06C", "7F9160", "A8B386")):
+        leaves(G[i::3], 0.12, mat(c, 0.8))
+    W = [(x + rnd.gauss(0, .3), rnd.uniform(Y0, GH[1] - .8), rnd.uniform(.75, 1.0)) for x in np.arange(12.2, 27.2, 1.5) for _ in range(45)]
+    leaves(W, 0.10, mat("FFFDF8", 1))
+    for x in (2.8, 8.0):
+        for y in np.arange(2.6, 28, 5.6):
+            real_tree("olive", x, y, 0, 4.6 + rnd.uniform(-.3, .4), 1.05)
+
+
+def road():
+    top(27.6, 28.4, mat("8D9A62", 0.95, 0.2, None, 1, 6), 0.03)
+    top(28.4, 34.8, mat("9A9996", 0.95, 0.06, None, 1, 3), 0.01)
+    for y in np.arange(0.6, 28, 3.0):
+        cube(31.52, y, zat(31.6), 31.68, y + 1.5, zat(31.6) + 0.03, mat("F1EDE8"))
+    top(34.8, 35.05, mat("E4DFD4"), 0.12)
+    top(35.05, 37.4, mat("C2B3A6", 0.9, 0.06), 0.06)
+    for y in (5, 17):
+        bike(36.2, y, zat(36.2) + 0.06, 0)
+
+
+def house(x0, x1, bx, by, file=HOUSE):
+    """a piece of the building, cut on the front face of the slice"""
+    top(37.4, X_STEP, mat("CDC5B7", 0.85, 0.05, (0.9, 0.45), 1, 2), 0.05)
+    G0 = zat((x0 + x1) / 2) + .05
+    LOOK = (("Cam", "CFDBE4", 0.05, 0.25), ("Glass", "CFDBE4", 0.05, 0.25), ("ROOF", "D9C2A4", 0.8, 1), ("Wood", "D3BFA9", 0.7, 1), ("Timber", "D3BFA9", 0.7, 1), ("Steel", "A8A9A5", 0.5, 1), ("Aluminium", "A8A9A5", 0.5, 1), ("Ahşap", "D3BFA9", 0.7, 1), ("Çelik", "A8A9A5", 0.5, 1), ("Metal", "A8A9A5", 0.5, 1), ("Deri", "B9A38D", 0.7, 1), ("Dokuma", "A2B6B5", 0.9, 1))
+    for n, V, F in glb(file):
+        if n.startswith("SITE"):
+            continue
+        V = V + (x0 - bx, Y0 - by, G0)
+        c = V[F]
+        k = F[(c[..., 0].max(1) > x0) & (c[..., 0].min(1) < x1) & (c[..., 1].max(1) > Y0) & (c[..., 1].min(1) < Y1)]
+        if not len(k) or (n.startswith("OBJECT__Boya") and len(F) > 1e5):
+            continue
+        l = next((v for v in LOOK if v[0] in n), ("", "EFEDE8", 0.85, 1))
+        i, inv = np.unique(k, return_inverse=True)
+        o = mesh(V[i], inv.reshape(-1, 3), mat(l[1], l[2], 0, None, l[3]))
+        o.data.materials.append(CUT)
+        b = bmesh.new(); b.from_mesh(o.data)
+        bmesh.ops.remove_doubles(b, verts=b.verts, dist=1e-4)
+        for p, q in (((0, Y0, 0), (0, -1, 0)), ((x0, 0, 0), (-1, 0, 0)), ((x1, 0, 0), (1, 0, 0)), ((0, Y1, 0), (0, 1, 0)), ((0, 0, G0 + .001), (0, 0, -1))):
+            r = bmesh.ops.bisect_plane(b, geom=b.verts[:] + b.edges[:] + b.faces[:], plane_co=p, plane_no=q, clear_outer=True)
+            if q[1] == -1 and l[3] == 1 and len(F) < 12000:
+                e = [g for g in r["geom_cut"] if isinstance(g, bmesh.types.BMEdge)]
+                if e:
+                    for f in bmesh.ops.triangle_fill(b, edges=e, use_beauty=False, use_dissolve=False, normal=q)["geom"]:
+                        if isinstance(f, bmesh.types.BMFace):
+                            f.material_index = 1
+        b.to_mesh(o.data); b.free()
+
+
+def canopy(c, x, y):
+    P = []
+    for f in (1, 2):
+        d = json.load(open(CAN % f, encoding="utf-8"))
+        P += [e for e in d["elements"] if e["c"] == c and e["t"] != "plate"]
+    A = np.vstack([np.array(e["v"], float)[:, :3] for e in P])
+    m0 = A[:, :2].mean(0)
+    w, u = np.linalg.eigh((A[:, :2] - m0).T @ (A[:, :2] - m0))
+    if np.linalg.det(u) < 0:
+        u[:, 0] *= -1
+    B = (A[:, :2] - m0) @ u
+    c0, z0 = (B.min(0) + B.max(0)) / 2, A[:, 2].min()
+    M = {"glass": mat("CFDBE4", 0.03, 0, None, 0.35), "white": mat("FAF9F7", 0.6), "timber": mat("D3BFA9", 0.7)}
+    for e in P:
+        v = np.array(e["v"], float)[:, :3]
+        q = np.c_[(v[:, :2] - m0) @ u - c0 + (x, y), v[:, 2] - z0 + 0.05 + zat(x)]
+        o = mesh(q, e["p"], next((M[k] for k in M if k in e["m"]), mat("B9B8B4", 0.5)))
+    print("canopy", c, np.ptp(B, 0), np.ptp(A[:, 2]))
+
+
+def river():
+    bed0, bed1 = X_STEP + 65.73 - 60.18, X_STEP + 65.73 - 25.06
+    top(X_STEP, bed0, mat("EDE8DE", 0.85, 0.04, (1.2, 0.5), 1, 2), 0.02)
+    top(bed0, bed1, mat("CFCAC0", 0.9, 0.06, (3.0, 3.0), 1, 1.2), 0.01)
+    x2 = X_STEP + 65.73 - 19.46
+    top(bed1, x2, mat("A9AE84", 0.95, 0.18, None, 1, 3), 0.02)
+    top(x2, XE, mat("CDC5B7", 0.85, 0.05, (0.9, 0.45), 1, 2), 0.02)
+    zb = SCENE["bed"] - TOP
+    w = water("6F9BAC", alpha=.55, rough=.03)
+    a, b = bed0 - 0.02, bed1 + 0.3
+    o = mesh([(a, Y0 - .03, zb + .15), (b, Y0 - .03, zb + .15), (b, Y1, zb + .15), (a, Y1, zb + .15)], [(0, 1, 2, 3)], w)
+    o.visible_shadow = False
+    grass(bed1 + .8, x2, Y0, Y1, 0, 0)
+    P = [(x, y) for x, y in zip(np.random.default_rng(2).uniform(bed1 + .6, x2 - .1, 9000), np.random.default_rng(3).uniform(Y0, Y1, 9000))]
+    for i, c in enumerate(("8D9A62", "A3AE7C")):
+        leaves([(x, y, zat(x) + rnd.uniform(.02, .16)) for x, y in P[i::2]], 0.13, mat(c, 0.9), 0.4)
+    for _ in range(150):
+        reed(bed1 + rnd.uniform(-1.6, 0.3), rnd.uniform(Y0, Y1), zb, 46 + _ % 2, 0.45, 2.0, ("9CA873", "8A9A62"))
+    # stone rows with people, children in the water
+    for i, (x, y) in enumerate(((101.2, 4), (101.2, 5), (102.0, 9.5), (102.9, 14), (102.9, 14.9), (101.2, 19), (102.0, 23.5), (102.0, 24.4), (103.8, 7.2))):
+        sitter(i, x, y)
+    for n, dx, y, t in (("child", 4, 5, 40), ("child", 5.2, 5.9, 200), ("woman_wait", 3.2, 7.2, 60), ("child", 8.5, 12, 120), ("man_pockets", 10, 13.4, 90), ("child", 11, 12.6, -60), ("child", 14, 21, 10),
+                        ("child", 15.2, 20.2, 130), ("woman_walk", 19, 9, 0), ("child", 20, 9.6, 20), ("man_walk2", 23, 18, 90)):
+        who(n, bed0 + dx, y, zb + .02, t)
+
+
+SIT = ((1.32, -5.3), (1.32, -4.45), (0.42, 4.6), (0.42, -9.3), (2.22, 6.7), (2.22, 7.45), (0.42, 9.6), (2.22, -8.1))
+
+
+def sitter(i, x, y):
+    sx_, sy_ = SIT[i % len(SIT)]
+    P = []
+    for n, V, F in _LIB.setdefault("people", list(glb(B1 + "people.glb"))):
+        c = V[F].mean(1)
+        k = F[np.hypot(c[:, 0] - sx_, c[:, 1] - sy_) < 0.6]
+        if len(k):
+            P.append((n, V, k))
+    if not P:
+        return
+    lo = min(V[np.unique(k)][:, 2].min() for _, V, k in P)
+    for n, V, k in P:
+        j, inv = np.unique(k, return_inverse=True)
+        mesh(V[j] + (x + .45 - sx_, y - sy_, zat(x + .75) + .02 - lo), inv.reshape(-1, 3), mat(n.split("__")[1].split("_")[0], 0.8))
+
+
+ground()
+under()
+croplands()
+greenhouse()
+road()
+LAB = "/mnt/project-files/final_review_2026-12-23/tools/models/n6_v122/n6.glb"
+house(43.5, 67.0, 98.0, float(os.environ.get("LY", -16)), LAB)        # the lab wing of the Research + Education Centre, real model
+for x in (71.5, 87.0):                                              # slot drains
+    cube(x - .1, Y0, zat(x), x + .1, Y1, zat(x) + 0.06, mat("26282A"))
+canopy(int(os.environ.get("CN", 14)), 90.6, float(os.environ.get("CY", 16.5)))
+river()
+for x, y, h, w in ((74.2, 24.0, 10.5, 9.5), (81.0, 25.5, 9.5, 8.5), (77.0, 15.5, 9.8, 8.8), (73.4, 6.0, 8.0, 7.0), (40.2, 25.0, 9.0, 7.6), (40.2, 15.5, 8.4, 7.2), (40.2, 6.5, 7.8, 6.6), (148.6, 24.0, 10.5, 9.0), (148.2, 13.0, 9.6, 8.4), (147.6, 4.0, 8.4, 7.2)):
+    real_tree("willow" if x > 140 else "plane", x, y, zat(x), h, .8 if x > 140 else 1.35)
+for n, x, y, t in (("man_walk", 73, 9, 0), ("woman_walk", 78.5, 6, 90), ("man_pockets", 82, 11, 40), ("woman_wait", 82.8, 11.4, -30), ("man_walk2", 84.5, 20, 90), ("child", 85, 19.4, 90), ("woman_hurry", 98, 8, 180), ("man_pockets", 91, 5, 0),
+                   ("woman_wait", 92, 5.4, 0), ("woman_walk", 93.5, 17, 20), ("man_walk", 95, 11, 90), ("child", 95.8, 11.4, 90), ("woman_hurry", 97.5, 22, 0), ("man_walk", 150, 9, 0), ("woman_walk", 150.6, 17, 180), ("woman_wait", 68.6, 9.0, 0),
+                   ("man_pockets", 41.6, 12, 0), ("man_walk", 36.4, 22, 0), ("woman_walk", 80.5, 2.5, 90), ("child", 81.3, 2.8, 90)):
+    who(n, x, y, zat(x) + 0.05, t)
+bike(74.0, 14.0, zat(74) + 0.05, 0)
+
+d = Vector((math.sin(AZ) * math.cos(EL), -math.cos(AZ) * math.cos(EL), math.sin(EL)))
+cam = bpy.data.cameras.new("c")
+cam.type, cam.ortho_scale, cam.clip_end = "ORTHO", float(os.environ.get("ORTHO", 160)), 900
+co = bpy.data.objects.new("c", cam)
+co.location, co.rotation_euler = Vector(((XW + XE) / 2, 14, 0)) + d * 300, d.to_track_quat("Z", "Y").to_euler()
+S.collection.objects.link(co); S.camera = co
+s = bpy.data.lights.new("s", "SUN")
+s.energy, s.angle, s.color = 4.2, math.radians(.6), (1, 0.95, 0.87)
+so = bpy.data.objects.new("s", s)
+so.rotation_euler = Vector((-0.62, -0.50, 0.72)).to_track_quat("Z", "Y").to_euler()
+S.collection.objects.link(so)
+w = S.world = bpy.data.worlds.new("w"); w.use_nodes = True             # photographed sky for the light and the reflections
+e = w.node_tree.nodes.new("ShaderNodeTexEnvironment"); e.image = bpy.data.images.load(next(p for p in (os.path.join(HERE, "quarry_01_1k.hdr"), "/tmp/tx/quarry_01_1k.hdr") if os.path.isfile(p)))
+w.node_tree.links.new(e.outputs[0], w.node_tree.nodes["Background"].inputs[0])
+w.node_tree.nodes["Background"].inputs[1].default_value = float(os.environ.get("SKY", 1))
+S.render.engine = "CYCLES"
+S.cycles.device, S.cycles.samples, S.cycles.use_denoising = "CPU", 16 if LOW_ else int(os.environ.get("SPP", 72)), True
+S.cycles.max_bounces, S.cycles.transparent_max_bounces = 6, 40
+S.render.threads_mode, S.render.threads = "FIXED", 4
+S.render.film_transparent = True
+PXH = int(os.environ.get("PXH", 1400))
+S.render.resolution_x, S.render.resolution_y, S.render.resolution_percentage = 4200, PXH, 48 if LOW_ else int(os.environ.get("PCT", 100))
+S.view_settings.view_transform = "AgX"
+S.view_settings.look = "AgX - Medium High Contrast"
+S.view_settings.exposure = float(os.environ.get("EXP", 0))
+S.render.image_settings.file_format, S.render.image_settings.color_mode = "PNG", "RGBA"
+S.render.filepath = OUT_
+json.dump({"mid": [(XW + XE) / 2, 14, 0], "ortho": cam.ortho_scale, "az": AZD, "el": ELD, "px": [4200, PXH], "line": LINE}, open(OUT_[:-4] + ".json", "w"))
+if os.environ.get("CROP"):                                          # a test piece: left, right, bottom, top from 0 to 1
+    S.render.use_border = S.render.use_crop_to_border = True
+    S.render.border_min_x, S.render.border_max_x, S.render.border_min_y, S.render.border_max_y = map(float, os.environ["CROP"].split(","))
+bpy.ops.render.render(write_still=True)
+print("RESULT ok")
