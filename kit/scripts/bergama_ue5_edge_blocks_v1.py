@@ -51,6 +51,7 @@ for r_, row_, con_, slab_ in (
     MAT[r_], CONTRAST[r_], JOINT[r_] = row_, con_, slab_
 MAT["riverbed"] = ("concrete_floor_worn_001", "BFBBB3", 0.72, 3.4, 0.95, 0.8, 0, 0.0)     # Aras 24 Dec 13:51 UTC "we gonna do concrete river bed": fine, light, slightly worn; same row in the river views of the building renders
 CONTRAST["riverbed"] = 0.75                                        # share of the scan's stains that stays
+MAT["soil"] = ("rock_ground_02", "8E7657", 0.75, 2.5, 1.0, 1.0, 0, 0.0)      # open earth between the plants of a planted bank
 MAT["cut"] = (None, "171614", 1.0, 1.0, 0.95, 0.0, 0, 0.0)
 MAT["water_side"] = (None, "5F7680", 1.0, 1.0, 0.25, 0.0, 0, 0.0)  # the cut face of the water, darker blue-grey than the surface
 WATER = ("4A6875", "A9C0C6", "A2B6B5")                             # body colour, tint of the bed seen through it, light on the ripples (river colours of the board palette)
@@ -59,15 +60,31 @@ WAVE = 0.9                                                         # wave height
 RIPPLE = 0.27                                                      # how strongly the light lines on the ripples show
 # after picture 1: colour gain per plant kind, used on copies of the plant materials (folder EdgeVeg); the shared plant assets keep the values of v1_54
 GREY, THROUGH = 0.45, 0.45                                           # board2 draws the greens 80 % to grey: too dull here
-TINT = {"grass": (1.08, 1.30, 1.00), "tall": (0.95, 1.05, 0.75), "reed": (1.10, 1.25, 0.90), "tree": (0.82, 0.94, 0.76)}      # shrub, low, flower: own tint x 2.0, 2.2, 1.6 (planters were nearly black)
+TINT = {"grass": (1.08, 1.30, 1.00), "grass2": (1.30, 1.34, 0.86), "grass3": (0.78, 1.02, 0.80), "tall": (0.95, 1.10, 0.75), "straw": (1.75, 1.45, 0.92), "sedge": (0.72, 0.98, 0.72), "reed": (1.10, 1.25, 0.90),
+        "bush": (0.80, 1.00, 0.70), "broom": (1.15, 1.25, 1.10), "flower": (1.35, 1.35, 1.35), "fl_blue": (1.35, 1.35, 1.40), "fl_yellow": (1.40, 1.40, 1.20), "fl_white": (1.40, 1.45, 1.40)}
+GREYS = {"flower": 0.0, "fl_blue": 0.0, "fl_yellow": 0.0, "fl_white": 0.85, "straw": 0.25}      # flowers keep their full colour
 REED_TIP = (2.0, 1.45, 1.15)                                       # straw-coloured towards the tip
-MORE = {"tree": 1, "reed": 1, "grass": 1}                          # extra turned copies of each plant: fuller crowns, denser reeds and grass
+MORE = {"reed": 3, "grass": 1, "grass2": 1, "grass3": 1, "sedge": 1, "tall": 1}                          # extra turned copies of each plant: fuller crowns, denser reeds and grass
 MAT["ground"] = MAT["ground"][:1] + ("8C9A68", 0.85) + MAT["ground"][3:]
-FLOWERS = 0.35                                                     # share of the flowers of scene.json that is drawn
 PLANK = ("D3BFA9", 14.0, 1.0, 420.0)                               # deck: colour, plank width, joint, plank length (cm); planks run along the bank
-KINDS = {                                                          # plant kind of scene.json -> free Poly Haven models, colour gain, width against height
-    "grass": (list(GRASS), PAL["grass"], 1.0), "tall": (list(GRASS), PAL["grass"], 0.55), "reed": (list(GRASS), PAL["grass"], 0.42),
-    "shrub": (["shrub_03", "shrub_04"], None, 1.2), "low": (["shrub_04", "shrub_03", "shrub_02"], None, 1.0), "flower": (["periwinkle_plant"], None, 1.0), "tree": (["tree_small_02", "jacaranda_tree"], LEAF_TINT, 1.0)}
+_G2, _G12 = ["grass_medium_02"], ["grass_medium_01", "grass_medium_02"]
+KINDS = {                                                          # plant kind of scene.json -> models (Poly Haven, aras_ = plant models Aras downloaded), width against height; tree_<species> = models of bergama_ue5_real_trees_v3.py
+    "grass": (_G12, 1.0), "grass2": (_G12, 1.0), "grass3": (_G2, 1.0), "tall": (_G12, 0.55), "straw": (["grass_medium_01"], 0.6), "sedge": (_G2, 0.45), "reed": (["aras_reed"], 1.0),
+    "bush": (["searsia_lucida", "shrub_02"], 1.15), "broom": (["wild_rooibos_bush"], 1.1), "shrub": (["searsia_lucida"], 1.0),
+    "flower": (["periwinkle_plant"], 1.0), "fl_blue": (["flower_heliophila"], 1.0), "fl_yellow": (["celandine_01", "dandelion_01"], 1.0), "fl_white": (["flower_heliophila"], 1.0)}
+
+
+def real_models():
+    """the project's own tree species and the reed: functions of the building renders, read from their scripts beside this one"""
+    global MAKER, _TONE, toned, shutil
+    import shutil
+    MAKER, _TONE, toned = {}, {}, (lambda mi, k: mi)
+    t = open(os.path.join(HERE, "bergama_ue5_render_v1_96.py"), encoding="utf-8-sig").read().replace("\r\n", "\n")
+    a = t.index("\nGREEN = {") + 1
+    exec(compile(t[a:t.index("\n}\n", a) + 3], "GREEN", "exec"), globals())
+    a = t.index("\ndef aras(") + 1
+    exec(compile(t[a:t.index("\n\n\n", a) + 1], "aras", "exec"), globals())
+    exec(compile(open(os.path.join(HERE, "bergama_ue5_real_trees_v3.py"), encoding="utf-8-sig").read(), "real trees", "exec"), globals())
 
 
 def fetch_plant(aid):
@@ -276,9 +293,9 @@ def own_plant(o, kind, aid, S):
         ML.set_material_instance_parent(mi, reed_master())
         ML.set_material_instance_vector_parameter_value(mi, "Tip", unreal.LinearColor(*(REED_TIP + (1,))))
         ML.set_material_instance_scalar_parameter_value(mi, "Foot", S["water_level"] * 100.0)
-    t = TINT.get(kind) or tuple(a * b for a, b in zip((SHRUBS.get(aid) or LOW.get(aid))[0], (2.0, 2.2, 1.6)))
+    t = TINT.get(kind, (1.0, 1.1, 0.9))
     ML.set_material_instance_vector_parameter_value(mi, "Tint", unreal.LinearColor(t[0], t[1], t[2], 1))
-    for q, v in (("Grey", GREY), ("Through", THROUGH), ("Patch", {"grass": 0.2, "tall": 0.2, "reed": 0.3}.get(kind, 0.0))):
+    for q, v in (("Grey", GREYS.get(kind, GREY)), ("Through", THROUGH), ("Patch", {"grass": 0.2, "grass2": 0.2, "grass3": 0.2, "tall": 0.2, "reed": 0.3}.get(kind, 0.0))):
         ML.set_material_instance_scalar_parameter_value(mi, q, v)
     ML.update_material_instance(mi)
     EAL.save_loaded_asset(mi)
@@ -383,40 +400,55 @@ def light_and_background(S, mid):
 
 
 def plants(S):
-    """every plant of scene.json at its place and height, drawn as a Poly Haven model"""
+    """every plant of scene.json at its place and height, drawn as a real plant model"""
     M, X, n, own = {}, {}, {}, {}
+    real_models()
     for k in sorted(set(p[0] for p in S["plants"])):
-        ids, tint, w = KINDS[k]
+        if k.startswith("tree_"):                           # mesh, height and ground line in cm
+            M[k] = [(m, None, h, lo) for m, h, lo in real_tree(k[5:])]
+            continue
         M[k] = []
-        for aid in ids:
-            fetch_plant(aid)
-            t = tint or (SHRUBS.get(aid) or LOW.get(aid))[0]
-            # the same model in another colour (reeds, tall grass, lawn all come from one grass model): own material instances per kind
-            M[k] += [(m, aid, t) for m in veg(aid, GRASS.get(aid) or t) if not any(q in m.get_name().lower() for q in GRASS_SKIP)]
+        for aid in KINDS[k][0]:
+            if aid.startswith("aras_"):
+                L = [m for m, _h, _lo in aras(aid[5:])]
+            else:
+                fetch_plant(aid)
+                L = [m for m in veg(aid, GRASS.get(aid) or (1.0, 1.0, 1.0)) if not any(q in m.get_name().lower() for q in GRASS_SKIP)]
+            # the same model in another colour (grass tones, reeds, tall grass): own material instances per kind
+            M[k] += [(m, aid, m.get_bounding_box().max.z - m.get_bounding_box().min.z, 0.0) for m in L]
+        top = max([q[2] for q in M[k]] or [0])
+        M[k] = [q for q in M[k] if q[2] > 0.3 * top]        # no seedlings blown up to full size
         if not M[k]:
             log(u"FLAG plant kind %s: no model" % k)
     rnd = random.Random(5)
     for k, x, y, z, h, yaw, w in S["plants"]:
-        if not M[k] or (k == "flower" and rnd.random() > FLOWERS):
+        if not M[k]:
             continue
-        i = rnd.randrange(len(M[k])) if k != "tree" else n.get(k, 0) % len(M[k])
-        m = M[k][i][0]
+        i = rnd.randrange(len(M[k])) if not k.startswith("tree_") else n.get(k, 0) % len(M[k])
+        m, aid, hm, lo = M[k][i]
         b = m.get_bounding_box()
-        s = h * 100.0 / max(b.max.z - b.min.z, 1.0)
-        sw = s * w * KINDS[k][2]
+        if aid is None:                                     # tree: roots under the ground, every second one mirrored
+            s = h * 100.0 / hm
+            X.setdefault((k, i), []).append(unreal.Transform(unreal.Vector(x * 100, -y * 100, z * 100 - lo * s), unreal.Rotator(roll=0, pitch=0, yaw=yaw), unreal.Vector(s, -s if n.get(k, 0) % 2 else s, s)))
+            n[k] = n.get(k, 0) + 1
+            continue
+        s = h * 100.0 / max(hm, 1.0)
+        sw = s * w * KINDS[k][1]
         cx, cy = (b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2
         if max(abs(cx), abs(cy)) <= 0.5 * max(b.max.x - b.min.x, b.max.y - b.min.y):
             cx = cy = 0.0                                   # stands on its own zero point
-        for j in range(1 + MORE.get(k, 0)):                 # extra copies: turned, a little smaller; grass and reeds also a little beside
+        for j in range(1 + MORE.get(k, 0)):                 # extra copies: turned, a little smaller and beside
             yw, f = yaw + 140 * j, 1.0 - 0.07 * j
-            a, r = math.radians(yw), {"tree": 0.0, "reed": 9.0, "grass": 5.0}.get(k, 0.0) * j
+            a, r = math.radians(yw), {"reed": 9.0}.get(k, 5.0) * j
             dx, dy = rnd.uniform(-r, r), rnd.uniform(-r, r)
-            X.setdefault((k, i), []).append(unreal.Transform(unreal.Vector(x * 100 + dx - (cx * math.cos(a) - cy * math.sin(a)) * sw * f, -y * 100 + dy - (cx * math.sin(a) + cy * math.cos(a)) * sw * f, z * 100 - b.min.z * s * f - (1 if k != "tree" else 6)),
+            X.setdefault((k, i), []).append(unreal.Transform(unreal.Vector(x * 100 + dx - (cx * math.cos(a) - cy * math.sin(a)) * sw * f, -y * 100 + dy - (cx * math.sin(a) + cy * math.cos(a)) * sw * f, z * 100 - b.min.z * s * f - 1),
                                                               unreal.Rotator(roll=0, pitch=0, yaw=yw), unreal.Vector(sw * f, sw * f, s * f)))
         n[k] = n.get(k, 0) + 1
     for (k, i), xf in X.items():
-        m, aid, t = M[k][i]
+        m, aid = M[k][i][:2]
         a = scatter(m, xf, "BGE_%s_%s" % (k, m.get_name()))
+        if aid is None:
+            continue
         c = a.get_components_by_class(unreal.InstancedStaticMeshComponent)[0]
         for j in range(c.get_num_materials()):
             o = c.get_material(j)
