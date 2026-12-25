@@ -1,5 +1,6 @@
 {
  "what": "two sections of the Research + Education Centre (zone plan v27); coordinates of the render model n6.glb (Archicad file Bergama_N6_building_v122 plus 7, -30). Floor 0.00 = +50.40, the highest ground under the building in the site file; place, floor level and the levelled ground around the building are proposals",
+ "timber": true,
  "scale": 200,
  "ground_m": 0.2,
  "sections": [

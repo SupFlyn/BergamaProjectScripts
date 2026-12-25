@@ -108,6 +108,8 @@ def main():
             if q[..., 2].max() < EPS:
                 continue
             t = tone_of(name)
+            if J.get("timber") and name.startswith(("COLUMN", "ROOF")) and "Wood" in name:      # this building shows its wood
+                t = "timber"
             if q[..., 2].min() < EPS:
                 if t not in ("furniture", "rail"):
                     cut_.setdefault(name.replace("CEILING", "SLAB"), []).append(q)      # the model keeps the underside of a slab apart
