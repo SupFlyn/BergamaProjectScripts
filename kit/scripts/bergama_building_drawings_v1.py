@@ -670,7 +670,7 @@ def stage_post():
                     for ln in ([nm, ar], two + [ar], [nm], two):
                         w = max(F.text_length(s, fs) for s in ln) / MM / mpm + 0.3
                         h = (len(ln) - 1) * T[sk] * lh / mpm + T[sk] / mpm + 0.4
-                        c = spot(q, w, h)
+                        c = q.get("label") or spot(q, w, h)      # "label" = middle of the name, set by hand in the json
                         if c:
                             done = (c, ln, fs, T[sk] * lh)
                             break
