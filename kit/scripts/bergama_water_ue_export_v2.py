@@ -44,7 +44,7 @@ def look(m):
         c0, c1, a, b, al, calm = q[1], q[2], float(q[3]), float(q[4]), float(q[5]), q[6] == "1"
         n = lambda v: ("m%d" if v < 0 else "p%d") % abs(round(v * 100))
         return "grad__%s_%s_%s_%s" % (c0, c1, n(a), n(b)) if calm or al >= .95 else "surf__%s_%d" % (c0, round(al * 100))
-    h, rough, var, brick, alpha, scale = KEY[m.name]
+    h, rough, var, brick, alpha, scale = KEY[m.name.split(".")[0]]
     if alpha < 1:
         return "glass__"
     if (var or brick) and h in ROLE:
