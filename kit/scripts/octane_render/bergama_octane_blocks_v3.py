@@ -139,6 +139,8 @@ def scan(role):
 
 # share of the light of each colour: measured on e2 against the Blender trial that Aras accepted (other lamps, so the same colour came out 13 to 15 % lighter here)
 BANK = {"soil": (0.72, 0.74, 0.75), "bank": (0.72, 0.74, 0.75), "rock": (0.785, 0.80, 0.785), "rock_warm": (0.79, 0.78, 0.74), "rock_dark": (0.74, 0.79, 0.80)}
+# blocks without the boulder bank (no meadow kit): the Unreal pictures show every boulder as the same pale stone; colour worked out from block a, 26 Dec 2026
+PALE = None if any(p[0].startswith("kit_") for p in S["plants"]) else (0.50, 0.465, 0.40)
 
 
 def grain(role, hx):
@@ -170,7 +172,8 @@ def grain(role, hx):
             up = b.outputs[0]
         else:
             s = new("OctaneAddTexture"); link(up, s.inputs["Texture 1"]); link(b.outputs[0], s.inputs["Texture 2"]); up = s.outputs[0]
-    g.a_value = [min(1.0, q * gain * f) for q, f in zip(srgb_lin(hx), BANK[role])]
+    base = PALE if PALE and role.startswith("rock") else [q * f for q, f in zip(srgb_lin(hx), BANK[role])]
+    g.a_value = [min(1.0, q * gain) for q in base]
     link(col, u.inputs["Albedo"]); link(up, u.inputs["Bump"])
     u.inputs["Bump height"].default_value, u.inputs["Roughness"].default_value = tall * float(os.environ.get("BGA_BUMP", "1")), 0.95
     return m
@@ -368,6 +371,63 @@ def tree_models(s, row):
 KEEP, DONE = set(), {}
 
 
+PUT = {}                                                    # plant model -> its places (matrices)
+
+
+def spread(col, me, L):
+    """one model at many places: instances of one object. As single objects the Octane add-on needs minutes to an hour for 50,000 plants (it searches its whole list for every object)"""
+    turned = [M for M in L if M.determinant() < 0 or abs(M.to_3x3().normalized().col[2].z) < .99999]      # mirrored or leaning ones (trees) stay objects
+    keep = {id(M) for M in turned}
+    L = [M for M in L if id(M) not in keep]
+    for i, M in enumerate(turned):
+        o = bpy.data.objects.new("p_%s_%d" % (me.name, i), me)
+        o.matrix_world = M
+        col.objects.link(o)
+    if not L:
+        return
+    src = bpy.data.objects.new("model_" + me.name, me)
+    src.hide_render = True
+    col.objects.link(src)
+    pm = bpy.data.meshes.new("places_" + me.name)
+    pm.from_pydata([tuple(M.translation) for M in L], [], [])
+    for name, v in (("turn", [tuple(M.to_euler()) for M in L]), ("size", [tuple(M.to_scale()) for M in L])):
+        pm.attributes.new(name, "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.array(v, np.float32).ravel())
+    o = bpy.data.objects.new("places_" + me.name, pm)
+    col.objects.link(o)
+    g = bpy.data.node_groups.new("places_" + me.name, "GeometryNodeTree")
+    for w in ("INPUT", "OUTPUT"):
+        g.interface.new_socket("Geometry", in_out=w, socket_type="NodeSocketGeometry")
+    a, b, i, s, e = (g.nodes.new(q) for q in ("NodeGroupInput", "NodeGroupOutput", "GeometryNodeInstanceOnPoints", "GeometryNodeObjectInfo", "FunctionNodeEulerToRotation"))
+    s.inputs["Object"].default_value, s.inputs["As Instance"].default_value = src, True
+    at = {}
+    for name in ("turn", "size"):
+        q = at[name] = g.nodes.new("GeometryNodeInputNamedAttribute")
+        q.data_type, q.inputs["Name"].default_value = "FLOAT_VECTOR", name
+    out = lambda n: next(x for x in n.outputs if x.enabled and x.name == "Attribute")
+    g.links.new(a.outputs[0], i.inputs["Points"]); g.links.new(s.outputs["Geometry"], i.inputs["Instance"])
+    g.links.new(out(at["turn"]), e.inputs[0]); g.links.new(e.outputs[0], i.inputs["Rotation"]); g.links.new(out(at["size"]), i.inputs["Scale"])
+    g.links.new(i.outputs[0], b.inputs[0])
+    o.modifiers.new("places", "NODES").node_group = g
+
+
+def check_places():
+    """the instances Blender hands to the renderer against the wanted places"""
+    bpy.context.view_layer.update()
+    dg, n, worst = bpy.context.evaluated_depsgraph_get(), {}, 0.0
+    for q in dg.object_instances:
+        if q.is_instance and q.object.name.startswith("model_"):
+            k = q.object.name[6:]
+            n.setdefault(k, []).append(np.array(q.matrix_world))
+    tot = 0
+    for k, A in n.items():
+        W = np.array([np.array(M) for M in PUT[k] if not (M.determinant() < 0 or abs(M.to_3x3().normalized().col[2].z) < .99999)])
+        if len(W) != len(A):
+            log("FLAG %s: %d of %d places" % (k, len(A), len(W)))
+            continue
+        worst, tot = max(worst, float(np.abs(np.array(A) - W).max())), tot + len(A)
+    log(("FLAG " if worst > .002 or not tot else "") + "instances: %d, largest difference to the wanted places %.5f" % (tot, worst))
+
+
 def plants():
     KEEP.update(o.name for o in bpy.data.objects)
     models, count, tr = {}, {}, {s: tree_models(s, row) for s, row in B["trees"].items() if not os.environ.get("BGA_NOTREES")}
@@ -411,9 +471,7 @@ def plants():
     rnd = random.Random(5)                                  # the same order of random numbers as in the Unreal script
 
     def put(me, M):
-        o = bpy.data.objects.new(me.name, me)
-        o.matrix_world = M
-        col.objects.link(o)
+        PUT.setdefault(me.name, []).append(M)
     for k, x, y, z, h, yaw, w in S["plants"]:
         if k.startswith("tree_"):                           # roots under the ground, every second one mirrored
             V = tr.get(k[5:])
@@ -441,7 +499,9 @@ def plants():
             dx, dy = rnd.uniform(-r, r), -rnd.uniform(-r, r)
             put(me, Matrix.Translation((x + dx - (cx * math.cos(a) - cy * math.sin(a)) * sw * f, y + dy - (cx * math.sin(a) + cy * math.cos(a)) * sw * f, z - float(lo[2]) * s * f - (0.06 if k == "tree" else 0.01))) @ Matrix.Rotation(a, 4, "Z") @ Matrix.Diagonal((sw * f, sw * f, s * f, 1)))
         count[k] = count.get(k, 0) + 1
-    log("plants: %s, %d objects" % (count, len(col.objects)))
+    for nm, L in PUT.items():
+        spread(col, bpy.data.meshes[nm], L)
+    log("plants: %s, %d places of %d models" % (count, sum(len(L) for L in PUT.values()), len(PUT)))
     asked = {}
     for p in S["plants"]:
         asked[p[0]] = asked.get(p[0], 0) + 1
@@ -521,8 +581,9 @@ def surfaces(sc, cam):
     w, h = 960, 540
     names, V, F, own, n0 = [], [], [], [], 0
     pl = bpy.data.collections["plants"]
+    green = set(o.name for o in pl.objects)                 # one list for all: a search per plant took minutes with 50,000 plants
     for o in sc.objects:
-        if o.type != "MESH" or o.name in pl.objects:
+        if o.type != "MESH" or o.name in green:
             continue
         n = o.name.split(".")[0] if o.name.startswith(("site__", "water__")) and "timber" not in o.name else "people and things"
         if n not in names:
@@ -543,8 +604,8 @@ def surfaces(sc, cam):
                 out[j, i], dep[j, i] = own[f], s
     names.append("plants and trees")
     inv, by = np.linalg.inv(M), {}
-    for q in pl.objects:
-        by.setdefault(q.data.name, []).append(np.array(q.matrix_world))
+    for q, L in PUT.items():
+        by[q] = [np.array(A) for A in L]
     for n, L in by.items():
         co = bounds(bpy.data.meshes[n])[0]
         co = np.c_[co[::max(1, len(co) // 4000)], np.ones(len(co[::max(1, len(co) // 4000)]))]
@@ -574,6 +635,7 @@ def main():
     aim(cam)
     block()
     plants()
+    check_places()
     if MODE == "surfaces":
         return surfaces(sc, cam)
     i = cam.data.octane.imager

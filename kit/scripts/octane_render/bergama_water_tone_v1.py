@@ -1,0 +1,36 @@
+# -*- coding: utf-8 -*-
+"""Bergama: light of the water render -> picture; the land of a full view comes from the finished block picture, so it stays exactly as it was.  v1, 25 Dec 2026
+Run: python bergama_water_tone_v1.py <block> <version>-<view> [mirror strength]"""
+import json, os, sys
+import numpy as np
+from PIL import Image
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bergama_unreal_tone_v1 as U
+import bergama_block_tone_v1 as T
+KEY, MODE = sys.argv[1:3]
+MIR = float(sys.argv[3]) if len(sys.argv) > 3 else 2.0
+W = os.path.join(T.ROOT, "output", "bergama_octane", "water")
+f = lambda n: np.load(os.path.join(W, "%s_%s_%s.npy" % (KEY, MODE, n))).astype(np.float64)
+B = json.load(open(os.path.join(T.ROOT, "cached", "bergama_octane", "blocks", KEY, "bake.json")))
+a = f("sun")
+m = f("mask")[..., 1:2] if os.path.isfile(os.path.join(W, "%s_%s_mask.npy" % (KEY, MODE))) else np.ones_like(a[..., 1:2])
+a[..., :3] += f("sky")[..., :3] + f("mirror")[..., :3] * MIR
+m = np.clip(m / np.percentile(m, 99.5), 0, 1)
+L = os.path.join(T.OUT, KEY + "_final.npy")
+if MODE.endswith(("full", "small")):
+    b = np.load(L).astype(np.float64)
+    a = b * (1 - m) + a * m
+al = np.clip(a[..., 3:], 0, 1)
+raw = a[..., :3] + (1 - al) * B["light"]["white"] * 1.2
+U.LE = 0.9
+p = U.picture(raw * 1.2, B["light"]["ev"], B["look"]["wb"] + B["white"], B["grade"], 1920, 0.0, 0.0)
+bg = p[:12, :12].mean((0, 1)) if MODE.split("-")[1] in ("full", "small") else np.array([.93] * 3)
+w = np.clip(((p - bg).min(2) * 255 + 14) / 12, 0, 1)
+w = (w * w * (3 - 2 * w))[..., None] * (1 - al if MODE.split("-")[1] not in ("full", "small") else 1)
+p = np.where(w > 0.999, 1.0, np.clip(p + (1 - bg) * w, 0, 1))
+o = os.path.join(W, "%s_%s.png" % (KEY, MODE))
+Image.fromarray((p * 255 + 0.5).astype(np.uint8)).save(o)
+k = m[..., 0] > .99
+q = p[k]
+print(MODE, "mirror", MIR, "water mean", q.mean(0).round(3).tolist(), "darkest / lightest 5 %", np.percentile(q.mean(1), [5, 95]).round(3).tolist(),
+      "light shares sun %.4f sky %.4f mirror %.4f" % tuple(f(n)[..., :3][k].mean() for n in ("sun", "sky", "mirror")))
