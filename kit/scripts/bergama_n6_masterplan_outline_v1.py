@@ -1,18 +1,20 @@
 # -*- coding: utf-8 -*-
-"""Outline of N6 (from the zone plan data) at the scale and place of masterplan 124.
+"""Outline of N6 (from the zone plan data) at the scale and place of masterplan 125 (same artboard and matrix as 124).
 
 Writes an SVG with the artboard of the masterplan (paste in place in Illustrator) and a table with survey corners.
 Place: turn and top right corner of the roof picture that Aras put into masterplan 124 (picture matrix below).
-Outline = outer faces of the outside walls, without roof overhang.
+Outline = outer faces of the outside walls, plus the folded roof with its overhang as built (bergama_n6_building_v122.py).
 
 python3 bergama_n6_masterplan_outline_v1.py [--data kit/Data/zone_plans_n6_v26.json] [--out folder]
 """
 import argparse, json, math, os
-from shapely.geometry import box
+from shapely.geometry import Polygon, box
 from shapely.ops import unary_union
 
 ART = (7233.3553643, 1451.4573308)                                    # artboard of masterplan 124
 M = (0.294267, -0.349519, -0.349519, -0.294267, 29777.7454, 32934.0166)  # SVG -> survey (E = a x + c y + e, N = b x + d y + f)
+ROOF = [(8.0, -4.8), (90.6, -4.8), (90.6, -20.4), (121.0, -20.4), (121.0, 20.4), (8.0, 20.4)]   # roof edge of the Archicad model v122
+FOLDS = [(33.0, -4.8), (63.0, -4.8), (84.0, -4.8), (99.0, -20.4), (108.0, -20.4)]               # fold lines: x, river end; all run to y 20.4
 PIC = (4690.8965473, 471.1889236, 164.9703235)                        # his roof picture: corner, turn
 CORNER = (117.0, 18.0)                                                # building point that goes on that corner
 UNIT = math.hypot(M[0], M[1])                                         # metres per SVG unit
@@ -60,7 +62,7 @@ def main():
               ('terraces_first_floor', '#cdb9a2', 1, [t for _, t in terr]),
               ('entrance_atrium', '#a98f78', 1, [atrium])]
     os.makedirs(a.out, exist_ok=True)
-    name = os.path.join(a.out, 'N6_outline_%s_masterplan124' % ver)
+    name = os.path.join(a.out, 'N6_outline_%s_masterplan125' % ver)
     pth = lambda g: ' '.join('M' + ' L'.join('%.4f,%.4f' % svg(*p) for p in r) + ' Z' for r in rings(g))
     with open(name + '.svg', 'w', encoding='utf-8') as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %.7f %.7f">\n<g id="N6_%s">\n' % (ART + (ver,)))
@@ -69,15 +71,18 @@ def main():
             for g in gs:
                 f.write('<path fill-rule="evenodd" d="%s"/>\n' % pth(g))
             f.write('</g>\n')
-        f.write('<g id="N6_wall_outline" fill="none" stroke="#2b2b2b" stroke-width=".6"><path d="%s"/></g>\n</g>\n</svg>\n' % pth(ground))
+        f.write('<g id="N6_wall_outline" fill="none" stroke="#2b2b2b" stroke-width=".6"><path d="%s"/></g>\n' % pth(ground))
+        f.write('<g id="N6_roof" fill="#ffffff" stroke="#2b2b2b" stroke-width=".6"><path d="%s"/>\n' % pth(Polygon(ROOF)))
+        f.write(''.join('<line x1="%.4f" y1="%.4f" x2="%.4f" y2="%.4f" stroke-width=".3"/>\n' % (svg(x, y) + svg(x, 20.4)) for x, y in FOLDS))
+        f.write('</g>\n</g>\n</svg>\n')
     org = survey(0, 0)
     ang = math.degrees(math.atan2(survey(1, 0)[1] - org[1], survey(1, 0)[0] - org[0])) % 360
     x0, y0, x1, y1 = ground.bounds
     with open(name + '.md', 'w', encoding='utf-8') as f:
-        f.write('# N6 outline, zone plan %s, on masterplan 124\nOuter faces of the walls, no roof overhang. %.0f x %.0f m, ground floor inside this outline %.0f m2.\n' % (ver, x1 - x0, y1 - y0, ground.area))
+        f.write('# N6 outline, zone plan %s, on masterplan 125\nOuter faces of the walls; the roof edge has its own table. %.0f x %.0f m, ground floor inside this outline %.0f m2.\n' % (ver, x1 - x0, y1 - y0, ground.area))
         f.write('Place = turn and top right corner of the roof picture in masterplan 124. Calculated with the 124 matrix; not measured on site.\n\n')
         f.write('Building axes to survey: origin (0, 0) = E %.3f, N %.3f; x axis turned %.4f degrees counter-clockwise from east; not mirrored.\n' % (org + (ang,)))
-        for t, gs in [('Walls, ground floor', [ground]), ('River terrace', [layers[0][3][0]])] + [(n.replace('_', ' ').capitalize() + ' (+3.50)', [g]) for n, g in terr + decks]:
+        for t, gs in [('Walls, ground floor', [ground]), ('Roof edge with overhang', [Polygon(ROOF)]), ('River terrace', [layers[0][3][0]])] + [(n.replace('_', ' ').capitalize() + ' (+3.50)', [g]) for n, g in terr + decks]:
             f.write('\n## %s\n| x | y | E | N | SVG x | SVG y |\n|---|---|---|---|---|---|\n' % t)
             for g in gs:
                 for k, r in enumerate(rings(g)):
@@ -85,6 +90,7 @@ def main():
                         f.write('| | | | | | |\n')
                     for p in r:
                         f.write('| %.2f | %.2f | %.3f | %.3f | %.3f | %.3f |\n' % (p + survey(*p) + svg(*p)))
+        f.write('\nRoof fold lines: x = %s, each from the river eave to y 20.40.\n' % ', '.join('%.0f' % x for x, _ in FOLDS))
     print('RESULT ok: %s.svg + .md, %.0f x %.0f m, origin %.3f / %.3f, turn %.4f' % (name, x1 - x0, y1 - y0, org[0], org[1], ang))
 
 
