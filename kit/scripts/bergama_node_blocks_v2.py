@@ -42,9 +42,9 @@ NODES = {"N1": ((480, 590), [("Connection Hub", (470, 473), 12)]),
          "N3": ((1540, 680), []),
          "N4": ((2290, 690), []),
          "N5": ((3650, 870), [("Community Production Center", (3659, 833), 9)]),
-         "N6": ((4705, 430), [("Research + Education Centre", (4760, 352), 10)])}
+         "N6": ((4600, 555), [("Research + Education Centre", (4600, 505), 11)])}
 # file, place on the site (MB_TABLE of the site model script), turn, offset of the render model (as in bergama_river_link_v1)
-MODEL = {"N1": ("hub", (29695.203, 32668.687), 310.094, (14, 1)), "N5": ("begum", (30523.937, 31516.079), 321.588, (54, -77)), "N6": ("n6", (30962.094, 31210.374), 310.100, (0, 0))}      # N6: the lab end on the laboratory the masterplan draws; its place is open
+MODEL = {"N1": ("hub", (29695.203, 32668.687), 310.094, (14, 1)), "N5": ("begum", (30523.937, 31516.079), 321.588, (54, -77)), "N6": ("n6", (30887.153, 31207.937), 325.1244, (0, 0))}      # N6: zone plan v27, model v122 moved to building metres; its place is a proposal
 LOW = 5.0                                                            # m, monuments without a model (no source)
 LOG = []
 

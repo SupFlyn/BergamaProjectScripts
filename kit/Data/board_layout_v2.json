@@ -1209,23 +1209,41 @@
     "x": 470,
     "y": 20,
     "w": 351,
-    "h": 134,
+    "h": 92,
     "kind": "text",
     "label": "Concept, users, capacities",
     "detail": ""
    },
    {
-    "x": 20,
+    "x": 470,
+    "y": 116,
+    "w": 160,
+    "h": 40,
+    "kind": "diagram",
+    "label": "Location in the masterplan",
+    "detail": "N1 to N6, own place filled"
+   },
+   {
+    "x": 111,
     "y": 162,
-    "w": 661,
+    "w": 570,
     "h": 297,
     "kind": "scaled",
     "label": "Ground floor 1:200",
     "detail": "whole, no break line"
    },
    {
-    "x": 175,
-    "y": 305,
+    "x": 111,
+    "y": 461,
+    "w": 570,
+    "h": 297,
+    "kind": "scaled",
+    "label": "First floor 1:200",
+    "detail": "whole, no break line"
+   },
+   {
+    "x": 20,
+    "y": 164,
     "w": 88.25,
     "h": 114,
     "kind": "diagram",
@@ -1233,8 +1251,8 @@
     "detail": ""
    },
    {
-    "x": 275,
-    "y": 305,
+    "x": 20,
+    "y": 296,
     "w": 88.25,
     "h": 114,
     "kind": "diagram",
@@ -1242,8 +1260,8 @@
     "detail": ""
    },
    {
-    "x": 375,
-    "y": 305,
+    "x": 20,
+    "y": 463,
     "w": 88.25,
     "h": 114,
     "kind": "diagram",
@@ -1251,21 +1269,48 @@
     "detail": ""
    },
    {
-    "x": 475,
-    "y": 305,
+    "x": 20,
+    "y": 596,
     "w": 88.25,
-    "h": 114,
-    "kind": "diagram",
-    "label": "Water + plants",
-    "detail": ""
-   },
-   {
-    "x": 575,
-    "y": 305,
-    "w": 104,
     "h": 114,
     "kind": "text",
     "label": "Room list and areas",
+    "detail": ""
+   },
+   {
+    "x": 138,
+    "y": 290,
+    "w": 150,
+    "h": 114,
+    "kind": "diagram",
+    "label": "Sun and shade",
+    "detail": ""
+   },
+   {
+    "x": 296,
+    "y": 290,
+    "w": 234,
+    "h": 118,
+    "kind": "picture",
+    "label": "View 1",
+    "detail": ""
+   },
+   {
+    "x": 138,
+    "y": 590,
+    "w": 192,
+    "h": 118,
+    "kind": "picture",
+    "label": "View 2",
+    "detail": ""
+   },
+   {
+    "x": 338,
+    "y": 590,
+    "w": 192,
+    "h": 118,
+    "kind": "picture",
+    "label": "View 3",
     "detail": ""
    },
    {
@@ -1276,42 +1321,6 @@
     "kind": "diagram",
     "label": "Exploded axonometry",
     "detail": "from the model"
-   },
-   {
-    "x": 20,
-    "y": 461,
-    "w": 661,
-    "h": 297,
-    "kind": "scaled",
-    "label": "First floor 1:200",
-    "detail": "whole, no break line"
-   },
-   {
-    "x": 180,
-    "y": 626,
-    "w": 160,
-    "h": 97,
-    "kind": "picture",
-    "label": "View 1",
-    "detail": ""
-   },
-   {
-    "x": 348,
-    "y": 626,
-    "w": 160,
-    "h": 97,
-    "kind": "picture",
-    "label": "View 2",
-    "detail": ""
-   },
-   {
-    "x": 516,
-    "y": 626,
-    "w": 160,
-    "h": 97,
-    "kind": "picture",
-    "label": "View 3",
-    "detail": ""
    },
    {
     "x": 685,

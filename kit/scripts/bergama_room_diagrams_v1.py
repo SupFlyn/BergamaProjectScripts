@@ -84,7 +84,22 @@ def n6_rooms(path):
 
 
 # ------------------------------------------------------------------ Begum, Nil: zones and floor slabs out of the render model
-OURS = {"begum": {
+OURS = {"n6": {
+    "name": "Research + Education Centre", "file": "Bergama_N6_building_v122.pln (zone plan v27)", "levels": [0.0, 3.5], "turn": 90,      # the viewer stands at the inner corner of the L
+    # who uses a room, who may enter = Claude's reading of the zone names, 25 Dec 2026, not checked by Aras yet; "1.1 Entrance hall" = zone number + name
+    "users": {"Visitors": ["Exhibition", "Cafe", "1.1 Entrance hall", "Info"], "Farmers": ["Farmer workshop", "Conference hall", "Stage", "Foyer + break lounge"],
+              "Students": ["Library", "Library working area", "Classroom A", "Classroom B", "Teaching lab", "Prep room", "Study lounge"],
+              "Researchers": ["Soil + water lab", "Plant + seed lab", "Instrument + balance room", "Wash-up + drying room", "Growth chambers + seed suite", "Sample receiving + prep", "Research office",
+                              "Lead researchers' office", "Director", "Meeting room 1", "Meeting room 2", "Administration", "Office service + archive", "Staff lounge + recreation"]},
+    "access": {"open": ["Exhibition", "Cafe", "1.1 Entrance hall", "Info"],
+               "booked": ["Library", "Library working area", "Foyer + break lounge", "Farmer workshop", "Conference hall", "Stage", "Classroom A", "Classroom B", "Teaching lab", "Prep room", "Study lounge"],
+               "staff": ["Soil + water lab", "Plant + seed lab", "Instrument + balance room", "Wash-up + drying room", "Growth chambers + seed suite", "Sample receiving + prep", "Research office",
+                         "Lead researchers' office", "Director", "Meeting room 1", "Meeting room 2", "Administration", "Office service + archive", "Staff lounge + recreation"],
+               "service": ["Exhibition store", "Workshop store", "Storage", "Store", "Chair store", "Backstage", "Technical + control room", "WC men", "WC women", "First aid + baby room", "Security",
+                           "Janitor room", "Changing room men", "Changing room women", "Plant room", "Chemical store", "Riser + server room", "Waste store", "Staff kitchen"],
+               "way": ["Corridor", "Passage", "Stairs", "Stair core", "Entrance hall"]},
+    "words": {}, "skip": [], "doors": [{"name": "Public entrance", "at": [57.0, 7.5]}, {"name": "Conference and teaching", "at": [69.0, 7.5]}, {"name": "Laboratories", "at": [93.0, -13.5]}]},
+    "begum": {
     "name": "Community Production Center", "file": "Begum_community_plan_SON2.pln", "levels": [0.0, 3.0],
     # who uses a room, who may enter = Claude's reading of the zone names, 23 Dec 2026, not checked by Begum yet
     "users": {"Craftspeople": ["Kitchen Workshop", "Textile Workshop", "Scroll Workshop", "Scroll Drying"], "Residents": ["Dining", "Kitchen", "Event hall"],
@@ -132,13 +147,15 @@ def model_rooms(path):
         n = z["long"]
         if n in O["skip"]:
             continue
-        a = [k for k, v in O["access"].items() if n in v]
+        two = {n, "%s %s" % (z["name"], n)}
+        a = [k for k, v in O["access"].items() if two & set(v)]
         if not a:
             log("FLAG no access named for " + n)
         m2 = row.get(n.lower())
+        seats = rate["buildings"][key].get("seats_drawn", {}).get(n)
         for j, q in enumerate(rects(z["poly"])):
             rooms.append({"key": "%s_%d" % (z["name"], i), "name": n, "floor": 1 if z["z0"] > 1 else 0, "rect": [round(v, 2) for v in q], "space": "z%d" % i, "access": (a or ["way"])[0],
-                          "users": [u for u, k in O["users"].items() if n in k], "people": int(z["area"] / m2) if m2 and not j else None})
+                          "users": [u for u, k in O["users"].items() if two & set(k)], "people": None if j else seats or (int(z["area"] / m2) if m2 else None)})
     F = {z: [] for z in O["levels"]}                                 # upper faces of the slabs at the floor levels
     for n, g in trimesh.load(path, process=False).geometry.items():
         if n.startswith(("BUILDINGELEMENTPROXY", "SLAB")):
@@ -157,7 +174,7 @@ def model_rooms(path):
     out = {"what": "Rooms (zones cut into rectangles) and floor slabs of %s, m in the building's own axes, from %s. access + users = Claude's reading, unchecked. people = zone area / m2 per person, "
                    "rates in capacities_v1.json (estimate)." % (O["name"], O["file"]), "building": key, "groups": list(O["users"]), "floors": ["Ground floor", "First floor"], "words": O["words"],
            "rooms": rooms, "decks": decks, "doors": O.get("doors", [])}
-    out.update({k: O[k] for k in ("ramp", "ramp_users", "why") if k in O})
+    out.update({k: O[k] for k in ("ramp", "ramp_users", "why", "turn") if k in O})
     json.dump(out, open(os.path.join(DATA, "rooms_%s.json" % key), "w", encoding="utf-8"), indent=0, ensure_ascii=False)
     log("rooms_%s.json: %d zones, %d slabs" % (key, len(J["rooms"]), len(decks)))
 
@@ -378,8 +395,9 @@ def access(D, out, w, h, name):
         for i, s in enumerate(D["floors"]):
             p.text(a + i * (apart + 6) * v.k, T["drawing_label"], s, bold=True)
     else:
-        p.text(w, b + T["drawing_label"], D["floors"][1], bold=True, al="r")                     # the two free corners of the picture
-        p.text(0, d, D["floors"][0], bold=True)
+        t = bool(D.get("turn"))                                      # the two free corners of the picture
+        p.text(0 if t else w, b + T["drawing_label"], D["floors"][1], bold=True, al="l" if t else "r")
+        p.text(w if t else 0, d, D["floors"][0], bold=True, al="r" if t else "l")
     for i, (a, s, k) in enumerate(key):
         x, y = (i % col) * w * (0.52 if col == 2 else 0.34), h - foot + (i // col) * step + step - 1.5
         if k:
@@ -437,6 +455,14 @@ def main():
         model_rooms(arg("--model"))
     else:
         D, out = load(arg("--rooms", "rooms_n6.json")), os.path.abspath(arg("--out", "room_diagrams"))
+        if D.get("turn") == 90:                                      # the whole building turned counter-clockwise: seen from -x, -y
+            for r in D["rooms"]:
+                x0, y0, x1, y1 = r["rect"]
+                r["rect"] = [-y1, x0, -y0, x1]
+            for r in D["decks"]:
+                r["rings"] = [[[-y, x] for x, y in q] for q in r["rings"]]
+            for r in D["doors"]:
+                r["at"] = [-r["at"][1], r["at"][0]]
         os.makedirs(out, exist_ok=True)
         w, h = [float(v) for v in arg("--box", "88.25x105").split("x")]
         if "--exploded" in sys.argv:

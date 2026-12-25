@@ -195,109 +195,91 @@
   },
   "n6": {
    "name": "Research + Education Centre",
-   "areas_from": "zone outlines of building version v115 (n6_board_data.json, field poly; its field area is only the main rectangle of a room, too small for rooms with a corner)",
+   "areas_from": "zone areas of Bergama_N6_building_v122.pln (zone plan v27), read by Tapir on 25 Dec 2026",
    "rooms": [
     {
-     "room": "Exhibition, ground floor",
-     "m2": 321.1,
+     "room": "Exhibition",
+     "m2": 387.9,
      "row": 3,
-     "people": 214
-    },
-    {
-     "room": "Exhibition, first floor",
-     "m2": 360.3,
-     "row": 3,
-     "people": 240
+     "people": 258
     },
     {
      "room": "Cafe",
-     "m2": 189.8,
+     "m2": 188.8,
      "row": 1,
-     "people": 126
+     "people": 125
     },
     {
      "room": "Classroom A",
-     "m2": 75.8,
+     "m2": 72.2,
      "row": 5,
-     "people": 50
+     "people": 48
     },
     {
      "room": "Classroom B",
-     "m2": 75.8,
+     "m2": 75.5,
      "row": 5,
      "people": 50
     },
     {
-     "room": "Seminar room 1",
-     "m2": 37.3,
-     "row": 5,
-     "people": 24
-    },
-    {
-     "room": "Seminar room 2",
-     "m2": 37.3,
-     "row": 5,
-     "people": 24
-    },
-    {
      "room": "Meeting room 1",
-     "m2": 47.7,
+     "m2": 49.3,
      "row": 5,
-     "people": 31
+     "people": 32
     },
     {
      "room": "Meeting room 2",
-     "m2": 50.1,
+     "m2": 49.3,
      "row": 5,
-     "people": 33
+     "people": 32
     },
     {
-     "room": "Farmer workshop 1",
-     "m2": 75.8,
+     "room": "Farmer workshop",
+     "m2": 75.1,
      "row": 11,
      "people": 15
     },
     {
-     "room": "Farmer workshop 2",
-     "m2": 47.7,
-     "row": 11,
+     "room": "Library",
+     "m2": 97.9,
+     "row": 13,
      "people": 9
     },
     {
-     "room": "Library",
-     "m2": 65.9,
+     "room": "Library working area",
+     "m2": 151.5,
      "row": 13,
-     "people": 6
+     "people": 15
     },
     {
      "room": "Teaching lab",
-     "m2": 49.3,
+     "m2": 46.8,
      "row": 22,
      "people": 9
     },
     {
      "room": "Soil + water lab",
-     "m2": 124.7,
+     "m2": 106.2,
      "row": 21,
-     "people": 6
+     "people": 5
     },
     {
      "room": "Plant + seed lab",
-     "m2": 124.7,
+     "m2": 97.8,
      "row": 21,
-     "people": 6
+     "people": 4
     },
     {
      "room": "Research office",
-     "m2": 63.0,
+     "m2": 62.0,
      "row": 13,
      "people": 6
     },
     {
      "room": "Administration",
-     "m2": 60.5,
+     "m2": 59.5,
      "row": 13,
-     "people": 6
+     "people": 5
     }
    ],
    "seats_drawn": {
