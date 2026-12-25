@@ -7,7 +7,7 @@ Runs in the cloud, no Archicad needed. The JSON gives for each section the line,
 An elevation is the same with a line outside the building: "say" = its title, "front" = m from the line to the facade.
 Colours, line weights and trees come from kit/Data/section_look_v1.json, letter sizes from kit/Data/text_sizes_v1.json.
 Works when every section prints its cut area and its levels and the last line says RESULT ok."""
-import argparse, json, os, sys
+import argparse, json, os, re, sys
 import numpy as np
 import cv2
 import fitz
@@ -38,7 +38,7 @@ def rgb(h):
 
 def tone_of(name):
     c, s = name.split("__", 1)
-    if "Glass" in s and c != "FURN":
+    if re.search("Glass|Cam - Saydam", s) and c != "FURN":
         return "glass"
     if c.startswith("FURN") or c == "OBJECT":
         return "furniture"
@@ -164,7 +164,7 @@ def main():
         # the ground: the paving of the building at 0, outside it the surface of the site
         g = []
         xs = np.arange(x0 - 1, x1 + 1.01, 0.1)
-        cut = turned(site[mat != "kerb"], s) - (0, 0, s.get("front", 0))
+        cut = turned(site[mat != "kerb"], s) - (0, 0, s.get("ground_at", s.get("front", 0)))        # ground_at: m from the view plane, where the front plane would cut the pit of a house
         cut = cut[(cut[..., 2].min(1) < 0) & (cut[..., 2].max(1) >= 0)]
         E = []
         for t in cut:
@@ -231,7 +231,7 @@ def main():
             (x, z), (u, v) = q["at"], q["to"]
             w = font.text_length(q["t"], SIZES["drawing_label"] / 0.716 * MM) / sec.k
             level = abs(u - x) > w / 2                               # beside the part: the line starts at the end of the word
-            sec.poly([(x + (w / 2 + 0.2) * np.sign(u - x), z + 0.35), (u, v)] if level else [(x, z - 0.2), (u, v)], None, "4A4A4A", close=False)
+            sec.poly([(x + (w / 2 + 0.2) * np.sign(u - x), z + 0.35), (u, v)] if level else [(x, z - 0.2 if v < z else z + 0.75), (u, v)], None, "4A4A4A", close=False)
             text(x - w / 2, z, q["t"], SIZES["drawing_label"])
         if s.get("sun"):                                            # noon sun on the shortest day, turned into the plane of the section
             q = s["sun"]
