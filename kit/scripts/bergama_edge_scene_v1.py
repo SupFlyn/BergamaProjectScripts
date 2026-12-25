@@ -719,8 +719,7 @@ def build(b, log):
         b = dict(b, faces=dict(b["faces"], meadow=[(v, t, None)]))
     if kind_ == "grass" and sum(np.linalg.norm(np.cross(v[t][:, 1] - v[t][:, 0], v[t][:, 2] - v[t][:, 0]), axis=1).sum() / 2 for v, t, _ in b["faces"]["meadow"] + b["faces"].get("soil", [])) < 10:
         kind_ = None                                         # only a strip under water at the foot of a wall: no bank to plant
-    if kind_:                                                # single library boulders of the site file: under the grass or replaced by the set stones
-        b = dict(b, faces={k: v for k, v in b["faces"].items() if k != "rock"})
+    b = dict(b, faces={k: v for k, v in b["faces"].items() if k != "rock"})      # single library boulders of the site file: left out (Aras: boulders only at i2, where the set stones replace them)
     # ---- model surfaces
     site = {}
     for r, L in b["faces"].items():
@@ -939,7 +938,7 @@ def build(b, log):
     if len(law):
         m2 = len(law) * st * st
         rim = ndimage.distance_transform_edt(np.pad(RG == "lawn", 1, constant_values=True))[1:-1, 1:-1] * st
-        for _ in range(int(m2 * 75)):
+        for _ in range(int(m2 * 120)):
             i, j = law[rl.randrange(len(law))]
             x, y = (i + rl.random()) * st - H, (j + rl.random()) * st - H
             if not inside(x, y, 0.09):
