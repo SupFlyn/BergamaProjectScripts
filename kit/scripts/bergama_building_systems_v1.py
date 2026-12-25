@@ -49,8 +49,8 @@ IDEA = {"n6": {"box": (88.25, 105.0), "cols": 1, "k": 0.45, "open": [(23.2, 33.0
         "begum": {"box": (341.0, 76.0), "k": 0.98, "h": 2.9, "court": (28.5, 3.5, 56.5, 21.4), "ways": [[(42.5, 12.5), (25.6, 18.5), (25.6, 44.0)], [(42.5, 12.5), (42.5, -14.0)]], "lift": 9.0,
                   "say": ["1  Four houses", "2  They make room for a court", "3  Street and stream meet in it", "4  Folded roofs shelter it all"]},
         # moves: each step shows its own move in the marker colour, the earlier ones pale. split = x between the two blocks; path = way through the gap (x, street end y, stream end y)
-        "hub": {"box": (341.0, 76.0), "k": 1.1, "h": 3.2, "split": 45.0, "ramp": (1.0, 11.6, 47.5, 14.0, 0.1, 3.6), "path": (44.5, 46.0, -14.0),
-                "lift": 11.0, "drop": [(14.6, 11.4), (49.6, 0.2), (90.5, 0.2), (90.5, 25.4)],   # roof drawn lifted, dashed lines from its corners down
+        "hub": {"box": (341.0, 76.0), "k": 1.1, "h": 3.2, "split": 45.0, "ramp": (42.2, -2.2, 88.7, 0.2, 0.0, 3.5), "path": (41.0, 46.0, -14.0),
+                "lift": 11.0, "drop": [(14.6, 11.4), (49.6, -2.6), (90.5, -2.6), (90.5, 25.4)],   # roof drawn lifted, dashed lines from its corners down
                 "say": ["1  A quiet and a lively block", "2  The way in lies between", "3  The ramp is the third part", "4  One roof ties all three"]}}
 
 

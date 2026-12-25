@@ -34,8 +34,8 @@ PLACE = {"begum": {"origin": (30523.937, 31516.079), "rot": 321.588, "offset": (
                    # views = cameras of the pictures on the sheet (place, looks to)
                    "levels": [("±0.00 = +54.48", (76.0, 38.0))], "views": [("Title", (38, -61.5), (40, 6)), ("3", (68, -52.5), (29, -9))]},
          "hub": {"origin": (29695.203, 32668.687), "rot": 310.094, "offset": (14, 1), "court": (44.5, 18.5), "say": "Entrance", "at": (0.58, 0.315), "win": 261.0, "file": "link_to_the_river",
-                 # two ways in, drawn as one figure: the space between the blocks and the ramp that starts there; the way to the stream is measured from the foot of the ramp
-                 "figure": [(39.6, 14.0, 49.6, 28.0), (1.0, 11.4, 47.5, 14.2)], "tip": ((47.5, 12.8), (52.0, 12.8)), "from": {"stream": (-1.5, 12.8)}, "under": ("Ramp to first floor", (24.0, 5.5)),
+                 # two ways in, drawn as one figure: the space between the blocks and the ramp that starts there and runs along the stream front; the way to the stream is measured from the foot of the ramp
+                 "figure": [(39.6, 14.0, 49.6, 28.0), (39.45, -2.2, 42.2, 21.0), (42.2, -2.2, 88.7, 0.2)], "tip": ((88.7, -1.0), (93.2, -1.0)), "from": {"stream": (40.8, -4.0)}, "under": ("Ramp to first floor", (70.0, -5.5)),
                  # places around the building; levels as the masterplan writes them, floor 0 = PLACE of the render script; views = cameras of the pictures on the sheet (place, looks to)
                  "names": [("Market square", (-32.0, 44.0)), ("Play area", (117.0, 8.0)), ("River walk", (66.0, -57.5))],
                  "levels": [("+89.22", (-17.0, 61.0)), ("+76.59", (50.0, -49.5)), ("±0.00 = +81.92", (85.0, 27.5))],

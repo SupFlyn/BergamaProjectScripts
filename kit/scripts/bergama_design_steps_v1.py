@@ -39,7 +39,7 @@ NODES = {"N1": 465, "N2": 1190, "N3": 1700, "N4": 2380, "N5": 3670, "N6": 4705} 
 SAY = {"step_1_october": ["Planting on both banks ties the stream, the town and the", "monuments into one ecological corridor."],
        "step_2_november": ["Six places open the town to the water. The feedback:", "too much paving, too little green."],
        "step_3_december": ["The six places stay, inside one green landscape: about twice", "the planted ground. Paving is left for paths and squares."],
-       "step_4_n6": ["The critique asked for one building instead of two: laboratory", "and public wing now meet under one roof, around one court."]}
+       "step_4_n6": ["The critique asked for one building instead of two: laboratory", "education and public wing now meet under one roof."]}
 
 
 def m2mm(p):
@@ -138,8 +138,8 @@ def main():
     root = etree.parse(arg("--svg"), etree.XMLParser(huge_tree=True)).getroot()
     sh = lambda l, a=3, t=None: Z.shapes(root, l, a, t)
     water, pave, green = sh("su_outline", 20), sh("hardscape_general_circulation", 4), Z.lawns(root)
-    heritage = [g for l in ("heritage", "kizil_avlu") for g in sh(l, 10, lambda i, f: f not in (None, "none"))]
-    houses = sh("_proposed_buildings", 50, lambda i, f: i.startswith("bina") or i in ("nil", "begum", "n6_roof"))
+    heritage = sh("tarihi", 10, Z.monument)
+    houses = sh("_proposed_buildings", 50, lambda i, f: i.startswith("bina") or i in ("nil", "hub_from_archicad", "begum", "n6_roof"))
     canopy, n6 = sh("kanopi", 4), Polygon(json.load(open(os.path.join(Z.KDATA, "n6_outline_v1.json"), encoding="utf-8"))["outline"])
     inv = np.linalg.inv(Z.M)
     study = [Polygon((np.array(c, float)[:, :2] - Z.E0) @ inv.T) for c in S1.BASE["calisma"]]
@@ -188,6 +188,9 @@ def main():
         s.pg.insert_image(fitz.Rect(0, 0, W * MM, H * MM), stream=q)
     put(s, canopy, pen("marker")[0])
     put(s, houses + [n6], INK)
+    s.flush()
+    for q in C.pictures(root, "begum", INK, 1.0, "roof"):             # her house is a picture in the masterplan
+        s.pg.insert_image(fitz.Rect(0, 0, W * MM, H * MM), stream=q)
     put(s, heritage, *pen("heritage"))
     close(s, "step_3_december", [leg[k] for k in "gtdbc"], study, True)
 

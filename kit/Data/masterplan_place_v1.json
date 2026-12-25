@@ -1,8 +1,8 @@
 {
  "what": "Where the current masterplan lies: survey m = matrix (a b / c d) x units + e f, as SVG matrix [a b c d e f]. The ONE place for these numbers; a new masterplan changes only this file. Read by section_zones, river_link, sheet_notes, urban_board_svg, node_blocks, concept_layers.",
- "masterplan": "B19_setB_layers124 (Aras, 24 Dec 2026)",
+ "masterplan": "B19_setB_layers125 (Aras, 24 Dec 2026 23:05 UTC)",
  "svg": [
-  "B19_setB_layers124_recoloured_v1.svg"
+  "B19_setB_layers125_recoloured_v1.svg"
  ],
  "matrix": [
   0.294267,
@@ -20,5 +20,90 @@
   3.2035,
   2.3182
  ],
- "shift_what": "units added to places written for 123-son"
+ "shift_what": "units added to places written for 123-son",
+ "bridges_what": "three existing bridges (Ulucami, Tabak, and the one below Kizil Avlu) whose pictures are missing in 124 and 125: outlines from masterplan 123-son, moved by shift, units",
+ "bridges": [
+  [
+   [
+    2641.88,
+    699.04
+   ],
+   [
+    2632.69,
+    699.04
+   ],
+   [
+    2633.2,
+    754.7
+   ],
+   [
+    2633.2,
+    793.51
+   ],
+   [
+    2630.14,
+    812.41
+   ],
+   [
+    2645.97,
+    820.07
+   ],
+   [
+    2641.88,
+    699.04
+   ]
+  ],
+  [
+   [
+    1736.52,
+    693.43
+   ],
+   [
+    1724.78,
+    691.38
+   ],
+   [
+    1722.22,
+    737.34
+   ],
+   [
+    1731.93,
+    739.9
+   ],
+   [
+    1736.52,
+    693.43
+   ]
+  ],
+  [
+   [
+    1212.27,
+    757.94
+   ],
+   [
+    1200.01,
+    764.07
+   ],
+   [
+    1232.69,
+    816.83
+   ],
+   [
+    1243.93,
+    808.66
+   ],
+   [
+    1223.56,
+    776.38
+   ],
+   [
+    1215.69,
+    763.74
+   ],
+   [
+    1212.27,
+    757.94
+   ]
+  ]
+ ]
 }

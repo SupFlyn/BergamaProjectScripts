@@ -626,7 +626,7 @@ def main():
     parks = [Polygon(p["ring"]) for p in json.load(open(os.path.join(Z.KDATA, "existing_parks_v1.json"), encoding="utf-8"))["parks"]]
     L = {"road": sh("araba_yolu", 20), "paving": sh("hardscape_general_circulation", 4) + sh("tarihi_bina_hardscape", 10), "lawn": Z.lawns(root), "park": parks,
          "court": sh("sport_courts", 150) + sh("oyun_ve_spor_alani", 30) + sh("tea_area", 30) + sh("pazar", 60), "plots": sh("sera", 4), "bike": sh("bisiklet_yolu", 2),
-         "water": sh("su_outline", 20), "steps": sh("begum_su_merdiven", 3), "bridge": sh("kopruler", 200), "canopy": sh("kanopi", 4, drawn), "reed": [],
+         "water": sh("su_outline", 20), "steps": sh("begum_su_merdiven", 3), "bridge": Z.bridges(root, 200), "canopy": sh("kanopi", 4, drawn), "reed": [],
          "monument": sh("tarihi", 60, Z.monument), "houses": sh("existing_buildings", 25),
          "ours": sh("_proposed_buildings", 50, lambda i, f: i.startswith("bina") or i in ("nil", "begum", "aras", "n6_roof"))}
     T = {"tan": sum([tan(root, q) for q in ("teraslar", "iskele_kenari", "mediven_areas", "nil")], []), "crowns": Z.crowns_of(root)}

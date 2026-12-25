@@ -127,6 +127,12 @@ def lawns(root):
     return out
 
 
+def bridges(root, mina):
+    """bridge shapes of the masterplan; those whose picture is missing come from masterplan_place_v1.json"""
+    out = shapes(root, "kopruler", mina, None)
+    return out + [q for q in (Polygon(b) for b in PLAN.get("bridges", [])) if not any(q.intersects(g) for g in out)]
+
+
 def crowns_of(root):
     """alpha of the tree picture, its size in units and place"""
     e = next(q for q in root.iter() if isinstance(q.tag, str) and q.get("id") == "agac" for q in q.iter() if etree.QName(q).localname == "image")
