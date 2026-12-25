@@ -1131,6 +1131,7 @@ PART_FP = {"Armchair 04": ("k", 0.70, 0.60, 0.80), "Bar Stool": ("c", 0.40, 0.40
 FLOOR_PARTS = ("Office Desk Rect", "Office Chair 04", "School Desk", "Chair 05", "Office Table", "Designer Sofa 03")
 OBJ = []
 CUB = []     # v93: WC cubicle walls (thin generic walls) + the door offsets on the front wall
+NO_WIN = []  # tall parts that would hide a window: low cupboards there, or (screen) the other end
 SEATS = {}   # room key -> seats / workplaces placed (log)
 
 
@@ -1173,6 +1174,24 @@ def furnish(r):
     near, far = ("lo", "hi") if d_lo else ("hi", "lo")
     d_side = "hi" if (drs and drs[0][1] > Wd / 2.0) else "lo"     # long wall nearer the first door
     seats = [0]
+    # Aras 24 Dec, "bookshelves in frront of a window doesnt makes much sense": windows of this floor (axis, wall line, from, to, sill)
+    wins_ = [(s["ax"], s["c"], q[1] - q[2] / 2.0, q[1] + q[2] / 2.0, q[4]) for s in SEG if s["fl"] == fl for q in s["ops"] if q[0] == "window"]
+
+    def hides_window(name, x, y, hx, hy, up):
+        """a tall part (lab benches excepted) standing within 0.45 m of the inside face of a wall in front of its window"""
+        return name != "Laboratory Workstation" and any(
+            PART_FP[name][3] + up > sl + 0.15 and (min(b_, y + hy) - max(a_, y - hy) > 0.05 and abs(x - c_) - hx < 0.85 if ax_ == "v" else
+                                                   min(b_, x + hx) - max(a_, x - hx) > 0.05 and abs(y - c_) - hy < 0.85)
+            for ax_, c_, a_, b_, sl in wins_)
+
+    def low(u, v, a, b, face):
+        """low cupboards (0.90 m = the sill) in the place of a tall part; u, v = its middle, a x b = its size, back kept in line"""
+        dn, bl, n = (B("Base Cabinet Block") - b) / 2.0, A("Base Cabinet Block"), 0
+        du, dv = dict([(VP, (0.0, dn)), (VM, (0.0, -dn)), (UPL, (dn, 0.0)), (UM, (-dn, 0.0))])[face]
+        for i in range(int(a / bl + 1e-6)):
+            t = (i - (int(a / bl + 1e-6) - 1) / 2.0) * bl
+            n += o("Base Cabinet Block", u + du + (t if du == 0.0 else 0.0), v + dv + (t if du != 0.0 else 0.0), face)
+        return 1 if n else 0
 
     def o(name, u, v, face, up=0.0, seat=0):
         if not (-1e-6 <= u <= L + 1e-6 and -1e-6 <= v <= Wd + 1e-6):
@@ -1185,6 +1204,9 @@ def furnish(r):
         if any(df == fl and (math.hypot(x - dx, y - dy) < 1.1 or
                              math.hypot(max(abs(x - dx) - hx, 0.0), max(abs(y - dy) - hy, 0.0)) < 0.75) for dx, dy, df in DP):
             return False
+        if hides_window(name, x, y, hx, hy, up):
+            NO_WIN.append("%s (%s)" % (name, r["name"]))
+            return low(u, v, A(name), B(name), face) if name in ("Bookshelf 01", "Bookshelf 02", "Office Cabinet", "Refrigerator", "Standing Cabinet Block") else False
         e_ = put(name, x, y, face, round(dz(x) + fl * FLOOR_H + up, 4))
         e_["floorIndex"] = fl
         e_["_fp"] = (x, y, hx, hy)    # v87: footprint for the clash pass (taken off before the objects are sent)
@@ -1339,7 +1361,8 @@ def furnish(r):
         # meeting / seminar: 0.8 m of table edge per person, 0.8 m free behind the chairs (DGUV 115-401, 3.5)
         nt = max(1, int((L - 3.4) / 1.2))
         table_block(L / 2.0, Wd / 2.0, nt)
-        o("Projector Screen", mu(L - 0.2), Wd / 2.0, f_out, up=0.9)
+        if not o("Projector Screen", mu(L - 0.2), Wd / 2.0, f_out, up=0.9) and not o("Projector Screen", mu(0.2), Wd / 2.0, f_in, up=0.9):
+            log("FLAG %s: no wall free for the screen" % r["name"])
     elif k == "class":
         # movable tables 0.4 deep in pairs facing the board, teacher's desk at the front (Pittsburgh Division N). The
         # front is the end wall that is NOT a folding partition (else the end by the door)
@@ -2429,6 +2452,7 @@ def build(ac):
     for n_, x_, y_, fl_ in N6_PEOPLE:
         OBJ.append({"libraryPartName": n_, "coordinates": {"x": x_, "y": y_, "z": fl_ * FLOOR_H}, "angle": 0.0, "floorIndex": fl_})
     log("people: %d 3D figures (%d ground, %d first floor)" % (len(N6_PEOPLE), sum(1 for q in N6_PEOPLE if q[3] == 0), sum(1 for q in N6_PEOPLE if q[3] == 1)))
+    log("tall parts kept off the windows: %d (%s)" % (len(NO_WIN), ", ".join(sorted(set(NO_WIN)))))
     clash_pass()
     META = [(e.pop("_rc", None), e.pop("_snap", None)) for e in OBJ]     # v98: private keys off before sending
     FREE = [(e["floorIndex"], m_[0]) for e, m_ in zip(OBJ, META) if m_[0]]
