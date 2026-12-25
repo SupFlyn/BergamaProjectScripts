@@ -60,10 +60,10 @@ WAVE = 0.9                                                         # wave height
 RIPPLE = 0.27                                                      # how strongly the light lines on the ripples show
 # after picture 1: colour gain per plant kind, used on copies of the plant materials (folder EdgeVeg); the shared plant assets keep the values of v1_54
 GREY, THROUGH = 0.45, 0.45                                           # board2 draws the greens 80 % to grey: too dull here
-TINT = {"grass": (1.08, 1.30, 1.00), "grass2": (1.30, 1.34, 0.86), "grass3": (0.78, 1.02, 0.80), "tall": (0.95, 1.10, 0.75), "straw": (1.75, 1.45, 0.92), "sedge": (0.72, 0.98, 0.72), "reed": (1.10, 1.25, 0.90),
-        "bush": (0.80, 1.00, 0.70), "broom": (1.15, 1.25, 1.10), "flower": (1.35, 1.35, 1.35), "fl_blue": (1.35, 1.35, 1.40), "fl_yellow": (1.40, 1.40, 1.20), "fl_white": (1.40, 1.45, 1.40)}
-GREYS = {"flower": 0.0, "fl_blue": 0.0, "fl_yellow": 0.0, "fl_white": 0.85, "straw": 0.25}      # flowers keep their full colour
-REED_TIP = (2.0, 1.45, 1.15)                                       # straw-coloured towards the tip
+TINT = {"grass": (1.65, 1.95, 1.35), "grass2": (2.05, 2.10, 1.25), "grass3": (1.25, 1.65, 1.15), "tall": (1.55, 1.75, 1.10), "straw": (2.60, 2.15, 1.35), "sedge": (1.20, 1.55, 1.05), "reed": (1.45, 1.75, 1.10),
+        "bush": (1.20, 1.50, 1.00), "broom": (1.60, 1.75, 1.45), "flower": (1.35, 1.35, 1.35), "fl_blue": (1.35, 1.35, 1.40), "fl_yellow": (1.40, 1.40, 1.20), "fl_white": (1.90, 1.95, 1.85)}
+GREYS = {"flower": 0.0, "fl_blue": 0.0, "fl_yellow": 0.0, "fl_white": 0.70, "straw": 0.25}      # flowers keep their full colour
+REED_TIP = (1.50, 1.20, 0.95)                                       # straw-coloured towards the tip
 MORE = {"reed": 3, "grass": 1, "grass2": 1, "grass3": 1, "sedge": 1, "tall": 1}                          # extra turned copies of each plant: fuller crowns, denser reeds and grass
 MAT["ground"] = MAT["ground"][:1] + ("8C9A68", 0.85) + MAT["ground"][3:]
 PLANK = ("D3BFA9", 14.0, 1.0, 420.0)                               # deck: colour, plank width, joint, plank length (cm); planks run along the bank

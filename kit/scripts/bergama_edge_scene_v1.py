@@ -54,12 +54,12 @@ SCENE = {
         labels=[("seating_steps", 0.85, -10.6, "stone seating step, top %.2f"), ("stair", 0.4, 0.88, "stair 9 x 15 cm"), ("terrace", -4.2, -10.6, "stone terrace"),
                 ("promenade", -8.6, 3.0, "promenade, quay paving"), ("planting", -11.6, -4.6, "green strip with kerb"), ("water_level", 7.0, -12.0, "winter water %.2f"),
                 ("river_bed", 12.0, 2.0, "river bed, concrete %.2f"), ("wall_foot", 2.35, -12.0, "foot of the lowest step")],
-        sun=(-1.0, -0.42, 44.0)),                                                                   # horizontal direction towards the sun (block frame), height in degrees
+        sun=(-0.45, -1.0, 46.0)),                                                                   # horizontal direction towards the sun (block frame), height in degrees
 }
 
-EMPTY = dict(sit=[], stand=[], sun=(-1.0, -0.42, 44.0))
+EMPTY = dict(sit=[], stand=[], sun=(-0.45, -1.0, 46.0))
 # the other blocks: "auto" = how many of each thing (up = so many walkers above this level: on the bridge); the places are found by the script on the modelled surfaces (same places in every run); "labels" as above
-SUN = (-1.0, -0.42, 44.0)
+SUN = (-0.45, -1.0, 46.0)
 SCENE.update({
     "d2_high_seating": dict(auto=dict(sit=16, walk=5, pair=2, bike=1, bench=1, table=1, dog=1, pigeon=1, duck=5, heron=1, boulder=7, reed=4, leaves=70), tree=[("tamarisk", -11.4, -11.0, 4.2)], sun=SUN),
     "a_low_terrace": dict(auto=dict(sit=5, walk=9, up=(5, 70.15), pair=2, bike=2, bench=2, table=2, dog=1, pigeon=1, duck=3, heron=1, boulder=4, reed=5, leaves=40), tree=[("tamarisk", -10.8, -9.8, 4.8), ("tamarisk", -11.0, -3.9, 5.2), ("willow", -9.9, 4.6, 7.2)], sun=SUN),
@@ -701,6 +701,10 @@ def build(b, log):
                     out_ += [np.array((P_[0], P_[i], P_[i + 1])) for i in range(1, len(P_) - 1)]
         pack = lambda L: [(np.concatenate(L), np.arange(3 * len(L)).reshape(-1, 3), None)] if L else []
         b = dict(b, faces=dict(b["faces"], bank=pack(wet_), meadow=pack(dry)))
+    if kind_ == "grass":                                     # where library boulders lay: earth again, planted like the rest
+        ZK, _ = G.raster([(v, t) for v, t, _ in b["faces"]["bank"] + b["faces"]["meadow"]], -H, -H, len(ZG), st)
+        was = (RG == "rock") & (ZK > -1e8)
+        ZG[was], RG[was] = ZK[was], "bank"
     bare = lambda x, y: 0.6 * soft(2, x, y, 1.4) + 0.4 * soft(1, x, y, 0.45)      # over BARE = open earth between the plants
     if kind_ == "grass" and b["faces"]["meadow"]:            # uneven earth instead of one flat plane, with open patches; edges stay where they are
         v, t, _ = b["faces"]["meadow"][0]
@@ -893,7 +897,7 @@ def build(b, log):
     green = (RG == "lawn") & ~ndimage.binary_dilation(RG == "wall", iterations=int(0.22 / st))      # no blades over the top of a wall
     near = ndimage.distance_transform_edt(RG != "bank") * st < 4.2 if kind_ == "grass" else np.zeros_like(green)
     tr_ = [(x, y) for _, x, y, _ in C.get("tree", [])] + [(q["at"][0], q["at"][1]) for q in b["plants"] if "ree" in q["lib"]]
-    inside = lambda x, y, r: max(abs(x), abs(y)) < H - r and all(RG[cell(x + r * math.cos(a), y + r * math.sin(a))] in ("lawn", "bank") for a in np.linspace(0, 6.3, 9))
+    inside = lambda x, y, r: max(abs(x), abs(y)) < H - r and all(RG[cell(x + r * math.cos(a), y + r * math.sin(a))] in ("lawn", "bank", "ground") for a in np.linspace(0, 6.3, 9))
     nf, nb_ = 0, 0
 
     def wild(x, y, z, rw):                                    # one tuft of the wild cover
@@ -903,10 +907,10 @@ def build(b, log):
         r = rw.random()
         if up < 0.35 and r < 0.20:
             P("sedge", x, y, z - 0.03, rw.uniform(0.35, 0.80))
-        elif up > 0.3 and drift(x, y) > many + 0.04 and r < 0.10 and max(abs(x), abs(y)) < H - 0.3:
+        elif up > 0.3 and drift(x, y) > many + 0.04 and r < 0.10 and max(abs(x), abs(y)) < H - 0.7:
             P(bloom(x, y), x, y, z - 0.01, rw.uniform(0.24, 0.46))
             return 1
-        elif r < 0.015 + 0.42 * max(0.0, w - 0.48) and max(abs(x), abs(y)) < H - 0.35:
+        elif r < 0.015 + 0.42 * max(0.0, w - 0.48) and max(abs(x), abs(y)) < H - 0.5:
             P(rw.choice(("tall", "tall", "straw")), x, y, z - 0.03, rw.uniform(0.30, 0.42) + 0.5 * max(0.0, w - 0.45) * rw.random() + 0.12 * w)
         else:
             P(tones(x, y, rw.random()), x, y, z - 0.01, (0.07 + 0.20 * w) * rw.uniform(0.75, 1.35))
@@ -937,7 +941,7 @@ def build(b, log):
             if not inside(x, y, 0.09):
                 continue
             e, r = rim[i, j], rl.random()
-            if drift(x, y) > many and e > 0.25 and r < 0.075 and inside(x, y, 0.2):
+            if drift(x, y) > many and e > 0.25 and r < 0.075 and inside(x, y, 0.2) and max(abs(x), abs(y)) < H - 0.6:
                 P(bloom(x, y), x, y, g(x, y) - 0.01, rl.uniform(0.22, 0.42))
                 nf += 1
             elif r < 0.02 + 0.10 * max(0.0, drift(x, y) - many) and inside(x, y, 0.3):
@@ -946,7 +950,7 @@ def build(b, log):
                 P(tones(x, y, rl.random()), x, y, g(x, y), rl.uniform(0.06, 0.12) * (1.5 if e < 0.3 else 1.0))
         nb_ += bushes(law, 7.0, 1.15, rl, 0.42)
         added.append("grass on the modelled green (%.0f m2)" % m2)
-    law = np.argwhere(green & near)
+    law = np.argwhere((green | (RG == "ground") & (ZG > np.where(ZW > -1e8, ZW, -1e9))) & near)
     for _ in range(int(len(law) * st * st * 230)):
         i, j = law[rl.randrange(len(law))]
         x, y = (i + rl.random()) * st - H, (j + rl.random()) * st - H
@@ -1073,12 +1077,12 @@ def build(b, log):
         nb_ += bushes(cells, 6.0, 1.15, rb, 0.4)
         foot = np.array([(i, j) for i, j in cells if -0.22 < ZG[i, j] - wl((i + 0.5) * st - H, (j + 0.5) * st - H) < REED_UP]).reshape(-1, 2)
         nw, stones = 0, 0
-        for _ in range(int(len(foot) * st * st * 26)):        # reed belt, dense but broken: groups with open water edge between them
+        for _ in range(int(len(foot) * st * st * 60)):        # reed belt, dense but broken: groups with open water edge between them
             i, j = foot[rb.randrange(len(foot))]
             x, y = (i + rb.random()) * st - H, (j + rb.random()) * st - H
             c = min(1.0, max(0.0, (0.7 * soft(0, x + 7, y + 31, 2.3) + 0.3 * soft(1, x, y, 0.6) - 0.47) / 0.25))
             if max(abs(x), abs(y)) < H - 0.45 and rb.random() < c:
-                P("reed", x, y, ZG[i, j] - 0.03, rb.uniform(1.0, 1.8) * (0.55 + 0.45 * c))
+                P("reed", x, y, ZG[i, j] - 0.03, rb.uniform(1.4, 2.2) * (0.6 + 0.4 * c))
                 nw += 1
         ico = trimesh.creation.icosphere(subdivisions=3)
         for _ in range(400 if len(foot) else 0):              # a few half sunk stones in groups, not a stone slope
