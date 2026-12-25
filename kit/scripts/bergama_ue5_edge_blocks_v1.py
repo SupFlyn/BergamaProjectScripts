@@ -29,7 +29,7 @@ LIGHT = {"sun_lux": 42000.0, "sun_k": 5400.0, "sun_deg": 3.0,      # sun: streng
 LOOKS["edge"] = {"wb": 6400.0, "wb2": 6400.0, "ev1": LIGHT["ev"], "ev2": LIGHT["ev"], "glass": 0.35, "haze": 0.0}
 DIST = 900.0                                                       # camera distance, m: a long lens from far away = isometric to within 2 %
 MAT["step"] = MAT["terrace"]
-MAT["lawn"] = MAT["lawn"][:1] + ("737F48", 0.92) + MAT["lawn"][3:]          # calm green like the trees (coordinator 23 Dec 22:51 UTC: about 7F8C62 in the picture; C1C7BB of the board table looked frosted between the blades)
+MAT["lawn"] = MAT["lawn"][:1] + ("606C3B", 0.92) + MAT["lawn"][3:]          # calm green like the trees (coordinator 23 Dec 22:51 UTC: about 7F8C62 in the picture; C1C7BB of the board table looked frosted between the blades)
 MAT["meadow"] = MAT["lawn"][:1] + ("5F6A38", 0.92) + MAT["lawn"][3:]        # grass on the river banks, a little deeper than the lawn (Aras 24 Dec: "make over here grass aswell")
 MAT["rock"] = ("rock_boulder_dry", "B3B0A8", 0.45, 2.6, 1.0, 1.0, 0, 0.0)     # set boulders: scan of one big stone, not of gravel; three tones so that no two neighbours look cast
 MAT["rock_warm"], MAT["rock_dark"] = MAT["rock"][:1] + ("BBB09F",) + MAT["rock"][2:], MAT["rock"][:1] + ("94938E",) + MAT["rock"][2:]
