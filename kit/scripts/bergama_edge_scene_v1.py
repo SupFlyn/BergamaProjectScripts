@@ -182,6 +182,8 @@ def auto_scene(C, b, rnd):
         near = [math.hypot(x - u, y - v) for u, v, _ in taken]
         if not seat(x, y, t) or not open_front(x, y, t, zs) or near and min(near) < (0.75 if len(seats) % 3 == 1 else 1.5):
             continue
+        if any(abs((x + y) - (q[1] + q[2])) * S2 < 0.40 and abs((x - y) - (q[1] - q[2])) * S2 < 2.4 for q in C["sit"]):      # nobody straight behind another one for the camera
+            continue
         taken.append((x, y, 0.3))
         seats.append(1)
         C["sit"].append((rnd.choice(S0), x, y, t + rnd.uniform(-10, 10), 1.0 if rnd.random() < 0.88 else 0.74, col()))
@@ -277,7 +279,7 @@ def auto_scene(C, b, rnd):
             c, s = math.cos(math.radians(q[3])), math.sin(math.radians(q[3]))
             for k in (0.7, -0.7):
                 x, y = q[1] + 0.35 * c - k * s, q[2] + 0.35 * s + k * c
-                if not C["dog"] and max(abs(x), abs(y)) < H - 0.7 and role(x, y) in WALK and abs(zat(x, y) - zat(q[1], q[2])) < 0.1 and all(math.hypot(x - z[1], y - z[2]) > 0.6 for z in C["stand"]):
+                if not C["dog"] and max(abs(x), abs(y)) < H - 0.7 and role(x, y) in WALK and abs(zat(x, y) - zat(q[1], q[2])) < 0.1 and all(math.hypot(x - z[1], y - z[2]) > 0.6 and (z is q or not hid(x, y, z)) for z in C["stand"]):
                     C["dog"].append((x, y, q[3], 1.0, rnd.choice(("9A7B58", "4A4038", "C9B79A"))))
     for _ in range(A.get("pigeon", 0)):
         p = find(1.1, ("quay", "terrace", "path", "pavers"))
@@ -665,7 +667,7 @@ def build(b, log):
     if ar[k].sum() / 2 > 15:                                 # m2 of real slope
         slope = float((tilt[k] * ar[k]).sum() / ar[k].sum())
         kind_ = C.get("bank") or ("grass" if slope <= BANK_GRASS else "stone")
-    if kind_ == "grass":
+    if kind_:                                                # above the water: green ground, under the grass blades and between the set stones
         dry, wet_ = [], []
         for v, t, e in b["faces"]["bank"]:
             for T_ in np.asarray(v, float)[t]:
@@ -1018,7 +1020,7 @@ def build(b, log):
                         P("grass", c[0], c[1], c[2] - 0.01, rb.uniform(0.10, 0.17) * (0.8 + 0.8 * w))
         added.append("grass on the river bank (mean slope %.0f degrees; the Archicad file has earth there)" % slope)
     elif kind_ == "stone":
-        ZK, _ = G.raster([(v, t) for v, t, _ in b["faces"]["bank"]], -H, -H, n, st)
+        ZK, _ = G.raster([(v, t) for v, t, _ in b["faces"]["bank"] + b["faces"]["meadow"]], -H, -H, n, st)
         ZK = np.where(ZK > -1e8, ZK, np.nan)
         k = max(1, int(round(0.4 / st)))
         gx, gy = [np.full_like(ZK, np.nan) for _ in range(2)]
