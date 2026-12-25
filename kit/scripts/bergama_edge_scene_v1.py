@@ -883,7 +883,7 @@ def build(b, log):
                 break
             d = 0.5 * (q["w"] or 0.5) if kind == "reed" else 0
             u, v = x + rnd.uniform(-d, d), y + rnd.uniform(-d, d)
-            if kind != "reed" or max(abs(u), abs(v)) < H - 0.5 and RG[cell(u, v)] not in ("riverbed", "rock") and g(u, v) - wl(u, v) < REED_UP:       # leaves stay inside the block and on the bank, none in the concrete bed or on a boulder
+            if kind != "reed" or max(abs(u), abs(v)) < H - 0.5 and RG[cell(u, v)] not in ("riverbed", "rock") and -0.35 < g(u, v) - wl(u, v) < REED_UP:       # not in deep water; leaves stay inside the block and on the bank, none in the concrete bed or on a boulder
                 ok.append((u, v, g(u, v) if kind == "reed" else z, q["h"] * (rnd.uniform(0.7, 1.05) if kind == "reed" else 1)))
         if kind == "reed" and len(ok) < 6:                   # no single stalks; a clump on dry ground is left out
             continue
