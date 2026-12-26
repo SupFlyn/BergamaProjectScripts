@@ -64,16 +64,16 @@ EMPTY = dict(sit=[], stand=[], sun=(0.45, -1.0, 44.0))
 SUN = (0.45, -1.0, 44.0)                                 # over the water: the banks face the light (behind them they were in grazing light and dark)
 SCENE.update({
     "d2_high_seating": dict(auto=dict(squat=1, sit=16, walk=5, pair=2, bike=1, bench=1, table=1, dog=1, pigeon=1, duck=5, heron=1, boulder=7, reed=4, leaves=70), tree=[("tamarisk", -11.4, -11.0, 4.2)], sun=SUN),
-    "a_low_terrace": dict(foot=0.35, auto=dict(squat=1, sit=5, walk=9, up=(5, 70.15), pair=2, bike=2, bench=2, table=2, dog=1, pigeon=1, duck=3, heron=1, boulder=4, reed=5, leaves=40), tree=[("tamarisk", -10.8, -9.8, 4.8), ("tamarisk", -11.0, -3.9, 5.2), ("willow", -9.9, 4.6, 7.2)], sun=SUN),
+    "a_low_terrace": dict(bank="mixed_green", foot=0.35, auto=dict(squat=1, sit=5, walk=9, up=(5, 70.15), pair=2, bike=2, bench=2, table=2, dog=1, pigeon=1, duck=3, heron=1, boulder=4, reed=5, leaves=40), tree=[("tamarisk", -10.8, -9.8, 4.8), ("tamarisk", -11.0, -3.9, 5.2), ("willow", -9.9, 4.6, 7.2)], sun=SUN),
     "c1_quay_promenade": dict(auto=dict(deck=1, sit=5, walk=5, pair=2, bike=2, table=3, dog=1, pigeon=1, duck=4, heron=1, reed=5, leaves=50), tree=[("tamarisk", -10.7, -10.6, 4.6), ("tamarisk", -10.8, -6.3, 4.8), ("willow", -10.6, 8.6, 7.0)], sun=SUN),
     "j_road_wall": dict(auto=dict(picnic=0, street=6, street_up=-0.05, car_at=-5.0, duck=5, heron=1, boulder=7, reed=7, leaves=90), tree=[], own=[("willow", -0.3, 8.1), ("willow", -0.6, 2.2), ("tamarisk", -2.0, -5.3), ("tamarisk", -0.6, -10.5), ("tamarisk", 0.3, -1.0)], sun=SUN),
     "d1_gravel_promenade": dict(auto=dict(walk=7, pair=2, bike=3, bench=2, dog=1, pigeon=1, duck=5, heron=1, boulder=10, reed=6, leaves=50), tree=[("tamarisk", -11.5, -5.0, 4.4), ("plane", -11.5, 4.4, 6.0), ("tamarisk", -1.6, 9.2, 2.4)], sun=SUN),
-    "e1_reed_bank": dict(auto=dict(walk=6, pair=2, bike=3, bench=2, dog=1, pigeon=1, duck=4, heron=2, leaves=40), tree=[("tamarisk", -5.3, 10.6, 4.2), ("tamarisk", -1.0, -4.4, 2.4)], sun=SUN),
+    "e1_reed_bank": dict(bank="mixed_green", auto=dict(walk=6, pair=2, bike=3, bench=2, dog=1, pigeon=1, duck=4, heron=2, leaves=40), tree=[("tamarisk", -5.3, 10.6, 4.2), ("tamarisk", -1.0, -4.4, 2.4)], sun=SUN),
     "e2_natural_bank": dict(bank="mixed", auto=dict(walk=6, pair=2, bench=1, dog=1, duck=5, heron=2, leaves=60), tree=[("tamarisk", -5.9, 8.8, 2.8), ("tamarisk", -6.4, -7.4, 2.4), ("willow", -5.9, 1.6, 4.4)], sun=SUN),
-    "g_inlet": dict(auto=dict(walk=7, pair=3, bike=1, bench=3, table=1, dog=1, pigeon=1, duck=5, heron=1, boulder=5, leaves=40), flowers=0.42, tree=[("willow", -2.4, 10.4, 7.0), ("plane", -9.6, 8.6, 7.4)], sun=SUN),
+    "g_inlet": dict(bank="mixed_green", auto=dict(walk=7, pair=3, bike=1, bench=3, table=1, dog=1, pigeon=1, duck=5, heron=1, boulder=5, leaves=40), flowers=0.42, tree=[("willow", -2.4, 10.4, 7.0), ("plane", -9.6, 8.6, 7.4)], sun=SUN),
     "h_old_bridge": dict(bank="mixed", foot=0.35, auto=dict(walk=7, street=5, far_side=True, pair=2, bike=2, dog=1, duck=4, heron=1, boulder=5, reed=5, leaves=40), tree=[("plane", 10.4, 8.6, 6.8), ("tamarisk", -8.9, 4.4, 2.2)], sun=SUN),
     "i1_lawn_seats": dict(auto=dict(sit=5, walk=5, pair=2, bike=2, dog=1, pigeon=1, duck=5, heron=1, boulder=6, reed=5, leaves=60), tree=[("willow", -9.6, 9.6, 6.6), ("tamarisk", 0.4, -8.0, 2.4), ("tamarisk", 0.2, 6.6, 2.7)], sun=SUN),
-    "f1_timber_deck": dict(auto=dict(deck=1, walk=7, pair=3, bench=2, table=6, dog=1, duck=4, heron=2, leaves=40), tree=[("tamarisk", 4.0, 9.4, 2.6), ("tamarisk", 4.4, -3.4, 2.2)], sun=SUN),
+    "f1_timber_deck": dict(bank="mixed_green", auto=dict(deck=1, walk=7, pair=3, bench=2, table=6, dog=1, duck=4, heron=2, leaves=40), tree=[("tamarisk", 4.0, 9.4, 2.6), ("tamarisk", 4.4, -3.4, 2.2)], sun=SUN),
     "i2_seat_reeds": dict(auto=dict(rack=[(-3.34, 2.99, 25), (-3.07, 2.4, 25), (-2.3, 0.72, 25), (-1.84, -0.28, 25), (-1.05, -2.01, 25), (-0.01, -4.28, 25)], sit=3, walk=6, pair=2, bike=6, bench=1, dog=1, pigeon=1, duck=4, heron=1, leaves=40), tree=[("tamarisk", -2.4, -10.6, 4.4)], own=[("willow", -6.5, -8.5)], bank="mixed", sun=SUN),
 })
 
@@ -857,7 +857,7 @@ def broken_rock(rb):
     return q, np.array(m.faces)
 
 
-def rocky_bank(RG, ZG, H, st, wl, soft, P, th, site, slope):
+def rocky_bank(RG, ZG, H, st, wl, soft, P, th, site, slope, green=0.0):
     """steep natural bank: open earth, broken boulders in groups that sit deep in it, gravel round them, a little grass and reed only (Aras 25 Dec: "boulder and dirt mixed"; rock groups after no. 2 of his reference board)"""
     rb, n = random.Random(17), len(ZG)
     bank = RG == "bank"
@@ -867,7 +867,7 @@ def rocky_bank(RG, ZG, H, st, wl, soft, P, th, site, slope):
     cells, zfoot = np.argwhere(bank), float(site["site__cut"][0][:, 2].min()) + 0.02
     area = len(cells) * st * st
     group = lambda x, y: 0.62 * soft(0, x + 23, y + 5, 3.4) + 0.38 * soft(1, x + 7, y + 19, 1.5)
-    level = float(np.quantile([group((i + 0.5) * st - H, (j + 0.5) * st - H) for i, j in cells[::7]], 0.60))      # less than half of the bank carries the groups
+    level = float(np.quantile([group((i + 0.5) * st - H, (j + 0.5) * st - H) for i, j in cells[::7]], 0.70 if green else 0.60))      # less than half of the bank carries the groups
     kinds = [broken_rock(rb) for _ in range(28)]
     Q, Rr = np.zeros((0, 3)), np.zeros(0)
     for rad, per, inside_ in ((0.95, 0.10, 1), (0.70, 0.26, 1), (0.50, 0.42, 1), (0.34, 0.60, 0.97), (0.22, 0.85, 0.93), (0.13, 1.8, 0.85), (0.075, 5.0, 0.70)):
@@ -906,6 +906,29 @@ def rocky_bank(RG, ZG, H, st, wl, soft, P, th, site, slope):
         k = rb.random()
         P("kit_dry" if k < 0.34 else "kit_mid" if k < 0.62 else "kit_short" if k < 0.80 else "kit_herb" if k < 0.95 else "kit_white", x, y, z - 0.02, rb.uniform(0.14, 0.40))
         ng += 1
+    if green:                                                # green patches between the stones (Aras 25 Dec 22:59: "dirt boulder green area mix"): closed in the middle, thin at the rim
+        gf = lambda x, y: 0.62 * soft(2, x + 17, y + 11, 2.7) + 0.38 * soft(1, x + 31, y + 2, 0.9)
+        cut_ = float(np.quantile([gf((i + 0.5) * st - H, (j + 0.5) * st - H) for i, j in cells[::7]], 1 - green))
+        for _ in range(int(area * 75)):
+            i, j = cells[rb.randrange(len(cells))]
+            x, y = (i + rb.random()) * st - H, (j + rb.random()) * st - H
+            c, e = min(1.0, max(0.0, (gf(x, y) - cut_ + 0.05) / 0.16)), H - max(abs(x), abs(y))
+            if e < 0.08 or ZG[i, j] - wl(x, y) < 0.03 or rb.random() > c or not free(x, y, 0, 0.72):
+                continue
+            k = rb.random()
+            P("kit_short" if k < 0.50 or e < 0.3 else "kit_mid" if k < 0.80 else "kit_dry" if k < 0.90 else "kit_herb", x, y, float(ZG[i, j]) - 0.02, (0.10 + 0.22 * c * rb.random()) * (1 if e > 0.3 else 0.6))
+            ng += 1
+        put = []
+        for _ in range(int(area * 25)):                      # shrubs stand in the green, beside the stones
+            if len(put) >= area / 11:
+                break
+            i, j = cells[rb.randrange(len(cells))]
+            x, y, h = (i + rb.random()) * st - H, (j + rb.random()) * st - H, 0.45 + 0.75 * rb.random() ** 1.6
+            if gf(x, y) < cut_ + 0.03 or ZG[i, j] - wl(x, y) < 0.45 or max(abs(x), abs(y)) > H - 0.8 or room[i, j] < 0.7 * h or not free(x, y, 0, 0.9) or any(math.hypot(x - u, y - v) < 0.55 * (h + q) for u, v, q in put):
+                continue
+            put.append((x, y, h))
+            P("kit_shrub", x, y, float(ZG[i, j]) - 0.08, h)
+        nb = len(put)
     for _ in range(int(area * 12)):
         i, j = cells[rb.randrange(len(cells))]
         x, y, z = (i + rb.random()) * st - H, (j + rb.random()) * st - H, float(ZG[i, j])
@@ -947,8 +970,8 @@ def build(b, log):
         u, v = [w * w * (3 - 2 * w) for w in (u - i, v - j)]
         L = lat[k]
         return (L[i, j] * (1 - u) + L[i + 1, j] * u) * (1 - v) + (L[i, j + 1] * (1 - u) + L[i + 1, j + 1] * u) * v
-    mixed = C.get("bank") == "mixed"                         # earth with half-buried boulders instead of the green cover (Aras 25 Dec, natural bank)
-    if (C.get("bank") or "grass") in ("grass", "mixed"):
+    mixed = C.get("bank") in ("mixed", "mixed_green")                         # earth with half-buried boulders instead of the green cover (Aras 25 Dec, natural bank)
+    if (C.get("bank") or "grass") in ("grass", "mixed", "mixed_green"):
         b = green_banks(b, RG, ZG, H, st)
     A = np.concatenate([np.asarray(v)[t] for v, t, _ in b["faces"].get("bank", [])]) if b["faces"].get("bank") else np.zeros((0, 3, 3))
     nz = np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0])
@@ -1211,19 +1234,21 @@ def build(b, log):
         w = min(1.0, max(0.0, (w - 0.28) / 0.44))             # 0 low hollows, 1 high clumps
         if e < 0.05:
             return 0
+        if e > 0.3 and slant(0, x + 5, y + 17, 2.2, 1.1) < 0.27 and rw.random() < 0.8:      # open places where the earth shows
+            return 0
         r, f = rw.random(), drift(x, y)
         d_, straw = slant(2, x, y, 2.6, 0.95), slant(1, x + 13, y + 5, 3.0, 1.1) + (0.10 if up > 1.1 else -0.10)
         k = "short" if e < 0.25 else "mid"
-        h = (0.13 + 0.42 * w) * rw.uniform(0.75, 1.3)
+        h = (0.11 + 0.30 * w) * rw.uniform(0.75, 1.3)
         if e > 0.5:
-            if d_ > 0.72 and up > 0.35 and r < min(0.36, 3.2 * (d_ - 0.72)) or r > 0.9985:      # flowers grow in a few dense patches of one kind, hardly any outside
+            if d_ > 0.80 and up > 0.35 and r < min(0.12, 1.2 * (d_ - 0.80)) or r > 0.9985:      # flowers grow in a few dense patches of one kind, hardly any outside
                 k, h = ("white", "yellow", "blue", "white")[int(soft(0, x + 3, y + 37, 5.0) * 8) % 4], (0.28 + 0.26 * w) * rw.uniform(0.85, 1.2)
-            elif straw > 0.62 and rw.random() < min(0.85, 6 * (straw - 0.62)):                 # patches of straw-coloured grass, more on the upper half
+            elif straw > 0.66 and rw.random() < min(0.6, 5 * (straw - 0.66)):                 # patches of straw-coloured grass, more on the upper half
                 k, h = "dry", (0.38 + 0.30 * w) * rw.uniform(0.8, 1.2)
             elif r < 0.03 + 0.16 * w * w + (0.15 if up < 0.4 else 0):
-                k, h = "tall", (0.45 + 0.55 * w) * rw.uniform(0.7, 1.15)
+                k, h = "tall", (0.32 + 0.34 * w) * rw.uniform(0.7, 1.15)
             elif r < 0.52:
-                k, h = "herb", (0.20 + 0.42 * w) * rw.uniform(0.8, 1.25)
+                k, h = "short" if r > 0.22 else "herb", (0.12 + 0.14 * w) * rw.uniform(0.8, 1.25)
         else:
             h = min(h, 0.12 if e < 0.25 else 0.32)
         P("kit_" + k, x, y, z - 0.02, h)
@@ -1384,7 +1409,7 @@ def build(b, log):
     # ---- the bank itself: closed grass cover with some taller meadow grass and flowers, or stone boulders set side by side
     rb = random.Random(7)
     if kind_ == "grass" and mixed:
-        added.append(rocky_bank(RG, ZG, H, st, wl, soft, P, th, site, slope))
+        added.append(rocky_bank(RG, ZG, H, st, wl, soft, P, th, site, slope, 0.42 if C["bank"] == "mixed_green" else 0.0))
     elif kind_ == "grass":
         for r_ in ("meadow",):
             for v, t, _ in b["faces"].get(r_, []):
@@ -1398,9 +1423,9 @@ def build(b, log):
                             nf += wild(c[0], c[1], c[2], rb)
         cells = np.argwhere(RG == "bank")
         rim = ndimage.distance_transform_edt(~np.isin(RG, ("quay", "pavers", "kerb", "cycle", "path", "terrace", "deck", "step", "concrete", "asphalt", "wall"))) * st
-        put, area, mass = [], len(cells) * st * st, []
+        put, area, mass, few = [], len(cells) * st * st, [], 0
         for _ in range(4000):                                 # shrubs in masses of two to five that have grown together, at uneven distances, none alone
-            if len(mass) >= max(2, area / 24):
+            if len(mass) >= max(2, area / 45):
                 break
             i, j = cells[rb.randrange(len(cells))]
             x, y = (i + rb.random()) * st - H, (j + rb.random()) * st - H
@@ -1416,15 +1441,16 @@ def build(b, log):
                 P("kit_shrub", u, v, g(u, v) - 0.10, h)
                 put.append((u, v, h))
                 nb_ += 1
-        for _ in range(int(area * 30)):                       # low leafy bushes grown together into uneven groups: they give the slope its light and dark
+        for _ in range(int(area * 30)):                       # single low leafy bushes grown together into uneven groups: they give the slope its light and dark
             i, j = cells[rb.randrange(len(cells))]
             x, y = (i + rb.random()) * st - H, (j + rb.random()) * st - H
             c = min(1.0, max(0.0, (0.65 * soft(0, x + 41, y + 3, 2.4) + 0.35 * soft(1, x + 2, y + 8, 1.0) - 0.36) / 0.30))
             up, h = ZG[i, j] - wl(x, y), (0.24 + 0.46 * c) * rb.uniform(0.7, 1.25)
             h = min(h, 0.20 + 0.45 * rim[i, j], 0.35 + 0.9 * max(0.0, up + 0.1))
-            if up < -0.10 or rb.random() > 0.15 + 0.85 * c or max(abs(x), abs(y)) + 0.95 * h > H or rim[i, j] < 0.75 * h or any(math.hypot(x - u, y - v) < 0.62 * (h + q) for u, v, q in put):
+            if few >= area / 9 or up < 0.35 or c < 0.5 or max(abs(x), abs(y)) + 0.95 * h > H or rim[i, j] < 0.75 * h or any(math.hypot(x - u, y - v) < 0.62 * (h + q) for u, v, q in put):
                 continue
             P("kit_mound", x, y, ZG[i, j] - 0.10 * h, h)
+            few += 1
             put.append((x, y, h))
         foot = np.array([(i, j) for i, j in cells if -0.22 < ZG[i, j] - wl((i + 0.5) * st - H, (j + 0.5) * st - H) < REED_UP]).reshape(-1, 2)
         nw = 0
