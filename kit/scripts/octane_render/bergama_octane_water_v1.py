@@ -4,6 +4,7 @@ Opens the finished scene of a block (<block>.blend of bergama_octane_blocks_v3.p
 Run     blender.exe --background --python bergama_octane_water_v1.py -- <block> <version>-<view>      e.g. e2_boulders_and_earth V1-full
         versions V1 slate blue, V2 between, V3 deep green and nearly still;  views: table VIEW
 Writes  output/bergama_octane/water/<block>_<version>-<view>_{sun,sky,mirror,mask}.npy;  picture: bergama_water_tone_v1.py
+Any block: 1. "<block>[,<block>...] V6-prep" (ground under and above the water, ducks)  2. python bergama_water_surface_v1.py <block>  3. "<block> V6-full".  octane_river_v6.ps1 does all three.
 Surface shape: height() only. Put another height map there (metres, rows from low y to high y, 24 x 24 m), all the rest follows.
 Works when the .txt has no FLAG line."""
 import bpy, json, math, os, shutil, sys, time
@@ -15,7 +16,9 @@ import bergama_octane_raw as R
 import bergama_water_flow_v1 as F
 
 ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
-KEY, MODE = sys.argv[sys.argv.index("--") + 1:][:2]
+KEYS, MODE = sys.argv[sys.argv.index("--") + 1:][:2]
+KEYS = KEYS.split(",")
+KEY = KEYS[0]
 VER, VN = MODE.split("-")
 BL, OUT = os.path.join(ROOT, "output", "bergama_octane", "blocks"), os.path.join(ROOT, "output", "bergama_octane", "water")
 os.makedirs(OUT, exist_ok=True)
@@ -32,9 +35,10 @@ LOOK = {"V1": dict(body="33464E", bank="33453F", thin="46504A", murk=4.0, ripple
         "V4": dict(body="334546", bank="334546", thin="334546", murk=5.0, ripple=.062, fine=.035, swell=.006, calm=.14, share=.46, tint=(.74, .93, .92)),
         # V5: colour of V4; the current shows: bands and thin smooth lines along the river, trails behind stones, leaves in loose lines (bergama_water_flow_v1.py)
         "V5": dict(body="334546", bank="334546", thin="334546", murk=5.0, ripple=.066, fine=.036, swell=.005, calm=.10, share=.50, tint=(.74, .93, .92), flow=True),
-        # V6: V5 with the waves of the simulation on top (lines around the stones, soft trails of the ducks); sim: strength; so far for e2 only, other blocks need their own run of bergama_water_sim_v1.py
+        # V6: V5 with the waves of the simulation on top (lines around the stones, soft trails of the ducks); sim: strength
         "V6": dict(body="334546", bank="334546", thin="334546", murk=5.0, ripple=.056, fine=.031, swell=.005, calm=.10, share=.50, tint=(.74, .93, .92), flow=True, sim=1.0)}[VER]
-FLOW = -1.0                                                 # the river runs towards low y: the surface of e2 falls 2 mm per metre that way
+FLOW = -1.0                                                 # all fields are made for a river towards low y; for the other blocks they are mirrored at the end
+DOWN = lambda: -1 if KEY[:2] in ("b1", "e2", "g_", "j_") else 1      # true direction of the river along local y, from the fall of each block's water surface (26 Dec 2026)
 
 
 def log(x):
@@ -167,6 +171,67 @@ def bed(sc, n=1200):
     return Z
 
 
+def look(sc, top, n=1200):
+    """any block: height of the solid ground above the local water surface (water: minus the depth), and the water surface itself; decks and jetties over the water do not count as ground"""
+    f = os.path.join(OUT, KEY + "_prep.npz")
+    if os.path.isfile(f):
+        q = np.load(f)
+        return q["rel"], q["level"]
+    tri = lambda o: (o.data.calc_loop_triangles(), np.array([t.vertices for t in o.data.loop_triangles], np.int32))[1]
+    V, F_, k = [], [], 0
+    for o in sc.objects:
+        if o.type == "MESH" and o.name.startswith("site__"):
+            V.append(points(o.data)); F_.append(tri(o) + k); k += len(V[-1])
+    T = BVHTree.FromPolygons(np.concatenate(V).tolist(), np.concatenate(F_).tolist(), all_triangles=True)
+    w = points(top.data)
+    A = BVHTree.FromPolygons(w.tolist(), tri(top).tolist(), all_triangles=True)
+    c, *_ = np.linalg.lstsq(np.c_[w[:, :2], np.ones(len(w))], w[:, 2], rcond=None)
+    rel, lev, dn, u = np.empty((n, n), np.float32), np.empty((n, n), np.float32), Vector((0, 0, -1)), Vector((0, 0, 1))
+    high, over = float(w[:, 2].max()) + 5, 0
+    for j in range(n):
+        y = ((j + .5) / n - .5) * SIZE
+        for i in range(n):
+            x = ((i + .5) / n - .5) * SIZE
+            p = A.ray_cast(Vector((x, y, high)), dn)[0]
+            z = p.z if p else c[0] * x + c[1] * y + c[2]
+            lev[j, i] = z
+            q, m = T.ray_cast(Vector((x, y, z + 1e-4)), u)[:2]
+            g, e = T.ray_cast(Vector((x, y, z + 1e-4)), dn)[:2]
+            inside = q is not None and m.z > .05 and q.z - z < 2.5      # the next face above looks up and is near: inside the ground; higher ones are bridge parapets without an underside
+            if p and g and e.z > .05 and not inside:        # below lies a face that looks up: the river bed
+                rel[j, i] = g.z - z
+                over += q is not None
+            else:                                           # ground, also where a stone is set into it
+                rel[j, i] = q.z - z if inside else .5
+    # ducks: middle in metres from the corner of the block, direction they look to
+    P = [points(o.data) for o in sc.objects if o.type == "MESH" and o.name.startswith(("hex__", "things__"))]
+    P = np.concatenate(P) if P else np.zeros((0, 3), np.float32)
+    P = P[(abs(P[:, :2]) < 11.99).all(1)]
+    ij = ((P[:, :2] / SIZE + .5) * n).astype(int)
+    l = P[:, 2] - lev[ij[:, 1], ij[:, 0]]
+    P = P[(l > -.12) & (l < .45)]
+    ij = ((P[:, :2] + 12) * 10).astype(int).clip(0, 239)
+    G = np.zeros((242, 242), bool)
+    for a in (0, 1, 2):
+        G[ij[:, 0] + a, ij[:, 1] + 1] = G[ij[:, 0] + 1, ij[:, 1] + a] = True
+    G = F.labels(G)
+    lab, ducks = G[ij[:, 0] + 1, ij[:, 1] + 1], []
+    for q in np.unique(lab):
+        Q = P[lab == q]
+        e = np.ptp(Q, axis=0)
+        if len(Q) < 200 or max(e[:2]) > .9 or max(e[:2]) < .2 or e[2] < .12:
+            continue
+        m = (Q.max(0) + Q.min(0))[:2] / 2
+        if rel[int((m[1] / SIZE + .5) * n), int((m[0] / SIZE + .5) * n)] > 0:
+            continue
+        t = Q[Q[:, 2] > Q[:, 2].max() - .06][:, :2].mean(0) - m
+        t /= np.hypot(*t) + 1e-6
+        ducks.append((m[0] + 12, m[1] + 12, t[0], t[1]))
+    log("%s: water %.1f %% of the field, %.1f %% under a deck, middle depth %.2f m, %d ducks, %.0f s" % (KEY, 100 * (rel < 0).mean(), 100 * over / n / n, -np.median(rel[rel < 0]), len(ducks), time.time() - T0))
+    np.savez(f, rel=rel, level=lev, ducks=np.array(ducks).reshape(-1, 4), down=DOWN())
+    return rel, lev
+
+
 def sky_picture():
     """what the water mirrors: brighter at the horizon, deeper blue above, soft clouds; seen by mirror rays only"""
     h, w = 512, 1024
@@ -182,18 +247,19 @@ def sky_picture():
     return picture("sky", c)
 
 
-def leaves(sc, run, WL):
+def leaves(sc, run, lev):
     """floating leaves of the scene -> loose lines along the current; same leaves, same number.  A leaf = 12 points in a row (4 triangles)"""
-    P, full, n = [], run["dry"].copy(), run["dry"].shape[0]
+    P, full, n, turn = [], run["dry"].copy(), run["dry"].shape[0], DOWN() > 0
+    level = lambda v: lev[tuple(((v[..., k] / SIZE + .5) * lev.shape[0]).astype(int).clip(0, lev.shape[0] - 1) for k in (1, 0))]
     for o in sc.objects:
         if o.type == "MESH" and o.name.startswith("hex__"):
             v = points(o.data)
-            if abs(v[:, 2] - WL).max() < .06 and len(v) % 12 == 0:
+            if abs(v[:, 2] - level(v)).max() < .06 and len(v) % 12 == 0:
                 P.append((o, v.reshape(-1, 12, 3)))
             else:                                           # ducks and whatever else is in the water: keep clear of them
-                v = v[abs(v[:, 2] - WL) < .5]
+                v = v[abs(v[:, 2] - level(v)) < .5]
                 i, j = (((v[:, k] / SIZE + .5) * n).astype(int).clip(0, n - 1) for k in (0, 1))
-                full[j, i] = True
+                full[n - 1 - j if turn else j, i] = True
     c = sum(len(v) for _, v in P)
     wide = max([float(np.ptp(v[..., :2], axis=1).max()) for _, v in P] + [0])
     if not c or wide > .3:
@@ -204,6 +270,7 @@ def leaves(sc, run, WL):
         log("FLAG places for %d of %d leaves" % (len(T), c))
     r = np.random.default_rng(3)
     T = [T[q] for q in r.permutation(len(T))]
+    T = [(x, -y, -t) for x, y, t in T] if turn else T
     q = 0
     for o, v in P:
         v = v.copy()
@@ -215,6 +282,7 @@ def leaves(sc, run, WL):
             w, e = np.linalg.eigh(a.T @ a)
             t = T[q][2] - math.atan2(e[1, 1], e[0, 1])
             C, S = math.cos(t), math.sin(t)
+            leaf[:, 2] += level(np.array(T[q][:2])) - level(m)
             leaf[:, 0], leaf[:, 1] = a[:, 0] * C - a[:, 1] * S + T[q][0], a[:, 0] * S + a[:, 1] * C + T[q][1]
             q += 1
         o.data.vertices.foreach_set("co", v.astype(np.float32).ravel())
@@ -226,9 +294,11 @@ def leaves(sc, run, WL):
 def simulated():
     """height of the simulated surface in metres on the grid of the other fields; the strongest trails are held back"""
     d = os.path.join(ROOT, "cached", "bergama_octane", "incoming", "water_surface")
-    if not KEY.startswith("e2_"):
-        raise RuntimeError("no simulated surface for " + KEY)
-    h, s = np.load(os.path.join(d, "e2_water_height_m.npy")).T, np.load(os.path.join(d, "e2_solid.npy")).T      # first index there is x
+    if KEY.startswith("e2_"):
+        h, s = np.load(os.path.join(d, "e2_water_height_m.npy")).T, np.load(os.path.join(d, "e2_solid.npy")).T      # first index there is x
+    else:
+        q = np.load(os.path.join(OUT, KEY + "_surface.npz"))
+        h, s = q["h"], q["solid"]
     h = np.where(s, 0, h - h[~s].mean()).astype(np.float32)
     h *= 1 - sst(.0, .6, blur(s.astype(np.float32), 1.5))
     r = np.sqrt(np.maximum(blur(h * h, 8), 1e-12))
@@ -245,21 +315,29 @@ def main():
     side = [o for o in sc.objects if o.name.startswith("water__side")]
     c = points(top.data)
     WL = float(np.median(c[:, 2]))
-    Z = bed(sc)
-    d = np.clip(WL - Z, 0, 3)
+    if KEY.startswith("e2_"):                               # e2 stays as Aras picked it
+        Z, lev, across = bed(sc) - WL, np.full((8, 8), WL), None
+    else:
+        Z, lev = look(sc, top)
+        if VN == "prep":
+            return
+        across = np.load(os.path.join(OUT, KEY + "_surface.npz"))["s"]
+        across = across[np.ix_(*[((np.arange(300) + .5) * across.shape[0] / 300).astype(int)] * 2)]
+    turn = (lambda a: a[::-1]) if DOWN() > 0 else (lambda a: a)
+    d = np.clip(-Z, 0, 3)
     wet = d > 0
     near = np.clip(blur((~wet).astype(np.float32), 30) * 2.2, 0, 1)
-    tr, solid = np.zeros_like(d), (Z > WL) & (Z < WL + 1.2)
+    tr, solid = np.zeros_like(d), turn((Z > 0) & (Z < 1.2))
     row = np.zeros(d.shape[1], np.float32)
     J = range(d.shape[0] - 1, -1, -1) if FLOW < 0 else range(d.shape[0])
     for j in J:                                             # calm trail behind everything that stands in the water, fading over about 1.6 m
         row = np.maximum(solid[j], (np.roll(row, 1) + 2 * row + np.roll(row, -1)) / 4 * math.exp(-SIZE / d.shape[0] / 1.6))
         tr[j] = row
-    run = F.river(Z, WL) if LOOK.get("flow") else None
-    h, e = height(up(near), up(tr), run)
+    run = F.river(turn(Z), 0.0, across=None if across is None else turn(across)) if LOOK.get("flow") else None
+    h, e = (turn(q) for q in height(turn(up(near)), up(tr), run))
     if LOOK.get("sim"):
         h = h + LOOK["sim"] * simulated()
-    afloat = leaves(sc, run, WL) if run else []
+    afloat = leaves(sc, run, lev) if run else []
     gy, gx = np.gradient(h, SIZE / PX)
     nrm = np.stack([-gx, -gy, np.ones_like(h)], -1)
     nrm /= np.linalg.norm(nrm, axis=-1, keepdims=True)
@@ -267,6 +345,7 @@ def main():
     body = 1 - np.exp(-LOOK["murk"] * blur(d, 1.0))
     deep = sst(.05, .35, blur(d, 6))
     big = up((.65 * (1 - run["band"]) + .35 * patches(31, 3.0, 9.0, 2.0, n=1024)).astype(np.float32)) if run else up(patches(31, 3.0, 9.0, .5))
+    big = turn(big)
     far = up(1 - sst(.12, .50, blur((~wet).astype(np.float32), 170)))[..., None]
     col = 1 / np.array(LOOK.get("tint", (1, 1, 1))) * (lin(LOOK["thin"]) * (1 - up(deep))[..., None] + (lin(LOOK["bank"]) * (1 - far) + lin(LOOK["body"]) * far) * up(deep)[..., None]) * (.88 + .24 * big)[..., None]
     log("body: share of its colour at 5 / 15 / 40 cm depth %s" % [round(1 - math.exp(-LOOK["murk"] * q), 2) for q in (.05, .15, .40)])
@@ -335,10 +414,13 @@ def main():
     log("mask: largest %.4g, water covers %.3f of the picture, middle values %.3f" % (a[..., :3].max(), (a[..., 1] > .5 * a[..., 1].max()).mean(), ((a[..., 1] > .1 * a[..., 1].max()) & (a[..., 1] < .9 * a[..., 1].max())).mean()))
 
 
-try:
-    main()
-except Exception:
-    import traceback
-    log("FLAG stopped: " + traceback.format_exc())
-finally:
-    open(os.path.join(OUT, "%s_%s.txt" % (KEY, MODE)), "w", encoding="utf-8").write("\n".join(LOG))
+for KEY in KEYS:
+    LOG.clear()
+    T0 = time.time()
+    try:
+        main()
+    except Exception:
+        import traceback
+        log("FLAG stopped: " + traceback.format_exc())
+    finally:
+        open(os.path.join(OUT, "%s_%s.txt" % (KEY, MODE)), "w", encoding="utf-8").write("\n".join(LOG))

@@ -85,10 +85,20 @@ def grow(a, n):
     return a[:, k] * (1 - f) + a[:, k + 1] * f
 
 
-def river(Z, WL, n=1024):
+def split(dry):
+    """like lines(), but for any outline: land that touches an edge of the block is bank, the rest are stones -> stones, bank on the low x side"""
+    L = labels(dry)
+    out = np.unique(np.concatenate([L[0], L[-1], L[:, 0], L[:, -1]]))
+    return [L == q for q in np.unique(L) if q and q not in out and (L == q).sum() * (SIZE / dry.shape[0]) ** 2 > .03], np.isin(L, [q for q in np.unique(L[:, 0]) if q])
+
+
+def river(Z, WL, n=1024, across=None):
     """-> dict of n x n fields: band 0 to 1, thin (smooth lines) 0 to 1, trail 0 to 1, vee (height in metres), mid 0 to 1, s"""
     dry = shrink(Z, 4).max((1, 3)) > WL + .01                # 300 x 300, 8 cm
-    s0, stones, bank = lines(dry)
+    if across is None:
+        s0, stones, bank = lines(dry)
+    else:                                                    # from the current of the simulation
+        s0, (stones, bank) = across, split(dry)
     m, c = dry.shape[0], SIZE / dry.shape[0]
     s = grow(s0, n)
     x, y = np.meshgrid((np.arange(n) + .5) * SIZE / n, (np.arange(n) + .5) * SIZE / n)
