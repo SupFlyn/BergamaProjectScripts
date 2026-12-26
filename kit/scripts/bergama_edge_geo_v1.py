@@ -81,7 +81,26 @@ def raster(items, x0, y0, n, st, skip_down=True):
         A = V[T]
         lo, hi = A.min(1), A.max(1)
         ok = (hi[:, 0] > x0) & (lo[:, 0] < x0 + n * st) & (hi[:, 1] > y0) & (lo[:, 1] < y0 + n * st)
-        for t in A[ok]:
+        A = A[ok]
+        I0, I1 = (np.clip(np.trunc((A[:, :, c].min(1) - o) / st - .5), 0, None).astype(int) for c, o in ((0, x0), (1, y0)))      # small triangles all at once, the rest one by one
+        M0, M1 = (np.minimum(n - 1, np.trunc((A[:, :, c].max(1) - o) / st + .5).astype(int)) for c, o in ((0, x0), (1, y0)))
+        few = (M0 - I0 < 12) & (M1 - I1 < 12)
+        a_, b_, c_ = (A[few][:, q] for q in range(3))
+        det = (b_[:, 0] - a_[:, 0]) * (c_[:, 1] - a_[:, 1]) - (c_[:, 0] - a_[:, 0]) * (b_[:, 1] - a_[:, 1])
+        for di in range(int((M0 - I0)[few].max(initial=-1)) + 1):
+            for dj in range(int((M1 - I1)[few].max(initial=-1)) + 1):
+                i, j = I0[few] + di, I1[few] + dj
+                g = np.flatnonzero((i <= M0[few]) & (j <= M1[few]) & (abs(det) >= 1e-9))
+                X, Y, D = x0 + (i[g] + .5) * st - a_[g, 0], y0 + (j[g] + .5) * st - a_[g, 1], det[g]
+                p, q = b_[g] - a_[g], c_[g] - a_[g]
+                u, v = (X * q[:, 1] - q[:, 0] * Y) / D, (p[:, 0] * Y - X * p[:, 1]) / D
+                m = (u >= -1e-6) & (v >= -1e-6) & (u + v <= 1 + 1e-6)
+                i, j, z = i[g][m], j[g][m], (a_[g, 2] + u * p[:, 2] + v * q[:, 2])[m]
+                old = Z[i, j]
+                np.maximum.at(Z, (i, j), z)
+                up = Z[i, j] > old
+                K[i[up], j[up]] = k
+        for t in A[~few]:
             (ax, ay, az), (bx, by, bz), (cx, cy, cz) = t
             det = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay)
             if abs(det) < 1e-9:

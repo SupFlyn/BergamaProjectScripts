@@ -143,6 +143,13 @@ def role(e, sf):
     w, m, s, L = what(e).lower(), (e.get("mat") or "").lower(), (sf or "").lower(), e["layer"].lower()
     if "season water" in w or "water - " in L:
         return "water"
+    i = e.get("id") or ""
+    if i.startswith("BANK-"):                                # ids of the rebuilt site file (26 Dec)
+        return "bank"
+    if i.startswith("RIVER-"):
+        return "riverbed"
+    if e["type"] == "Railing":
+        return "glass" if "glass" in s else "timber" if "wood" in s else "railing"
     if e["src"] == "canopies":
         if "glass" in s + m:
             return "glass"
@@ -166,7 +173,7 @@ def role(e, sf):
     if "river bank" in w or (e.get("id") or "").startswith("MF-bank"):
         return "bank"
     for k, r in (("kerb granite", "kerb"), ("retaining wall concrete", "wall"), ("bridge roadway", "bridge_road"), ("railing steel", "railing"), ("river bed", "riverbed"), ("timber deck", "deck"), ("cycle", "cycle"), ("quay paving", "quay"), ("concrete pavers", "pavers"), ("road", "asphalt"), ("park path", "path"),
-                 ("park green", "lawn"), ("stepped terrace", "kerb" if "kerb" in w else "terrace"), ("bridge stone", "wall" if "wall" in w or "pier" in w or "streetwall" in (e.get("id") or "") else "bridge"), ("historic red", "wall"), ("generic", "wall"), ("bergama ground", "ground")):
+                 ("park green", "lawn"), ("stepped terrace", "kerb" if "kerb" in w else "terrace"), ("rubble stone", "wall"), ("bridge stone", "wall" if "wall" in w or "pier" in w or "streetwall" in (e.get("id") or "") else "bridge"), ("historic red", "wall"), ("generic", "wall"), ("bergama ground", "ground")):
         if k in m:
             return r
     return "wall" if e["type"] == "Wall" else "terrace"
@@ -202,6 +209,8 @@ def block(name, season=None, r_plants=True):
         for e in G.near(d, cx, cy, H * 1.42):
             w = what(e)
             if any(q in w for q in STYLE_SKIP) or ("season water" in w and season not in w) or ("Water - " in e["layer"] and season not in e["layer"]):
+                continue
+            if key == "context" and "water" in (e.get("mat") or ""):      # water outside the site has no season
                 continue
             if key == "additions" and "kerb_lawn" in (e.get("id") or ""):      # the proposal holds the same kerbs already
                 used[("left out", "kerb of the additions file, already in the proposal", "")] += 1
