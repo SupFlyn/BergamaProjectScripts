@@ -117,7 +117,7 @@ def auto_scene(C, b, rnd):
     zat = lambda x, y: float(ZG[min(n - 1, max(0, int((x + H) / st))), min(n - 1, max(0, int((y + H) / st)))])
     post = {(round(x, 1), round(y, 1)) for V, _, e in b["faces"].get("frame_grey", []) for x, y, z in V if z < zat(x, y) + 2.0}      # canopy posts and foot plates stay free
     taken += [(x, y, 0.1) for x, y in post]
-    roof = unary_union([Polygon(V[t][:, :2]).buffer(0.01) for r in ("facet", "glass") for V, T, _ in b["faces"].get(r, []) for t in T])
+    roof = unary_union([Polygon(V[t][:, :2]).buffer(0.01) for r in ("facet", "glass") for V, T, e in b["faces"].get(r, []) if e["type"] != "Railing" for t in T])
     under = lambda x, y: roof.is_empty or roof.contains(Point(x, y))                            # tables stand under the canopy where there is one
 
     def ok(x, y, r, roles, dz=0.16, water=False):
@@ -659,6 +659,12 @@ def round_table(add):
         add("hex__F6F4F1_40", tube((x, y, 0.74), (x, y, 0.748), .065, 18))
         add("hex__F6F4F1_40", tube((x, y, 0.748), (x, y, 0.81), .036, 16))
         add("hex__3A2E26_40", tube((x, y, 0.81), (x, y, 0.812), .031, 16))
+    for x, c in ((-0.035, "F2F0EA_30"), (0.005, "3B3733_30")):      # salt, pepper and napkins on every table (Aras 26 Dec)
+        add("hex__" + c, tube((x, 0.03, 0.74), (x, 0.03, 0.80), .017, 14))
+        add("hex__A9ACAE_30", tube((x, 0.03, 0.80), (x, 0.03, 0.815), .017, 14))
+    move = trimesh.transformations.translation_matrix
+    add("hex__4A4D50_45", trimesh.creation.box((0.12, 0.045, 0.06), move((0.0, -0.04, 0.77))))
+    add("hex__F6F4F1_80", trimesh.creation.box((0.11, 0.030, 0.10), move((0.0, -0.04, 0.80))))
 
 
 def bench(add, l):
