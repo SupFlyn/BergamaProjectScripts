@@ -136,12 +136,12 @@ def river(Z, WL, n=1024, across=None):
     return dict(band=band, thin=thin.astype(np.float32), trail=trail.astype(np.float32), vee=vee, mid=np.clip(s / 5, 0, 1).astype(np.float32), s=s, dry=grow(dry.astype(np.float32), n) > .3, stops=P)
 
 
-def leaves(F, count, full, seed=7):
+def leaves(F, count, full, seed=7, wide=.11, held=4):
     """places for floating leaves: [(x, y, turn)] in block metres (-12 to 12), turn: angle of the long side from +x;  full: n x n, True where something else floats or stands"""
     n = F["s"].shape[0]
     r, out, c = np.random.default_rng(seed), [], SIZE / n
     smax = F["s"].max()
-    want = [(q * smax, .11) for q in (.17, .44, .74)]
+    want = [(q * smax, wide) for q in (.17, .44, .74)]
     free = lambda i, j: 4 < i < n - 4 and 4 < j < n - 4 and not full[j - 4:j + 5, i - 4:i + 5].any()
 
     def add(i, j, loose):
@@ -153,7 +153,7 @@ def leaves(F, count, full, seed=7):
 
     caught = [p for p in F["stops"]]
     r.shuffle(caught)
-    for x0, x1, y0, ym, both in caught[:4]:                  # a few held at the upstream side of stones
+    for x0, x1, y0, ym, both in caught[:held]:                  # a few held at the upstream side of stones
         for _ in range(40):
             if add(int((x1 + r.normal(-.05, .18)) / c), int((ym + abs(r.normal(.25, .15))) / c), .9) and r.random() < .55:
                 break
