@@ -137,8 +137,8 @@ def water(sc):
         W_["wet_line"](sc, a_, b_, .0015 + .001 * i)
 
 
-def paper_mask(sc, path, w, h, k, lamps):
-    """the sheets named paper are no picture: the drawing shows through them.  Lamps off, paper glows, all else stays black"""
+def share(sc, path, w, h, k, lamps, name, pick):
+    """share of each pixel that shows the picked surfaces.  Lamps off, they glow, all else stays black.  pick(object, material name)"""
     for s in lamps:
         s.default_value = 0.0
     g, nt, u = W_["mat"]("glow", "OctaneDiffuseMaterial")
@@ -152,11 +152,14 @@ def paper_mask(sc, path, w, h, k, lamps):
     for o in sc.objects:
         if o.type == "MESH":
             for i, s in enumerate(o.material_slots):
-                if s.material and s.material.name.startswith("paper"):
+                if s.material and pick(o, s.material.name):
                     o.data.materials[i] = g; n += 1
-    a = R.raw(sc, path + "_paper", w, h, 128, k, False, log)[..., 1].astype(np.float64)
-    m = np.clip(a / max(np.percentile(a, 99.5), 1e-9), 0, 1)
-    log("paper: %d sheets, %.3f of the picture made clear" % (n, (m > .5).mean()))
+    a = R.raw(sc, path + "_" + name, w, h, 128, k, False, log)[..., 1].astype(np.float64)
+    m = np.clip(a / max(a.max() * .5 if (a > a.max() * .5).sum() < 50 else np.median(a[a > a.max() * .5]), 1e-9), 0, 1)
+    if not n:
+        m[:] = 0
+    log("%s: %d surfaces, %.3f of the picture" % (name, n, (m > .5).mean()))
+    e.inputs["Power"].default_value = 0.0                  # black again for the next one
     return m
 
 
@@ -175,18 +178,49 @@ def around(p, bad):
     return p
 
 
-def tone(parts, B, paper):
+def clean(p):
+    """hairlines of the paper between two parts closed, faint dots and lines around the drawing removed"""
+    al = p[..., 3].copy()
+    grow = lambda m: np.max([np.roll(m, (y, x), (0, 1)) for y in range(-2, 3) for x in range(-2, 3)], 0)
+    solid = al > .8
+    seam = ~grow(~grow(solid)) & ~solid
+    seam[:int(p.shape[0] * .41)] = False                    # not between the leaves of the trees
+    p[..., :3] = np.where(seam[..., None], around(p[..., :3].copy(), seam | (al < .8)), p[..., :3])
+    inside = ~grow(grow(~grow(solid)))
+    inside[:int(p.shape[0] * .41)] = False
+    al[seam | inside] = 1
+    al[~grow(al > .5)] = 0
+    p[..., 3] = al
+    log("clean: %d pixels of hairlines closed" % seam.sum())
+    return p
+
+
+def tone(parts, B, paper, cut, top, room):
     import bergama_unreal_tone_v1 as U
     a = parts["sun"].astype(np.float64)
     a[..., :3] += parts["sky"][..., :3] + parts["mirror"][..., :3] * .6
     al = np.clip(a[..., 3:], 0, 1)
     raw = a[..., :3] / np.maximum(al, .02)                  # colour without the empty background: clean edges in the drawing
     raw = around(raw, (al[..., 0] < .98) | (paper > .02))
-    al = al * (1 - paper[..., None])
+    al = np.clip(al - paper[..., None], 0, 1)               # both are shares of the pixel
+    al[al < .06] = 0
     raw = np.where(al > .002, raw, np.median(raw[al[..., 0] > .5], axis=0))
     U.LE = .9
     p = U.picture(raw * 1.2, B["light"]["ev"], B["look"]["wb"] + B["white"], B["grade"], 1920, 0.0, 0.0)
-    return np.concatenate([np.clip(p, 0, 1), al], -1)
+    p = np.clip(p, 0, 1)
+    if cut.max() > 0:                                       # the store is a cut through water: one even colour (the river's own, median of the seating steps), right face a little darker, not the black of a closed room
+        x = np.nonzero(cut > .5)[1]
+        right = (np.arange(p.shape[1]) > (x.min() + x.max()) / 2)[None, :, None]
+        for m, c in ((top, "5D7F86"), (cut, "3D5A59")):
+            q = np.array([int(c[i:i + 2], 16) / 255 for i in (0, 2, 4)])
+            v = np.clip(m[..., None] / np.maximum(al, .02), 0, 1)
+            p = p * (1 - v) + q * np.where(right, .9, 1.0) * v
+    if (room > .5).sum() > 20:                              # empty part of the store: pale concrete, its soft shading kept
+        g = p.mean(-1, keepdims=True)
+        g = np.clip((g / np.median(g[room > .5])) ** .35, .6, 1.15)
+        v = np.clip(room[..., None] / np.maximum(al, .02), 0, 1)
+        p = np.clip(p * (1 - v) + np.array([.80, .79, .765]) * g * v, 0, 1)
+    return clean(np.concatenate([p, al], -1))
 
 
 def main():
@@ -224,9 +258,13 @@ def main():
     i.denoiser, i.denoiser_type = True, "Open Image Denoise"
     np.save(os.path.join(OUT, "_card_mirror.npy"), np.load(os.path.join(OUT, "_card_sky.npy")))
     path = os.path.join(OUT, SEASON)
-    R.split(sc, path, w, h, SPP, k, {"sun": e.inputs["Power"], "sky": env.inputs["Power"], "mirror": vis.inputs["Power"]}, {"sun": B_["kelvin"](B["light"]["sun_k"]), "sky": None, "mirror": None}, OUT, log)
+    if "keep" in A and all(os.path.isfile(path + "_%s.npy" % n) for n in ("sun", "sky", "mirror")):
+        log("light of the last run kept")                   # only the picture steps again
+    else:
+        R.split(sc, path, w, h, SPP, k, {"sun": e.inputs["Power"], "sky": env.inputs["Power"], "mirror": vis.inputs["Power"]}, {"sun": B_["kelvin"](B["light"]["sun_k"]), "sky": None, "mirror": None}, OUT, log)
     P = {n: np.load(path + "_%s.npy" % n) for n in ("sun", "sky", "mirror")}
-    p = tone(P, B, paper_mask(sc, path, w, h, k, (e.inputs["Power"], env.inputs["Power"], vis.inputs["Power"])))
+    q = lambda n, f: share(sc, path, w, h, k, (e.inputs["Power"], env.inputs["Power"], vis.inputs["Power"]), n, f)
+    p = tone(P, B, q("paper", lambda o, m: m.startswith("paper")), q("cut", lambda o, m: o.name == "water_store_side"), q("top", lambda o, m: o.name == "water_store"), q("room", lambda o, m: m.split("_")[0] == "8" and max((o.matrix_world @ Vector(c)).z for c in o.bound_box) < 45.1))
     log("covered %.3f of the picture" % (p[..., 3] > .5).mean())
     im = bpy.data.images.new("out", w, h, alpha=True)
     im.alpha_mode = "STRAIGHT"

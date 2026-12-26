@@ -183,7 +183,7 @@ def main2():
 
     # ripples below 5 cm: as a slope picture, where the water is lively
     a = up(pick(live, X[::3, ::3], Y[::3, ::3]).astype(np.float32))
-    f = FINE * waves(3, .022, .05, 65 if TURN else -65, 1, 1.0) * a
+    f = FINE * waves(3, .022, .05, -65, 1, 1.0) * a
     gy, gx = np.gradient(f, SIZE / PX)
     nrm = np.stack([-gx, -gy, np.ones_like(f)], -1)
     nrm /= np.linalg.norm(nrm, axis=-1, keepdims=True)
