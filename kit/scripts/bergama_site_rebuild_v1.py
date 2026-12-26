@@ -202,10 +202,16 @@ if "plates" in parts and data.get("plates"):
     faults += bad + check("plates", guids, [(p["id"], None, z) for p, z in zip(data["plates"], top)], 0.03)
     made_all.update(zip([p["id"] for p in items], guids))
 
+def flight_end(p):
+    """Archicad counts the arrival as a tread: the line runs one tread on into the paving, so every tread keeps its depth"""
+    length = math.dist(p["a"], p["b"])
+    return [round(b + (b - a) / length * p["going"], 4) for a, b in zip(p["a"], p["b"])]
+
+
 if "stairs" in parts and data.get("stairs"):
     items = [{"id": p["id"], "layerIndex": layers[p["layer"]]["index"], "floorIndex": 0, "zCoordinate": p["z"], "totalHeight": p["height"], "relativeTopStory": 0,
               "flightWidth": p["width"], "stepNum": p["steps"], "treadDepth": p["going"], "baselinePosition": "Left", "baselineOffset": 0.0,
-              "baseLinePoints": [dict(zip("xy", p["a"])), dict(zip("xy", p["b"]))]} for p in data["stairs"]]
+              "baseLinePoints": [dict(zip("xy", p["a"])), dict(zip("xy", flight_end(p)))]} for p in data["stairs"]]
     guids, bad = send("CreateStairs", "stairsData", items, [p["id"] for p in items], [1] * len(items))
     faults += bad + check("stairs", guids, [(p["id"], None, p["z"] + p["height"]) for p in data["stairs"]], 0.2)
     kept = [(p, g) for p, g in zip(data["stairs"], guids) if g]
@@ -231,13 +237,14 @@ if "railings" in parts and data.get("railings"):
         rail = {"elementId": {"guid": g}}
         try:
             t.tapir("SetDetailsOfElements", {"elementsWithDetails": [{**rail, "details": {"layerIndex": layers[p["layer"]]["index"]}}]})
-            segment = {"referenceLineLocation": "Right", "lateralOffset": 0.05, "pattern": {"distribution": {"type": "BestDivisionByLength", "length": 1.2}}}
+            segment = {"referenceLineLocation": "Center", "pattern": {"distribution": {"type": "BestDivisionByLength", "length": 1.2}}}
             down = {"endType": "Curve", "firstExtrusionLength": 0, "arcRadius": 0, "fixtureConnection": "SegmentPlane", "arcAngleMode": "SetToVertical", "arcAngle": 90,
                     "secondExtrusionMode": "ToReferenceLine"}                # free ends: the rail turns down to the floor (MOD-15.2.7a)
             last = len(p["line"]) - 1
             answer = t.tapir("ModifyRailings", {"railingsWithDetails": [{**rail, "segments": [{"index": n, **segment} for n in range(last)],
                                                                          "nodes": [{"index": n, "toprailEnd": down} for n in (0, last)]}]})
             if "false" in json.dumps(answer).lower() or "error" in json.dumps(answer).lower():
+                faults += 1
                 say("LOOK railing", p["id"], json.dumps(answer)[:300])
             parts_ = t.tapir("GetSubelementsOfHierarchicalElements", {"elements": [rail]})["subelements"][0]
             tops = parts_.get("railingToprails", [])
