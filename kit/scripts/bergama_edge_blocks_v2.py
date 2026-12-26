@@ -261,7 +261,7 @@ def block(name, season=None, r_plants=True):
     stub = [i for k, i in enumerate(earth) if solids[i][2]["type"] == "Wall" and 0 < (KG == k).sum() * st * st < 0.6 and np.abs(solids[i][0][:, :2]).max() < H
             and np.ptp(ZG[ndimage.binary_dilation(KG == k, iterations=4)]) < 0.6 and not (RG[ndimage.binary_dilation(KG == k, iterations=4)] == "deck").any()]      # wall ends buried in the bank: only a loose piece of the top shows
     stub += [i for k, i in enumerate(earth) if solids[i][2]["type"] == "Wall" and 0 < (KG == k).sum() * st * st < 0.15 and np.abs(solids[i][0][:, :2]).max() >= H - 1e-3
-             and np.ptp(ZG[ndimage.binary_dilation(KG == k, iterations=4)]) < 1.0]      # splinter of a neighbouring wall in a corner of the block
+             and np.ptp(ZG[ndimage.binary_dilation(KG == k, iterations=4) & (KG != k)]) < 1.0]      # splinter of a neighbouring wall in a corner of the block
     if stub:
         gone = {id(solids[i][2]) for i in stub}
         for r in faces:
