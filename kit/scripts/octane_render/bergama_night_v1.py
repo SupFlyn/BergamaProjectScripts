@@ -75,7 +75,7 @@ def step(name, needs, kind, args, result, minutes, picture=False):
     STEPS.append(dict(name=name, needs=needs, kind=kind, args=args, result=os.path.join(O, result) if not os.path.isabs(result) else result, minutes=minutes, picture=picture))
 
 
-def block(b, s, liquid=None):
+def block(b, s, liquid=None, redo=False):
     W, B = "water/" + b, "blocks/" + b
     step(s + "_bake", [], "plain", plain("bergama_block_bake_v4.py", b, UE), os.path.join(ROOT, "cached", "bergama_octane", "blocks", b, "bake.json"), 30)
     if s == "b1":
@@ -83,19 +83,34 @@ def block(b, s, liquid=None):
         step(s + "_test_picture", [s + "_test"], "plain", plain("bergama_block_tone_v4.py", b, "test"), B + "_test.png", 10, True)
     step(s + "_final", [s + "_bake"], "octane", octane("bergama_octane_blocks_v4.py", b, "final"), B + "_final.npy", 90)
     step(s + "_final_picture", [s + "_final"], "plain", plain("bergama_block_tone_v4.py", b, "final"), B + "_final.png", 10)
+    w = "_water"
+    if redo or liquid:                                     # corrected ground data, 27 Dec
+        step(s + "_prep", [], "direct", ["--background", "--factory-startup", "--python", os.path.join(HERE, "bergama_water_v7_prep_v1.py"), "--", b], W + "_bed.npy", 20)
+    if redo:
+        w = "_water2"
+        step(s + "_even", [s + "_prep"], "plain", plain("bergama_water_even_current_v1.py", b), os.path.join(ROOT, "cached", "bergama_octane", "liquid", b + "_even.npz"), 20)
+        step(s + "_waves", [s + "_even"], "plain", plain("bergama_water_waves_v1.py", b, "even", "10"), W + "_V7_surface.npz", 90)
     if liquid:
-        step(s + "_liquid", [], "liquid", ["--background", "--factory-startup", "--python", os.path.join(HERE, "bergama_water_liquid_v1.py"), "--", b, "fine", ".055", "150"], os.path.join(ROOT, "cached", "bergama_octane", "liquid", b + "_fine.npz"), 240)
+        step(s + "_liquid", [s + "_prep"], "liquid", ["--background", "--factory-startup", "--python", os.path.join(HERE, "bergama_water_liquid_v1.py"), "--", b, "fine", ".055", "150"], os.path.join(ROOT, "cached", "bergama_octane", "liquid", b + "_fine.npz"), 240)
         STEPS[-1]["env"] = {"LIQ_X0": liquid, "LIQ_NOMESH": "1"}
         step(s + "_waves", [s + "_liquid"], "plain", plain("bergama_water_waves_v1.py", b, "fine", "10"), W + "_V7_surface.npz", 90)
-    step(s + "_water", [s + "_final"] + ([s + "_waves"] if liquid else []), "octane", octane("bergama_octane_water_v3.py", b, "V7-full"), W + "_V7-full_mask.npy", 120)
-    step(s + "_water_picture", [s + "_water", s + "_final_picture"], "plain", plain("bergama_water_tone_v2.py", b, "V7-full", "0.6"), W + "_V7-full.png", 10, True)
+    step(s + w, [s + "_final"] + ([s + "_waves"] if liquid or redo else []), "octane", octane("bergama_octane_water_v3.py", b, "V7-full"), W + "_V7-full_mask.npy", 120)
+    step(s + w + "_picture", [s + w, s + "_final_picture"], "plain", plain("bergama_water_tone_v2.py", b, "V7-full", "0.6"), W + "_V7-full.png", 10, True)
 
 
 block("b1_seating_steps", "b1")
-block("d2_high_seating", "d2")
+block("d2_high_seating", "d2", redo=True)
 step("spring", ["b1_bake"], "octane", octane("bergama_octane_season_v1.py", "spring"), "water_diagram/spring.png", 120, True)
+step("spring2", ["spring"], "octane", octane("bergama_octane_season_v1.py", "spring", "1.0", "512", "keep"), "water_diagram/spring.png", 40, True)      # clean edges, colour of the store
 block("e1_reed_bank", "e1", "-1.015")
 block("i1_lawn_seats", "i1", "-.52")
+step("spring3", ["spring2"], "octane", octane("bergama_octane_season_v1.py", "spring", "1.0", "512", "keep"), "water_diagram/spring.png", 40, True)      # hairlines closed, empty part of the store in pale concrete
+step("winter_even", [], "plain", plain("bergama_water_even_current_v1.py", "season_winter"), os.path.join(ROOT, "cached", "bergama_octane", "liquid", "season_winter_even.npz"), 20)
+step("winter_waves", ["winter_even"], "plain", plain("bergama_water_waves_v1.py", "season_winter", "even", "10"), "water/season_winter_V7_surface.npz", 90)
+for q in ("summer", "autumn", "winter"):                   # summer and autumn: same river bed and depth as spring, so the same waves
+    if q != "winter" and not os.path.isfile(os.path.join(O, "water", "season_%s_V7_surface.npz" % q)) and os.path.isfile(os.path.join(O, "water", "season_spring_V7_surface.npz")):
+        shutil.copyfile(os.path.join(O, "water", "season_spring_V7_surface.npz"), os.path.join(O, "water", "season_%s_V7_surface.npz" % q))
+    step(q, ["b1_bake"] + (["winter_waves"] if q == "winter" else []), "octane", octane("bergama_octane_season_v1.py", q), "water_diagram/%s.png" % q, 120, True)
 
 
 def prune(b):
@@ -112,7 +127,7 @@ def run(s):
     L = os.path.join(N, "logs", s["name"] + ".log")
     if s["kind"] == "octane" and not server():
         return "the Octane server does not answer (port 50051)"
-    need = {"octane": 9, "liquid": 10, "plain": 5}[s["kind"]]
+    need = {"octane": 9, "liquid": 10, "plain": 5, "direct": 5}[s["kind"]]
     end = time.time() + 1800
     while free_gb() < need:                                # other programs are never closed: wait up to 30 minutes
         if time.time() > end:

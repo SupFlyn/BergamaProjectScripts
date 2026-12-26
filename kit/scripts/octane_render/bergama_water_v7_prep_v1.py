@@ -28,9 +28,20 @@ f = os.path.join(OUT, KEY + "_prep.npz")
 if os.path.isfile(f):
     os.replace(f, f + ".old")
 rel, lev = look(sc, next(o for o in sc.objects if o.name.startswith("water__top")))
+# steps of the bed are upright faces: single points of them read as dry spots in open water; and the water surface has no sharp bend where a ramp begins
+Q = np.pad(rel, 2, mode="edge")
+med = np.median(np.stack([Q[2 + j:1202 + j, 2 + i:1202 + i] for j in range(-2, 3) for i in range(-2, 3)]), 0)
+dot = (np.abs(rel - med) > .25) & (med < -.05)
+ground = np.where(dot, med, rel) + lev
+k = np.exp(-.5 * (np.arange(-75, 76) / 25.0) ** 2); k /= k.sum()                      # 0.5 m
+P_ = np.pad(lev, ((75, 75), (0, 0)), mode="reflect", reflect_type="odd")
+lev = np.stack([np.convolve(P_[:, i], k, "valid") for i in range(1200)], 1).astype(lev.dtype)
+rel = (ground - lev).astype(rel.dtype)
+log("dry spots taken out: %d points" % dot.sum())
 g = (np.arange(1200) + .5) / 50 - 12
 Z = rel[::-1] if DOWN() > 0 else rel
 np.save(os.path.join(OUT, KEY + "_bed.npy"), (Z + 69.1527 + .0009 * g[None] + .0020 * g[:, None]).astype(np.float32))
+q_ = dict(np.load(f)); q_.update(rel=rel, level=lev); np.savez(f, **q_)
 D = np.load(f)["ducks"].copy()
 D[:, :2] -= 12
 if DOWN() > 0:

@@ -6,7 +6,7 @@ Writes  output/bergama_octane/water/<block>_V7_surface.npz: h (m, 1600 x 1600 ov
 What    Real water waves, gravity and surface tension, real speed for every length, carried by the current; stones and bank stop them.
         Light gusts raise them in patches, sheltered water loses them; every duck pushes the water on its way and draws its own wake.
         Look choices, not measurements: SPEED of the current, WIND direction, STEEP."""
-import math, os, sys, time
+import json, math, os, sys, time
 import numpy as np
 from PIL import Image
 from scipy.ndimage import distance_transform_edt
@@ -88,6 +88,10 @@ g_, st, dep = 9.81, 7.3e-5, min(.40, MID)
 om = np.sqrt((g_ * kk + st * kk ** 3) * np.tanh(kk * dep))
 K = kk * np.tanh(kk * dep)
 dt, T = .02, SEC
+J = os.path.join(ROOT, "cached", "edge_blocks", KEY, "scene.json")                     # a river to high y is simulated mirrored: mirror the wind too, so the crests look the same in every picture
+if os.path.isfile(J) and json.load(open(J, encoding="utf-8")).get("river_flows_to_local_y") == 1:
+    WIND = -WIND
+print("wind %.0f degrees" % WIND)
 an = np.arctan2(ky, kx) - math.radians(WIND)
 sp1 = np.exp(-.5 * (np.log(kk / (2 * np.pi / .42)) / .85) ** 2) / kk ** 1.6 * (.10 + np.clip(np.cos(an), 0, 1) ** 2)       # main waves 15 cm to 1 m
 sp2 = np.exp(-.5 * (np.log(kk / (2 * np.pi / .12)) / .40) ** 2) / kk ** 1.7 * (.25 + np.clip(np.cos(an), 0, 1)) * .55       # fine ripples
