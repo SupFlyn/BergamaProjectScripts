@@ -118,7 +118,8 @@ def auto_scene(C, b, rnd):
     post = {(round(x, 1), round(y, 1)) for V, _, e in b["faces"].get("frame_grey", []) for x, y, z in V if z < zat(x, y) + 2.0}      # canopy posts and foot plates stay free
     taken += [(x, y, 0.1) for x, y in post]
     roof = unary_union([Polygon(V[t][:, :2]).buffer(0.01) for r in ("facet", "glass") for V, T, e in b["faces"].get(r, []) if e["type"] != "Railing" for t in T])
-    under = lambda x, y: roof.is_empty or roof.contains(Point(x, y))                            # tables stand under the canopy where there is one
+    dry = roof.buffer(0.05).buffer(-0.85)                     # table and chairs wholly under closed panels, glass or opaque, not under slats (Aras 26 Dec: "so people can sit under it in rain")
+    under = lambda x, y: roof.is_empty or (roof if dry.is_empty else dry).contains(Point(x, y))                            # tables stand under the canopy where there is one
 
     def ok(x, y, r, roles, dz=0.16, water=False):
         i, j, k = int((x + H) / st), int((y + H) / st), int(math.ceil(r / st))
@@ -224,10 +225,12 @@ def auto_scene(C, b, rnd):
                 C["chair"].append(((rnd.choice(S0[1:]) if k < 2 else None), p[0] + 0.78 * math.cos(u), p[1] + 0.78 * math.sin(u), t + a + 180 + rnd.uniform(-10, 10), col(), "B99C7C"))
     side = lambda x, y: any(role(x - u, y) not in WALK + ("deck",) for u in (1.2, 1.35, 1.5))      # back to the edge of the paving, way in front stays free
     for _ in range(A.get("bench", 0)):
-        p = find(1.05, PLACE, test=side) or find(1.05, PLACE)
+        p = (find(1.05, PLACE, test=under) if not roof.is_empty else find(1.05, PLACE, test=side)) or find(1.05, PLACE)
         if p:
             C["bench"].append((p[0], p[1], 0, 1.8))
             C["on_bench"].append((rnd.choice(S0[1:]), p[0] + 0.22, p[1] + rnd.choice((-0.42, 0.42)), rnd.uniform(-12, 12), col()))
+    if not roof.is_empty:                                     # check line: how much of each table (r 0.85 m) and bench (r 0.9 m) the closed panels cover
+        print("   covered by closed roof panels, %: tables", [round(100 * roof.intersection(Point(q[:2]).buffer(0.85)).area / 2.27) for q in C["table"]], "benches", [round(100 * roof.intersection(Point(q[:2]).buffer(0.9)).area / 2.54) for q in C["bench"]])
     rest = [(q[0], q[1]) for q in C["bench"] + C["table"] + [(z[1], z[2]) for z in C["sit"]]]
     # railings: cells of the plan with a rail 0.9-1.3 m above the floor beside them
     rail = np.zeros(RG.shape, bool)
