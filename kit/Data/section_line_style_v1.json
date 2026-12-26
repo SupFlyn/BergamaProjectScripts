@@ -7,47 +7,47 @@
  "head_width_m": 6.5,
  "name_m": 7,
  "name_off_m": 5,
- "drawn_what": "metres along each line of section_lines.json, from its first point, where the drawing of node sections v15 begins and ends; the five lines of 25 Dec 20:30 UTC (N1-B, N2-B, N3-B, N4-A, N5-B) are not drawn yet: whole line",
+ "drawn_what": "metres along each line of section_lines.json, from its first point, where the drawing of site sections v16 begins and ends (N6-A, N6-B: v15)",
  "drawn_m": {
   "N1-A": [
-   -6,
-   232
+   -9.1,
+   233.8
   ],
   "N1-B": [
-   0,
-   235.0
+   -6.0,
+   226.9
   ],
   "N2-A": [
-   -6.0,
-   152.0
+   -5.3,
+   136.8
   ],
   "N2-B": [
-   0,
-   155.0
+   3.5,
+   157.0
   ],
   "N3-A": [
    -6.0,
-   152.0
+   129.5
   ],
   "N3-B": [
-   0,
-   160.0
+   -6.0,
+   182.0
   ],
   "N4-A": [
-   0,
-   176.0
+   -5.0,
+   161.0
   ],
   "N4-B": [
    13.7,
    197.0
   ],
   "N5-A": [
-   -6.0,
+   -5.2,
    182.0
   ],
   "N5-B": [
-   0,
-   240.0
+   -6.0,
+   231.9
   ],
   "N6-A": [
    -6.0,
