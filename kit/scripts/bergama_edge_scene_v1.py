@@ -64,7 +64,7 @@ EMPTY = dict(sit=[], stand=[], sun=(0.45, -1.0, 44.0))
 SUN = (0.45, -1.0, 44.0)                                 # over the water: the banks face the light (behind them they were in grazing light and dark)
 SCENE.update({
     "d2_high_seating": dict(auto=dict(squat=1, sit=16, walk=5, pair=2, bike=1, bench=1, table=1, dog=1, pigeon=1, duck=5, heron=1, boulder=7, reed=4, leaves=70), tree=[("tamarisk", -11.4, -11.0, 4.2)], sun=SUN),
-    "a_low_terrace": dict(bank="mixed_green", foot=0.35, auto=dict(squat=1, sit=5, walk=9, up=(5, 70.15), pair=2, bike=2, bench=2, table=2, dog=1, pigeon=1, duck=3, heron=1, boulder=4, reed=5, leaves=40), tree=[("tamarisk", -10.8, -9.8, 4.8), ("tamarisk", -11.0, -3.9, 5.2), ("willow", -9.9, 4.6, 7.2)], sun=SUN),
+    "a_low_terrace": dict(damp=0.8, bank="mixed_green", foot=0.35, auto=dict(squat=1, sit=5, walk=9, up=(5, 70.15), pair=2, bike=2, bench=2, table=2, dog=1, pigeon=1, duck=3, heron=1, boulder=4, reed=5, leaves=40), tree=[("tamarisk", -10.8, -9.8, 4.8), ("tamarisk", -11.0, -3.9, 5.2), ("willow", -9.9, 4.6, 7.2)], sun=SUN),
     "c1_quay_promenade": dict(auto=dict(deck=1, sit=5, walk=5, pair=2, bike=2, table=3, dog=1, pigeon=1, duck=4, heron=1, reed=5, leaves=50), tree=[("tamarisk", -10.7, -10.6, 4.6), ("tamarisk", -10.8, -6.3, 4.8), ("willow", -10.6, 8.6, 7.0)], sun=SUN),
     "j_road_wall": dict(auto=dict(picnic=0, street=6, street_up=-0.05, car_at=-5.0, duck=5, heron=1, boulder=7, reed=7, leaves=90), tree=[], own=[("willow", -0.3, 8.1), ("willow", -0.6, 2.2), ("tamarisk", -2.0, -5.3), ("tamarisk", -0.6, -10.5), ("tamarisk", 0.3, -1.0)], sun=SUN),
     "d1_gravel_promenade": dict(auto=dict(walk=7, pair=2, bike=3, bench=2, dog=1, pigeon=1, duck=5, heron=1, boulder=10, reed=6, leaves=50), tree=[("tamarisk", -11.5, -5.0, 4.4), ("plane", -11.5, 4.4, 6.0), ("tamarisk", -1.6, 9.2, 2.4)], sun=SUN),
@@ -296,6 +296,9 @@ def auto_scene(C, b, rnd):
         k = int(1.1 / st)
         tilt = ndimage.maximum_filter(ZG, 2 * k + 1) - ndimage.minimum_filter(ZG, 2 * k + 1)
         P = [tuple(int(v) for v in q) for q in np.argwhere(lawn & (deep > 1.35) & (tilt < 0.62))]
+        if C.get("damp"):                                     # nobody sits in the damp planting by the water
+            wl_ = water_line(ZW, H, st)
+            P = [q for q in P if ZG[q] - wl_(*xy(*q)) > C["damp"]]
         rnd.shuffle(P)
         P.sort(key=lambda q: round(tilt[q] / 0.12))
         for q in P:
@@ -1269,6 +1272,32 @@ def build(b, log):
             put.append((x, y, h))
             out += 1
         return out
+    damp = np.zeros_like(green)                               # low green close to the winter water: dense tufts of rush and sedge, purple loosestrife in drifts (no reeds, they need water; no oleander beside a seat)
+    if C.get("damp"):
+        for i, j in np.argwhere(green & (ZG > -1e8)):
+            x, y = (i + 0.5) * st - H, (j + 0.5) * st - H
+            damp[i, j] = ZG[i, j] - wl(x, y) < C["damp"]
+        rd, cells = random.Random(41), np.argwhere(damp)
+        edge = ndimage.distance_transform_edt(np.pad(RG == "lawn", 1, constant_values=True))[1:-1, 1:-1] * st
+        for _ in range(int(len(cells) * st * st * 62)):
+            i, j = cells[rd.randrange(len(cells))]
+            x, y = (i + rd.random()) * st - H, (j + rd.random()) * st - H
+            if not inside(x, y, 0.10):
+                continue
+            w, q, e, u = soft(0, x + 7, y + 3, 1.3), soft(2, x + 19, y + 11, 1.7), edge[i, j], rd.random()
+            if e < 0.35:
+                P("kit_short" if u < 0.6 else "kit_mid", x, y, g(x, y) - 0.02, rd.uniform(0.12, 0.26))
+            elif q > 0.62 and u < 0.16:
+                P("kit_purple", x, y, g(x, y) - 0.02, rd.uniform(0.60, 0.95))
+                nf += 1
+            elif w > 0.52 and u < 0.42:
+                P("kit_tall", x, y, g(x, y) - 0.02, rd.uniform(0.45, 0.80))
+            elif u < 0.62:
+                P("kit_mid", x, y, g(x, y) - 0.02, rd.uniform(0.25, 0.48))
+            elif u < 0.82:
+                P("kit_herb", x, y, g(x, y) - 0.02, rd.uniform(0.18, 0.34))
+        added.append("damp planting behind the low walk (%.0f m2): rush, sedge, purple loosestrife" % (len(cells) * st * st))
+    green &= ~damp
     law = np.argwhere(green & ~near)
     rl = random.Random(23)
     if len(law):
@@ -1605,7 +1634,7 @@ def preview(J, site, wat, fig, th, R, mid, width, path, W=1600, col=None):
             items.append((np.array(t.vertices), t.faces, (90, 75, 60)))
         elif k not in ("kit_short", "kit_mid", "kit_dry", "kit_herb"):
             r = 0.05 if k in ("kit_reed", "kit_tall") else 0.4 * hh if k == "kit_shrub" else 0.9 * hh if k == "kit_mound" else 0.04
-            items.append((np.array(((x - r, y, z), (x + r, y, z), (x, y, z + hh), (x, y - r, z), (x, y + r, z))), np.array(((0, 1, 2), (3, 4, 2))),  {"kit_blue": (110, 130, 200), "kit_yellow": (225, 200, 70), "kit_white": (240, 240, 235), "kit_shrub": (80, 105, 65)}.get(k, (120, 140, 80))))
+            items.append((np.array(((x - r, y, z), (x + r, y, z), (x, y, z + hh), (x, y - r, z), (x, y + r, z))), np.array(((0, 1, 2), (3, 4, 2))),  {"kit_purple": (163, 95, 156), "kit_blue": (110, 130, 200), "kit_yellow": (225, 200, 70), "kit_white": (240, 240, 235), "kit_shrub": (80, 105, 65)}.get(k, (120, 140, 80))))
     n, ext = W, width
     I = [((np.asarray(V) @ R.T) - (mid[0], mid[1], 0), np.asarray(T)) for V, T, _ in items]
     Z, K = G.raster(I, -ext / 2, -ext / 2, n, ext / n)

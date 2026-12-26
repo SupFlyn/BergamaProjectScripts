@@ -85,6 +85,23 @@ def herb(name, seed, stems, h, bloom=None, heads=0, size=0.018):
     return k
 
 
+def spikes(name, seed, stems, h):
+    """purple loosestrife: upright stems with narrow leaves, a dense flower spike on the upper third"""
+    k = Kit(name, seed); r = k.r
+    for i in range(stems):
+        a, d, l = r.uniform(0, 6.283), 0.13 * math.sqrt(r.random()), r.uniform(*h)
+        le, b = abs(r.gauss(0, 0.10)), np.array((d * math.cos(a), d * math.sin(a), 0.0))
+        t = np.array((math.sin(le) * math.cos(a), math.sin(le) * math.sin(a), math.cos(le)))
+        k.blade(b, a, l, 0.008, le, 0.0, LEAFY[0], steps=2)
+        for j in range(int(l * 34)):
+            f = 0.06 + 0.62 * r.random()
+            k.blade(b + t * l * f, r.uniform(0, 6.283), r.uniform(0.05, 0.09), r.uniform(0.010, 0.016), r.uniform(0.8, 1.3), r.uniform(0.1, 0.5), LEAFY[min(2, int(3 * (0.6 * f + 0.4 * r.random())))], 0.45, 2)
+        for j in range(int(l * 75)):
+            f = 0.66 + 0.36 * r.random()
+            k.blade(b + t * l * f, r.uniform(0, 6.283), r.uniform(0.014, 0.026) * (1.5 - 1.0 * (f - 0.66) / 0.36), r.uniform(0.010, 0.015), r.uniform(0.8, 1.5), 0.2, ("8E4A86", "A35F9C", "B77DB0")[r.randrange(3)], 0.4, 2)
+    return k
+
+
 def reed(name, seed, culms, h):
     """common reed in winter: culms with long hanging leaves, soft plumes on top"""
     k = Kit(name, seed); r = k.r
@@ -149,6 +166,7 @@ def models():
     K += [herb("herb_%d" % i, 40 + i, 9, (0.14, 0.36)) for i in range(5)]
     for j, (q, s) in enumerate((("white", 0.027), ("yellow", 0.023), ("blue", 0.020))):
         K += [herb("%s_%d" % (q, i), 50 + 10 * j + i, 7, (0.24, 0.50), q, 3 if q != "blue" else 6, s) for i in range(3)]
+    K += [spikes("purple_%d" % i, 60 + 7 * i, 9, (0.65, 1.0)) for i in range(3)]
     K += [reed("reed_%d" % i, 80 + i, 9, (1.2, 2.0)) for i in range(4)]
     K += [mound("mound_%d" % i, 70 + i, 3400, 0) for i in range(5)]
     return K + [shrub("shrub_%d" % i, 90 + i, 5200, 5 + i % 3) for i in range(4)]
