@@ -1,0 +1,476 @@
+{
+ "what": "Research + Education Centre (N6) sections A-A, B-B in the style of W: coordinates of Guideline_N6_v18.glb (Archicad file minus 7, -30); section x of B-B = minus y. Lines as in building_sections_n6.json, A-A 0.3 m south, B-B looks east to the windows",
+ "scale": 200,
+ "sections": [
+  {
+   "near_trees": 3,
+   "tree_depth": 260,
+   "names": {
+    "Stair core": "",
+    "Storage": "",
+    "WC men": "",
+    "WC women": "",
+    "Baby room": "",
+    "Entrance room": "",
+    "Waste store": "",
+    "Passage": "",
+    "Stage": "",
+    "Sample receiving + prep": "Sample prep",
+    "Instrument + balance room": "Instruments",
+    "Wash-up + drying room": "Wash-up",
+    "Growth chambers + seed suite": "Seed suite",
+    "Office service + archive": "Office archive",
+    "Meeting room 1": "Meeting",
+    "Meeting room 2": "Meeting",
+    "Staff lounge + recreation": "Staff lounge",
+    "Library working area": "Library"
+   },
+   "people": [
+    {
+     "x": -6,
+     "z": 0,
+     "who": "walk_m02_90",
+     "flip": false
+    },
+    {
+     "x": -5.1,
+     "z": 0,
+     "who": "walk_f01_90",
+     "flip": false
+    },
+    {
+     "x": 8,
+     "z": 0,
+     "who": "stand_f03_90",
+     "flip": false
+    },
+    {
+     "x": 9,
+     "z": 0,
+     "who": "stand_m02_90",
+     "flip": true
+    },
+    {
+     "x": 23,
+     "z": 0,
+     "who": "stand_m01_40",
+     "flip": false
+    },
+    {
+     "x": 23.8,
+     "z": 0,
+     "who": "child_walk_f01_90",
+     "flip": false
+    },
+    {
+     "x": 57,
+     "z": 0,
+     "who": "walk_f01_90",
+     "flip": false
+    },
+    {
+     "x": 57.9,
+     "z": 0,
+     "who": "walk_m04_90",
+     "flip": false
+    },
+    {
+     "x": 53.5,
+     "z": 0,
+     "who": "stand_m01_90",
+     "flip": false
+    },
+    {
+     "x": 54.4,
+     "z": 0,
+     "who": "stand_f01_90",
+     "flip": true
+    },
+    {
+     "x": 76,
+     "z": 0,
+     "who": "stand_m02_40",
+     "flip": true
+    },
+    {
+     "x": 90,
+     "z": 0,
+     "who": "stand_f01_40",
+     "flip": true
+    },
+    {
+     "x": 97,
+     "z": 0,
+     "who": "stand_m01_90",
+     "flip": false
+    },
+    {
+     "x": 102.6,
+     "z": 0,
+     "who": "stand_m02_90",
+     "flip": false
+    },
+    {
+     "x": 119,
+     "z": 0,
+     "who": "walk_m01_90",
+     "flip": true
+    },
+    {
+     "x": 119.9,
+     "z": 0,
+     "who": "child_walk_m01_40",
+     "flip": true
+    },
+    {
+     "x": 10,
+     "z": 3.5,
+     "who": "stand_f01_90",
+     "flip": false
+    },
+    {
+     "x": 10.8,
+     "z": 3.5,
+     "who": "stand_m02_90",
+     "flip": true
+    },
+    {
+     "x": 19.5,
+     "z": 3.5,
+     "who": "stand_m01_90",
+     "flip": false
+    },
+    {
+     "x": 23,
+     "z": 3.5,
+     "who": "walk_f01_90",
+     "flip": false
+    },
+    {
+     "x": 41,
+     "z": 3.5,
+     "who": "walk_m01_90",
+     "flip": true
+    },
+    {
+     "x": 90,
+     "z": 3.5,
+     "who": "stand_f01_40",
+     "flip": false
+    },
+    {
+     "x": 97,
+     "z": 3.5,
+     "who": "walk_m02_90",
+     "flip": false
+    },
+    {
+     "x": 108,
+     "z": 3.5,
+     "who": "stand_f03_90",
+     "flip": true
+    },
+    {
+     "x": 14.8,
+     "z": 0,
+     "who": "walk_f02_90",
+     "flip": true
+    },
+    {
+     "x": 83.7,
+     "z": 0,
+     "who": "chair_f02_90",
+     "flip": false
+    },
+    {
+     "x": 84.65,
+     "z": 0,
+     "who": "chair_m04_90",
+     "flip": false
+    },
+    {
+     "x": 86.55,
+     "z": 0,
+     "who": "chair_f01_90",
+     "flip": false
+    },
+    {
+     "x": 87.5,
+     "z": 0,
+     "who": "chair_m03_90",
+     "flip": false
+    },
+    {
+     "x": 16.0,
+     "z": 3.5,
+     "who": "table_f03_90",
+     "flip": false
+    },
+    {
+     "x": 17.2,
+     "z": 3.5,
+     "who": "table_m02_90",
+     "flip": true
+    },
+    {
+     "x": 69.2,
+     "z": 3.5,
+     "who": "stand_f03_90",
+     "flip": false
+    },
+    {
+     "x": 71.42,
+     "z": 3.5,
+     "who": "table_f05_90",
+     "flip": true
+    },
+    {
+     "x": 72.77,
+     "z": 3.5,
+     "who": "table_m03_90",
+     "flip": true
+    },
+    {
+     "x": 75.47,
+     "z": 3.5,
+     "who": "table_f06_90",
+     "flip": true
+    },
+    {
+     "x": 84.6,
+     "z": 3.5,
+     "who": "stand_m01_90",
+     "flip": true
+    }
+   ],
+   "z": [
+    -8.4,
+    20
+   ],
+   "paving": [
+    [
+     5,
+     110
+    ]
+   ],
+   "file": "n6_section_a_a_w_1_200",
+   "title": "A-A",
+   "looks": "+y",
+   "at": 43.3,
+   "x": [
+    -9,
+    124
+   ],
+   "title_at": [
+    -6,
+    -7.3
+   ],
+   "bar_at": [
+    100,
+    -7.3
+   ]
+  },
+  {
+   "near_trees": 5,
+   "tree_depth": 260,
+   "names": {
+    "Stair core": "",
+    "Storage": "",
+    "WC men": "",
+    "WC women": "",
+    "Baby room": "",
+    "Entrance room": "",
+    "Waste store": "",
+    "Passage": "",
+    "Stage": "",
+    "Sample receiving + prep": "Sample prep",
+    "Instrument + balance room": "Instruments",
+    "Wash-up + drying room": "Wash-up",
+    "Growth chambers + seed suite": "Seed suite",
+    "Office service + archive": "Office archive",
+    "Meeting room 1": "Meeting",
+    "Meeting room 2": "Meeting",
+    "Staff lounge + recreation": "Staff lounge",
+    "Library working area": "Library"
+   },
+   "people": [
+    {
+     "x": -56,
+     "z": 0,
+     "who": "walk_f02_90",
+     "flip": false
+    },
+    {
+     "x": -55.1,
+     "z": 0,
+     "who": "child_walk_f01_90",
+     "flip": false
+    },
+    {
+     "x": -44,
+     "z": 0,
+     "who": "stand_f03_90",
+     "flip": false
+    },
+    {
+     "x": -28.5,
+     "z": 0,
+     "who": "stand_m02_90",
+     "flip": false
+    },
+    {
+     "x": -22.5,
+     "z": 0,
+     "who": "stand_f01_90",
+     "flip": false
+    },
+    {
+     "x": -16.5,
+     "z": 0,
+     "who": "walk_m04_90",
+     "flip": true
+    },
+    {
+     "x": -9,
+     "z": 0,
+     "who": "stand_f03_90",
+     "flip": false
+    },
+    {
+     "x": -2.2,
+     "z": 0,
+     "who": "stand_m02_40",
+     "flip": true
+    },
+    {
+     "x": -43.5,
+     "z": 3.5,
+     "who": "stand_m01_40",
+     "flip": false
+    },
+    {
+     "x": -32,
+     "z": 3.5,
+     "who": "stand_m02_90",
+     "flip": false
+    },
+    {
+     "x": -26.5,
+     "z": 3.5,
+     "who": "stand_f03_90",
+     "flip": false
+    },
+    {
+     "x": -18.5,
+     "z": 3.5,
+     "who": "walk_f01_90",
+     "flip": false
+    },
+    {
+     "x": -10.5,
+     "z": 3.5,
+     "who": "stand_f01_90",
+     "flip": false
+    },
+    {
+     "x": -9.7,
+     "z": 3.5,
+     "who": "stand_m02_90",
+     "flip": true
+    },
+    {
+     "x": 4,
+     "z": 0,
+     "who": "walk_m01_90",
+     "flip": true
+    },
+    {
+     "x": 5,
+     "z": 0,
+     "who": "walk_f01_90",
+     "flip": true
+    },
+    {
+     "x": -35.77,
+     "z": 3.5,
+     "who": "table_f02_90",
+     "flip": false
+    },
+    {
+     "x": -33.73,
+     "z": 3.5,
+     "who": "table_m04_90",
+     "flip": true
+    },
+    {
+     "x": -38.7,
+     "z": 3.5,
+     "who": "table_m01_90",
+     "flip": false
+    },
+    {
+     "x": -24.9,
+     "z": 3.5,
+     "who": "table_f04_90",
+     "flip": false
+    },
+    {
+     "x": -23.1,
+     "z": 3.5,
+     "who": "table_m05_90",
+     "flip": true
+    },
+    {
+     "x": -16.45,
+     "z": 3.5,
+     "who": "table_f01_90",
+     "flip": false
+    },
+    {
+     "x": -15.15,
+     "z": 3.5,
+     "who": "table_m06_90",
+     "flip": true
+    },
+    {
+     "x": -32.8,
+     "z": 0,
+     "who": "table_m03_90",
+     "flip": false
+    },
+    {
+     "x": -31.2,
+     "z": 0,
+     "who": "table_f03_90",
+     "flip": true
+    }
+   ],
+   "z": [
+    -8.4,
+    15
+   ],
+   "paving": [
+    [
+     -48,
+     0
+    ]
+   ],
+   "file": "n6_section_b_b_w_1_200",
+   "title": "B-B",
+   "looks": "+x",
+   "at": 103.6,
+   "x": [
+    -59,
+    9
+   ],
+   "title_at": [
+    -56,
+    -7.3
+   ],
+   "bar_at": [
+    -15,
+    -7.3
+   ]
+  }
+ ]
+}
