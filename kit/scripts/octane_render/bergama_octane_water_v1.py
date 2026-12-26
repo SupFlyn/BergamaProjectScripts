@@ -38,7 +38,7 @@ LOOK = {"V1": dict(body="33464E", bank="33453F", thin="46504A", murk=4.0, ripple
         # V6: V5 with the waves of the simulation on top (lines around the stones, soft trails of the ducks); sim: strength
         "V6": dict(body="334546", bank="334546", thin="334546", murk=5.0, ripple=.056, fine=.031, swell=.005, calm=.10, share=.50, tint=(.74, .93, .92), flow=True, sim=1.0)}[VER]
 FLOW = -1.0                                                 # all fields are made for a river towards low y; for the other blocks they are mirrored at the end
-DOWN = lambda: -1 if KEY[:2] in ("b1", "e2", "g_", "j_") else 1      # true direction of the river along local y, from the fall of each block's water surface (26 Dec 2026)
+DOWN = lambda: -1 if KEY[:2] in ("b1", "e2", "g_", "j_", "se") else 1      # true direction of the river along local y, from the fall of each block's water surface (26 Dec 2026)
 
 
 def log(x):
