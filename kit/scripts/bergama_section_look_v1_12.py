@@ -1,6 +1,6 @@
-"""bergama_section_look_v1_4.py: draws one section in the project's section look.
+"""bergama_section_look_v1_12.py: draws one section in the project's section look.
 
-python bergama_section_look_v1_4.py SCENE.json OUT.pdf [--trees DIR] [--textures DIR]
+python bergama_section_look_v1_12.py SCENE.json OUT.pdf [--trees DIR] [--textures DIR]
 
 The look (line weights, colours, trees, letters) stands only in kit/Data/section_look_v1.json, the content only in the
 scene file, so every section takes the same look. Needs pymupdf, numpy, pillow, shapely. Writes OUT.pdf and OUT.png.
@@ -15,9 +15,9 @@ Scene, all in metres (x along the cut, z = level); --trees = the folder library/
   canopy [[beam | plate | roof | slat | tree, [[x,z]..]]..]
   trees [{x,z,h,v = metres behind the cut,file}]   people [{x,z,who,flip,k}]
   rails {h, cut [[x, z of the foot]..], seen [[foot a, foot b, depth]..]}
-  water {level, x [from, to]}   reeds {x [from, to], h}   labels [{x,z,text [..],to_x,side}]
-  under {paved [[from, to, texture]..], planted [[from, to]..], stores [{x [from, to], paving = lowest level above it}],
-         fill = share of the 1 m of water, roots [[x, tree height]..], notes [{x, z, text}]}   earth, paving layers, water stores and roots below the cut
+  water {level, x [from, to], surface [[x, z]..] = only where it runs down a slope}   reeds {x [from, to], h}   labels [{x,z,text [..],to_x,side}]
+  under {paved [[from, to, texture]..], planted [[from, to]..], stores [{x [from, to], paving = lowest level above it, water_m = depth when full, cover_m = paving layers above it}],
+         fill = share of the full depth, roots [[x, tree height, tree picture]..], notes [{x, z, text}]}   earth, paving layers, water stores and roots below the cut
   strips {z [bottom, top], items [{x [from, to], text [..]}]}   the surfaces along the cut, by name
   signs [{kind drop | loop, x, z}]   legend {x, z, items [{kind, text [..]}]}   water signs and what they mean
 """
@@ -25,7 +25,7 @@ import argparse, json, math, os, random
 import numpy as np
 import pymupdf as fitz
 from io import BytesIO
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 from shapely.geometry import LineString
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -52,6 +52,7 @@ class Section:
         self.font = fitz.Font(fontfile=next(f for f in FONTS if os.path.isfile(f)))
         self.thin = LOOK["thin_mm"] * MM
         self.pics = {}
+        self.trunks = []                                           # places of the rooted trees
 
     def p(self, q):
         return fitz.Point((q[0] - self.x0) * self.k, (self.z1 - q[1]) * self.k)
@@ -103,7 +104,10 @@ class Section:
             c = c * np.array(LOOK["tree_tint"][self.s["season"]])
             c = c + (1 - c) * o["lighten"]
             mean = (c * al).sum((0, 1)) / max(al.sum(), 1)         # less light and dark between the leaves
-            c = mean + (c - mean) * o["contrast"]
+            c = mean + (c - mean) * o["contrast"] * LOOK["tree_even"]["contrast"]
+            lum = LOOK["tree_even"]["lum_" + layer]                # dense dark trees come up to the tone of the others
+            if mean.mean() < lum:
+                c = c + (1 - c) * (lum - mean.mean()) / (1 - mean.mean())
             r = o["soft_m"] * a.shape[0] / t["h"]                  # soft leaves: blur in metres, colour weighted by cover
             pre = Image.fromarray((np.clip(np.concatenate([c * al, al], 2), 0, 1) * 255).astype(np.uint8))
             e = np.asarray(pre.filter(ImageFilter.GaussianBlur(r))).astype(float) / 255
@@ -221,8 +225,8 @@ class Section:
             self.poly([(x, z), (x, z + h)], None, col, close=False)
 
     # ---------------------------------------------------------------- below the cut
-    def earth(self, u):
-        """earth that fades to white, darker below planting, with the paving layers and the river bed on top of it"""
+    def earth(self, u, grown):
+        """earth that fades to white, darker below planting and around roots, with the paving layers and the river bed on top of it"""
         o, px = LOOK["under"], LOOK["under"]["px_per_m"]
         x0, x1 = self.s["x"]
         n = int((x1 - x0) * px)
@@ -243,44 +247,112 @@ class Section:
         soft = np.convolve(np.pad(top, len(w) // 2, mode="edge"), w / w.sum(), "same")[len(w) // 2:][:n]
         fade = np.clip(1 - (d - (top - soft)[None, :]) / o["earth_m"], 0, 1)
         c = tile("soil")
-        cloud = sum(k * np.asarray(Image.fromarray(rnd.integers(0, 255, (d.shape[0] // m + 2, n // m + 2), np.uint8)).resize((n, d.shape[0]), Image.BICUBIC)).astype(np.float32) / 255
-                    for m, k in ((60, 0.4), (14, 0.3), (2, 0.3)))
+
+        def noise(parts):
+            return sum(k * np.asarray(Image.fromarray(rnd.integers(0, 255, (d.shape[0] // m + 2, n // m + 2), np.uint8)).resize((n, d.shape[0]), Image.BICUBIC)).astype(np.float32) / 255 for m, k in parts)
+        cloud = noise(((60, 0.4), (14, 0.3), (2, 0.3)))
+        spots = noise(((20, 0.45), (6, 0.3), (1, 0.25)))
         al = np.clip(1.5 * fade ** 1.3 - 0.75 * cloud * (1 - fade), 0, 1) * o["earth_alpha"]
         for a, b in u.get("planted", []):
             k = ((x > a) & (x < b))[None, :] * np.clip(1 - d / o["root_zone_m"], 0, 1) * (0.55 + 0.45 * cloud)
             c = c * (1 - k[..., None] * (1 - np.array(rgb(o["root_zone"]), np.float32) / np.array(rgb("B4A89C"), np.float32)))
         for a, b, name in u.get("paved", []):                      # paving and concrete go down as deep as the earth and fade with it
             c = np.where(((x > a) & (x < b))[None, :, None], tile(name) * o["paving_tone"].get(name, o["paving_tone"]["other"]), c)
-        al = np.where(d < 0, 0, al)
+        o, dark = o["roots_soft"], np.zeros_like(d)
+        for r in grown:                                            # soft dark earth around the roots, with an uneven edge
+            a, b = max(r["strip"][0], r["x"] - 9), min(r["strip"][1], r["x"] + 9)
+            k = np.where((x > a) & (x < b))[0]
+            deep = np.clip(d[:, k] + (r["z0"] + r["slope"] * (x[k] - r["x"]) - top[k])[None, :], 0, None)
+            v = np.sqrt(((x[k] - r["x"]) / (o["patch_m"][0] * r["k"])) ** 2 + (deep / (o["patch_m"][1] * r["k"])) ** 2)
+            dark[:, k] = np.maximum(dark[:, k], np.clip((1.05 - v + spots[:, k] - 0.5) / 0.45, 0, 1) * o["patch_alpha"])
+        tone = 1 - dark[..., None] * (1 - np.array(rgb(o["patch"]), np.float32))      # darkens earth and white paper alike
+        full = 1 - (1 - al) * tone.min(2)
+        c = np.where(full[..., None] > 0, (tone * (c * al[..., None] + 1 - al[..., None]) - 1 + full[..., None]) / np.maximum(full, 1e-6)[..., None], c)
+        al = np.where(d < 0, 0, full)
         self.picture("earth", lambda: Image.fromarray((np.clip(np.dstack([c, al]), 0, 1) * 255).astype(np.uint8)), (x0 + x1) / 2, lo, x1 - x0, hi - lo)
 
-    def roots(self, x, h):
-        """a root plate as wide as 0.3 of the tree height to each side, thinner and paler outwards"""
-        rnd = random.Random(int(x * 10))
-        col = rgb(LOOK["under"]["root"])
-        for i in range(26):
-            side, far = rnd.choice((-1, 1)), rnd.uniform(0.25, 1.0) * h * 0.3
-            dep = rnd.uniform(0.35, 1.0) * LOOK["under"]["root_zone_m"] * 1.3
-            q = [(x + side * 0.12 * h / 15, self.ground(x) - 0.15)]
-            for k in range(1, 9):
-                t = k / 8
-                q.append((x + side * far * t + rnd.uniform(-0.12, 0.12), self.ground(x + side * far * t) - 0.2 - dep * t ** 0.6 + rnd.uniform(-0.1, 0.1)))
-            for k in range(8):
-                sh = self.page.new_shape()
-                sh.draw_line(self.p(q[k]), self.p(q[k + 1]))
-                sh.finish(color=col, width=(0.13 - 0.0135 * k) * self.k * h / 15, closePath=False, stroke_opacity=0.75 - 0.07 * k, lineCap=1)
-                sh.commit()
+    def grow(self, u, x, h, file, seed):
+        """the roots of one tree as lines in metres: they wander outwards from the trunk and fork; in front of a wall, a store, a paving edge
+        or the next tree they turn down. The whole shape grows with the tree
+        (height and crown width together)."""
+        o = LOOK["under"]["roots_soft"]
+        im = np.asarray(Image.open(os.path.join(self.trees, file)).convert("RGBA"))[..., 3] > 128
+        m = h / im.shape[0]                                        # metres in one picture point
+        foot = np.where(im[-max(3, int(0.35 / m)):].any(0))[0]     # the trunk where it meets the ground
+        c = x + ((foot[0] + foot[-1]) / 2 - im.shape[1] / 2) * m
+        crown = np.where(im.any(0))[0]
+        k = (math.sqrt(h * (crown[-1] - crown[0]) * m) / o["size_m"]) ** o["by_size"]      # 1 = a tree as tall and wide as size_m
+        t = min((foot[-1] - foot[0]) * m / 2, o["trunk_m"] * k)
+        slope = (self.ground(c + k) - self.ground(c - k)) / (2 * k)
+        lo, hi = next(((p, q) for p, q in u.get("planted", []) if p <= c <= q), (-1e9, 1e9))
+        stores = [(q["x"][0] - 0.2, q["x"][1] + 0.2) for q in u.get("stores", [])]
+        z0, rnd, own, out = self.ground(c) - LOOK["ground_m"] * 0.8, random.Random(seed), random.Random(seed + 100), []
+        level = lambda px, d: z0 + slope * (px - c) - d
+        step = 0.06 * k
+
+        def free(px, d, gap):                                      # gap differs from root to root, so they do not all turn on one line
+            return (lo + 0.15 + gap < px < hi - 0.15 - gap and not any(p - gap < px < q + gap for p, q in stores) and all(abs(px - c) < abs(px - v) + 0.4 - 2 * gap for v in self.trunks if abs(v - x) > 0.01)
+                    and abs(self.ground(px + 0.1) - self.ground(px - 0.1)) < 0.25 and level(px, d) < self.ground(px) - LOOK["ground_m"] * 0.7)
+
+        def root(p, h0, length, w, forks, gap):
+            a, q = h0, [p]
+            for _ in range(max(6, int(length / step))):
+                a += rnd.gauss(0, 0.16) + (h0 - a) * 0.12
+                for _ in range(8):
+                    e = (p[0] + step * math.cos(a), max(p[1] + step * math.sin(a), 0.05))
+                    if free(*e, gap):
+                        break
+                    a += 0.25 if math.cos(a) > 0 else -0.25        # turn down
+                    h0 = a
+                else:
+                    break
+                p = e
+                q.append(p)
+            if len(q) > 3:
+                out.append(([(px, level(px, d)) for px, d in q], w, w * 0.35 if forks else 0.012))
+                for _ in range(rnd.randint(2, 4) if forks else 0):
+                    root(q[int(rnd.uniform(0.25, 0.98) * (len(q) - 1))], h0 + rnd.choice((-1, 1)) * rnd.uniform(0.3, 0.8), length * rnd.uniform(0.4, 0.7), w * rnd.uniform(0.4, 0.6), forks - 1, gap * own.random())
+
+        for deg in o["angles"]:
+            root((c + (90 - deg) / 90 * t, 0), math.radians(deg), k * rnd.uniform(*o["length_m"]) * (1 - 0.6 * math.sin(math.radians(deg))), o["thick_m"] * k, 3 if k > 0.65 else 2, own.uniform(0, 1.2) * k)      # a small tree forks less, so its roots stay readable
+        return {"x": c, "k": k, "slope": slope, "z0": z0, "strip": (lo, hi), "lines": out}
+
+    def roots(self, r):
+        """the grown roots as one soft brown picture"""
+        if not r["lines"]:
+            return
+        o, px = LOOK["under"]["roots_soft"], LOOK["under"]["roots_soft"]["px_per_m"]
+        a = np.concatenate([np.array(q) for q, _, _ in r["lines"]])
+        (x0, z0), (x1, z1) = a.min(0) - 0.3, a.max(0) + 0.3
+
+        def make():
+            im = Image.new("L", (int((x1 - x0) * px * 2), int((z1 - z0) * px * 2)), 0)
+            d = ImageDraw.Draw(im)
+            at = lambda v: ((v[0] - x0) * px * 2, (z1 - v[1]) * px * 2)
+            for q, w0, w1 in r["lines"]:                           # each root narrows evenly to its tip
+                q = np.array(q)
+                t = np.gradient(q, axis=0)
+                n = np.column_stack([-t[:, 1], t[:, 0]]) / np.maximum(np.linalg.norm(t, axis=1), 1e-9)[:, None] * (np.linspace(w0, w1, len(q)) / 2)[:, None]
+                d.polygon([at(v) for v in q + n] + [at(v) for v in (q - n)[::-1]], fill=255)
+                e, s = at(q[-1]), max(1, w1 * px)
+                d.ellipse([e[0] - s, e[1] - s, e[0] + s, e[1] + s], fill=255)
+            im = im.filter(ImageFilter.GaussianBlur(o["blur_m"] * px * 2)).resize((im.width // 2, im.height // 2), Image.LANCZOS)
+            pic = Image.new("RGBA", im.size, tuple(int(v * 255) for v in rgb(o["colour"])) + (0,))
+            pic.putalpha(im.point(lambda v: int(v * o["alpha"])))
+            return pic
+        self.picture("roots%.2f" % r["x"], make, (x0 + x1) / 2, z0, x1 - x0, z1 - z0)
 
     def store(self, r, fill):
         """a water store right below the paving: its lid follows the ground, its floor and its water are level"""
         o = LOOK["under"]["store"]
         (a, b), w = r["x"], o["wall_m"]
-        floor = r["paving"] - LOOK["under"]["paving_m"] - o["slab_m"] - o["water_m"]
+        deep = r.get("water_m", o["water_m"])
+        floor = r["paving"] - r.get("cover_m", LOOK["under"]["paving_m"]) - o["slab_m"] - deep
 
         def lid(x0, x1, dz):
             return [(x, self.ground(x) - dz) for x in np.linspace(x0, x1, 12)]
         self.poly(lid(a, b, 0) + [(b, floor - o["slab_m"]), (a, floor - o["slab_m"])], o["wall"], LOOK["thin_near"])
-        a, b, z = a + w, b - w, floor + fill * o["water_m"]
+        a, b, z = a + w, b - w, floor + fill * deep
         self.poly(lid(a, b, LOOK["ground_m"] + 0.12) + [(b, floor), (a, floor)], "FFFFFF", LOOK["thin_near"])
         self.poly([(a, floor), (b, floor), (b, z), (a, z)], LOOK["water_fill"])
         self.poly([(a, z), (b, z)], None, LOOK["water_line"], 0.07 * self.k, close=False)
@@ -337,9 +409,15 @@ class Section:
         self.poly([(g[0][0], low)] + g + [(g[-1][0], low)], "FFFFFF")  # white under the cut line and in cut buildings
         u = s.get("under")
         if u:
-            self.earth(u)
-            for x, h in u.get("roots", []):
-                self.roots(x, h)
+            stand = []
+            for r in sorted(u.get("roots", []), key=lambda r: -r[1]):      # a small tree close beside a bigger one shares its roots
+                if all(abs(r[0] - q[0]) > LOOK["under"]["roots_soft"]["apart_m"] for q in stand):
+                    stand.append(r)
+            self.trunks = [r[0] for r in stand]
+            grown = [self.grow(u, *r, seed=8 + i) for i, r in enumerate(stand)]
+            self.earth(u, grown)
+            for r in grown:
+                self.roots(r)
             for q in u.get("stores", []):
                 self.store(q, u["fill"])
             for q in u.get("notes", []):
@@ -354,13 +432,15 @@ class Section:
         if s.get("water"):
             w = s["water"]
             xs = np.arange(w["x"][0], w["x"][1], 0.02)
-            wet = [x for x in xs if self.ground(x) < w["level"]]
+            sx, sz = zip(*w.get("surface", [[w["x"][0], w["level"]], [w["x"][1], w["level"]]]))
+            top = lambda x: float(np.interp(x, sx, sz))
+            wet = [x for x in xs if self.ground(x) < top(x)]
             a, b = wet[0], wet[-1]
-            self.poly([(a, w["level"]), (b, w["level"])] + [(x, self.ground(x)) for x in reversed(wet)], LOOK["water_fill"])
+            self.poly([(x, top(x)) for x in wet] + [(x, self.ground(x)) for x in reversed(wet)], LOOK["water_fill"])
         if s.get("reeds"):
             self.reeds(s["reeds"])
         if s.get("water"):
-            self.poly([(a, w["level"]), (b, w["level"])], None, LOOK["water_line"], 0.07 * self.k, close=False)
+            self.poly([(x, top(x)) for x in wet], None, LOOK["water_line"], 0.07 * self.k, close=False)
         for r in s["people"]:
             self.person(r)
         # the thick line lies under the ground surface, so that shallow water on it stays visible

@@ -19,7 +19,7 @@ from shapely.ops import unary_union
 HERE = os.path.dirname(os.path.abspath(__file__))
 ARGS, sys.argv = sys.argv, sys.argv[:1]
 sys.path.insert(0, HERE)
-import bergama_section_look_v1_4 as L
+import bergama_section_look_v1_5 as L
 import bergama_building_axo_v1 as X
 sys.argv = ARGS
 
