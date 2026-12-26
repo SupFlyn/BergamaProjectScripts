@@ -224,7 +224,7 @@ if "stairs" in parts and data.get("stairs"):
     made_all.update(zip([p["id"] for p in items], guids))
 
 if "railings" in parts and data.get("railings"):
-    items = [{"favoriteName": "Frameless Glass Railing", "id": p["id"], "layerIndex": layers[p["layer"]]["index"], "floorIndex": 0, "height": 1.1,
+    items = [{"favoriteName": "Frameless Glass Railing", "id": p["id"], "layerIndex": layers[p["layer"]]["index"], "floorIndex": 0, "height": p.get("height", 1.1),
               "polylineCoordinates": xyz(p["line"])} for p in data["railings"]]
     for i in items:
         i.pop("layerIndex")                                # this command has no layer field: set right after
