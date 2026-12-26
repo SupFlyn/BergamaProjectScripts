@@ -505,6 +505,7 @@ def main():
         fill(pieces(body_), W["black"])
         fill(pieces(core), (1, 1, 1))
         for kind, least in (("glass", 0.045), ("frame", 0.0)):       # cut glass is one black line, its frame a black piece
+            cut_pieces = []
             for half, q in [(h, q) for h in (0, 1) for q in cut_.get((kind, h), [])]:
                 rings = caps(q, s, half)
                 if not rings:                                       # window panes are thin sheets in the model: the piece from their lowest to their highest cut point
@@ -517,14 +518,16 @@ def main():
                     if "step" in s and (v[:, 0].mean() > s["step"][0]) != bool(half):
                         continue
                     rings = [box(v[:, 0].min() - 0.001, v[:, 1].min(), v[:, 0].max() + 0.001, v[:, 1].max())]
-                for q_ in rings:
-                    if not q_.is_empty:
-                        a_, b_, c_, d_ = q_.bounds
-                        if kind == "glass" and 0.06 < c_ - a_ < 0.3 < d_ - b_ and q_.area > 0.8 * (c_ - a_) * (d_ - b_):      # a glass wall modelled as thick as a wall: the same one line
-                            q_ = box((a_ + c_) / 2 - 0.004, b_, (a_ + c_) / 2 + 0.004, d_)
-                            a_, b_, c_, d_ = q_.bounds
-                        grow = max(0.01, (least - min(c_ - a_, d_ - b_)) / 2)
-                        fill(pieces(q_.buffer(grow, join_style=2).difference(under)), W["black"])
+                cut_pieces += [q_ for q_ in rings if not q_.is_empty]
+            if kind == "glass":                                     # the layers of one pane become one piece
+                cut_pieces = pieces(unary_union([q_.buffer(0.012, join_style=2) for q_ in cut_pieces]).buffer(-0.0119, join_style=2)) if cut_pieces else []
+            for q_ in cut_pieces:
+                a_, b_, c_, d_ = q_.bounds
+                if kind == "glass" and 0.03 < c_ - a_ < 0.3 < d_ - b_:      # a glass wall modelled as thick as a wall: the same one line
+                    q_ = box((a_ + c_) / 2 - 0.004, b_, (a_ + c_) / 2 + 0.004, d_)
+                    a_, b_, c_, d_ = q_.bounds
+                grow = max(0.01, (least - min(c_ - a_, d_ - b_)) / 2)
+                fill(pieces(q_.buffer(grow, join_style=2).difference(under)), W["black"])
         for q in pieces(unary_union([box(x - 0.06, lo - 0.02, x + 0.06, hi + 0.02) for x, lo, hi in posts])):      # a railing on the line: one upright line and its rail
             a_, b_, c_, d_ = q.bounds
             if d_ - b_ > 0.5:
