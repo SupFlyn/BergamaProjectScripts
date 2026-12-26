@@ -1,5 +1,5 @@
 {
- "what": "hub sections A-A, B-B, C-C in the style of W (Aras, 25 and 26 Dec 2026) from the rebuilt hub: coordinates of hub_v18.glb (Guideline_Hub_v18 minus 24, -2; section x of A-A = minus x, of C-C = minus y). A-A looks to the stream and steps once between the two parts (y 19.0 and 21.55); B-B and C-C on the lines of the plans. 'paving' = the terrace at 0.00, from the hub's older design model until the site file holds it. People: Microsoft Rocketbox, MIT, own placing",
+ "what": "hub sections A-A, B-B, C-C in the style of W (Aras, 25 and 26 Dec 2026) from the rebuilt hub: coordinates of hub_v18.glb (Guideline_Hub_v18 minus 24, -2; section x of A-A = minus x, of C-C = minus y). A-A looks to the stream and steps once between the two parts (y 19.0 and 21.55); B-B and C-C on the lines of the plans. 'paving' = floor and terrace at 0.00, edges measured on site export rebuild7. People: Microsoft Rocketbox, MIT, own placing",
  "scale": 200,
  "sections": [
   {
@@ -17,8 +17,8 @@
    ],
    "paving": [
     [
-     -82.25,
-     1.25
+     -82.6,
+     0.05
     ]
    ],
    "title_at": [
@@ -529,8 +529,8 @@
    ],
    "paving": [
     [
-     0.45,
-     29.6
+     0.25,
+     28.15
     ]
    ],
    "file": "hub_section_b_b_w_1_200",
@@ -639,8 +639,8 @@
    ],
    "paving": [
     [
-     -35.1,
-     -13.2
+     -33.65,
+     -14.35
     ]
    ],
    "file": "hub_section_c_c_w_1_200",
