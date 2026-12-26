@@ -1,0 +1,335 @@
+{
+ "what": "Community (Begum's building) sections A-A and B-B in the style of W (Aras, 25 and 26 Dec 2026): coordinates of community_v15.glb (Guideline_Community_v15 minus 54, -77; section x of A-A = minus x). Lines of the plans; A-A looks to the stream (-y) here, on the plans it looks the other way. People: Microsoft Rocketbox, MIT, own placing",
+ "scale": 200,
+ "sections": [
+  {
+   "near_trees": 6,
+   "tree_depth": 260,
+   "names": {
+    "G01": "",
+    "G17": "",
+    "G22": "",
+    "G10": "",
+    "G23": "",
+    "G24": "",
+    "G18": "",
+    "G19": "",
+    "G05": "",
+    "G04": "",
+    "G21": ""
+   },
+   "z": [
+    -8.4,
+    14.5
+   ],
+   "file": "community_section_a_a_w_1_200",
+   "title": "A-A",
+   "looks": "-y",
+   "at": 19.0,
+   "x": [
+    -98,
+    8
+   ],
+   "paving": [
+    [
+     -87.77,
+     -63.4
+    ],
+    [
+     -23.65,
+     -0.44
+    ]
+   ],
+   "title_at": [
+    -95,
+    -7.3
+   ],
+   "bar_at": [
+    -25,
+    -7.3
+   ],
+   "people": [
+    {
+     "x": -93,
+     "who": "walk_m01_90",
+     "flip": false
+    },
+    {
+     "x": -92.1,
+     "who": "child_walk_f01_90",
+     "flip": false
+    },
+    {
+     "x": -79.0,
+     "z": 0.1,
+     "who": "stand_f03_90",
+     "flip": false
+    },
+    {
+     "x": -78.2,
+     "z": 0.1,
+     "who": "stand_m02_90",
+     "flip": true
+    },
+    {
+     "x": -73.4,
+     "z": 0.1,
+     "who": "walk_f01_90",
+     "flip": false
+    },
+    {
+     "x": -69.7,
+     "z": 0.1,
+     "who": "stand_m01_40",
+     "flip": false
+    },
+    {
+     "x": -69.1,
+     "z": 0.1,
+     "who": "stand_f01_90",
+     "flip": true
+    },
+    {
+     "x": -61,
+     "who": "walk_f02_90",
+     "flip": false
+    },
+    {
+     "x": -60.1,
+     "who": "walk_m04_90",
+     "flip": false
+    },
+    {
+     "x": -52.6,
+     "who": "stand_m02_90",
+     "flip": false
+    },
+    {
+     "x": -51.8,
+     "who": "stand_f01_40",
+     "flip": false
+    },
+    {
+     "x": -51.3,
+     "who": "stand_m01_40",
+     "flip": true
+    },
+    {
+     "x": -50.7,
+     "who": "stand_f03_90",
+     "flip": true
+    },
+    {
+     "x": -44.5,
+     "who": "walk_f01_90",
+     "flip": true
+    },
+    {
+     "x": -43.7,
+     "who": "child_walk_m01_40",
+     "flip": true
+    },
+    {
+     "x": -36.6,
+     "who": "stand_f03_90",
+     "flip": false
+    },
+    {
+     "x": -35.8,
+     "who": "stand_m02_40",
+     "flip": true
+    },
+    {
+     "x": -28.5,
+     "who": "walk_m02_90",
+     "flip": true
+    },
+    {
+     "x": -10.2,
+     "z": 0,
+     "who": "stand_f01_40",
+     "flip": false
+    },
+    {
+     "x": -9.0,
+     "z": 0,
+     "who": "stand_m01_90",
+     "flip": true
+    },
+    {
+     "x": -10.81,
+     "z": 3,
+     "who": "table_m05_90",
+     "flip": false
+    },
+    {
+     "x": -9.02,
+     "z": 3,
+     "who": "table_f02_90",
+     "flip": true
+    },
+    {
+     "x": -7.62,
+     "z": 3,
+     "who": "table_f04_90",
+     "flip": false
+    },
+    {
+     "x": -5.82,
+     "z": 3,
+     "who": "table_m01_90",
+     "flip": true
+    },
+    {
+     "x": -3.77,
+     "z": 3,
+     "who": "table_m04_90",
+     "flip": false
+    },
+    {
+     "x": -1.97,
+     "z": 3,
+     "who": "table_f01_90",
+     "flip": true
+    },
+    {
+     "x": 4.6,
+     "who": "walk_f02_90",
+     "flip": true
+    }
+   ]
+  },
+  {
+   "near_trees": 6,
+   "tree_depth": 260,
+   "names": {
+    "G01": "",
+    "G17": "",
+    "G22": "",
+    "G10": "",
+    "G23": "",
+    "G24": "",
+    "G18": "",
+    "G19": "",
+    "G05": "",
+    "G04": "",
+    "G21": ""
+   },
+   "z": [
+    -8.4,
+    14.5
+   ],
+   "file": "community_section_b_b_w_1_200",
+   "title": "B-B",
+   "looks": "-x",
+   "at": 71.0,
+   "x": [
+    -13,
+    41
+   ],
+   "paving": [
+    [
+     3.42,
+     32.45
+    ]
+   ],
+   "title_at": [
+    -10,
+    -7.3
+   ],
+   "bar_at": [
+    17.5,
+    -7.3
+   ],
+   "people": [
+    {
+     "x": -7,
+     "who": "walk_m02_90",
+     "flip": false
+    },
+    {
+     "x": -6.1,
+     "who": "walk_f01_90",
+     "flip": false
+    },
+    {
+     "x": 4.68,
+     "z": 0,
+     "who": "table_f03_90",
+     "flip": false
+    },
+    {
+     "x": 7.29,
+     "z": 0,
+     "who": "table_m02_90",
+     "flip": true
+    },
+    {
+     "x": 10.5,
+     "z": 0,
+     "who": "stand_f01_130",
+     "flip": false
+    },
+    {
+     "x": 13.8,
+     "z": 0,
+     "who": "walk_f02_90",
+     "flip": false
+    },
+    {
+     "x": 19.5,
+     "z": 0,
+     "who": "stand_m01_90",
+     "flip": false
+    },
+    {
+     "x": 20.3,
+     "z": 0,
+     "who": "stand_f03_90",
+     "flip": true
+    },
+    {
+     "x": 23.4,
+     "z": 0,
+     "who": "walk_m04_90",
+     "flip": true
+    },
+    {
+     "x": 25.86,
+     "z": 0,
+     "who": "chair_f02_90",
+     "flip": false
+    },
+    {
+     "x": 26.76,
+     "z": 0,
+     "who": "chair_m04_90",
+     "flip": false
+    },
+    {
+     "x": 28.56,
+     "z": 0,
+     "who": "chair_f01_90",
+     "flip": false
+    },
+    {
+     "x": 29.46,
+     "z": 0,
+     "who": "chair_m03_90",
+     "flip": false
+    },
+    {
+     "x": 31.3,
+     "z": 0,
+     "who": "stand_f03_90",
+     "flip": true
+    },
+    {
+     "x": 36.5,
+     "who": "walk_m01_90",
+     "flip": true
+    }
+   ]
+  }
+ ]
+}
