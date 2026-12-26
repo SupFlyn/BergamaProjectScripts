@@ -68,7 +68,7 @@ SCENE.update({
     "c1_quay_promenade": dict(auto=dict(deck=1, sit=5, walk=5, pair=2, bike=2, table=3, dog=1, pigeon=1, duck=4, heron=1, reed=5, leaves=50), tree=[("tamarisk", -10.7, -10.6, 4.6), ("tamarisk", -10.8, -6.3, 4.8), ("willow", -10.6, 8.6, 7.0)], sun=SUN),
     "j_road_wall": dict(auto=dict(picnic=0, street=6, street_up=-0.05, car_at=-5.0, duck=5, heron=1, boulder=7, reed=7, leaves=90), tree=[], own=[("willow", -0.3, 8.1), ("willow", -0.6, 2.2), ("tamarisk", -2.0, -5.3), ("tamarisk", -0.6, -10.5), ("tamarisk", 0.3, -1.0)], sun=SUN),
     "d1_gravel_promenade": dict(auto=dict(walk=7, pair=2, bike=3, bench=2, dog=1, pigeon=1, duck=5, heron=1, boulder=10, reed=6, leaves=50), tree=[("tamarisk", -11.5, -5.0, 4.4), ("plane", -11.5, 4.4, 6.0), ("tamarisk", -1.6, 9.2, 2.4)], sun=SUN),
-    "e1_reed_bank": dict(bank="mixed_green", auto=dict(walk=6, pair=2, bike=3, bench=2, dog=1, pigeon=1, duck=4, heron=2, leaves=40), tree=[("tamarisk", -5.3, 10.6, 4.2), ("tamarisk", -1.0, -4.4, 2.4)], sun=SUN),
+    "e1_reed_bank": dict(reeds_from=0.44, bank="mixed_green", auto=dict(walk=6, pair=2, bike=3, bench=2, dog=1, pigeon=1, duck=4, heron=2, leaves=40), tree=[("tamarisk", -5.3, 10.6, 4.2), ("tamarisk", -1.0, -4.4, 2.4)], sun=SUN),
     "e2_natural_bank": dict(bank="mixed", auto=dict(walk=6, pair=2, bench=1, dog=1, duck=5, heron=2, leaves=60), tree=[("tamarisk", -5.9, 8.8, 2.8), ("tamarisk", -6.4, -7.4, 2.4), ("willow", -5.9, 1.6, 4.4)], sun=SUN),
     "g_inlet": dict(bank="mixed_green", auto=dict(walk=7, pair=3, bike=1, bench=3, table=1, dog=1, pigeon=1, duck=5, heron=1, boulder=5, leaves=40), flowers=0.42, tree=[("willow", -2.4, 10.4, 7.0), ("plane", -9.6, 8.6, 7.4)], sun=SUN),
     "h_old_bridge": dict(bank="mixed", foot=0.35, auto=dict(walk=7, street=5, far_side=True, pair=2, bike=2, dog=1, duck=4, heron=1, boulder=5, reed=5, leaves=40), tree=[("plane", 10.4, 8.6, 6.8), ("tamarisk", -8.9, 4.4, 2.2)], sun=SUN),
@@ -857,7 +857,7 @@ def broken_rock(rb):
     return q, np.array(m.faces)
 
 
-def rocky_bank(RG, ZG, H, st, wl, soft, P, th, site, slope, green=0.0):
+def rocky_bank(RG, ZG, H, st, wl, soft, P, th, site, slope, green=0.0, reeds=0.60):
     """steep natural bank: open earth, broken boulders in groups that sit deep in it, gravel round them, a little grass and reed only (Aras 25 Dec: "boulder and dirt mixed"; rock groups after no. 2 of his reference board)"""
     rb, n = random.Random(17), len(ZG)
     bank = RG == "bank"
@@ -929,14 +929,14 @@ def rocky_bank(RG, ZG, H, st, wl, soft, P, th, site, slope, green=0.0):
             put.append((x, y, h))
             P("kit_shrub", x, y, float(ZG[i, j]) - 0.08, h)
         nb = len(put)
-    for _ in range(int(area * 12)):
+    for _ in range(int(area * (12 if reeds > 0.5 else 60))):
         i, j = cells[rb.randrange(len(cells))]
         x, y, z = (i + rb.random()) * st - H, (j + rb.random()) * st - H, float(ZG[i, j])
         up, f = z - wl(x, y), 0.7 * soft(0, x + 7, y + 31, 2.0) + 0.3 * soft(1, x, y, 0.6)
-        if -0.22 < up < REED_UP and f > 0.60 and max(abs(x), abs(y)) < H - 0.8 and free(x, y, z, 0.8):
+        if -0.22 < up < REED_UP and f > reeds and max(abs(x), abs(y)) < H - 0.8 and free(x, y, z, 0.8):
             P("reed", x, y, z - 0.03, rb.uniform(1.1, 1.9))
             nr += 1
-        elif up > 0.6 and nb < area / 16 and max(abs(x), abs(y)) < H - 0.8 and room[i, j] > 0.6 and free(x, y, z, 1.05) and rb.random() < 0.12:
+        elif up > 0.6 and nb < area / 16 and max(abs(x), abs(y)) < H - 0.8 and room[i, j] > 0.6 and free(x, y, z, 1.05) and rb.random() < (0.12 if reeds > 0.5 else 0.024):
             P("kit_mound", x, y, z - 0.05, rb.uniform(0.25, 0.5))
             nb += 1
     return "rocky river bank: open earth with %d stones and boulders in groups (%.1f to %.1f m), %d grass tufts, %d low bushes, %d reed clumps (mean slope as drawn %.0f degrees; the Archicad file has plain ground there)" % (len(Q), 2 * Rr.min(), 2.4 * Rr.max(), ng, nb, nr, slope)
@@ -1409,7 +1409,7 @@ def build(b, log):
     # ---- the bank itself: closed grass cover with some taller meadow grass and flowers, or stone boulders set side by side
     rb = random.Random(7)
     if kind_ == "grass" and mixed:
-        added.append(rocky_bank(RG, ZG, H, st, wl, soft, P, th, site, slope, 0.42 if C["bank"] == "mixed_green" else 0.0))
+        added.append(rocky_bank(RG, ZG, H, st, wl, soft, P, th, site, slope, 0.42 if C["bank"] == "mixed_green" else 0.0, C.get("reeds_from", 0.60)))
     elif kind_ == "grass":
         for r_ in ("meadow",):
             for v, t, _ in b["faces"].get(r_, []):
