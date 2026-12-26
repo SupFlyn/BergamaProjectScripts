@@ -153,6 +153,8 @@ def role(e, sf):
     if e["src"] == "canopies":
         if "glass" in s + m:
             return "glass"
+        if "BGA Canopy supports" in e["layer"] and "concrete" in m:      # footing of the crossed blades
+            return "wall"
         if e["type"] == "Roof":
             return "soffit" if any(k in s for k in ("wood", "timber", "larch", "pine", "oak", "osb", "ah\u015fap")) else ("dark" if "dark" in s or "black" in s else "facet")
         if any(k in s + m for k in ("steel", "metal", "alumin", "grey", "gray", "concrete")):      # the slim posts still carry the old concrete name
