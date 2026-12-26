@@ -1,12 +1,12 @@
 {
- "what": "hub section A-A in the style of W (Aras, 25 Dec 2026); same line as in building_sections_hub.json, but looking to the stream (-y), where the glass, columns and ramp are; x = minus the x of hub.glb; v3: people in groups, room for the fading earth below; v4: silhouettes of the 3D people (Microsoft Rocketbox, MIT), seated ones on the chairs of the model",
+ "what": "hub section A-A in the style of W (Aras, 25 Dec 2026); same line as in building_sections_hub.json, but looking to the stream (-y), where the glass, columns and ramp are; x = minus the x of hub.glb; v3: people in groups, room for the fading earth below; v4: silhouettes of the 3D people (Microsoft Rocketbox, MIT), seated ones on the chairs of the model; v5: line at y 16.0 in the two-storey part (big timber wall gone), stepped to 18.55 in the single-storey part",
  "scale": 200,
  "sections": [
   {
    "file": "hub_section_a_a_w_1_200",
    "title": "A-A",
    "looks": "-y",
-   "at": 18.55,
+   "at": 16.0,
    "x": [
     -101.0,
     1.5
@@ -171,18 +171,6 @@
      "flip": true
     },
     {
-     "x": -73.6,
-     "z": 0,
-     "who": "walk_m04_90",
-     "flip": false
-    },
-    {
-     "x": -70.2,
-     "z": 0,
-     "who": "walk_f01_40",
-     "flip": true
-    },
-    {
      "x": -86.6,
      "z": 0,
      "who": "table_m05_90",
@@ -235,72 +223,6 @@
      "z": 0,
      "who": "child_walk_m01_40",
      "flip": true
-    },
-    {
-     "x": -72.9,
-     "z": 3.5,
-     "who": "walk_m01_130",
-     "flip": false
-    },
-    {
-     "x": -71.9,
-     "z": 3.5,
-     "who": "walk_f01_130",
-     "flip": false
-    },
-    {
-     "x": -64.4,
-     "z": 3.5,
-     "who": "walk_m02_40",
-     "flip": true
-    },
-    {
-     "x": -62.9,
-     "z": 3.5,
-     "who": "stand_m01_130",
-     "flip": false
-    },
-    {
-     "x": -62.4,
-     "z": 3.5,
-     "who": "stand_f03_40",
-     "flip": false
-    },
-    {
-     "x": -61.7,
-     "z": 3.5,
-     "who": "stand_m02_90",
-     "flip": true
-    },
-    {
-     "x": -57.7,
-     "z": 3.5,
-     "who": "chair_m03_90",
-     "flip": false
-    },
-    {
-     "x": -55.7,
-     "z": 3.5,
-     "who": "chair_f01_90",
-     "flip": true
-    },
-    {
-     "x": -53.5,
-     "z": 3.5,
-     "who": "chair_f02_90",
-     "flip": false
-    },
-    {
-     "x": -51.5,
-     "z": 3.5,
-     "who": "chair_m04_90",
-     "flip": true
-    },
-    {
-     "x": -59.2,
-     "z": 3.5,
-     "who": "stand_f01_40",
-     "flip": false
     },
     {
      "x": -58.9,
@@ -379,9 +301,97 @@
      "z": 0,
      "who": "stand_f01_90",
      "flip": true
+    },
+    {
+     "x": -73.7,
+     "z": 3.5,
+     "who": "walk_f01_130",
+     "flip": false
+    },
+    {
+     "x": -71.9,
+     "z": 3.5,
+     "who": "stand_m01_130",
+     "flip": false
+    },
+    {
+     "x": -71.4,
+     "z": 3.5,
+     "who": "stand_f03_40",
+     "flip": true
+    },
+    {
+     "x": -66.0,
+     "z": 3.5,
+     "who": "walk_m02_40",
+     "flip": true
+    },
+    {
+     "x": -64.4,
+     "z": 3.5,
+     "who": "stand_m01_130",
+     "flip": false
+    },
+    {
+     "x": -63.9,
+     "z": 3.5,
+     "who": "stand_f03_40",
+     "flip": false
+    },
+    {
+     "x": -63.2,
+     "z": 3.5,
+     "who": "stand_m02_90",
+     "flip": true
+    },
+    {
+     "x": -57.7,
+     "z": 3.5,
+     "who": "chair_m03_90",
+     "flip": false
+    },
+    {
+     "x": -55.7,
+     "z": 3.5,
+     "who": "chair_f01_90",
+     "flip": true
+    },
+    {
+     "x": -53.2,
+     "z": 3.5,
+     "who": "walk_m01_40",
+     "flip": false
+    },
+    {
+     "x": -59.2,
+     "z": 3.5,
+     "who": "stand_f01_40",
+     "flip": false
+    },
+    {
+     "x": -79.6,
+     "z": 3.5,
+     "who": "chair_f02_90",
+     "flip": false
+    },
+    {
+     "x": -81.6,
+     "z": 3.5,
+     "who": "chair_m04_90",
+     "flip": false
+    },
+    {
+     "x": -84.6,
+     "z": 3.5,
+     "who": "walk_f02_130",
+     "flip": true
     }
    ],
-   "tree_depth": 260
+   "tree_depth": 260,
+   "step": [
+    -44.2,
+    18.55
+   ]
   }
  ]
 }
