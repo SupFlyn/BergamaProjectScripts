@@ -8,6 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bergama_unreal_tone_v1 as U
 import bergama_block_tone_v1 as T
 KEY, MODE = sys.argv[1:3]
+SHADE = .28
 MIR = float(sys.argv[3]) if len(sys.argv) > 3 else 2.0
 W = os.path.join(T.ROOT, "output", "bergama_octane", "water")
 f = lambda n: np.load(os.path.join(W, "%s_%s_%s.npy" % (KEY, MODE, n))).astype(np.float64)
@@ -15,7 +16,12 @@ B = json.load(open(os.path.join(T.ROOT, "cached", "bergama_octane", "blocks", KE
 a = f("sun")
 m = f("mask")[..., 1:2] if os.path.isfile(os.path.join(W, "%s_%s_mask.npy" % (KEY, MODE))) else np.ones_like(a[..., 1:2])
 a[..., :3] += f("sky")[..., :3] + f("mirror")[..., :3] * MIR
-m = np.clip(m / np.percentile(m, 99.5), 0, 1)
+m = np.clip(m / (np.percentile(m, 99.5) if (m > .5 * m.max()).mean() > .01 else np.percentile(m[m > .5 * m.max()], 50)), 0, 1)      # small water: middle value of the lit pixels
+if not KEY.startswith("e2_"):                               # water in the shade of decks and walls keeps its colour instead of going black: a share of the sunlit water of e2 (the picture Aras picked)
+    g = [np.load(os.path.join(W, "e2_boulders_and_earth_V6-full_%s.npy" % n))[..., :3].astype(np.float64) for n in ("sun", "sky", "mirror", "mask")]
+    k = g[3][..., 1] > .99 * np.percentile(g[3][..., 1], 99.5)
+    lit, s0 = np.median((g[0] + g[1] + g[2])[k], 0), np.median(g[0][k][:, 1])
+    a[..., :3] += SHADE * lit * (1 - np.clip(f("sun")[..., 1:2] / s0, 0, 1))
 L = os.path.join(T.OUT, KEY + "_final.npy")
 if MODE.endswith(("full", "small")):
     b = np.load(L).astype(np.float64)
