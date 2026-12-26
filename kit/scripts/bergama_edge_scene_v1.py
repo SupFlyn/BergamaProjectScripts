@@ -64,7 +64,7 @@ EMPTY = dict(sit=[], stand=[], sun=(0.45, -1.0, 44.0))
 SUN = (0.45, -1.0, 44.0)                                 # over the water: the banks face the light (behind them they were in grazing light and dark)
 SCENE.update({
     "d2_high_seating": dict(auto=dict(squat=1, sit=16, walk=5, pair=2, bike=1, bench=1, table=1, dog=1, pigeon=1, duck=5, heron=1, boulder=7, reed=4, leaves=70), tree=[("tamarisk", -11.4, -11.0, 4.2)], sun=SUN),
-    "a_low_terrace": dict(damp=0.8, bank="mixed_green", foot=0.35, auto=dict(squat=1, sit=5, walk=9, up=(5, 70.15), pair=2, bike=2, bench=2, table=2, dog=1, pigeon=1, duck=3, heron=1, boulder=4, reed=5, leaves=40), tree=[("tamarisk", -10.8, -9.8, 4.8), ("tamarisk", -11.0, -3.9, 5.2), ("willow", -9.9, 4.6, 7.2)], sun=SUN),
+    "a_low_terrace": dict(damp=1.6, bank="mixed_green", foot=0.35, auto=dict(squat=1, sit=5, walk=9, up=(5, 70.15), pair=2, bike=2, bench=2, table=2, dog=1, pigeon=1, duck=3, heron=1, boulder=4, reed=5, leaves=40), tree=[("tamarisk", -10.8, -9.8, 4.8), ("tamarisk", -11.0, -3.9, 5.2), ("willow", -9.9, 4.6, 7.2)], sun=SUN),
     "c1_quay_promenade": dict(auto=dict(deck=1, sit=5, walk=5, pair=2, bike=2, table=3, dog=1, pigeon=1, duck=4, heron=1, reed=5, leaves=50), tree=[("tamarisk", -10.7, -10.6, 4.6), ("tamarisk", -10.8, -6.3, 4.8), ("willow", -10.6, 8.6, 7.0)], sun=SUN),
     "j_road_wall": dict(auto=dict(picnic=0, street=6, street_up=-0.05, car_at=-5.0, duck=5, heron=1, boulder=7, reed=7, leaves=90), tree=[], own=[("willow", -0.3, 8.1), ("willow", -0.6, 2.2), ("tamarisk", -2.0, -5.3), ("tamarisk", -0.6, -10.5), ("tamarisk", 0.3, -1.0)], sun=SUN),
     "d1_gravel_promenade": dict(auto=dict(walk=7, pair=2, bike=3, bench=2, dog=1, pigeon=1, duck=5, heron=1, boulder=10, reed=6, leaves=50), tree=[("tamarisk", -11.5, -5.0, 4.4), ("plane", -11.5, 4.4, 6.0), ("tamarisk", -1.6, 9.2, 2.4)], sun=SUN),
@@ -179,6 +179,10 @@ def auto_scene(C, b, rnd):
         c, s = math.cos(math.radians(t)), math.sin(math.radians(t))
         return max(high(x - u * c, y - u * s) for u in np.arange(0.3, 0.75, 0.07)) > zs + 0.2
 
+    glass_ = [np.asarray(V)[T].reshape(-1, 3)[:, :2] for r_ in ("glass", "railing", "timber") for V, T, e in b["faces"].get(r_, []) if e["type"] == "Railing"]
+    from shapely.geometry import MultiLineString
+    glass_ = [MultiLineString([(q[i], q[i + 1]) for i in range(0, len(q) - 1, 3) if (q[i] != q[i + 1]).any()] or [((99, 99), (99, 98))]) for q in glass_]
+
     def seat(x, y, t):                                        # flat dry seat behind the edge, flat dry foot level 0.40-0.60 m below in front of it
         c, s = math.cos(math.radians(t)), math.sin(math.radians(t))
         B = [(x - u * c - v * s, y - u * s + v * c) for u in (0.08, 0.2, 0.34) for v in (-0.25, 0, 0.25)]
@@ -202,6 +206,8 @@ def auto_scene(C, b, rnd):
             continue
         t = math.degrees(math.atan2(sum(math.sin(math.radians(q)) for q in T), sum(math.cos(math.radians(q)) for q in T)))
         near = [math.hypot(x - u, y - v) for u, v, _ in taken]
+        if any(q.distance(Point(x, y)) < 0.45 for q in glass_):       # nobody sits inside a railing on a wall
+            continue
         if not seat(x, y, t) or not open_front(x, y, t, zs) or near and min(near) < (0.75 if len(seats) % 3 == 1 else 1.5):
             continue
         if any(abs((x + y) - (q[1] + q[2])) * S2 < 0.40 and abs((x - y) - (q[1] - q[2])) * S2 < 2.4 for q in C["sit"]):      # nobody straight behind another one for the camera
@@ -300,8 +306,8 @@ def auto_scene(C, b, rnd):
         tilt = ndimage.maximum_filter(ZG, 2 * k + 1) - ndimage.minimum_filter(ZG, 2 * k + 1)
         P = [tuple(int(v) for v in q) for q in np.argwhere(lawn & (deep > 1.35) & (tilt < 0.62))]
         if C.get("damp"):                                     # nobody sits in the damp planting by the water
-            wl_ = water_line(ZW, H, st)
-            P = [q for q in P if ZG[q] - wl_(*xy(*q)) > C["damp"]]
+            low = low_green(RG, ZG, H, st, water_line(ZW, H, st), C["damp"])
+            P = [q for q in P if not low[q]]
         rnd.shuffle(P)
         P.sort(key=lambda q: round(tilt[q] / 0.12))
         for q in P:
@@ -331,7 +337,7 @@ def auto_scene(C, b, rnd):
     low = (ZG < ndimage.maximum_filter(ZG, int(1.2 / st)) - 0.35) | ndimage.binary_dilation(RG == "step", iterations=3)      # never at a drop or at the top of a stair
     if A.get("bike") and rim.any() and walk_.any():
         far, near = ndimage.distance_transform_edt(~rim, return_indices=True)
-        P = np.argwhere(walk_ & (far * st > 0.34) & (far * st < 0.50))
+        P = np.argwhere(walk_ & (far * st > 0.34) & (to_rail * st > 0.48) & ((far * st < 0.50) | (to_rail * st < 0.62) & (far * st < 1.1)))      # beside a railing, handlebar and basket free of it
         wet_far = ndimage.distance_transform_edt(~wet)        # never parked at the open water edge
         rnd.shuffle(P_ := [tuple(int(v) for v in q) for q in P])
         P_.sort(key=lambda q: min([math.hypot(xy(*q)[0] - u, xy(*q)[1] - v) for u, v in rest] or [0]) > 4.5)      # near a place where someone sits first
@@ -746,9 +752,22 @@ def car_in(C, g, th, added):
         print("FLAG no car model: geo_car.pkl is missing")
 
 
-def green_banks(b, RG, ZG, H, st):
+def low_green(RG, ZG, H, st, wl, limit):
+    """planted strips between a low walk and the walk above: every separate green whose mean height is less than limit above the water"""
+    lab, m = ndimage.label((RG == "lawn") & (ZG > -1e8))
+    out = np.zeros(RG.shape, bool)
+    for k in range(1, m + 1):
+        q = np.argwhere(lab == k)
+        if np.mean([ZG[i, j] - wl((i + 0.5) * st - H, (j + 0.5) * st - H) for i, j in q[::max(1, len(q) // 200)]]) < limit:
+            out |= lab == k
+    return out
+
+
+def green_banks(b, RG, ZG, H, st, keep_green=None):
     """the site file draws river banks as park green since round 17: green ground that falls to the river is a bank, not a lawn. RG is changed in place"""
     green = np.isin(RG, ("lawn", "bank", "ground")) & (ZG > -1e8)
+    if keep_green is not None:
+        green &= ~keep_green
     if not (RG == "riverbed").any() or not (RG == "lawn").any():
         return b
     k = ndimage.distance_transform_edt(~green, return_indices=True)[1]
@@ -983,15 +1002,16 @@ def build(b, log):
         u, v = [w * w * (3 - 2 * w) for w in (u - i, v - j)]
         L = lat[k]
         return (L[i, j] * (1 - u) + L[i + 1, j] * u) * (1 - v) + (L[i, j + 1] * (1 - u) + L[i + 1, j + 1] * u) * v
+    strip = low_green(RG, ZG, H, st, water_line(b["ZW"], H, st), C["damp"]) if C.get("damp") else None
     mixed = C.get("bank") in ("mixed", "mixed_green")                         # earth with half-buried boulders instead of the green cover (Aras 25 Dec, natural bank)
     if (C.get("bank") or "grass") in ("grass", "mixed", "mixed_green"):
-        b = green_banks(b, RG, ZG, H, st)
+        b = green_banks(b, RG, ZG, H, st, strip)
     A = np.concatenate([np.asarray(v)[t] for v, t, _ in b["faces"].get("bank", [])]) if b["faces"].get("bank") else np.zeros((0, 3, 3))
     nz = np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0])
     ar = np.linalg.norm(nz, axis=1)
     tilt = np.degrees(np.arccos(np.clip(np.abs(nz[:, 2]) / np.maximum(ar, 1e-9), 0, 1)))
     k = (tilt > 15) & (tilt < 85)
-    if ar[k].sum() / 2 > 15:                                 # m2 of real slope
+    if ar[k].sum() / 2 > (5 if strip is not None else 15):                                 # m2 of real slope
         slope = float((tilt[k] * ar[k]).sum() / ar[k].sum())
         kind_ = "grass" if mixed else C.get("bank") or "grass"
     if kind_ == "grass":
@@ -1283,9 +1303,7 @@ def build(b, log):
         return out
     damp = np.zeros_like(green)                               # low green close to the winter water: dense tufts of rush and sedge, purple loosestrife in drifts (no reeds, they need water; no oleander beside a seat)
     if C.get("damp"):
-        for i, j in np.argwhere(green & (ZG > -1e8)):
-            x, y = (i + 0.5) * st - H, (j + 0.5) * st - H
-            damp[i, j] = ZG[i, j] - wl(x, y) < C["damp"]
+        damp = green & strip
         rd, cells = random.Random(41), np.argwhere(damp)
         edge = ndimage.distance_transform_edt(np.pad(RG == "lawn", 1, constant_values=True))[1:-1, 1:-1] * st
         for _ in range(int(len(cells) * st * st * 62)):
@@ -1294,6 +1312,13 @@ def build(b, log):
             if not inside(x, y, 0.10):
                 continue
             w, q, e, u = soft(0, x + 7, y + 3, 1.3), soft(2, x + 19, y + 11, 1.7), edge[i, j], rd.random()
+            if ZG[i, j] - wl(x, y) > 1.15 + 0.35 * (w - 0.5):  # upper part of the slope: dry meadow grass, herbs and a few low shrubs
+                if e > 0.45 and u < 0.012:
+                    P("kit_shrub", x, y, g(x, y) - 0.05, rd.uniform(0.40, 0.70))
+                elif u < 0.80:
+                    k = "kit_short" if e < 0.3 or u < 0.30 else "kit_mid" if u < 0.52 else "kit_dry" if u < 0.64 else "kit_herb" if u < 0.76 else "kit_white"
+                    P(k, x, y, g(x, y) - 0.02, rd.uniform(0.12, 0.26) if k == "kit_short" else rd.uniform(0.22, 0.42))
+                continue
             if e < 0.35:
                 P("kit_short" if u < 0.6 else "kit_mid", x, y, g(x, y) - 0.02, rd.uniform(0.12, 0.26))
             elif q > 0.62 and u < 0.16:
@@ -1305,7 +1330,7 @@ def build(b, log):
                 P("kit_mid", x, y, g(x, y) - 0.02, rd.uniform(0.25, 0.48))
             elif u < 0.82:
                 P("kit_herb", x, y, g(x, y) - 0.02, rd.uniform(0.18, 0.34))
-        added.append("damp planting behind the low walk (%.0f m2): rush, sedge, purple loosestrife" % (len(cells) * st * st))
+        added.append("planted slope behind the low walk (%.0f m2): rush, sedge and purple loosestrife low down, meadow grass, herbs and low shrubs higher up" % (len(cells) * st * st))
     green &= ~damp
     law = np.argwhere(green & ~near)
     rl = random.Random(23)
@@ -1607,6 +1632,9 @@ def build(b, log):
         label(k, x, y, z, what % z if "%" in what else what)
     sx, sy, sh = C["sun"]
     l = math.hypot(sx, sy)
+    # tufts at the edge of the block close to a wall or quay that is higher: their blades would come out through the cut face
+    tall_ = ndimage.maximum_filter(ZG, int(0.9 / st) | 1)
+    plants[:] = [q for q in plants if not (q[0].startswith("kit_") and max(abs(q[1]), abs(q[2])) > H - 1.0 and RG[cell(q[1], q[2])] != "lawn" and tall_[cell(q[1], q[2])] > q[3] + 1.0)]
     J = {"block": name, "season": b["season"], "size_m": 2 * H, "centre_survey": [cx, cy], "direction_land_to_water_deg": b["B"]["water"],
          "corners_survey": {k: sv(x, y) for k, x, y in (("land_left", -H, -H), ("water_left", H, -H), ("water_right", H, H), ("land_right", -H, H))}, "base_level": b["zb"], "lowest_bed": round(b["bed"], 3),
          "camera": {"type": "orthographic", "elevation_deg": b["up"], "width_m": round(width, 4), "pixels": [W, Hp], "target_local": [round(float(v), 4) for v in tgt], "target_survey": sv(tgt[0], tgt[1]) + [round(float(tgt[2]), 3)],
