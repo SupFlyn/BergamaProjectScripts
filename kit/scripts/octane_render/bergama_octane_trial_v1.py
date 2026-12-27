@@ -10,7 +10,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "Assets")
 KEY, W, SPP = (sys.argv[sys.argv.index("--") + 1:] + ["b1_seating_steps", "960", "200"])[:3] if len(sys.argv[sys.argv.index("--") + 1:]) >= 3 else ("b1_seating_steps", 960, 200)
 W, SPP = int(W), int(SPP)
 H = W * 9 // 16

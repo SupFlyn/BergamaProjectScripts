@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image
 
 
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "Assets")
 OUT = os.path.join(ROOT, "output", "bergama_octane", "blocks")
 A01 = np.array([[1.4514393161, -0.2365107469, -0.2149285693], [-0.0765537734, 1.1762296998, -0.0996759264], [0.0083161484, -0.0060324498, 0.9977163014]])      # AP0 -> AP1
 A10 = np.linalg.inv(A01)

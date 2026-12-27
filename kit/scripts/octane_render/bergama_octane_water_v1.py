@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bergama_octane_raw as R
 import bergama_water_flow_v1 as F
 
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "Assets")
 KEYS, MODE = sys.argv[sys.argv.index("--") + 1:][:2]
 KEYS = KEYS.split(",")
 KEY = KEYS[0]

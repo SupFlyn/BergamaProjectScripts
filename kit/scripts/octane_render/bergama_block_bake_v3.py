@@ -13,7 +13,7 @@ import numpy as np
 from PIL import Image
 
 Image.MAX_IMAGE_PIXELS = None
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "Assets")
 KEY, SCRIPT = sys.argv[1], os.path.abspath(sys.argv[2])
 SRC, OUT = os.path.join(ROOT, "cached", "edge_blocks", KEY), os.path.join(ROOT, "cached", "bergama_octane", "blocks", KEY)
 UEC, PX, SIZE = os.path.join(ROOT, "cached", "bergama_ue5"), 4096, 24.0
@@ -330,7 +330,7 @@ def leaf_pic(name, path, tint, grey, mask, clip=None):
 
 def beside(fn):
     """another Unreal script: beside the one of the picture, else in the script folder"""
-    p = [q for q in (os.path.join(os.path.dirname(SCRIPT), fn), os.path.join(ROOT, "Project Files", "scripts", fn)) if os.path.isfile(q)]
+    p = [q for q in (os.path.join(os.path.dirname(SCRIPT), fn), os.path.join(os.path.dirname(ROOT), "Unreal", "Project Files", "scripts", fn)) if os.path.isfile(q)]
     if not p:
         raise RuntimeError("missing script " + fn)
     return open(p[0], encoding="utf-8-sig").read().replace("\r\n", "\n")

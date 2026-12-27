@@ -39,7 +39,7 @@ for owner, ob in (("scene", bpy.context.scene), ("material", mt), ("object", bpy
         if "octane" in p.identifier.lower() or "oct" == p.identifier[:3].lower():
             v = getattr(p, "fixed_type", None)
             R["scene"]["%s.%s" % (owner, p.identifier)] = [q.identifier for q in v.properties] if v else str(p.type)
-out = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "output", "bergama_octane")
+out = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "Assets", "output", "bergama_octane")
 os.makedirs(out, exist_ok=True)
 json.dump(R, open(os.path.join(out, "octane_probe.json"), "w", encoding="utf-8"), indent=1)
 print("BGA %sengine %s, add-ons %s, %d nodes, %d commands" % ("" if R["engine"] and R["nodes"] else "FLAG ", R["engine"], R["addons"], len(R["nodes"]), len(R["commands"])))

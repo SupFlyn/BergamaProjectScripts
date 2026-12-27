@@ -9,7 +9,7 @@ import bpy, json, math, os, re, sys, time
 import numpy as np
 from octane.utils import consts
 
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "Assets")
 OUT = os.path.join(ROOT, "output", "bergama_octane", "corner")
 TEX = os.path.join(ROOT, "cached", "bergama_octane", "textures")
 MODE = (sys.argv[sys.argv.index("--") + 1:] + ["test"])[0] if "--" in sys.argv else "test"

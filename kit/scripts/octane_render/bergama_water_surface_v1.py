@@ -12,7 +12,7 @@ sys.modules.setdefault("bpy", types.ModuleType("bpy"))      # the water module n
 import bergama_water_one_v1 as ONE
 import bergama_water_sim_v1 as SIM
 KEY = sys.argv[1]
-W = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "output", "bergama_octane", "water")
+W = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "Assets", "output", "bergama_octane", "water")
 P = np.load(os.path.join(W, KEY + "_prep.npz"))
 sign, N = int(P["down"]), 1024
 B = ndimage.zoom((P["rel"] > 0).T.astype(np.float32), N / P["rel"].shape[0], order=1, grid_mode=True, mode="nearest") > .5      # first index x

@@ -11,7 +11,7 @@ import numpy as np
 from PIL import Image
 from scipy.ndimage import distance_transform_edt
 
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "Assets")
 KEY, NAME = sys.argv[1:3]
 SEC = float(sys.argv[3]) if len(sys.argv) > 3 else 14.0
 W = os.path.join(ROOT, "output", "bergama_octane", "water")

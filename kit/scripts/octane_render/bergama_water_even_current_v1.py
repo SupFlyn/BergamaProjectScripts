@@ -4,7 +4,7 @@ Speed grows with depth^(2/3) (Manning), slows down to zero in the last decimetre
 Run     python bergama_water_even_current_v1.py <block>  ->  cached/bergama_octane/liquid/<block>_even.npz ; then bergama_water_waves_v1.py <block> even 10"""
 import os, sys
 import numpy as np
-R = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+R = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "Assets")
 K, c = sys.argv[1], .055
 X0, NX = (-13.035, 397) if K.startswith("j_") else (-6, 364)
 x, y = X0 + (np.arange(NX) + .5) * c, -15 + (np.arange(545) + .5) * c
