@@ -3,7 +3,7 @@
 # Asked once and kept in cached\bergama_ue5: the .uproject, and UnrealEditor.exe when not in C:\Program Files\Epic Games\UE_5.8*.
 Add-Type -AssemblyName System.Windows.Forms
 $bg = if (Test-Path 'D:\Bergama\scripts') { 'D:\Bergama' } else { Join-Path $env:USERPROFILE 'Downloads\Bergama' }
-$cu = Join-Path $bg 'cached\bergama_ue5'
+$cu = Join-Path $bg 'cached\bergama_ue5'; if (Test-Path (Join-Path $bg 'Assets\cached\bergama_ue5')) { $cu = Join-Path $bg 'Assets\cached\bergama_ue5' }
 New-Item -ItemType Directory -Force -Path $cu | Out-Null
 function Pick($title, $filter, $dir, $multi = $false) {
     $o = New-Object System.Windows.Forms.OpenFileDialog

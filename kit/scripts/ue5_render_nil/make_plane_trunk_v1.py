@@ -40,7 +40,7 @@ G = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes
 j = json.dumps(G).encode()
 j += b" " * (-len(j) % 4)
 D = b"".join(B)
-d = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cached", "bergama_ue5", "trees_real", "plane_trunk")
+d = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), *(("Assets",) if os.path.isdir(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Assets", "cached", "bergama_ue5")) else ()), "cached", "bergama_ue5", "trees_real", "plane_trunk")
 os.makedirs(d, exist_ok=True)
 open(os.path.join(d, "plane_trunk.glb"), "wb").write(struct.pack("<4sII", b"glTF", 2, 28 + len(j) + len(D)) + struct.pack("<I4s", len(j), b"JSON") + j + struct.pack("<I4s", len(D), b"BIN\0") + D)
 print("plane trunk: %.2f m high, %.2f m thick at 0.35 m, %.2f m at the top, %d triangles" % (H, 2 * R0, 2 * R1, len(F)))

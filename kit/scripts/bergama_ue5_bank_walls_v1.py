@@ -6,7 +6,7 @@ Run: python -X utf8 bergama_ue5_bank_walls_v1.py in.glb bank_walls.json"""
 import json, math, os, struct, sys
 import numpy as np
 
-IFC = os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "cached", "bergama_ue5", "ifc")
+IFC = os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), *(("Assets",) if os.path.isdir(os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "Assets", "cached", "bergama_ue5")) else ()), "cached", "bergama_ue5", "ifc")
 KEY, OFF, ORIGIN, ROT, FLOOR = "hub", (14.0, 1.0), (29695.203, 32668.687), 310.094, 81.915      # PLACE / ROT of the render script
 
 b = open(sys.argv[1], "rb").read()

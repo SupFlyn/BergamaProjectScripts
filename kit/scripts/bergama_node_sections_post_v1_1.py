@@ -42,8 +42,8 @@ from PIL import Image
 
 VERSION = "v1.1"
 ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
-SEC = os.path.join(ROOT, "output", "urban_board", "sections")
-OUT = os.path.join(ROOT, "output", "urban_board", "sections_post")
+SEC = os.path.join(ROOT, *(("Assets",) if os.path.isdir(os.path.join(ROOT, "Assets", "output", "urban_board")) else ()), "output", "urban_board", "sections")
+OUT = os.path.join(ROOT, *(("Assets",) if os.path.isdir(os.path.join(ROOT, "Assets", "output", "urban_board")) else ()), "output", "urban_board", "sections_post")
 CACHE = os.path.join(ROOT, "cached", "section_post")
 LOGD = os.path.join(ROOT, "logs")
 KIT = sys.argv[sys.argv.index("--kit") + 1] if "--kit" in sys.argv else os.path.join(ROOT, "input", "section_kit")

@@ -3,7 +3,7 @@
 Output of each job -> cached/bergama_ue5/dev/out/<name>.txt"""
 import glob, io, os, sys, time, traceback, contextlib
 import unreal
-DEV = os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "cached", "bergama_ue5", "dev")
+DEV = os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), *(("Assets",) if os.path.isdir(os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "Assets", "cached", "bergama_ue5")) else ()), "cached", "bergama_ue5", "dev")
 for _d in ("in", "out", "ran"):
     os.makedirs(os.path.join(DEV, _d), exist_ok=True)
 NS = {"__name__": "dev"}

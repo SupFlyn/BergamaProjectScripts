@@ -8,7 +8,7 @@ import numpy as np
 import shapely
 from shapely.ops import unary_union
 
-IFC = os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "cached", "bergama_ue5", "ifc")
+IFC = os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), *(("Assets",) if os.path.isdir(os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "Assets", "cached", "bergama_ue5")) else ()), "cached", "bergama_ue5", "ifc")
 PIECE = 0.3                                                 # m: long upright triangles are cut to pieces of this size, then judged one by one
 ABOVE = 0.02                                                # m above / below the floor that still counts as floor level
 

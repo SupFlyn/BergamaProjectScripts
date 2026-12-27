@@ -22,7 +22,7 @@ Log: Downloads\\Bergama\\logs\\urban_board_<time>.txt
 import glob, json, math, os, sys, time, urllib.request
 
 ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
-OUT_DIR = os.path.join(ROOT, "output", "urban_board")
+OUT_DIR = os.path.join(ROOT, *(("Assets",) if os.path.isdir(os.path.join(ROOT, "Assets", "output", "urban_board")) else ()), "output", "urban_board")
 LOG_DIR = os.path.join(ROOT, "logs")
 TAG = "urban_board"
 PEN_SET = u"14 Bergama board urban"

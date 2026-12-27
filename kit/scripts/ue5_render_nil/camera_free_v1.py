@@ -4,7 +4,7 @@ Building <key>.glb, ground <site>_ground.json (0.5 m), trees <site>_site.json wi
 Trunks count in the search as closed posts (as thick as drawn: 6 - 7 % of the height, willow and olive 9 %); no trunk nearer than 9 m in the picture.  Not counted: bushes, trees added by the render script."""
 import json, math, os, struct, sys
 import numpy as np
-I = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cached", "bergama_ue5", "ifc") + os.sep
+I = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), *(("Assets",) if os.path.isdir(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Assets", "cached", "bergama_ue5")) else ()), "cached", "bergama_ue5", "ifc") + os.sep
 B = {"hub": ("hub.glb", "hub_river7"), "begum": ("begum_paved.glb", "begum_river7")}
 BASE = {"pine": .55, "ash": .25, "olive": .28, "plane": .25, "willow": .2, "tamarisk": .1}
 WIDE = {"pine": 1.08, "ash": .84, "olive": 1.2, "plane": .89, "willow": 1.01, "tamarisk": 1.14}      # width / height of the models

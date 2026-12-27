@@ -13,7 +13,7 @@ import trimesh
 from PIL import Image
 Image.MAX_IMAGE_PIXELS = None
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-UEC = os.path.join(ROOT, "cached", "bergama_ue5")
+UEC = os.path.join(ROOT, *(("Assets",) if os.path.isdir(os.path.join(ROOT, "Assets", "cached", "bergama_ue5")) else ()), "cached", "bergama_ue5")
 OUT = os.path.join(UEC, "study")
 os.makedirs(OUT, exist_ok=True)
 WALL_Y, TABLE, SRC = 14.62, (15.25, 12.95), (10.90, 10.83)

@@ -4,7 +4,7 @@ When river8 is converted: RIVER = 8, run again, render the previews first, then 
 Tiles: a tile with its overlap has about the size of the test picture, so the graphics memory stays at the level of the test. 4k scans only where the test leaves 892 MiB more (measured: h1 960 px 6810 MiB, h1 4095 x 1969 in 3 x 3 tiles with 4k scans 7702 MiB)."""
 import os,re,csv,math,glob
 RIVER=7
-H=os.path.dirname(os.path.abspath(__file__)); J=os.path.join(H,"jobs"); O=os.path.join(os.path.dirname(H),"output","bergama_ue5","nil")
+H=os.path.dirname(os.path.abspath(__file__)); J=os.path.join(H,"jobs"); O=os.path.join(os.path.dirname(H), *(("Assets",) if os.path.isdir(os.path.join(os.path.dirname(H), "Assets", "output", "bergama_ue5")) else ()), "output", "bergama_ue5","nil")
 HUB,BEG,N6=(2277,1205),(2277,1181),(2277,1070)
 P=[("h1","h1_r2_hub_stream",(4095,1969)),("h2","h2_r3_hub_west",HUB),("h3","h3_r5_hub_entrance",HUB),("n3","n3_r13_hub_hall",HUB),("n12","n12_r5_hub_reading_room",HUB),
    ("n4","n4_r6_panel",(3115,1788)),("n5","n5_r4_begum_river",(4095,1969)),("n1","n1_r4_begum_hall_dusk",BEG),("n2","n2_begum_court",BEG),

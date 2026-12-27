@@ -7,7 +7,7 @@ Checks  furniture places against the old list, seats of the people, box of the m
 import json, os, shutil, struct
 import numpy as np
 B = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-IFC, OLD = os.path.join(B, "cached", "bergama_ue5", "ifc"), os.path.join(B, "cached", "bergama_ue5", "ifc_before_hub_final2")
+IFC, OLD = os.path.join(B, *(("Assets",) if os.path.isdir(os.path.join(B, "Assets", "cached", "bergama_ue5")) else ()), "cached", "bergama_ue5", "ifc"), os.path.join(B, *(("Assets",) if os.path.isdir(os.path.join(B, "Assets", "cached", "bergama_ue5")) else ()), "cached", "bergama_ue5", "ifc_before_hub_final2")
 SRC = os.path.join(B, "output", "hub_export_2026-12-25", "hub_final2")
 DX, DY = 10.0, -3.0
 os.makedirs(OLD, exist_ok=True)

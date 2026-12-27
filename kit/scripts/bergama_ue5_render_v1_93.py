@@ -145,9 +145,9 @@ import unreal
 
 VERSION = "v1.93"
 ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
-UEC = os.path.join(ROOT, "cached", "bergama_ue5")
+UEC = os.path.join(ROOT, *(("Assets",) if os.path.isdir(os.path.join(ROOT, "Assets", "cached", "bergama_ue5")) else ()), "cached", "bergama_ue5")
 TEX_DIR, VEG_DIR, HDR_DIR, IFC_DIR = (os.path.join(UEC, x) for x in ("textures", "plants_polyhaven", "hdri", "ifc"))
-OUT_DIR = os.path.join(ROOT, "output", "bergama_ue5")
+OUT_DIR = os.path.join(ROOT, *(("Assets",) if os.path.isdir(os.path.join(ROOT, "Assets", "output", "bergama_ue5")) else ()), "output", "bergama_ue5")
 LOG_FILE = os.path.join(ROOT, "logs", "bergama_ue5_log.txt")
 PH_API = "https://api.polyhaven.com"
 GP = "/Game/Bergama/V146"                                  # asset folder of this script

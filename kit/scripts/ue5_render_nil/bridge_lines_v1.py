@@ -2,7 +2,7 @@
 """Bergama: centre lines of the car bridges of the site file (slabs "Other-ROOF, Bergama bridge stone").  v1, 25 Dec 2026.  python -P -X utf8 bridge_lines_v1.py <site glb name> -> ifc/bridge_lines.json, points x, y (site file), z above sea, width across, every 1 m; only slabs wider than 6 m"""
 import json, os, struct, sys
 import numpy as np
-I = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cached", "bergama_ue5", "ifc")
+I = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), *(("Assets",) if os.path.isdir(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Assets", "cached", "bergama_ue5")) else ()), "cached", "bergama_ue5", "ifc")
 f = open(os.path.join(I, sys.argv[1]), "rb"); h = f.read(20); G = json.loads(f.read(struct.unpack("<I", h[12:16])[0])); f.read(8); D = f.read(); OUT = []
 def acc(i):
     a = G["accessors"][i]; v = G["bufferViews"][a["bufferView"]]

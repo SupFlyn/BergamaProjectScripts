@@ -6,7 +6,7 @@ Metres in the frame of the model file (Archicad minus 7 in x, plus 30 in y)."""
 import json, os, shutil, struct
 import numpy as np
 B = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-IFC, PPL = os.path.join(B, "cached", "bergama_ue5", "ifc"), os.path.join(B, "cached", "bergama_ue5", "people")
+IFC, PPL = os.path.join(B, *(("Assets",) if os.path.isdir(os.path.join(B, "Assets", "cached", "bergama_ue5")) else ()), "cached", "bergama_ue5", "ifc"), os.path.join(B, *(("Assets",) if os.path.isdir(os.path.join(B, "Assets", "cached", "bergama_ue5")) else ()), "cached", "bergama_ue5", "people")
 SRC = os.path.join(B, "output", "n6_export_v122_build4_2026-12-25", "n6_v122")
 KEY = os.path.join(IFC, "n6v122")
 for e in (".glb", ".rooms.json"):

@@ -25,7 +25,7 @@ MAX_PDF = 25 * 1024 * 1024
 
 def main():
     who = sys.argv[sys.argv.index("--who") + 1].lower() if "--who" in sys.argv else "n6"
-    odir = os.path.join(ROOT, "output", "personal_boards", who)
+    odir = os.path.join(ROOT, *(("Assets",) if os.path.isdir(os.path.join(ROOT, "Assets", "output", "personal_boards")) else ()), "output", "personal_boards", who)
     bx = json.load(open(os.path.join(odir, "%s_board_boxes.json" % who), encoding="utf-8"))
     # v1.4 (13 Dec 14:0x): the A0 page is BUILT HERE, blank 841 x 1189 mm, not taken from Archicad's published PDF
     # (that PDF also held the file's other layouts and, in nilSon, the board turned landscape -> wrong page picked twice).

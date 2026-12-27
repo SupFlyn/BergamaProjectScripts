@@ -30,7 +30,7 @@ import json, math, os, re, sys, time, urllib.request
 
 VERSION = "v1.1b"
 ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
-OUT = os.path.join(ROOT, "output", "urban_board", "sections")
+OUT = os.path.join(ROOT, *(("Assets",) if os.path.isdir(os.path.join(ROOT, "Assets", "output", "urban_board")) else ()), "output", "urban_board", "sections")
 LOGD = os.path.join(ROOT, "logs")
 SCALE = 500
 DEPTH = float(sys.argv[sys.argv.index("--depth") + 1]) if "--depth" in sys.argv else 100.0

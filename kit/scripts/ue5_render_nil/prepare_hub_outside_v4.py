@@ -4,7 +4,7 @@ Figures are additions in Unreal (Microsoft Rocketbox, MIT), not in Archicad. Ram
 On the ground a figure goes to the nearest paved cell of the site model, at its height. The list before is kept once as hub_people_before_outside.json."""
 import json, math, os, shutil, sys
 B = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-IFC, KEY = os.path.join(B, "cached", "bergama_ue5", "ifc"), sys.argv[1] if len(sys.argv) > 1 else "hub_river7"
+IFC, KEY = os.path.join(B, *(("Assets",) if os.path.isdir(os.path.join(B, "Assets", "cached", "bergama_ue5")) else ()), "cached", "bergama_ue5", "ifc"), sys.argv[1] if len(sys.argv) > 1 else "hub_river7"
 G = json.load(open(os.path.join(IFC, KEY + "_ground.json"), encoding="utf-8"))
 P = os.path.join(IFC, "hub_people.json")
 keep = P[:-5] + "_before_outside.json"

@@ -3,7 +3,7 @@
 python deliver_final_v1.py <key, e.g. h1> <W> <H>      reads output/bergama_ue5/nil/f_<key>/*.png; the originals stay"""
 import sys,os,glob,shutil,hashlib; from PIL import Image
 k,W,H=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]); src=sys.argv[4] if len(sys.argv)>4 else None
-O=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),"output","bergama_ue5","nil"); D=os.path.join(O,"finals_river8"); os.makedirs(D,exist_ok=True)
+O=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), *(("Assets",) if os.path.isdir(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Assets", "output", "bergama_ue5")) else ()), "output", "bergama_ue5","nil"); D=os.path.join(O,"finals_river8"); os.makedirs(D,exist_ok=True)
 P=[src] if src else glob.glob(os.path.join(O,"f_"+k,"*.png")); assert len(P)==1,P
 im=Image.open(P[0]).convert("RGB"); w,h=im.size; assert 0<=w-W<=8 and 0<=h-H<=8,(w,h); im=im.crop((0,0,W,H))
 for b in ((0,H-1,W,H),(W-1,0,W,H)):

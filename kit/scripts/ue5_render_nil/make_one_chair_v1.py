@@ -4,7 +4,7 @@ import os, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bergama_ue5_library_shelves_v1 as L
-D = os.path.join(L.B, "cached", "bergama_ue5", "study")
+D = os.path.join(L.B, *(("Assets",) if os.path.isdir(os.path.join(L.B, "Assets", "cached", "bergama_ue5")) else ()), "cached", "bergama_ue5", "study")
 g, bb = L.read(os.path.join(D, "chairs_round.glb"))
 n = 0
 for m in g["meshes"]:

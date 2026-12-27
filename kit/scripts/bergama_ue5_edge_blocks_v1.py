@@ -17,11 +17,11 @@ with open(LIB, encoding="utf-8") as f_:
 os.environ.pop("BGA_NORUN", None)
 
 VERSION = "edge blocks v1"
-BLK_DIR = os.path.join(ROOT, "cached", "edge_blocks")
+BLK_DIR = os.path.join(ROOT, *(("Assets",) if os.path.isdir(os.path.join(ROOT, "Assets", "cached", "edge_blocks")) else ()), "cached", "edge_blocks")
 LOG_FILE = os.path.join(ROOT, "logs", "edge_blocks_ue5_log.txt")
 SEQ_DIR = GP + "/Seq"
 CFG.update({"look": "edge", "side": "out", "only": [k for k in env("BGE_ONLY", "b1_seating_steps").split(",") if k], "px": int(env("BGE_PX", "1920")), "py": int(env("BGE_PY", "1080")),
-            "spp": int(env("BGE_SPP", "256")), "denoise": env("BGE_DENOISE", "1") != "0", "out": env("BGE_OUT", os.path.join(ROOT, "output", "edge_blocks"))})
+            "spp": int(env("BGE_SPP", "256")), "denoise": env("BGE_DENOISE", "1") != "0", "out": env("BGE_OUT", os.path.join(ROOT, *(("Assets",) if os.path.isdir(os.path.join(ROOT, "Assets", "output", "edge_blocks")) else ()), "output", "edge_blocks"))})
 
 # ---- drawing choices, first values (not yet tuned on a picture)
 LIGHT = {"sun_lux": 42000.0, "sun_k": 5400.0, "sun_deg": 3.0,      # sun: strength, colour, width in degrees (soft shadow edge)
