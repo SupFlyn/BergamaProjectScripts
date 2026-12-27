@@ -1006,6 +1006,7 @@ def build(b, log):
         u, v = [w * w * (3 - 2 * w) for w in (u - i, v - j)]
         L = lat[k]
         return (L[i, j] * (1 - u) + L[i + 1, j] * u) * (1 - v) + (L[i, j + 1] * (1 - u) + L[i + 1, j + 1] * u) * v
+    b = dict(b, faces={r: [(np.asarray(v, float) + (0, 0, {"step": 0.004, "wall": 0.003}[r]), t, e) for v, t, e in L] if r in ("step", "wall") else L for r, L in b["faces"].items()})      # treads and wall tops lie in the plane of the paving in the site file: two faces in one plane render black
     strip = low_green(RG, ZG, H, st, water_line(b["ZW"], H, st), C["damp"]) if C.get("damp") else None
     mixed = C.get("bank") in ("mixed", "mixed_green")                         # earth with half-buried boulders instead of the green cover (Aras 25 Dec, natural bank)
     if (C.get("bank") or "grass") in ("grass", "mixed", "mixed_green"):
