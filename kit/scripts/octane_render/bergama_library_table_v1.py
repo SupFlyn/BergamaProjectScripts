@@ -15,6 +15,15 @@ ROLES = {
     "soil": ("pbr_GroundTexture_ground_18", 2.0, .40, True), "bank": ("pbr_GroundTexture_ground_08", 2.5, .40, True),
     "ground": ("pbr_GrassTexture_grass_25", 2.2, .70, True), "lawn": ("pbr_GrassTexture_grass_25", 2.2, .85, True), "meadow": ("pbr_GrassTexture_grass_25", 2.6, .85, True),
     "deck": ("gsg_WhiteOakWood_Raw_White_Oak_01", 1.6, .60, True), "path": ("gsg_Gravel_White_Sandy_Gravel", 1.5, .60, True), "timber": ("gsg_UnfinishedWood_White_Oak_Unfinished_01", 1.6, .50, True)}
+# complete .orbx materials, not repainted: picture width in metres.  Aras 28 Dec: "Use orbx materials as much as you can", "Use it as original they should be more realistic".  They replace the entries above on the whole surface;
+# roles not named here (lawn, soil, bank, deck with its planks) still come from the baked map.  Width = stones counted on the picture x stone size of the drawing; without pattern our choice
+ORBX = {
+    "quay": ("gsg_StoneTile_Running_Bond_Honed_Travertine_Tile", 4.8), "terrace": ("gsg_StoneTile_Variable_Silver_Honed_Travertine_Tile", 4.0), "paving": ("gsg_StoneTile_Variable_Silver_Honed_Travertine_Tile", 4.0),
+    "pavers": ("gsg_ConcretePaver_Running_Bond_Tan_Concrete_Pavers", 1.5), "bridge_road": ("gsg_ConcretePaver_Running_Bond_Rustic_Worn_Concrete_Pavers", 1.5), "step": ("gsg_Concrete_Greige_Smooth_Concrete", 3.0),
+    "kerb": ("gsg_Concrete_Grey_Smooth_Concrete_01", 2.0), "asphalt": ("gsg_Everyday_Asphalt_01", 2.5), "cycle": ("gsg_Concrete_Tan_Smooth_Concrete", 2.0), "wall": ("gsg_Concrete_Ash_Worn_Concrete_01", 3.0), "concrete": ("gsg_Concrete_Ash_Worn_Concrete_01", 3.0),
+    "riverbed": ("gsg_Concrete_Greige_Variable_Surface_Concrete_01", 3.4), "path": ("gsg_Gravel_White_Sandy_Gravel", 1.5), "timber": ("gsg_UnfinishedWood_White_Oak_Unfinished_01", 1.6),
+    "bridge": ("gsg_StoneTile_Running_Bond_Tumbled_Travertine_Tile", 2.4), "mortar": ("gsg_Sand_Masonry_Sand", 1.5),      # mortar: the old wall face behind the 3D stones of bergama_bridge_stones_v1.py
+    "stones__a": ("gsg_Everyday_Rock_01", 2.0), "stones__b": ("gsg_Everyday_Rock_02", 2.0), "stones__c": ("gsg_StoneTile_Tumbled_Travertine_Tile", 2.0), "stones__cap": ("gsg_Everyday_Rock_02", 2.0)}
 _S, _A = "_spring-summer", "_spring-summer-autumn"
 _L, _P, _T = "btq_Grass_Lolium-perenne_", "btq_Grass_Poa-trivialis_", "btq_Weed_Taraxacum-officinale_"
 # plant kind of scene.json: models.  Aras 27 Dec: "you shouldnt be using any of the older assets" = library only.  Not in the library, so the nearest look stands in for the species of the plant list:

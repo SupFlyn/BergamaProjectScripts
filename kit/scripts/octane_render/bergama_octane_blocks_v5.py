@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bergama_octane_raw as R
 import bergama_octane_library_v1 as LL
 import bergama_library_table_v1 as LT
+import bergama_orbx_v1 as OX
 
 ROOT = (os.environ.get("BGA_ASSETS") or os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "Assets"))
 KEY, MODE = (sys.argv[sys.argv.index("--") + 1:] + ["test"])[:2]
@@ -223,10 +224,12 @@ def block():
     G, seen, rocks = ground(), {}, []
     if B.get("library"):
         LIB = LL.Lib(os.path.join(ROOT, "cached", "render_library_kit"), tree, pic, plain, log)
-    for part in ("site", "water", "people", "things"):
+    for part in ("site", "stones", "water", "people", "things"):
         if part == "people" and LIB and not OLD:              # the older figures
             continue
         p = os.path.join(SRC, part + ".glb")
+        if part == "stones" and not (LIB and os.path.isfile(p)):
+            continue
         if not os.path.isfile(p):
             log("no %s part in this block" % part)
             continue
@@ -258,8 +261,14 @@ def block():
             else:
                 role = next((q for q in sorted(list(B["plain"]) + list(B["side"]), key=len, reverse=True) if r.startswith(q)), None)
                 gr = None if LIB else next((q for q in sorted(B["grain"], key=len, reverse=True) if r.startswith(q)), None)
+                full = "mortar" if role == "bridge" and os.path.isfile(os.path.join(SRC, "stones.glb")) else role or ("timber" if r.startswith("timber") else None)
                 if LIB and r.startswith("rock"):
                     rocks.append(o)
+                elif LIB and part == "stones":
+                    if not orbx(name[:11] if "cap" in name else name[:9], me, seen, True):
+                        me.materials.append(plain(name, (.45, .42, .37), .85))
+                elif LIB and part == "site" and full in LT.ORBX and orbx(full, me, seen):
+                    pass
                 elif gr:
                     seen["grain_" + gr] = seen.get("grain_" + gr) or grain(gr, B["grain"][gr])
                     me.materials.append(seen["grain_" + gr])
@@ -310,6 +319,34 @@ def block():
         LIB.stones(rocks, land, SIZE / 2 - .01, lambda me, M: PUT.setdefault(me.name, []).append(M), col, [o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith("water__top")])
 
 
+def orbx(role, me, seen, metres=False):
+    """complete .orbx material on a mesh, nothing taken out or repainted: its size comes from the UVs alone, so colour and relief stay together"""
+    aid, tile = LT.ORBX[role]
+    if aid not in seen:
+        d = os.path.join(ROOT, "cached", "render_library_kit", "gsg", aid)
+        seen[aid] = OX.orbx_load(d, None, 1) if os.path.isdir(d) else None
+        log(("orbx %s: complete material" if seen[aid] else "FLAG orbx %s missing in the kit: baked picture used") % aid)
+    if not seen[aid]:
+        return False
+    if metres:                                              # the 3D stones bring UVs in metres, each stone its own part of the picture
+        uv = np.empty(len(me.loops) * 2, np.float32)
+        me.uv_layers[0].data.foreach_get("uv", uv)
+        me.uv_layers[0].data.foreach_set("uv", uv / tile)
+    else:
+        while me.uv_layers:
+            me.uv_layers.remove(me.uv_layers[0])
+        box_uv(me, tile, along(me) if role == "bridge_road" else 0)
+    me.materials.append(seen[aid])
+    return True
+
+
+def along(me):
+    """direction of the longest edge seen from above: the paving of a bridge runs with the bridge"""
+    v = [me.vertices[e.vertices[1]].co - me.vertices[e.vertices[0]].co for e in me.edges]
+    v = max(v, key=lambda q: math.hypot(q.x, q.y))
+    return math.atan2(v.y, v.x)
+
+
 def thin_edges(me):
     """slot 1 for the narrow faces round a sheet of glass (long and under 5 cm high)"""
     k = []
@@ -320,12 +357,14 @@ def thin_edges(me):
     me.polygons.foreach_set("material_index", k)
 
 
-def box_uv(me, tile):
+def box_uv(me, tile, turn=0):
     """second UV set: each face seen along its main direction, in tiles of the stone picture, as the three-sided mapping of Unreal"""
     n, k = len(me.loops), len(me.polygons)
     co, ix, nz, tot = np.empty(len(me.vertices) * 3, np.float32), np.empty(n, np.int32), np.empty(k * 3, np.float32), np.empty(k, np.int32)
     me.vertices.foreach_get("co", co); me.loops.foreach_get("vertex_index", ix); me.polygons.foreach_get("normal", nz); me.polygons.foreach_get("loop_total", tot)
     c, ax = co.reshape(-1, 3)[ix] / tile, np.repeat(np.abs(nz.reshape(-1, 3)).argmax(1), tot)
+    if turn:
+        c = np.stack([c[:, 0] * math.cos(turn) + c[:, 1] * math.sin(turn), c[:, 1] * math.cos(turn) - c[:, 0] * math.sin(turn), c[:, 2]], 1)
     u, v = np.where(ax == 0, -c[:, 1], c[:, 0]), np.where(ax == 2, c[:, 1], c[:, 2])
     me.uv_layers.new(name="box").data.foreach_set("uv", np.stack([u, v], 1).astype(np.float32).ravel())
 
