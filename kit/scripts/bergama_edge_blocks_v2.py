@@ -139,6 +139,12 @@ def what(e):
 
 
 def role(e, sf):
+    if e.get('role'):
+        return e['role']
+    return role0(e, sf) if not (sf or '').startswith('ROLE:') else sf[5:]
+
+
+def role0(e, sf):
     """material role of one face: element + material + surface names of the Archicad file"""
     w, m, s, L = what(e).lower(), (e.get("mat") or "").lower(), (sf or "").lower(), e["layer"].lower()
     if "season water" in w or "water - " in L:
@@ -447,7 +453,7 @@ def block(name, season=None, r_plants=True):
             prof[bad] = np.interp(ss[bad], ss[~bad], prof[~bad])
         fill = Polygon([(-H, zb)] + list(zip(ss, prof)) + [(H, zb)]).buffer(0)
         box = shapely.box(-H, zb, H, 500)
-        whole = unary_union([fill] + [p.intersection(box) for p in pieces]).simplify(0.002)
+        whole = unary_union([fill] + [p.buffer(0).intersection(box) for p in pieces]).simplify(0.002)
         for p in polys(whole):
             cut.append(tri2(p, ax, sg))
         if segs_w:
