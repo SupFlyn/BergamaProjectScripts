@@ -1,5 +1,5 @@
 # Bergama stream edge blocks: labels as real text around a finished picture (nothing is written into the picture itself)
-# Run:    python bergama_edge_labels_v1.py <block|all> [picture folder]
+# Run:    python bergama_edge_labels_v1.py <block|all> [picture folder] [--no-map]
 # Reads   cached/edge_blocks/block_<name>.pkl + <name>/scene.json (bergama_edge_blocks_v1.py ... --scene), <picture folder>/<name>*.png (white background)
 # Writes  output/edge_blocks/labelled/<name>.svg = picture + dotted leaders + editable text (opens in Illustrator, Affinity, Inkscape, browsers)
 # Every label points at a surface of the Archicad model; levels are read from the model at that point.
@@ -13,16 +13,21 @@ CACHE, OUT = os.path.join(HERE, "cached", "edge_blocks"), os.path.join(HERE, "ou
 WIDTH_MM, TEXT_MM, FONT = 180.0, 2.6, "Inter"          # printed width of the picture, capital + ascender size of the text, font (drawing choices)
 FONT_FILE = next(iter(glob.glob("/usr/share/fonts/**/Inter-Regular.otf", recursive=True) + [r"C:\Windows\Fonts\arial.ttf"]))
 INK, LINE = "171614", "7B7C79"                          # black and line grey of the board pen table v7
+KEY = "--no-map" not in sys.argv                         # location map above every picture
 MIN_M2 = 6.0                                            # smaller surfaces get no label
 NAME = {"quay": "Promenade", "pavers": "Concrete paving", "cycle": "Cycle path", "lawn": "Green strip", "terrace": "Stone terrace", "step": "Stair",
         "deck": "Timber seating", "bank": "River bank", "wall": "Quay wall", "asphalt": "Road", "path": "Path"}
-# titles above the pictures (Aras 27 Dec 08:04 UTC: "have title in each"), numbered down the river by the water level; form of the reference board: number - name
-TITLE = {k: "%d - %s" % (i + 1, t) for i, (k, t) in enumerate((
-    ("e2_natural_bank", "Natural Boulder Bank"), ("a_low_terrace", "Low Terrace at the Water"), ("i2_seat_reeds", "Timber Seating by the Old Walls"),
-    ("c1_quay_promenade", "Timber Deck above the River"), ("j_road_wall", "Road along the River Wall"), ("h_old_bridge", "Üç Kemer Bridge"),
-    ("i1_lawn_seats", "Lawn Seats and Meadow Bank"), ("d2_high_seating", "High Stone Seating"), ("b1_seating_steps", "Stone Steps to the Water"),
-    ("e1_reed_bank", "Planted Bank with Boulders"), ("f1_timber_deck", "Timber Deck with Canopy"), ("d1_gravel_promenade", "Promenade above the Meadow Bank"),
-    ("g_inlet", "Inlet with River Wall")))}
+# titles above the pictures (Aras 27 Dec 08:04 UTC: "have title in each"; 08:30 UTC: "place similar sence ones is sequence or we need a map in top"): similar scenes follow each other, form of the reference board: number - name
+GROUPS = (("Planted banks", (("e2_natural_bank", "Natural Boulder Bank"), ("e1_reed_bank", "Planted Bank with Boulders"), ("d1_gravel_promenade", "Promenade above the Meadow Bank"), ("i1_lawn_seats", "Lawn Seats and Meadow Bank"))),
+          ("Timber decks and seating", (("f1_timber_deck", "Timber Deck with Canopy"), ("c1_quay_promenade", "Timber Deck above the River"), ("i2_seat_reeds", "Timber Seating by the Old Walls"))),
+          ("Stone terraces and steps", (("a_low_terrace", "Low Terrace at the Water"), ("b1_seating_steps", "Stone Steps to the Water"), ("d2_high_seating", "High Stone Seating"))),
+          ("Bridge and river walls", (("h_old_bridge", "Üç Kemer Bridge"), ("j_road_wall", "Road along the River Wall"), ("g_inlet", "Inlet with River Wall"))))
+ORDER = [q for _, L in GROUPS for q in L]
+NUMBER = {k: i + 1 for i, (k, _) in enumerate(ORDER)}
+TITLE = {k: "%d - %s" % (NUMBER[k], t) for k, t in ORDER}
+# key map: the approved masterplan (layers3000, recoloured v2), unchanged; survey E = .294267 x - .349519 y + 29777.7454, N = -.349519 x - .294267 y + 32934.0166 (card x113)
+MAP = os.path.join(CACHE, "key_map_masterplan3000.jpg")
+MAP_PX = (0.50018, 27.0 + 20 * 0.6666, 127.0, 0.6666)                 # plan unit -> map pixel: (unit * a - b) / d, found by matching the map picture with the full print; the picture is cut to 20..4660 x 0..728 (straight edges)
 TITLE_MM = 5.0
 # per block: other words (None = no label), extra points (text, x, y, level; x = land to water, y = along the bank, None = level of the model there) and moved points
 SPECIAL = {
@@ -107,6 +112,36 @@ def points(b, J, special):
     return out + [(t.replace("{z}", "%.2f" % (lev(x, y) if z is None else z)), (x, y, lev(x, y) if z is None else z), True) for t, x, y, z in more]
 
 
+def key_map(x0, y0, w, px, now=None, grow=1.0):
+    """svg of the masterplan strip, w pixels wide, with a numbered dot at every block; the block of the picture is black"""
+    import re
+    im = Image.open(MAP)
+    f, a, bx, by, d = w / im.size[0], *MAP_PX
+    src = open(os.path.join(HERE, "scripts", "bergama_edge_blocks_v2.py"), encoding="utf-8").read()
+    at = {k: (float(e), float(n)) for k, e, n in re.findall(r'"(\w+)": dict\(at=\(([\d.]+), ([\d.]+)\)', src)}
+    M = np.linalg.inv([[.294267, -.349519], [-.349519, -.294267]])
+    s = ['<image x="%.1f" y="%.1f" width="%.1f" height="%.1f" xlink:href="data:image/jpeg;base64,%s"/>' % (x0, y0, w, im.size[1] * f, base64.b64encode(open(MAP, "rb").read()).decode())]
+    for k in sorted(NUMBER, key=lambda k: k == now):
+        q = M @ (np.array(at[k]) - (29777.7454, 32934.0166)) * a
+        x, y, on = x0 + (q[0] - bx) / d * f, y0 + (q[1] - by) / d * f, k == now
+        r = (1.75 if on else 1.35) * grow * px
+        s.append('<circle cx="%.1f" cy="%.1f" r="%.2f" fill="#%s" stroke="#%s" stroke-width="%.2f"/><text x="%.1f" y="%.1f" text-anchor="middle" font-family="%s, Arial, sans-serif" font-weight="600" font-size="%.1f" fill="#%s">%d</text>'
+                 % (x, y, r, INK if on else "ffffff", "ffffff" if on else INK, 0.2 * grow * px, x, y + 0.36 * r * 1.25, FONT, 1.25 * r, "ffffff" if on else INK, NUMBER[k]))
+    # north arrow, flow and scale in the free corner at the lower right of the strip
+    n = M @ (0, 1.0); n /= np.hypot(*n); g = grow * px
+    cx, cy, bar = x0 + w - 5 * g, y0 + im.size[1] * f + 2.2 * g, 500 / math.hypot(.294267, .349519) * a / d * f
+    s.append('<path d="M%.1f %.1fL%.1f %.1f" stroke="#%s" stroke-width="%.2f"/><path d="M%.1f %.1fL%.1f %.1fL%.1f %.1fZ" fill="#%s"/>' % (
+        cx - n[0] * 1.8 * g, cy - n[1] * 1.8 * g, cx + n[0] * 1.0 * g, cy + n[1] * 1.0 * g, INK, 0.2 * g,
+        cx + n[0] * 2.4 * g, cy + n[1] * 2.4 * g, cx + (n[0] * .8 - n[1] * .7) * g, cy + (n[1] * .8 + n[0] * .7) * g, cx + (n[0] * .8 + n[1] * .7) * g, cy + (n[1] * .8 - n[0] * .7) * g, INK))
+    t = '<text x="%%.1f" y="%.1f" text-anchor="%%s" font-family="%s, Arial, sans-serif" font-size="%.1f" fill="#%s">%%s</text>' % (cy + 0.7 * g, FONT, 2.0 * g, INK)
+    s.append(t % (cx + 2.6 * g, "start", "N"))
+    x2 = cx - 6 * g
+    s.append('<path d="M%.1f %.1fH%.1f" stroke="#%s" stroke-width="%.2f"/>' % (x2 - bar, cy, x2, INK, 0.3 * g) + t % (x2 - bar - 1.2 * g, "end", "500 m"))
+    x3 = x2 - bar - 14 * g
+    s.append('<path d="M%.1f %.1fH%.1fM%.1f %.1fl%.1f %.1fl%.1f %.1f" stroke="#%s" stroke-width="%.2f" fill="none"/>' % (x3 - 9 * g, cy, x3, x3 - 1.2 * g, cy - 0.9 * g, 1.2 * g, 0.9 * g, -1.2 * g, 0.9 * g, INK, 0.25 * g) + t % (x3 - 10.2 * g, "end", "River flow"))
+    return s, im.size[1] * f + 5 * g
+
+
 def label(name, folder):
     b = pickle.load(open(os.path.join(CACHE, "block_%s.pkl" % name), "rb"))
     J = json.load(open(os.path.join(CACHE, name, "scene.json"), encoding="utf-8"))
@@ -136,13 +171,15 @@ def label(name, folder):
             placed.append((x, v))
             done.append((t, x, y, v, w))
     y0, y1 = min([0] + [v - 1.3 * size for _, _, _, v, _ in done]), max([Hp] + [v + 0.8 * size for _, _, _, v, _ in done])
-    y0 -= 2.6 * TITLE_MM * px                            # room for the title
     x1 = max([W] + [x + w + size for _, x, _, _, w in done])
+    strip = key_map(size, 0, x1 - 2 * size, px, name)[1] if KEY else 0
+    y0 -= 2.6 * TITLE_MM * px + strip                    # room for the title and the map
     buf = io.BytesIO(); im.save(buf, "PNG")
     s = ['<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="%.2fmm" height="%.2fmm" viewBox="0 %.1f %.1f %.1f">' % (x1 / px, (y1 - y0) / px, y0, x1, y1 - y0),
          '<rect x="0" y="%.1f" width="%.1f" height="%.1f" fill="#ffffff"/>' % (y0, x1, y1 - y0),
          '<image width="%d" height="%d" xlink:href="data:image/png;base64,%s"/>' % (W, Hp, base64.b64encode(buf.getvalue()).decode())]
     s.append('<text x="%.1f" y="%.1f" font-family="%s, Arial, sans-serif" font-weight="600" font-size="%.1f" fill="#%s">%s</text>' % (size, y0 + 1.5 * TITLE_MM * px, FONT, TITLE_MM * px, INK, TITLE[name]))
+    s += key_map(size, y0 + 2.4 * TITLE_MM * px, x1 - 2 * size, px, name)[0] if KEY else []
     for t, x, y, v, w in done:
         s.append('<path d="M%.1f %.1fV%.1f" stroke="#%s" stroke-width="%.2f" stroke-dasharray="0 %.2f" stroke-linecap="round" fill="none"/><circle cx="%.1f" cy="%.1f" r="%.2f" fill="#ffffff" stroke="#%s" stroke-width="%.2f"/>'
                  % (x, y, v, INK, 0.25 * px, 0.75 * px, x, y, 0.55 * px, INK, 0.2 * px))
