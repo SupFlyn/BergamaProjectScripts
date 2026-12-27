@@ -14,7 +14,7 @@ sys.path[:0] = [str(pathlib.Path(__file__).parent), str(GUIDE)]
 import tapir_build as t  # noqa: E402
 
 CUT_LAYER = "BGA Cutting planes (hidden)"
-OUT = pathlib.Path(r"C:\Users\Administrator\Downloads\Bergama\output\site_ground_up16\logs")
+OUT = pathlib.Path(r"C:\Users\Administrator\Downloads\Bergama\Archicad\02_site\site_ground_up24\logs")
 src, project = pathlib.Path(sys.argv[1]), sys.argv[2]
 rest = sys.argv[3:]
 port = int(rest.pop(0)) if rest and rest[0].isdigit() else 19723
@@ -114,6 +114,10 @@ def check(name, guids, want, tolerance=0.02):
 t.open_project(project, port)
 data = json.loads(src.read_text(encoding="utf-8"))
 layers, materials = attributes("Layer"), attributes("BuildingMaterial")
+FILL = "BGA Terrain filled outside"                         # own layer, so that the master can hide it where the surroundings have their own ground
+if FILL not in layers:
+    t.tapir("CreateLayers", {"layerDataArray": [{"name": FILL, "isHidden": False}]})
+    layers = attributes("Layer")
 used = [i for p in parts if p not in ("delete", "objects") for i in data.get(p, [])]
 missing = sorted({i["layer"] for i in used} - layers.keys()) + sorted({i["material"] for i in used if "material" in i} - materials.keys())
 if missing:
