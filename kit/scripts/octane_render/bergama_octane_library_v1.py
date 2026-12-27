@@ -1,0 +1,208 @@
+# -*- coding: utf-8 -*-
+"""Bergama: models of the render library with Octane materials.  v1, 28 Dec 2026.  Used by bergama_octane_blocks_v5.py, no run of its own.
+Lib(folder, tree, pic, plain, log): .load(key) = mesh in metres with its materials;  .stones(...) = scanned rocks in the places of our own stones, moss on the foot of the big ones"""
+import bpy, json, math, os, random
+import numpy as np
+from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
+import bergama_library_table_v1 as T
+
+BIG = 1.0                                                   # metres: stones this long or longer get moss
+MOSS_TILE, MOSS_FULL, MOSS_END = 0.5, 0.10, 0.45            # picture width in m; moss full up to this share of the visible height, gone at that one
+
+
+class Lib:
+    def __init__(self, folder, tree, pic, plain, log):
+        self.dir, self.tree, self.pic, self.plain, self.log = folder, tree, pic, plain, log
+        self.kit, self.mats, self.meshes = json.load(open(os.path.join(folder, "kit.json"), encoding="utf-8")), {}, {}
+
+    def material(self, name, M, moss=False):
+        key = (name, moss)
+        if key in self.mats:
+            return self.mats[key]
+        f = lambda q: os.path.join(self.dir, M[q])
+        stone = name.startswith("btq_Rock")                 # the alpha of a scanned rock is its roughness, not a hole
+        if M.get("clear"):
+            m, nt, u = self.tree("lib_" + name)
+            old = u.outputs[0].links[0].to_socket
+            s = nt.nodes.new("OctaneSpecularMaterial")
+            s.inputs["Index of refraction"].default_value, s.inputs["Roughness"].default_value, s.inputs["Fake shadows"].default_value = 1.5, M["rough"], True
+            s.inputs["Transmission"].default_value, s.inputs["Thin wall"].default_value = tuple(M["color"]), True
+            nt.links.new(s.outputs[0], old); nt.nodes.remove(u)
+        elif not M.get("col"):
+            m = self.plain("lib_" + name, M.get("color") or (.5, .5, .5), min(M["rough"], .9), M["metal"])
+        else:
+            m, nt, u = self.tree("lib_" + name + ("_moss" if moss else ""))
+            new, link = nt.nodes.new, nt.links.new
+            c = self.pic(nt, f("col"), False).outputs["Texture out"]
+            if moss:                                        # stone x (1 - share) + moss x share; the share lies in the second UV set, the moss picture in the third
+                parts = []
+                for path, uv, base in ((self.share(True), 2, c), (self.share(False), 2, None)):
+                    n, p, k = self.pic(nt, path, True), new("OctaneMeshUVProjection"), new("OctaneMultiplyTexture")
+                    p.inputs["UV set"].default_value = uv
+                    link(p.outputs[0], n.inputs["Projection"])
+                    if base is None:
+                        g, r = self.pic(nt, os.path.join(self.dir, "tex", "bq_Moss_Diffuse.jpg"), False), new("OctaneMeshUVProjection")
+                        r.inputs["UV set"].default_value = 3
+                        link(r.outputs[0], g.inputs["Projection"]); base = g.outputs["Texture out"]
+                    link(base, k.inputs["Texture 1"]); link(n.outputs["Texture out"], k.inputs["Texture 2"]); parts.append(k)
+                a = new("OctaneAddTexture")
+                link(parts[0].outputs["Texture out"], a.inputs["Texture 1"]); link(parts[1].outputs["Texture out"], a.inputs["Texture 2"])
+                c = a.outputs["Texture out"]
+            link(c, u.inputs["Albedo"])
+            u.inputs["Roughness"].default_value = .85 if stone else min(max(M["rough"], .3), .9)
+            u.inputs["Specular"].default_value = .35 if stone or M["rough"] > .7 else 1.0
+            if M.get("nor"):
+                link(self.pic(nt, f("nor"), True).outputs["Texture out"], u.inputs["Normal"])
+            elif M.get("bump") and not M.get("alpha"):
+                link(self.pic(nt, f("bump"), True, True).outputs["Texture out"], u.inputs["Bump"])
+                u.inputs["Bump height"].default_value = .004
+            if M.get("alpha") and not stone:
+                link(self.pic(nt, f("alpha"), True, True).outputs["Texture out"], u.inputs["Opacity"])
+                k = new("OctaneMultiplyTexture")            # light through the leaf
+                link(c, k.inputs["Texture 1"]); k.inputs["Texture 2"].default_value = .5
+                link(k.outputs["Texture out"], u.inputs["Transmission"])
+                u.inputs["Transmission type"].default_value = "Thin wall (diffuse)"
+        self.mats[key] = m
+        return m
+
+    def load(self, key):
+        """mesh of a model; None with a FLAG line when the kit lacks it"""
+        k = T.full(self.kit, key)
+        if k is None:
+            self.log("FLAG library: no model " + key)
+            return None
+        if k not in self.meshes:
+            with bpy.data.libraries.load(os.path.join(self.dir, self.kit[k]["file"])) as (a, b):
+                b.objects = a.objects
+            me = b.objects[0].data
+            rows = list(self.kit[k]["materials"].items())    # same order as the slots
+            if len(rows) != len(me.materials):
+                self.log("FLAG library: %s has %d slots, the table %d" % (k, len(me.materials), len(rows)))
+            for i, (n, M) in enumerate(rows[:len(me.materials)]):
+                me.materials[i] = self.material(n, M)
+            for o in b.objects:
+                bpy.data.objects.remove(o)
+            me.name = "lib_" + k
+            self.meshes[k] = me
+        return self.meshes[k]
+
+    def share(self, stone):
+        """picture of the share of stone or moss over the height (v) and around the rock (u), with an uneven edge"""
+        p = os.path.join(self.dir, "tex", "share_%s.png" % ("stone" if stone else "moss"))
+        n, h = 1024, 512
+        t, r = np.arange(n) / n * 2 * np.pi, np.random.RandomState(4)
+        v, edge = (np.arange(h)[:, None] + .5) / h, np.zeros((h, n))
+        for f in range(1, 40):                              # closes round the rock
+            edge += np.sin(f * t + r.rand() * 6.28 + 5 * np.sin(np.arange(h) / h * f * .8 + r.rand() * 6.28)[:, None]) / f ** .7
+        edge *= .11 / edge.std()
+        q = np.clip((MOSS_END - v - edge) / (MOSS_END - MOSS_FULL) + .15, 0, 1)
+        q = q * q * (3 - 2 * q)
+        q = 1 - q if stone else q
+        i = bpy.data.images.new("share", n, h, alpha=False, is_data=True)
+        i.pixels.foreach_set(np.repeat(q[..., None], 4, 2).astype(np.float32).ravel())
+        i.filepath_raw, i.file_format = p, "PNG"
+        i.save(); bpy.data.images.remove(i)
+        return p
+
+    def stones(self, obs, land, half, put, col):
+        """obs: meshes with many loose stones of ours (removed at the end); land: ground meshes; put(mesh, matrix) places a stone, big ones become objects of their own in col"""
+        rnd = random.Random(11)
+        A = [(me, *box(me)) for me in (self.load(k) for k in T.STONES) if me]
+        P = [(me, *box(me)) for me in (self.load(k) for k in T.PEBBLES) if me]
+        if not A or not P:
+            return
+        ground = [BVHTree.FromPolygons([v.co for v in o.data.vertices], [p.vertices[:] for p in o.data.polygons]) for o in land]
+        def level(x, y):
+            z = [q[0].z for q in (t.ray_cast(Vector((x, y, 100)), Vector((0, 0, -1))) for t in ground) if q[0] is not None]
+            return max(z) if z else None
+        n, big, moved = 0, 0, 0
+        for o in obs:
+            co, tri = triangles(o.data)
+            for q in pieces(co, tri):
+                lo, hi = q.min(0), q.max(0)
+                mid = (lo + hi) / 2
+                w, V = np.linalg.eigh(np.cov((q[:, :2] - mid[:2]).T))
+                yaw = math.atan2(V[1, 1], V[0, 1])          # long axis of our stone
+                r = (q[:, :2] - mid[:2]) @ V
+                L = float(np.ptp(r[:, 1]))
+                me, a, b = rnd.choice(P if L < .16 else A)
+                size = b - a
+                s, turn = L / float(max(size[0], size[1])), 0.0 if size[0] >= size[1] else math.pi / 2
+                R = Matrix.Rotation(yaw - turn + (math.pi if rnd.random() < .5 else 0), 4, "Z")
+                c = R @ Vector(((a[0] + b[0]) / 2 * s, (a[1] + b[1]) / 2 * s, 0))
+                M = Matrix.Translation((mid[0] - c.x, mid[1] - c.y, hi[2] - b[2] * s)) @ R @ Matrix.Diagonal((s, s, s, 1))      # top at the height of our stone
+                e = np.array([M @ Vector((x, y, 0)) for x in (a[0], b[0]) for y in (a[1], b[1])])[:, :2]
+                go = np.minimum(0, half - e.max(0)) + np.maximum(0, -half - e.min(0))      # stays inside the block
+                if np.abs(go).max() > 0:
+                    moved += 1
+                    M = Matrix.Translation((go[0], go[1], 0)) @ M
+                n += 1
+                if L < BIG:
+                    put(me, M)
+                    continue
+                big += 1
+                self.mossy(me, M, level, "boulder_%d" % big, col)
+        for o in obs:
+            bpy.data.objects.remove(o)
+        self.log("stones: %d of the library in our places, %d of them 1 m or longer with moss, %d pulled in at the outline" % (n, big, moved))
+
+    def mossy(self, src, M, level, name, col):
+        me = src.copy()
+        me.transform(M)
+        me.name = name
+        co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
+        ix = np.empty(len(me.loops), np.int32); me.loops.foreach_get("vertex_index", ix)
+        lo, hi = co.min(0), co.max(0)
+        g = np.linspace(0, 1, 9)                            # ground under the rock on a 9 x 9 grid
+        Z = np.array([[level(float(lo[0] + (hi[0] - lo[0]) * i), float(lo[1] + (hi[1] - lo[1]) * j)) or np.nan for i in g] for j in g])
+        Z = np.where(np.isnan(Z), np.nanmin(Z) if np.isfinite(Z).any() else lo[2], Z)
+        x, y = ((co[:, k] - lo[k]) / max(hi[k] - lo[k], 1e-6) * 8 for k in (0, 1))
+        i, j = np.minimum(x.astype(int), 7), np.minimum(y.astype(int), 7)
+        fx, fy = x - i, y - j
+        z = (Z[j, i] * (1 - fx) + Z[j, i + 1] * fx) * (1 - fy) + (Z[j + 1, i] * (1 - fx) + Z[j + 1, i + 1] * fx) * fy
+        up = np.clip((co[:, 2] - z) / max(float((co[:, 2] - z).max()), .1), .002, .998)
+        a = np.arctan2(co[:, 1] - (lo[1] + hi[1]) / 2, co[:, 0] - (lo[0] + hi[0]) / 2) / (2 * np.pi)
+        u = a[ix].reshape(-1, 3)                            # all faces are triangles
+        u = np.where(u.max(1, keepdims=True) - u < .5, u, u + 1).ravel()
+        me.uv_layers.new(name="up").data.foreach_set("uv", np.stack([u, up[ix]], 1).astype(np.float32).ravel())
+        nz = np.empty(len(me.polygons) * 3, np.float32); me.polygons.foreach_get("normal", nz)
+        ax, c = np.repeat(np.abs(nz.reshape(-1, 3)).argmax(1), 3), co[ix] / MOSS_TILE
+        me.uv_layers.new(name="moss").data.foreach_set("uv", np.stack([np.where(ax == 0, c[:, 1], c[:, 0]), np.where(ax == 2, c[:, 1], c[:, 2])], 1).astype(np.float32).ravel())
+        k = src.name[4:]
+        for i, (n, q) in enumerate(self.kit[k]["materials"].items()):
+            me.materials[i] = self.material(n, q, True)
+        col.objects.link(bpy.data.objects.new(name, me))
+
+
+def box(me):
+    co = np.empty(len(me.vertices) * 3, np.float32)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    return co.min(0), co.max(0)
+
+
+def triangles(me):
+    me.calc_loop_triangles()
+    co, t = np.empty(len(me.vertices) * 3, np.float32), np.empty(len(me.loop_triangles) * 3, np.int32)
+    me.vertices.foreach_get("co", co); me.loop_triangles.foreach_get("vertices", t)
+    return co.reshape(-1, 3), t.reshape(-1, 3)
+
+
+def pieces(co, tri):
+    """points of every loose stone"""
+    _, i = np.unique(np.round(co / 2e-4).astype(np.int64), axis=0, return_inverse=True)
+    t = i.ravel()[tri]
+    L = np.arange(t.max() + 1)
+    while True:
+        m, N = L[t].min(1), L.copy()
+        for k in range(3):
+            np.minimum.at(N, t[:, k], m)
+        N = N[N]
+        if (N == L).all():
+            break
+        L = N
+    g = np.repeat(L[t[:, 0]], 3)
+    o = np.argsort(g, kind="stable")
+    P = co[tri.ravel()[o]]
+    return np.split(P, np.flatnonzero(np.diff(g[o])) + 1)

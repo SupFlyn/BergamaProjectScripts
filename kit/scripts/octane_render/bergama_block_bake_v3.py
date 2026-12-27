@@ -13,7 +13,7 @@ import numpy as np
 from PIL import Image
 
 Image.MAX_IMAGE_PIXELS = None
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "Assets")
+ROOT = (os.environ.get("BGA_ASSETS") or os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "Assets"))
 KEY, SCRIPT = sys.argv[1], os.path.abspath(sys.argv[2])
 SRC, OUT = os.path.join(ROOT, "cached", "edge_blocks", KEY), os.path.join(ROOT, "cached", "bergama_octane", "blocks", KEY)
 UEC, PX, SIZE = os.path.join(ROOT, "cached", "bergama_ue5"), 4096, 24.0

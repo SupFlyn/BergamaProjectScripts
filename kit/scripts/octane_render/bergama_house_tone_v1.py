@@ -1,0 +1,62 @@
+# -*- coding: utf-8 -*-
+"""Bergama: light groups of a building picture -> the picture.  v1, 26 Dec 2026.  Plain Python.
+Run    python bergama_house_tone_v1.py <view> <mode> [group=factor ...] [bright=0.30]
+Each lamp group was rendered alone in white: here it gets its strength and colour, then the sum goes through the same film curve as corner and blocks.  bright = middle brightness (log mean) the picture is exposed to.
+Writes output/bergama_octane/house/<view>_<mode>.png, and <view>_<mode>_beside.jpg = Octane above, Unreal test of the same camera below."""
+import os, sys
+import numpy as np
+from PIL import Image
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bergama_unreal_tone_v1 as U
+import bergama_block_tone_v1 as T
+D, N = os.path.join(T.ROOT, "output", "bergama_octane", "house"), os.path.join(T.ROOT, "output", "bergama_ue5", "nil")
+VIEW, MODE = sys.argv[1:3]
+SET = {  # group -> (share of the picture's light, colour in kelvin or linear colour); shares are of the mean light of the whole picture
+    "begum_hall": {"ref": os.path.join(N, "la1_58", "begum_glass_I1.png"), "wb": 3500.0, "bright": 0.27,
+                   "groups": {"lamps": (0.65, 3000.0), "pools": (0.45, 2900.0), "wall": (0.10, 3000.0), "rooms": (0.10, 3000.0), "outside": (0.012, 2900.0), "sky": (0.04, (0.85, 0.95, 1.05)), "seen": (0.07, (1.0, 1.0, 1.0)), "glow": (0.05, 2800.0)}},
+    "hub_hall": {"ref": os.path.join(N, "n3_r13_58", "hub_I6.png"), "wb": 5900.0, "bright": 0.20,
+                 "groups": {"sun": (0.30, 4300.0), "sky": (0.14, (1.0, 1.0, 1.0)), "fill": (0.50, 5000.0), "seen": (0.03, (1.0, 1.0, 1.0)), "rooms": (0.004, 4200.0)}},
+    "hub_title": {"ref": "", "wb": 6000.0, "bright": 0.22, "groups": {"sun": (0.50, 4600.0), "sky": (0.36, (1.0, 1.0, 1.0)), "seen": (0.20, (1.0, 1.0, 1.0)), "rooms": (0.012, 3000.0)}},
+    "begum_title": {"ref": "", "wb": 6000.0, "bright": 0.22, "groups": {"sun": (0.50, 4600.0), "sky": (0.36, (1.0, 1.0, 1.0)), "seen": (0.20, (1.0, 1.0, 1.0)), "rooms": (0.012, 3000.0), "lamps": (0.01, 2800.0), "glow": (0.004, 2800.0)}},
+    "n6_cafe": {"ref": os.path.join(N, "n8_r4_58", "n6v122_I8.png"), "wb": 5900.0, "bright": 0.20, "groups": {"sun": (0.5, 4600.0), "sky": (0.4, (1.0, 1.0, 1.0)), "seen": (0.2, (1.0, 1.0, 1.0)), "rooms": (0.0, 3500.0)}},
+    "n6_title": {"ref": "", "wb": 6000.0, "bright": 0.22, "groups": {"sun": (0.50, 4600.0), "sky": (0.36, (1.0, 1.0, 1.0)), "seen": (0.20, (1.0, 1.0, 1.0)), "rooms": (0.012, 3000.0)}},
+}[VIEW]
+Y = np.array([0.2126, 0.7152, 0.0722])
+
+
+def kelvin(K):
+    u = (0.860117757 + 1.54118254e-4 * K + 1.28641212e-7 * K * K) / (1 + 8.42420235e-4 * K + 7.08145163e-7 * K * K)
+    v = (0.317398726 + 4.22806245e-5 * K + 4.20481691e-8 * K * K) / (1 - 2.89741816e-5 * K + 1.61456053e-7 * K * K)
+    x, y = 3 * u / (2 * u - 8 * v + 4), 2 * v / (2 * u - 8 * v + 4)
+    return np.clip(np.array([[3.2404542, -1.5371385, -0.4985314], [-0.9692660, 1.8760108, 0.0415560], [0.0556434, -0.2040259, 1.0572252]]) @ np.array([x / y, 1.0, (1 - x - y) / y]), 0, None)
+
+
+opt = dict(a.split("=") for a in sys.argv[3:])
+s = None
+for g, (share, col) in SET["groups"].items():
+    f = os.path.join(D, "%s_%s_%s.npy" % (VIEW, MODE, g))
+    if not os.path.isfile(f):
+        print("FLAG light group %s missing" % g)
+        continue
+    a = np.load(f)[..., :3].astype(np.float64)
+    m = float((a @ Y).mean())
+    c = np.array(kelvin(col) if np.isscalar(col) else col, float)
+    share *= float(opt.get(g, 1))
+    print("group %-8s mean light %.5g, share %.3f, colour %s" % (g, m, share, (c / (c @ Y)).round(2).tolist()))
+    if m > 0:
+        a = a / m * share * (c / (c @ Y))
+        s = a if s is None else s + a
+L = np.exp(np.log(np.maximum(s @ Y, 1e-6)).mean())
+s *= float(opt.get("bright", SET["bright"])) / L
+h, w = s.shape[:2]
+p = U.picture(s, 6.2, SET["wb"], (0.90, 1.05, 1.0, 1.0, 1.0), 1600, 0.3, 0.2)
+im = Image.fromarray((np.clip(p, 0, 1) * 255 + 0.5).astype(np.uint8))
+out = os.path.join(D, "%s_%s" % (VIEW, MODE))
+im.save(out + ".png")
+print("picture %d x %d, mean %s, burnt out %.2f %%, black %.2f %%" % (w, h, p.mean((0, 1)).round(3).tolist(), 100 * (p.min(-1) > .99).mean(), 100 * (p.max(-1) < .02).mean()))
+if os.path.isfile(SET["ref"]):
+    r = Image.open(SET["ref"]).convert("RGB")
+    r = r.resize((w, round(r.height * w / r.width)), Image.LANCZOS)
+    b = Image.new("RGB", (w, h + r.height + 12), "white")
+    b.paste(im, (0, 0)); b.paste(r, (0, h + 12))
+    b.save(out + "_beside.jpg", quality=92)
