@@ -41,7 +41,7 @@ Options: --node N6|N1|N5  --key N6|HUB|BEGUM  --mirror (the master instance is m
 import glob, json, math, os, re, sys, time, urllib.request
 
 VERSION = "v1.1"
-BG = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+BG = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 OUT = os.path.join(BG, "output", "node_context")
 
 # node box centres (survey m) = the middles of Aras's hand-drawn boxes (13 Dec 04:17 UTC), 230 m along the drawing's x
@@ -141,8 +141,8 @@ def newest(paths):
 
 
 def links_row(key):
-    f = newest([os.path.join(BG, "output", "linked_buildings", "master_links.json"),
-                os.path.join(BG, "Project Files", "output", "linked_buildings", "master_links.json")])
+    f = newest([os.path.join(BG, "cached", "linked_buildings", "master_links.json"),
+                os.path.join(BG, "cached", "linked_buildings", "master_links.json")])
     if not f:
         sys.exit("master_links.json not found under %s\\(Project Files\\)output\\linked_buildings: build the proposal "
                  "with AcBuild v2.20cm or newer first." % BG)
@@ -168,8 +168,8 @@ def guess_key(path):
 
 
 def site_files():
-    roots = [os.path.join(BG, "Project Files", "archicad"), os.path.join(BG, "archicad"),
-             os.path.join(BG, "Project Files", "output"), os.path.join(BG, "output")]
+    roots = [os.path.join(BG, "archicad"), os.path.join(BG, "archicad"),
+             os.path.join(BG, "output"), os.path.join(BG, "output")]
     out = []
     for name, pat in SITE:
         given = arg("--" + name.lower())
@@ -452,8 +452,8 @@ def main():
     # merge height: site story 0 (taken as 0.00, AcBuild's template) lands at -(floor) under this file's story 0
     J_origin = (0.0, 0.0)
     try:
-        f = newest([os.path.join(BG, "output", "linked_buildings", "master_links.json"),
-                    os.path.join(BG, "Project Files", "output", "linked_buildings", "master_links.json")])
+        f = newest([os.path.join(BG, "cached", "linked_buildings", "master_links.json"),
+                    os.path.join(BG, "cached", "linked_buildings", "master_links.json")])
         J_origin = tuple(json.load(open(f, encoding="utf-8")).get("origin") or (0.0, 0.0))
     except Exception:
         pass

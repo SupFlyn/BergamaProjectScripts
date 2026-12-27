@@ -22,7 +22,7 @@ import time
 import urllib.request
 
 HOME = os.path.expanduser("~")
-ROOT = os.path.join(HOME, "Downloads", "Bergama")
+ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(HOME, "Downloads", "Bergama"))
 LOG_DIR = os.path.join(ROOT, "logs")
 BOARD_JSON = os.path.join(ROOT, "cached", "n6_building", "n6_board_data.json")
 ZFAV = "Zone Label - Framed"

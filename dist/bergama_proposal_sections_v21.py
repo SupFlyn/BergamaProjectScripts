@@ -62,7 +62,7 @@ NEW IN (revision 30 Oct, T6, booklet p12; the version number is set at the end o
     garden wall. W4: crest walk, bike lane and tree corridor, a ramp on a berm to a viewing terrace above Q500, steps
     to the boardwalk. Faded trees behind every cut (R16). Key map on the M4 base with the study area.
   * D1: two sheets from one geometry: Bergama_proposal_sections_A.pdf (style b, vector) and ..._A_style_a.pdf (style
-    a, cutouts from Downloads/Bergama/Data/cutouts/); crops suffixed _a / _b (unsuffixed = b). Legend inside ps_all.
+    a, cutouts from Downloads/Bergama/Assets/cutouts/); crops suffixed _a / _b (unsuffixed = b). Legend inside ps_all.
     v13 (Aras 31 Oct, booklet p12): style a only, ONE sheet Bergama_proposal_sections_A.pdf, plain crop ids.
 NEW IN v14 (round 2 critique, Aras 31 Oct, booklet p12; R2-A modules): nobody in the water except on stepping stones,
   back trees on the cut ground and never over the water, mixed planting groups on depth layers, designed sky, all
@@ -168,7 +168,7 @@ STYLES = (("a", "A"),)                                # v13 (Aras 31 Oct): style
 #   Downloads/Bergama/cached/<name>/           caches, results other scripts read, any other working file
 #   Downloads/Bergama/cached/booklet/<name>/   the script's booklet assets (blocks.json, results, images);
 #                                              the booklet's own leftovers in cached/booklet/
-BERGAMA_ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+BERGAMA_ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 
 
 def bg_output(name):
@@ -1144,7 +1144,7 @@ def bergama_data(name, _c={}):
     from another version of this script stops the script with a message saying which file to copy."""
     import os as _os, hashlib as _hl
     if not _c:
-        p_ = _os.path.join(_os.path.expanduser("~"), "Downloads", "Bergama", "Data", "bergama_proposal_sections_data.py")
+        p_ = _os.path.join(("D:\\Bergama" if _os.path.isdir("D:\\Bergama\\scripts") else _os.path.join(_os.path.expanduser("~"), "Downloads", "Bergama")), "Data", "bergama_proposal_sections_data.py")
         if not _os.path.isfile(p_):
             raise RuntimeError("Data file missing: copy bergama_proposal_sections_data.py from the run kit's Data folder into " + _os.path.dirname(p_))
         with open(p_, encoding="utf-8", newline="") as f_:
@@ -1498,7 +1498,7 @@ import os as _bm_os
 import json as _bm_json
 import math as _bm_math
 
-BASEMAP_FILE = _bm_os.path.join(_bm_os.path.expanduser("~"), "Downloads", "Bergama", "cached", "basemap",
+BASEMAP_FILE = _bm_os.path.join(("D:\\Bergama" if _bm_os.path.isdir("D:\\Bergama\\scripts") else _bm_os.path.join(_bm_os.path.expanduser("~"), "Downloads", "Bergama")), "cached", "basemap",
                                 "basemap.json")
 BASEMAP_FORMAT = 2               # round 5 (S2): 2 = buildings carry "fabric" and "annex", land cover adds grass / shrub
 BASEMAP_FORMATS_READ = (1, 2)    # a format 1 file (written before round 5) still reads: key maps then draw one house
@@ -5324,7 +5324,7 @@ def load_palette(dirs, log):
                 log.append(u"WARNING: palette file {} not read ({}); embedded v1.4 colours used".format(p, ex))
     return u"embedded palette v1.4 colours"
 
-DATA_DIR = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "Data")   # 25 Oct: every data file here
+DATA_DIR = os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "Data")   # 25 Oct: every data file here
 
 # v20 (round 6, Q9): the sketch engine and data/SKETCH_SRC.py are back (restored from f93d84b); the agriculture
 # script's p17 plant ladder includes the same SKETCH_SRC read-only.

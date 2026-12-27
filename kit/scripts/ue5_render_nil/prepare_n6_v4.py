@@ -7,7 +7,7 @@ import json, os, shutil, struct
 import numpy as np
 B = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 IFC, PPL = os.path.join(B, "cached", "bergama_ue5", "ifc"), os.path.join(B, "cached", "bergama_ue5", "people")
-SRC = os.path.join(B, "Project Files", "output", "n6_export_v122_build4_2026-12-25", "n6_v122")
+SRC = os.path.join(B, "output", "n6_export_v122_build4_2026-12-25", "n6_v122")
 KEY = os.path.join(IFC, "n6v122")
 for e in (".glb", ".rooms.json"):
     if not os.path.isfile(KEY + e) or os.path.getsize(KEY + e) != os.path.getsize(SRC + e) or os.path.getmtime(KEY + e) != os.path.getmtime(SRC + e):

@@ -412,7 +412,7 @@ _SIL_CUT = {}
 
 
 def sil_cut_dir():
-    return _sil_os.path.join(_sil_os.path.expanduser("~"), "Downloads", "Bergama", "Data", "cutouts")
+    return _sil_os.path.join(("D:\\Bergama" if _sil_os.path.isdir("D:\\Bergama\\scripts") else _sil_os.path.join(_sil_os.path.expanduser("~"), "Downloads", "Bergama")), "Assets", "cutouts")
 
 
 def sil_cut_library():

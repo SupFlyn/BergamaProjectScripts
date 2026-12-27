@@ -1,6 +1,6 @@
 # which real hour lets the sun reach the floor/tables of the hub hall: hub building, site surfaces, site trees as ellipsoids
 import json,sys,math,datetime,numpy as np
-sys.path.insert(0,"C:/Users/Nil/Downloads/Bergama/Project Files/scripts")
+sys.path.insert(0,"C:/Users/Nil/Downloads/Bergama/scripts")
 import bergama_ue5_library_shelves_v1 as L
 I="C:/Users/Nil/Downloads/Bergama/cached/bergama_ue5/ifc/"
 LAT,LON,TZ,ROT=39.11952,27.18381,3.0,math.radians(310.094)

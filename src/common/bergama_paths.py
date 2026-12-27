@@ -4,7 +4,7 @@
 #   Downloads/Bergama/cached/<name>/           caches, results other scripts read, any other working file
 #   Downloads/Bergama/cached/booklet/<name>/   the script's booklet assets (blocks.json, results, images);
 #                                              the booklet's own leftovers in cached/booklet/
-BERGAMA_ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+BERGAMA_ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 
 
 def bg_output(name):

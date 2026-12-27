@@ -120,7 +120,7 @@ Component: Rhino 8 > Grasshopper > Python 3 Script (the board builder places it 
   output log / done   as every Bergama script
 Reads  ~/Downloads/Bergama/scripts/bergama_basemap_v*.py              (the newest: the drawing code)
        ~/Downloads/Bergama/Data/bergama_style.json                     (the style table)
-       ~/Downloads/Bergama/Data/assets/masterlastversion.svg           (his plan)
+       ~/Downloads/Bergama/Assets/plan_sources/masterlastversion.svg           (his plan)
        ~/Downloads/Bergama/cached/bergama_basemap/basemap_layers.json  (the survey, written by Basemap)
        ~/Downloads/Bergama/cached/bergama_basemap/streets.json         (the street bands, written by Basemap)
 Writes ~/Downloads/Bergama/output/bergama_plan_base/Masterplan.pdf, Masterplan_A0.pdf          (file 1: our way)
@@ -138,7 +138,7 @@ OUT_FOLDER = "bergama_plan_base"
 LOG_NAME = "bergama_plan_base_log.txt"
 GH_INPUTS = {"scale": "int 500..10000 = 2000"}
 
-PLAN_SVG = os.path.join("Data", "assets", "masterlastversion.svg")
+PLAN_SVG = os.path.join("Assets", "plan_sources", "masterlastversion.svg")
 PLAN_KEEP = ("plan_open_ground", "plan_soft_ground", "plan_planted", "plan_planted_underlay", "plan_water",
              "plan_wet_edge", "plan_reed", "plan_trees")   # v11 (Aras 13 Nov 12:28-12:30 UTC): the only layers of his plan drawn inside the red line; None = the whole plan
 KEEP_COUNTS = {"plan_open_ground": ("meadow",), "plan_soft_ground": ("soft_ground",), "plan_planted": ("planted",),
@@ -209,7 +209,7 @@ CREDIT_ASIS = (u"The site as it is: the survey (buildings, road edges, water, tr
                u"OpenStreetMap contributors, else backs read from Esri World Imagery (Maxar, 1 Mar 2023), about +-5 m. Inside the red line the same look as the masterplan, nothing of the plan.")
 
 # ---- folders (same in every script) ----
-BERGAMA_ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+BERGAMA_ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 OUT_DIR = os.path.join(BERGAMA_ROOT, "output", OUT_FOLDER)
 CACHE_DIR = os.path.join(BERGAMA_ROOT, "cached", OUT_FOLDER)
 LOG_DIR = os.path.join(BERGAMA_ROOT, "logs")

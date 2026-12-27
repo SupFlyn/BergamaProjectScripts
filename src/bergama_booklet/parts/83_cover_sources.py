@@ -105,7 +105,7 @@ def bk_cover(doc, n, lines):
 
 
 def _bk_cutout_sources():
-    p_ = os.path.join(BERGAMA_ROOT, "Data", "cutouts", "cutouts.json")
+    p_ = os.path.join(BERGAMA_ROOT, "Assets", "cutouts", "cutouts.json")
     try:
         with open(p_, encoding="utf-8") as f_:
             d_ = json.load(f_).get("cutouts") or {}

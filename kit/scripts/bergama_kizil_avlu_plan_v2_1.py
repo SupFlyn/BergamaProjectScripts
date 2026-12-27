@@ -21,7 +21,7 @@ Outputs: Downloads/Bergama/output/kizil_avlu_plan/
 """
 import json, math, os, sys, urllib.request
 
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 OUT = os.path.join(ROOT, "output", "kizil_avlu_plan")
 PROJECT = "Bergama_Kizil_Avlu_plan"                  # the open file's name must hold this
 ORIGIN = (30300.0, 31800.0)

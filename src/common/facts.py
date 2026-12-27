@@ -11,7 +11,7 @@ _FACT_CACHE = {}
 
 def _fact_home(*p):
     import os as _o
-    return _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama", *p)
+    return _o.path.join(("D:\\Bergama" if _o.path.isdir("D:\\Bergama\\scripts") else _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama")), *p)
 
 
 # results files other scripts write (new place first, then where older versions wrote them)

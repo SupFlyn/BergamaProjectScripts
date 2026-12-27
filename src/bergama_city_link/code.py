@@ -182,7 +182,7 @@ def write_log(text):
     return text
 
 # all files under Downloads/Bergama/ (Aras rule, 24 Oct)
-BERGAMA = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+BERGAMA = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 CL_FOLDER = "Bergama_city_link_analysis"   # v9: cached/booklet/<this>/items.json and cached/<this>/ (no output/ folder: C2)
 RES_DIR = bg_cache(CL_FOLDER)             # 27 Oct: city_link_results.json (the board and masterplan read it)
 OUT_JSON = "city_link_results.json"

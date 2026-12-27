@@ -12,7 +12,7 @@ sections too i said leave the boxes for them" = each node keeps two EMPTY labell
 slided"; N6 cuts through the N6 building (wireframe v5 /mnt/project-files/urban_board_B_2026-12-13/); 01:49 UTC
 "can you do the board in desktop start".
 
-Run on the master Downloads\\Bergama\\Project Files\\archicad\\Bergama_AC_v2.20*.pln (hotlinks proposal, context,
+Run on the master Downloads\\Bergama\\archicad\\Bergama_AC_v2.20*.pln (hotlinks proposal, context,
 canopies, N6, hub, Begum). Nothing is drawn into the model: boxes, labels, legend, scale bars and
 north arrow are layout elements; plans are drawings of the floor plan; 3D views are saved 3D window pictures.
   py -3 bergama_urban_board_v1.py [views] [shots] [layout] [pdf] [--port N]   (no stage = all)
@@ -25,7 +25,7 @@ Log: Downloads\\Bergama\\logs\\urban_board_<time>.txt
 """
 import glob, json, math, os, sys, time, urllib.request
 
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 OUT_DIR = os.path.join(ROOT, "output", "urban_board")
 LOG_DIR = os.path.join(ROOT, "logs")
 TAG = "urban_board"
@@ -133,8 +133,8 @@ def tree(kind):
 # ---------------- geometry ----------------
 def origin():
     """Archicad = survey - origin, read live from the master's link record (AcBuild master_links.json)"""
-    for p in (os.path.join(ROOT, "Project Files", "output", "linked_buildings", "master_links.json"),
-              os.path.join(ROOT, "output", "linked_buildings", "master_links.json")):
+    for p in (os.path.join(ROOT, "cached", "linked_buildings", "master_links.json"),
+              os.path.join(ROOT, "cached", "linked_buildings", "master_links.json")):
         if os.path.exists(p):
             o = json.load(open(p, encoding="utf-8")).get("origin")
             if o:

@@ -93,7 +93,7 @@ from PIL import Image
 
 VERSION = "v1.9"
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 OUT = os.path.join(ROOT, "output", "seasons_cut")
 CACHE = os.path.join(ROOT, "cached", "seasons_cut")
 LOGD = os.path.join(ROOT, "logs")

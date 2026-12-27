@@ -142,7 +142,7 @@ import os, csv, json, math, glob, time, shutil, datetime, urllib.request, random
 import unreal
 
 VERSION = "v1.91"
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 UEC = os.path.join(ROOT, "cached", "bergama_ue5")
 TEX_DIR, VEG_DIR, HDR_DIR, IFC_DIR = (os.path.join(UEC, x) for x in ("textures", "plants_polyhaven", "hdri", "ifc"))
 OUT_DIR = os.path.join(ROOT, "output", "bergama_ue5")

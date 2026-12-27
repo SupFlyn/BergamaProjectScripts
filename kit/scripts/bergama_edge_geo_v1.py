@@ -5,7 +5,7 @@ import numpy as np
 import mapbox_earcut as earcut
 import manifold3d as m3
 
-WORK = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "cached", "edge_blocks")
+WORK = os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "cached", "edge_blocks")
 OX, OY = 30300.0, 31800.0
 
 

@@ -10,7 +10,7 @@ Lines also go to logs/bergama_seo_off_log.txt.
 """
 import json, os, time, urllib.request
 
-_BG = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+_BG = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 ROOT = os.path.join(_BG, "Project Files") if os.path.isdir(os.path.join(_BG, "Project Files", "scripts")) else _BG
 LOG = os.path.join(ROOT, "logs", "bergama_seo_off_log.txt")
 

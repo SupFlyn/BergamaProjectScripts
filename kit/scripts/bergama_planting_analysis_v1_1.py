@@ -40,7 +40,7 @@ SOLO_GAP_M = 15.0                                 # ... and no other tree within
 SAMPLE_M = 1.5                                    # edge sampling step for distances (m)
 
 # ---- Bergama folders (template block, SCRIPT_STANDARD §9) ----
-BERGAMA_ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+BERGAMA_ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 
 
 def bg_output(name):
@@ -58,7 +58,7 @@ def bg_logs(*sub):
 DATA_DIR = os.path.join(BERGAMA_ROOT, "Data")
 LOG_DIR = bg_logs()
 OUT_SVG = os.path.join(DATA_DIR, "analysis", "planting_analysis.svg")
-AGACLAR = os.path.join(DATA_DIR, "assets", "agaclar.svg")
+AGACLAR = os.path.join(DATA_DIR, "..", "Assets", "plan_sources", "agaclar.svg")
 
 # species (bergama_plant_sheet_v1_2.py PLA_SPECIES, as on board v9): name, latin, turkish, layer, crown m, h m, leaf habit
 SPECIES = {

@@ -9,7 +9,7 @@
 Archicad coordinates = survey minus (30300, 31800)."""
 import collections, json, os, pickle, sys, time, urllib.request
 
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 WORK = os.path.join(ROOT, "cached", "edge_blocks")
 LOG = os.path.join(ROOT, "logs", "edge_blocks_log.txt")
 OX, OY = 30300.0, 31800.0

@@ -29,7 +29,7 @@ LOG_NAME = "bergama_page01_free_log.txt"
 GH_INPUTS = {"scale": "int 0..30000 = 0"}
 COMMON = os.path.join("Data", "bergama_pages_common.py")
 PHOTO_DATA = os.path.join("Data", "selinus_board_data.py")
-BERGAMA_ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+BERGAMA_ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 OUT_DIR = os.path.join(BERGAMA_ROOT, "output", OUT_FOLDER)
 CACHE_DIR = os.path.join(BERGAMA_ROOT, "cached", OUT_FOLDER)
 LOG_DIR = os.path.join(BERGAMA_ROOT, "logs")

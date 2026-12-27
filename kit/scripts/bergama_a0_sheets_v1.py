@@ -23,8 +23,8 @@ import pymupdf as fitz
 VERSION = "a0_sheets v1"
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "..", "Data")
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
-FR = os.path.join(ROOT, "Project Files", "output", "final_review")
+ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
+FR = os.path.join(ROOT, "output", "final_review")
 MM = 72 / 25.4
 CAP = 0.716                       # capital height / font size, Arial
 LOG = []

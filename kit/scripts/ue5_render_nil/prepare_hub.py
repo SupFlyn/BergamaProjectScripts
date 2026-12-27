@@ -8,7 +8,7 @@ import json, os, shutil, struct
 import numpy as np
 B = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 IFC, OLD = os.path.join(B, "cached", "bergama_ue5", "ifc"), os.path.join(B, "cached", "bergama_ue5", "ifc_before_hub_final2")
-SRC = os.path.join(B, "Project Files", "output", "hub_export_2026-12-25", "hub_final2")
+SRC = os.path.join(B, "output", "hub_export_2026-12-25", "hub_final2")
 DX, DY = 10.0, -3.0
 os.makedirs(OLD, exist_ok=True)
 for n in ("hub.glb", "hub.rooms.json"):

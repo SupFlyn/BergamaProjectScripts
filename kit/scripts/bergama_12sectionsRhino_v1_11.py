@@ -35,7 +35,7 @@ NEW IN (revision 30 Oct, T6, booklet p12; the version number is set at the end o
     garden wall. W4: crest walk, bike lane and tree corridor, a ramp on a berm to a viewing terrace above Q500, steps
     to the boardwalk. Faded trees behind every cut (R16). Key map on the M4 base with the study area.
   * D1: two sheets from one geometry: Bergama_proposal_sections_A.pdf (style b, vector) and ..._A_style_a.pdf (style
-    a, cutouts from Downloads/Bergama/Data/cutouts/); crops suffixed _a / _b (unsuffixed = b). Legend inside ps_all.
+    a, cutouts from Downloads/Bergama/Assets/cutouts/); crops suffixed _a / _b (unsuffixed = b). Legend inside ps_all.
     v13 (Aras 31 Oct, booklet p12): style a only, ONE sheet Bergama_proposal_sections_A.pdf, plain crop ids.
 NEW IN v14 (round 2 critique, Aras 31 Oct, booklet p12; R2-A modules): nobody in the water except on stepping stones,
   back trees on the cut ground and never over the water, mixed planting groups on depth layers, designed sky, all
@@ -138,7 +138,7 @@ STYLES = (("a", "A"),)                                # v13 (Aras 31 Oct): style
 #   Downloads/Bergama/cached/<name>/           caches, results other scripts read, any other working file
 #   Downloads/Bergama/cached/booklet/<name>/   the script's booklet assets (blocks.json, results, images);
 #                                              the booklet's own leftovers in cached/booklet/
-BERGAMA_ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+BERGAMA_ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 
 
 def bg_output(name):
@@ -909,7 +909,7 @@ def bergama_data(name, _c={}):
     from another version of this script stops the script with a message saying which file to copy."""
     import os as _os, hashlib as _hl
     if not _c:
-        p_ = _os.path.join(_os.path.expanduser("~"), "Downloads", "Bergama", "Data", "bergama_12sectionsRhino_data.py")
+        p_ = _os.path.join(("D:\\Bergama" if _os.path.isdir("D:\\Bergama\\scripts") else _os.path.join(_os.path.expanduser("~"), "Downloads", "Bergama")), "Data", "bergama_12sectionsRhino_data.py")
         if not _os.path.isfile(p_):
             raise RuntimeError("Data file missing: copy bergama_12sectionsRhino_data.py from the run kit's Data folder into " + _os.path.dirname(p_))
         with open(p_, encoding="utf-8", newline="") as f_:
@@ -3328,7 +3328,7 @@ def hr_library():
     if "lib" in _HR_LIB:
         return _HR_LIB["lib"]
     lib = {}
-    p = _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama", "Data", "assets_hires.json")
+    p = _o.path.join(("D:\\Bergama" if _o.path.isdir("D:\\Bergama\\scripts") else _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama")), "Data", "assets_hires.json")
     if _o.path.exists(p):
         try:
             with open(p, "r") as fh:
@@ -4502,7 +4502,7 @@ import os as _bm_os
 import json as _bm_json
 import math as _bm_math
 
-BASEMAP_FILE = _bm_os.path.join(_bm_os.path.expanduser("~"), "Downloads", "Bergama", "cached", "basemap",
+BASEMAP_FILE = _bm_os.path.join(("D:\\Bergama" if _bm_os.path.isdir("D:\\Bergama\\scripts") else _bm_os.path.join(_bm_os.path.expanduser("~"), "Downloads", "Bergama")), "cached", "basemap",
                                 "basemap.json")
 BASEMAP_FORMAT = 1
 BASEMAP_MARGIN = 250.0           # m: the extent reaches this far beyond the farthest REACH place
@@ -7082,7 +7082,7 @@ def load_palette(dirs, log):
                 log.append(u"WARNING: palette file {} not read ({}); embedded v1.4 colours used".format(p, ex))
     return u"embedded palette v1.4 colours"
 
-DATA_DIR = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "Data")   # 25 Oct: every data file here
+DATA_DIR = os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "Data")   # 25 Oct: every data file here
 
 # v10: the sketch engine and data/SKETCH_SRC.py are no longer included (the sections are drawn to the level table in
 # parts/70_sections.py); data/SKETCH_SRC.py stays in the repo because bergama_agriculture_alternatives includes it.
@@ -11626,11 +11626,11 @@ def ts_cutout(key, n=0, depth=0):
     if lib is None:
         lib = {}
         try:
-            with open(os.path.join(DATA_DIR, "cutouts", "cutouts.json"), encoding="utf-8") as f:
+            with open(os.path.join(DATA_DIR, "..", "Assets", "cutouts", "cutouts.json"), encoding="utf-8") as f:
                 js = json.load(f).get("cutouts", {})
             for k_, v in js.items():
                 vs = v if isinstance(v, list) else [v]
-                lib[k_] = [e for e in vs if os.path.isfile(os.path.join(DATA_DIR, "cutouts", e.get("file", "")))]
+                lib[k_] = [e for e in vs if os.path.isfile(os.path.join(DATA_DIR, "..", "Assets", "cutouts", e.get("file", "")))]
         except Exception as ex:
             TS_LOG.append(u"FLAG asset library Data/cutouts/cutouts.json not read (%s): no people, no rushes" % ex)
         _TS_CUT["lib"] = lib
@@ -11639,7 +11639,7 @@ def ts_cutout(key, n=0, depth=0):
         return None
     e = es[n % len(es)]
     f_ = (e.get("depth") or {}).get(str(depth)) if depth else None
-    p = os.path.join(DATA_DIR, "cutouts", f_ if f_ and os.path.isfile(os.path.join(DATA_DIR, "cutouts", f_)) else e["file"])
+    p = os.path.join(DATA_DIR, "..", "Assets", "cutouts", f_ if f_ and os.path.isfile(os.path.join(DATA_DIR, "..", "Assets", "cutouts", f_)) else e["file"])
     sz = _TS_CUT.get(p)
     if sz is None:
         with open(p, "rb") as f:
@@ -12170,7 +12170,7 @@ TS_KM_STRIP_PX = 2800                       # px, width of the cached render of 
 TS_KM_PAD = 0.12                            # crop margin round the cut lines, share of their extent
 TS_KM_DIR = os.path.join(BERGAMA, "cached", TS_FOLDER)
 TS_KM_CROPS = os.path.join(BERGAMA, "cached", "bergama_node_crops")
-TS_KM_SVG = os.path.join(BERGAMA, "Data", "assets", "plan", "master.svg")
+TS_KM_SVG = os.path.join(BERGAMA, "Assets", "plan_sources", "plan", "master.svg")
 TS_KM_WA = os.path.join(BERGAMA, "cached", "bergama_basemap", "basemap_layers.json")
 TS_KM_BROWSERS = (r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
                   r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
@@ -12266,7 +12266,7 @@ def ts_km_render(key, box, log):
 # master.pdf, saved from Illustrator, placed as it is), drawn by MuPDF (PyMuPDF in the PC's own Python, as pages_common
 # v3.47 places it) cut exactly to the site_alan strip; no browser. His PDF page = master.svg's artboard (or his 15 Nov
 # 16:15 artboard, moved by TS_KM_ALTS = pages_common PC_MP_ALTS).
-TS_KM_PDF = os.path.join(BERGAMA, "Data", "assets", "plan", "master.pdf")
+TS_KM_PDF = os.path.join(BERGAMA, "Assets", "plan_sources", "plan", "master.pdf")
 TS_KM_ALTS = [[6253.1098633, 2551.1811024, 77.0473228, -111.6092991]]
 TS_KM_HELPER = r"""
 import sys, json

@@ -897,7 +897,7 @@ def clean_path(v, name):
     return s
 
 
-DATA_DIR = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "Data")   # 25 Oct: every data file here
+DATA_DIR = os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "Data")   # 25 Oct: every data file here
 
 
 def data_file(name):
@@ -1095,7 +1095,7 @@ def bergama_data(name, _c={}):
     from another version of this script stops the script with a message saying which file to copy."""
     import os as _os, hashlib as _hl
     if not _c:
-        p_ = _os.path.join(_os.path.expanduser("~"), "Downloads", "Bergama", "Data", "selinus_board_data.py")
+        p_ = _os.path.join(("D:\\Bergama" if _os.path.isdir("D:\\Bergama\\scripts") else _os.path.join(_os.path.expanduser("~"), "Downloads", "Bergama")), "Data", "selinus_board_data.py")
         if not _os.path.isfile(p_):
             raise RuntimeError("Data file missing: copy selinus_board_data.py from the run kit's Data folder into " + _os.path.dirname(p_))
         with open(p_, encoding="utf-8", newline="") as f_:
@@ -7169,7 +7169,7 @@ ENV_PATH = clean_path(inp("env_path", None), "env_path") or data_file("bergama_e
 #   Downloads/Bergama/cached/<name>/           caches, results other scripts read, any other working file
 #   Downloads/Bergama/cached/booklet/<name>/   the script's booklet assets (blocks.json, results, images);
 #                                              the booklet's own leftovers in cached/booklet/
-BERGAMA_ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+BERGAMA_ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 
 
 def bg_output(name):
@@ -21133,7 +21133,7 @@ def fig_library():
     if "lib" in _FIG_LIB:
         return _FIG_LIB["lib"]
     lib = {}
-    root = _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama", "Data")
+    root = _o.path.join(("D:\\Bergama" if _o.path.isdir("D:\\Bergama\\scripts") else _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama")), "Data")
     for p in (_o.path.join(root, "figures_A1.json"), _o.path.join(root, "figures", "figures_A1.json")):
         if _o.path.exists(p):
             try:
@@ -26554,7 +26554,7 @@ import os as _bm_os
 import json as _bm_json
 import math as _bm_math
 
-BASEMAP_FILE = _bm_os.path.join(_bm_os.path.expanduser("~"), "Downloads", "Bergama", "cached", "basemap",
+BASEMAP_FILE = _bm_os.path.join(("D:\\Bergama" if _bm_os.path.isdir("D:\\Bergama\\scripts") else _bm_os.path.join(_bm_os.path.expanduser("~"), "Downloads", "Bergama")), "cached", "basemap",
                                 "basemap.json")
 BASEMAP_FORMAT = 2               # round 5 (S2): 2 = buildings carry "fabric" and "annex", land cover adds grass / shrub
 BASEMAP_FORMATS_READ = (1, 2)    # a format 1 file (written before round 5) still reads: key maps then draw one house
@@ -31609,7 +31609,7 @@ _SIL_CUT = {}
 
 
 def sil_cut_dir():
-    return _sil_os.path.join(_sil_os.path.expanduser("~"), "Downloads", "Bergama", "Data", "cutouts")
+    return _sil_os.path.join(("D:\\Bergama" if _sil_os.path.isdir("D:\\Bergama\\scripts") else _sil_os.path.join(_sil_os.path.expanduser("~"), "Downloads", "Bergama")), "Assets", "cutouts")
 
 
 def sil_cut_library():
@@ -32577,7 +32577,7 @@ PLA_TONE_LOG = {}                 # "numpy" / "lut" / failure -> count
 
 def pla_img_dir():
     import os as _o
-    return _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama", "Data", "plants")
+    return _o.path.join(("D:\\Bergama" if _o.path.isdir("D:\\Bergama\\scripts") else _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama")), "Data", "plants")
 
 
 def pla_images(on=True):
@@ -33689,7 +33689,7 @@ def hr_library():
     if "lib" in _HR_LIB:
         return _HR_LIB["lib"]
     lib = {}
-    p = _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama", "Data", "assets_hires.json")
+    p = _o.path.join(("D:\\Bergama" if _o.path.isdir("D:\\Bergama\\scripts") else _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama")), "Data", "assets_hires.json")
     if _o.path.exists(p):
         try:
             with open(p, "r") as fh:
@@ -44169,12 +44169,12 @@ HER21_WALK_MM = 1.5            # mm: the stream walk (the loop's spine), white d
 HER21_CASE_MM = 0.5            # mm: a white casing this much wider than a loop line (separates it from the base)
 HER21_NEAT_MM = 0.25 * 25.4 / 72.0     # G17: the map's neatline, 0.25 pt
 HER21_NORTH_MM = 5.0           # v59 (G-R4-9): the north arrow's height (north_items, no plate)
-# Photos: Downloads/Bergama/Data/heritage_photos/ holds (a) the own site photos by their file names below (copied
+# Photos: Downloads/Bergama/Assets/heritage_photos/ holds (a) the own site photos by their file names below (copied
 # from revision_2026-10-29/T1/photos/files/; no credit, D13) and (b) the Commons set from Aras's other account
 # (Bergama_assets_2026-10.zip unpacked here: photos.csv + its photo files, beside it or in photos/). photos.csv
 # columns read: file, place, credit (or "credit line"); other columns are ignored. The place column is matched to
 # the places below by their aliases (Turkish letters folded).
-HER21_PHOTO_DIR = os.path.join(DATA_DIR, "heritage_photos")
+HER21_PHOTO_DIR = os.path.join(DATA_DIR, "..", "Assets", "heritage_photos")
 HER21_PHOTO_CSV = "photos.csv"
 HER21_GONDOLA_TOP = (30460.0, 33003.0)     # Teleferik top station, OSM node 2295928363 (h03 Q3), h01 §0 lat/lon fit
 HER21_K5 = (30294.0, 31792.0)              # Üç Kemer Köprüsü (K5), h01 §0 survey frame / §5 P09

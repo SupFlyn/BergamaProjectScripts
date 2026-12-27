@@ -13,7 +13,7 @@ Check it worked: the log ends "views N, drawings M, saved"; in Archicad, Options
 """
 import json, os, sys, time, urllib.request
 
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 PEN_SET = u"13 Bergama personal 200"
 TITLE_HEX, TEXT_HEX = "856259", "383A3E"
 URL = None

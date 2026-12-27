@@ -98,7 +98,7 @@ Log: logs/urban_board_svg_<time>.txt
 import os, re, sys, json, time, glob, base64, shutil, subprocess, math
 
 VERSION = "v1.19"  # v1.19 (14 Dec, v1.18 run 08:55: N1-A / N3-A / N4-A were shrunk to 1:2850-1:3650; their ground falls ~44 / ~32 / ~34 m along the cut, more than an 80 mm box holds at 1:500): EVERY section at true 1:500, never scaled: a section taller than its box is shown through a box-high window whose bottom is 2 m under its lowest ground (all the sky the box allows above), FLAG when less than 10 m is left over the highest ground; B2 rows moved: plan row 17 mm up into the empty top band, the view row 18 mm lower, section A row 115 mm (57.5 m), B row 80 mm; v1.18 = v1.18 (Aras 14 Dec 04:24-04:25 UTC, submission day: "for node 1-5-6 we will use the sections we have already", "create pdf board in that sense"): the B2 boxes are FILLED: the 12 post-produced node sections from output\\urban_board\\sections_post\\<cut>.pdf (post v1.4: N2-N4 black silhouettes, N1 / N5 / N6 the full-colour personal buildings; --sec-dir changes the folder) at true 1:500 where they fit the 80 mm box (else the band around the ground at 1:500, else scaled to fit with the real scale in the caption, FLAG), and the ONE node view per node (output\\urban_board\\views\\N?_v2.png, --views-dir) fitted whole in the view row, caption "VIEW FROM THE RIVER"; v1.17 = v1.17 (Aras 14 Dec 03:53 UTC "node photos zoomed in from masterplan, 1:500"): each B2 node close-up also written alone, clean (his masterplan only, no frame, cut lines or names): output\\urban_board\\node_plans_1to500\\N?_plan_1to500.pdf + .png (300 dpi); v1.16
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 CDIR = os.path.join(ROOT, "cached", "bergama_urban_board")
 OUT = os.path.join(ROOT, "output", "urban_board")
 LOGD = os.path.join(ROOT, "logs")
@@ -169,14 +169,14 @@ def log(s):
 def find_svg():
     if "--svg" in sys.argv:
         return sys.argv[sys.argv.index("--svg") + 1]
-    p = os.path.join(ROOT, "Data", "assets", "plan", "B19_setB_layers130svg.svg")
+    p = os.path.join(ROOT, "Assets", "plan_sources", "plan", "B19_setB_layers130svg.svg")
     if os.path.isfile(p):
         return p
     dl = os.path.dirname(ROOT)
     for d, _, fs in os.walk(dl):
         if "B19_setB_layers130svg.svg" in fs:
             return os.path.join(d, "B19_setB_layers130svg.svg")
-    p = os.path.join(ROOT, "Data", "assets", "plan", "B19_setB_layers123-son.svg")
+    p = os.path.join(ROOT, "Assets", "plan_sources", "plan", "B19_setB_layers123-son.svg")
     if os.path.isfile(p):
         log("FLAG layers130svg not found on this PC: using MasterplanBase's B19_setB_layers123-son.svg (same vectors)")
         return p

@@ -704,7 +704,7 @@ with 3 m and 1.5 m sub lines; storey 4.00 m):
 - NOT VERIFIED: escape distances / number of exits with one outside door per body, ramp rules, stair rules.
 
 Run on the PC with Archicad 30 + Tapir, the target file open:  python bergama_n6_building_v66.py --no-open --port N
-Target Downloads\\Bergama\\output\\n6_building\\Bergama_N6_building_v66.pln = a fresh copy of STAIR_BASE
+Target Downloads\\Bergama\\Archicad\\04_buildings\\N6\\n6_building\\Bergama_N6_building_v66.pln = a fresh copy of STAIR_BASE
 (--base <file>; nothing is renamed or moved by this script). Log: Downloads\\Bergama\\logs\\n6_building_v66_<date>.txt
 Keep Archicad free of clicks while it runs (SaveProject fails on "ongoing user input").
 """
@@ -712,8 +712,8 @@ import colorsys, json, math, os, shutil, sys, time, urllib.request
 
 VERSION = "v119"
 HOME = os.path.expanduser("~")
-ROOT = os.path.join(HOME, "Downloads", "Bergama")
-OUT_DIR = os.path.join(ROOT, "output", "n6_building")
+ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(HOME, "Downloads", "Bergama"))
+OUT_DIR = os.path.join(ROOT, "Archicad", "04_buildings", "N6", "n6_building")
 LOG_DIR = os.path.join(ROOT, "logs")
 TARGET = os.path.join(OUT_DIR, "Bergama_N6_building_%s.pln" % VERSION)
 BOARD_JSON = os.path.join(ROOT, "cached", "n6_building", "n6_board_data.json")

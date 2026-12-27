@@ -19,7 +19,7 @@ import json, math, os, sys, urllib.request
 
 VERSION = "v2"
 OFF = (30025.4131, 32284.7501)                          # survey = model + OFF (site_survey_course_2026-10-17)
-HERE = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "output", "heritage")
+HERE = os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "output", "heritage")
 SURF = {                                                # surface: colour (site photos, lifted from the overcast exposure)
     "stone": ("Heritage andesite", "8F857B"), "stone_d": ("Heritage andesite dark", "6F6762"),
     "trim": ("Heritage dressed stone", "A89D90"), "yellow": ("Heritage yellow stone", "C4A77F"),

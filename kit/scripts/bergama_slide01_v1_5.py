@@ -18,7 +18,7 @@ OUT_FOLDER = "bergama_slide01"
 LOG_NAME = "bergama_slide01_log.txt"
 GH_INPUTS = {"text_scale": "float 0.3..1.0 = 0.6"}
 COMMON = os.path.join("Data", "bergama_pages_common.py")
-BERGAMA_ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+BERGAMA_ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 OUT_DIR = os.path.join(BERGAMA_ROOT, "output", OUT_FOLDER)
 LOG_DIR = os.path.join(BERGAMA_ROOT, "logs")
 NAME = "Slide01_Analysis"

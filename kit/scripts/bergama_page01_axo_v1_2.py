@@ -30,7 +30,7 @@ OUT_FOLDER = "bergama_page01_axo"
 LOG_NAME = "bergama_page01_axo_log.txt"
 GH_INPUTS = {"scale": "int 1000..10000 = 2500", "view_from": "int 0..359 = 225", "tilt": "int 20..60 = 35"}
 COMMON = os.path.join("Data", "bergama_pages_common.py")
-BERGAMA_ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+BERGAMA_ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 OUT_DIR = os.path.join(BERGAMA_ROOT, "output", OUT_FOLDER)
 LOG_DIR = os.path.join(BERGAMA_ROOT, "logs")
 NAME = "HeightsAxo"

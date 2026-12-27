@@ -6,19 +6,19 @@ bergama_agriculture_alternatives: Data/bergama_agriculture_alternatives_data.py
 bergama_agriculture_alternatives: cached/Bergama_water_balance_analysis/water_balance_results.json
 bergama_agriculture_alternatives: cached/booklet/selinus_board/items.json
 bergama_agriculture_alternatives: cached/plant_photos/
-bergama_b19_plan: Data/assets/masterlastversion.svg  # r9 hand; v14 drawn 1:1 on p20
+bergama_b19_plan: Assets/plan_sources/masterlastversion.svg  # r9 hand; v14 drawn 1:1 on p20
 bergama_b19_plan: Data/bergama_b19_plan_data.py
 bergama_b19_plan: Data/bergama_osm.osm
 bergama_b19_plan: Data/palette.json
 bergama_b19_plan: cached/basemap/basemap.json
 bergama_b19_plan: cached/selinus_board/city_link_movement.json
 bergama_b19_plan: rhino
-bergama_booklet: Data/cutouts/cutouts.json
-bergama_booklet: Data/heritage_photos/tabak_koprusu_1.jpg
-bergama_booklet: Data/heritage_photos/tabaklar_hamami_1.jpg
-bergama_booklet: Data/heritage_photos/ulu_cami_1.jpg
-bergama_booklet: Data/heritage_photos/ulucami_onu_koprusu_1.jpg
-bergama_booklet: Data/heritage_photos/photos/
+bergama_booklet: Assets/cutouts/cutouts.json
+bergama_booklet: Assets/heritage_photos/tabak_koprusu_1.jpg
+bergama_booklet: Assets/heritage_photos/tabaklar_hamami_1.jpg
+bergama_booklet: Assets/heritage_photos/ulu_cami_1.jpg
+bergama_booklet: Assets/heritage_photos/ulucami_onu_koprusu_1.jpg
+bergama_booklet: Assets/heritage_photos/photos/
 bergama_booklet: cached/booklet/
 bergama_booklet: cached/plants_toned/
 bergama_booklet: cached/selinus_board/_site_photos/
@@ -32,18 +32,18 @@ bergama_city_link: cached/selinus_board/city_context.json
 bergama_city_link: cached/selinus_board/city_link_movement.json
 bergama_city_link: cached/selinus_board/movement_framework.json
 bergama_masterplan: Data/bergama_masterplan_data.py
-bergama_masterplan: Data/cutouts/cutouts.json
-bergama_masterplan: Data/cutouts/rush_1.png
-bergama_masterplan: Data/cutouts/tamarisk_1.png
-bergama_masterplan: Data/cutouts/tamarisk_3.png
+bergama_masterplan: Assets/cutouts/cutouts.json
+bergama_masterplan: Assets/cutouts/rush_1.png
+bergama_masterplan: Assets/cutouts/tamarisk_1.png
+bergama_masterplan: Assets/cutouts/tamarisk_3.png
 bergama_masterplan: Data/figures_A1.json
-bergama_masterplan: Data/heritage_photos/photos.csv
-bergama_masterplan: Data/heritage_photos/photos/1_ucKemer_1.jpg
-bergama_masterplan: Data/heritage_photos/photos/3_tunnels_1.jpg
-bergama_masterplan: Data/heritage_photos/photos/4_kermes_1.jpg
-bergama_masterplan: Data/heritage_photos/tabak_koprusu_1.jpg
-bergama_masterplan: Data/heritage_photos/tabakhane_1.jpg
-bergama_masterplan: Data/heritage_photos/tabaklar_hamami_1.jpg
+bergama_masterplan: Assets/heritage_photos/photos.csv
+bergama_masterplan: Assets/heritage_photos/photos/1_ucKemer_1.jpg
+bergama_masterplan: Assets/heritage_photos/photos/3_tunnels_1.jpg
+bergama_masterplan: Assets/heritage_photos/photos/4_kermes_1.jpg
+bergama_masterplan: Assets/heritage_photos/tabak_koprusu_1.jpg
+bergama_masterplan: Assets/heritage_photos/tabakhane_1.jpg
+bergama_masterplan: Assets/heritage_photos/tabaklar_hamami_1.jpg
 bergama_masterplan: Data/palette.json
 bergama_masterplan: cached/basemap/basemap.json
 bergama_masterplan: cached/booklet/selinus_board/items.json
@@ -51,11 +51,11 @@ bergama_masterplan: cached/selinus_board/city_link_movement.json
 bergama_masterplan: cached/selinus_board/section_link_points.json
 bergama_masterplan: cached/selinus_board/street_cuts.json
 bergama_masterplan: rhino
-bergama_masterplan: Data/assets/masterlastversion.svg  # r9 hand
+bergama_masterplan: Assets/plan_sources/masterlastversion.svg  # r9 hand
 bergama_masterplan: cached/bergama_zone_base/svg_reference.json  # v47.2 units per m
 bergama_plant_sheet: Data/assets_hires.json
 bergama_plant_sheet: Data/figures_A1.json
-bergama_plant_sheet: Data/cutouts/
+bergama_plant_sheet: Assets/cutouts/
 # bergama_planting_analysis: no lines (its test run ended in an ERROR, so it always runs)
 bergama_proposal_sections: Data/bergama_palette.py
 bergama_proposal_sections: Data/bergama_proposal_sections_data.py
@@ -72,14 +72,14 @@ bergama_water_board: cached/Bergama_water_balance_analysis/water_balance_results
 bergama_water_board: cached/basemap/basemap.json
 bergama_water_board: cached/bergama_masterplan/masterplan_results.json
 bergama_water_board: cached/selinus_board/shade_july.json
-bergama_water_board: Data/cutouts/
+bergama_water_board: Assets/cutouts/
 bergama_water_board: cached/plant_photos/
 bergama_water_board: rhino
-bergama_water_board: Data/assets/masterlastversion.svg  # r9 hand
+bergama_water_board: Assets/plan_sources/masterlastversion.svg  # r9 hand
 bergama_water_board: cached/bergama_zone_base/svg_reference.json  # v20.2 units per m
 bergama_zone_base: Data/bergama_zone_base_data.py
 bergama_zone_base: rhino
-bergama_zone_base: Data/assets/masterlastversion.svg  # r9 hand
+bergama_zone_base: Assets/plan_sources/masterlastversion.svg  # r9 hand
 selinus_board: Data/bergama_environment.json
 selinus_board: Data/bergama_landcover_worldcover2021.json
 selinus_board: Data/bergama_osm.osm
@@ -87,8 +87,8 @@ selinus_board: Data/bergama_palette.py
 selinus_board: Data/bergama_places.geojson
 selinus_board: Data/figures_A1.json
 selinus_board: Data/selinus_board_data.py
-selinus_board: Data/cutouts/
-selinus_board: Data/heritage_photos/
+selinus_board: Assets/cutouts/
+selinus_board: Assets/heritage_photos/
 selinus_board: rhino
 selinus_board: Data/bergama_dem_glo30.json  # r9 hand
 bergama_section_from_line: Data/bergama_water_board_data.py  # r9 hand
@@ -104,12 +104,12 @@ bergama_sections: cached/basemap/basemap.json  # hand, 12 Nov (only when the Bas
 bergama_sections: rhino  # hand, 12 Nov (not traced yet)
 bergama_12sectionsRhino: Data/bergama_12sectionsRhino_data.py  # hand, 16 Nov
 bergama_12sectionsRhino: Data/bergama_palette.py  # hand, 16 Nov
-bergama_12sectionsRhino: Data/cutouts/  # hand, 16 Nov
+bergama_12sectionsRhino: Assets/cutouts/  # hand, 16 Nov
 bergama_12sectionsRhino: Data/section_lines.json  # hand, 16 Nov
 bergama_12sectionsRhino: cached/bergama_sections/  # hand, 16 Nov (Sections first)
 bergama_12sectionsRhino: cached/bergama_masterplanbase/masterplan.json  # hand, 16 Nov (v1.2 trees)
 bergama_canopysections: Data/bergama_12sectionsRhino_data.py  # hand, 16 Nov
-bergama_canopysections: Data/cutouts/  # hand, 16 Nov
+bergama_canopysections: Assets/cutouts/  # hand, 16 Nov
 bergama_canopysections: Data/section_lines.json  # hand, 16 Nov
 bergama_canopysections: cached/bergama_masterplanbase/masterplan.json  # hand, 16 Nov
 bergama_basemap: Data/bergama_style.json  # hand, 12 Nov
@@ -118,7 +118,7 @@ bergama_plan_base: Data/selinos_centreline.json  # hand, 12 Nov (the river surfa
 bergama_basemap: Data/section_lines.json  # hand, 12 Nov (only when the model has no section_lines layer)
 bergama_plan_base: scripts/bergama_basemap_v14.py  # hand, 12 Nov (the newest Basemap script = the drawing code)
 bergama_plan_base: Data/bergama_style.json  # hand, 12 Nov
-bergama_plan_base: Data/assets/masterlastversion.svg  # hand, 12 Nov
+bergama_plan_base: Assets/plan_sources/masterlastversion.svg  # hand, 12 Nov
 bergama_plan_base: cached/bergama_basemap/basemap_layers.json  # hand, 12 Nov
 bergama_plan_base: cached/bergama_basemap/streets.json  # hand, 12 Nov
 bergama_plan_base: Data/veg2023.json  # hand, 12 Nov (tree cover of today, for Masterplan_as_is)
@@ -205,7 +205,7 @@ bergama_page_spine: cached/bergama_masterplanbase/masterplan.json  # hand, 14 No
 bergama_page_spine: Data/bergama_osm.osm  # hand, 14 Nov (v2.4: neighbourhood boundaries)
 bergama_page_seasons: Data/bergama_pages_common.py  # hand, 14 Nov
 bergama_page_seasons: Data/bergama_sections_engine.py  # hand, 14 Nov
-bergama_page_seasons: Data/cutouts/  # hand, 14 Nov
+bergama_page_seasons: Assets/cutouts/  # hand, 14 Nov
 bergama_page_seasons: scripts/bergama_sections_v1_6.py  # hand, 14 Nov
 bergama_page_seasons: cached/bergama_sections/cuts.json  # hand, 14 Nov
 bergama_page_seasons: cached/bergama_sections/cuts/  # hand, 14 Nov
@@ -226,14 +226,14 @@ bergama_page05_access: Data/bergama_access_heritage.json  # hand, 14 Nov
 bergama_page05_access: Data/selinos_centreline.json  # hand, 14 Nov
 bergama_page05_access: cached/bergama_mapbase/mapbase.json  # hand, 14 Nov
 bergama_page05_access: cached/bergama_basemap/basemap_layers.json  # hand, 14 Nov
-bergama_masterplanbase: Data/assets/plan/B19_setB_layers259.svg  # hand, 14 Nov (Aras's masterplan; not in git: 135 MB)
+bergama_masterplanbase: Assets/plan_sources/plan/B19_setB_layers259.svg  # hand, 14 Nov (Aras's masterplan; not in git: 135 MB)
 bergama_masterplanbase: cached/bergama_basemap/basemap_layers.json  # hand, 14 Nov
 bergama_masterplanbase: scripts/bergama_mapbase_v1_3.py  # hand, 14 Nov
 bergama_masterplanbase: cached/bergama_mapbase/mapbase.json  # hand, 14 Nov
 bergama_masterplanbase: Data/bergama_pages_common.py  # hand, 14 Nov
 bergama_page01_axo: cached/booklet/selinus_board/items.json  # hand, 14 Nov (v2.0: the booklet p03 axonometric)
 bergama_page01_axo: Data/bergama_dem_glo30.json  # hand, 15 Nov (v2.5: the terrain under the redrawn streets and buildings)
-bergama_page01_axo: Data/cutouts/  # 15 Nov (v3.0: the asset tree cutouts, traced live)
+bergama_page01_axo: Assets/cutouts/  # 15 Nov (v3.0: the asset tree cutouts, traced live)
 bergama_page01_axo: Data/bergama_b19_plan_data.py  # 15 Nov (v3.4: TREE_EMBED, Aras's painted tree symbols)
 bergama_page05_access: scripts/bergama_page_transit_v2_13.py  # hand, 14 Nov
 bergama_page05_access: scripts/bergama_page_transit_v2_14.py  # hand, 14 Nov
@@ -248,7 +248,7 @@ bergama_slide04_systems: Data/bergama_pages_common.py  # hand, 15 Nov
 bergama_slide04_systems: Data/section_lines.json  # hand, 15 Nov
 bergama_slide04_systems: Data/bergama_access_heritage.json  # hand, 15 Nov
 bergama_slide04_systems: Data/selinos_centreline.json  # hand, 15 Nov
-bergama_slide04_systems: Data/assets/plan/master.svg  # hand, 15 Nov
+bergama_slide04_systems: Assets/plan_sources/plan/master.svg  # hand, 15 Nov
 bergama_slide04_systems: Data/water_balance_results_default.json  # hand, 15 Nov
 bergama_slide04_systems: Data/water_balance_key_figures.json  # hand, 15 Nov
 bergama_slide04_systems: cached/bergama_masterplanbase/masterplan.json  # hand, 15 Nov

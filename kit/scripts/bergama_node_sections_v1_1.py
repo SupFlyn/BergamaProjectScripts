@@ -29,7 +29,7 @@ DEPTH 100 m behind the cut = ASSUMED (enough for the grey background houses of h
 import json, math, os, re, sys, time, urllib.request
 
 VERSION = "v1.1b"
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 OUT = os.path.join(ROOT, "output", "urban_board", "sections")
 LOGD = os.path.join(ROOT, "logs")
 SCALE = 500
@@ -113,8 +113,8 @@ def connect():
 
 
 def origin():
-    for p in (os.path.join(ROOT, "Project Files", "output", "linked_buildings", "master_links.json"),
-              os.path.join(ROOT, "output", "linked_buildings", "master_links.json")):
+    for p in (os.path.join(ROOT, "cached", "linked_buildings", "master_links.json"),
+              os.path.join(ROOT, "cached", "linked_buildings", "master_links.json")):
         if os.path.exists(p):
             o = json.load(open(p, encoding="utf-8")).get("origin")
             if o:

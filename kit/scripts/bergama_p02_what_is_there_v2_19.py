@@ -135,7 +135,7 @@ INK = "2C2219"
 PAPER = "F7F5EF"
 # v2.9: FAB, FAB_COM and GROUND_C are MapBase's (the one palette of the set, from the masterplan SVG; Aras 14 Nov 15:20)
 def _mb_colours():
-    found = glob.glob(os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "scripts", "bergama_mapbase_v*.py"))
+    found = glob.glob(os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "scripts", "bergama_mapbase_v*.py"))
     src_ = max(found, key=lambda p: [int(n) for n in re.findall(r"\d+", os.path.basename(p))])
     with open(src_, encoding="utf-8") as f:
         code = f.read()
@@ -210,7 +210,7 @@ CREDIT = (u"Sources: survey Bergama_Altlik.3dm (buildings, floors, walls, road l
           u"survey record).")
 
 # ---- folders (same in every script) ----
-BERGAMA_ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+BERGAMA_ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 OUT_DIR = os.path.join(BERGAMA_ROOT, "output", OUT_FOLDER)
 CACHE_DIR = os.path.join(BERGAMA_ROOT, "cached", OUT_FOLDER)
 LOG_DIR = os.path.join(BERGAMA_ROOT, "logs")

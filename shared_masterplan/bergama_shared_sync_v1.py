@@ -45,7 +45,7 @@ HISTORY_N = 10
 API = "https://api.github.com"
 
 # ---- Bergama folders (template block, SCRIPT_STANDARD §9) ----
-BERGAMA_ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+BERGAMA_ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 
 
 def bg_output(name):
@@ -65,8 +65,8 @@ LOG_DIR = bg_logs()
 SH_DIR = os.path.join(DATA_DIR, SHARED_LOCAL)
 MY_FILE = os.path.join(SH_DIR, "my_masterplan.svg")
 CLOUD_COPY = os.path.join(SH_DIR, "cloud")
-PLAN_DIR = os.path.join(DATA_DIR, "assets", "plan")
-SEED_FILE = os.path.join(DATA_DIR, "assets", "planting_areas_seed.svg")
+PLAN_DIR = os.path.join(DATA_DIR, "..", "Assets", "plan_sources", "plan")
+SEED_FILE = os.path.join(DATA_DIR, "..", "Assets", "plan_sources", "planting_areas_seed.svg")
 SETTINGS_FILE = os.path.join(DATA_DIR, "shared_settings.txt")
 LOCAL_STATE = os.path.join(SH_DIR, "local_state.json")
 

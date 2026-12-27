@@ -21,7 +21,7 @@ Every extent is read live from the model. Log: Downloads\\Bergama\\logs\\persona
 import json, math, os, sys, time, urllib.request
 
 VERSION = "v1.4"   # v1.4 (Aras 14 Dec 00:09 UTC card "v4c"): two-body boards: B/C rows 60 mm lower, bottom row = zone axo | exploded axo per body | mood + V1/V2
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 LOG_DIR = os.path.join(ROOT, "logs")
 PEN_SET = u"13 Bergama personal 200"
 SCALE = 200

@@ -34,7 +34,7 @@ LOG_NAME = "bergama_plant_sheet_log.txt"
 #   Downloads/Bergama/cached/<name>/           caches, results other scripts read, any other working file
 #   Downloads/Bergama/cached/booklet/<name>/   the script's booklet assets (blocks.json, results, images);
 #                                              the booklet's own leftovers in cached/booklet/
-BERGAMA_ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+BERGAMA_ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 
 
 def bg_output(name):
@@ -1552,7 +1552,7 @@ _SIL_CUT = {}
 
 
 def sil_cut_dir():
-    return _sil_os.path.join(_sil_os.path.expanduser("~"), "Downloads", "Bergama", "Data", "cutouts")
+    return _sil_os.path.join(("D:\\Bergama" if _sil_os.path.isdir("D:\\Bergama\\scripts") else _sil_os.path.join(_sil_os.path.expanduser("~"), "Downloads", "Bergama")), "Assets", "cutouts")
 
 
 def sil_cut_library():
@@ -2520,7 +2520,7 @@ PLA_TONE_LOG = {}                 # "numpy" / "lut" / failure -> count
 
 def pla_img_dir():
     import os as _o
-    return _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama", "Data", "plants")
+    return _o.path.join(("D:\\Bergama" if _o.path.isdir("D:\\Bergama\\scripts") else _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama")), "Data", "plants")
 
 
 def pla_images(on=True):
@@ -3632,7 +3632,7 @@ def hr_library():
     if "lib" in _HR_LIB:
         return _HR_LIB["lib"]
     lib = {}
-    p = _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama", "Data", "assets_hires.json")
+    p = _o.path.join(("D:\\Bergama" if _o.path.isdir("D:\\Bergama\\scripts") else _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama")), "Data", "assets_hires.json")
     if _o.path.exists(p):
         try:
             with open(p, "r") as fh:
@@ -4403,7 +4403,7 @@ def fig_library():
     if "lib" in _FIG_LIB:
         return _FIG_LIB["lib"]
     lib = {}
-    root = _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama", "Data")
+    root = _o.path.join(("D:\\Bergama" if _o.path.isdir("D:\\Bergama\\scripts") else _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama")), "Data")
     for p in (_o.path.join(root, "figures_A1.json"), _o.path.join(root, "figures", "figures_A1.json")):
         if _o.path.exists(p):
             try:

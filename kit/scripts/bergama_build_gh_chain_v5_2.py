@@ -48,7 +48,7 @@ GH_LABEL = "BoardBuilder"
 REPO = "SupFlyn/BergamaProjectScripts"
 BRANCH = "main"
 KIT = "kit"
-BASE = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+BASE = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 SCRIPTS_DIR = os.path.join(BASE, "scripts")
 DATA_DIR = os.path.join(BASE, "Data")
 CACHE_DIR = os.path.join(BASE, "cached", "bergama_build_gh_chain")
@@ -110,11 +110,14 @@ def _blob_sha(path):
 
 
 def local_path(rel):
-    """kit/scripts/x -> scripts/x, kit/Data/a/b -> Data/a/b, None for anything else"""
+    """kit/scripts/x -> scripts/x, kit/Data/a/b -> Data/a/b (27 Dec: assets, cutouts, heritage_photos -> Assets), else None"""
     parts = rel.split("/")
     if len(parts) >= 3 and parts[0] == KIT and parts[1] == "scripts" and len(parts) == 3:
         return os.path.join(SCRIPTS_DIR, parts[2])
     if len(parts) >= 3 and parts[0] == KIT and parts[1] == "Data":
+        sub = {"assets": "plan_sources", "cutouts": "cutouts", "heritage_photos": "heritage_photos"}.get(parts[2])
+        if sub and len(parts) > 3:
+            return os.path.join(BASE, "Assets", sub, *parts[3:])
         return os.path.join(DATA_DIR, *parts[2:])
     return None
 
@@ -204,7 +207,7 @@ def download(log):
     for n in missing:
         log.append("FLAG on the checklist but not in the cloud: " + n)
     for n in need:
-        if not n.endswith("/") and not os.path.isfile(os.path.join(BASE, *n.split("/"))):
+        if not n.endswith("/") and not os.path.isfile(local_path(KIT + "/" + n) or ""):
             log.append("FLAG still missing on this PC: " + n)
     if tree.get("truncated"):
         log.append("FLAG GitHub cut the file list short: some files may be missing")

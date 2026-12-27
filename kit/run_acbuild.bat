@@ -4,6 +4,7 @@ rem Starts scripts\bergama_run_acbuild.py in windowless Python (pyw, newest Pyth
 rem It runs the newest scripts\bergama_acbuild_v*.py; only on an ERROR a window comes to the front (bold red + log folder).
 rem Live progress: logs\bergama_acbuild_progress.txt   Full log at the end: logs\bergama_acbuild_site_log.txt
 cd /d "%~dp0"
+if not exist "scripts\" cd ..
 if exist "Project Files\scripts\bergama_run_acbuild.py" (
   start "" pyw -3 "Project Files\scripts\bergama_run_acbuild.py"
 ) else (

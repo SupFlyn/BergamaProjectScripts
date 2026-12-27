@@ -11,7 +11,7 @@ Check: the log lists elements per type and the vector; afterwards the block's 3D
 """
 import json, os, sys, time, urllib.request
 
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 TYPES = ["Wall", "Slab", "Roof", "Column", "Beam", "Zone", "Object", "Lamp", "Stair", "Railing", "CurtainWall", "Shell",
          "Morph", "Mesh", "Opening", "Label", "Hatch", "Line", "PolyLine", "Text", "Dimension"]
 URL = None

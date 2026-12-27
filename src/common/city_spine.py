@@ -68,7 +68,7 @@ EVENTS = dict(n=8, name="Summer bed events", where="Dry bed beside the 4 m water
 
 # the site board's own vote (selinus_board v34+, city_link_movement.json; it runs before both scripts)
 SPINE_MV_FILES = [os.path.join(bg_cache("selinus_board"), "city_link_movement.json"),
-                  os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "output", "selinus_board",
+                  os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "output", "selinus_board",
                                "city_link_movement.json")]
 
 

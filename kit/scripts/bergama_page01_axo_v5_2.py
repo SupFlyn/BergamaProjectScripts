@@ -26,7 +26,7 @@ OUT_FOLDER = "bergama_page01_axo"
 LOG_NAME = "bergama_page01_axo_log.txt"
 GH_INPUTS = {}
 COMMON = os.path.join("Data", "bergama_pages_common.py")
-BERGAMA_ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+BERGAMA_ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 OUT_DIR = os.path.join(BERGAMA_ROOT, "output", OUT_FOLDER)
 LOG_DIR = os.path.join(BERGAMA_ROOT, "logs")
 SRC = os.path.join(BERGAMA_ROOT, "cached", "booklet", "selinus_board", "items.json")
@@ -1336,7 +1336,7 @@ def _trace_png(path):
 
 def tree_traces(log):
     """{name: {"main": trace, "d1": trace}} for TREE_SET, from Data/cutouts (cached until a PNG changes)"""
-    src = os.path.join(BERGAMA_ROOT, "Data", "cutouts")
+    src = os.path.join(BERGAMA_ROOT, "Assets", "cutouts")
     cp = os.path.join(os.path.dirname(CACHE), "tree_traces.json")
     try:
         with open(cp, encoding="utf-8") as f:

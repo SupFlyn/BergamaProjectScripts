@@ -706,7 +706,7 @@ def fig_library():
     if "lib" in _FIG_LIB:
         return _FIG_LIB["lib"]
     lib = {}
-    root = _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama", "Data")
+    root = _o.path.join(("D:\\Bergama" if _o.path.isdir("D:\\Bergama\\scripts") else _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama")), "Data")
     for p in (_o.path.join(root, "figures_A1.json"), _o.path.join(root, "figures", "figures_A1.json")):
         if _o.path.exists(p):
             try:

@@ -50,7 +50,7 @@ API = "https://api.github.com"
 UPLOADS = "https://uploads.github.com"
 
 # ---- Bergama folders (template block, SCRIPT_STANDARD §9) ----
-BERGAMA_ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+BERGAMA_ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 
 
 def bg_logs(*sub):
@@ -64,9 +64,9 @@ MY_FILE = os.path.join(SH_DIR, "my_masterplan.svg")      # the file you open and
 BASE_FILE = os.path.join(SH_DIR, "last_combined.svg")    # the combined file this PC synced last
 CLOUD_COPY = os.path.join(SH_DIR, "cloud")
 CONFLICT_DIR = os.path.join(SH_DIR, "conflicts")
-PLAN_DIR = os.path.join(DATA_DIR, "assets", "plan")
+PLAN_DIR = os.path.join(DATA_DIR, "..", "Assets", "plan_sources", "plan")
 PLAN_FILE = os.path.join(PLAN_DIR, "masterplan_latest.svg")
-SEED_FILE = os.path.join(DATA_DIR, "assets", "planting_areas_seed.svg")
+SEED_FILE = os.path.join(DATA_DIR, "..", "Assets", "plan_sources", "planting_areas_seed.svg")
 SETTINGS_FILE = os.path.join(DATA_DIR, "shared_settings.txt")
 LOCAL_STATE = os.path.join(SH_DIR, "local_state.json")
 HASH_CACHE = os.path.join(SH_DIR, "hash_cache.json")

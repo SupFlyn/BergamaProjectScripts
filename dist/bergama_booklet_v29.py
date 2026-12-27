@@ -171,7 +171,7 @@ G9_LINE_ART = True                           # v19 (G9): False keeps the line ar
 #   Downloads/Bergama/cached/<name>/           caches, results other scripts read, any other working file
 #   Downloads/Bergama/cached/booklet/<name>/   the script's booklet assets (blocks.json, results, images);
 #                                              the booklet's own leftovers in cached/booklet/
-BERGAMA_ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+BERGAMA_ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 
 
 def bg_output(name):
@@ -251,7 +251,7 @@ def hr_library():
     if "lib" in _HR_LIB:
         return _HR_LIB["lib"]
     lib = {}
-    p = _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama", "Data", "assets_hires.json")
+    p = _o.path.join(("D:\\Bergama" if _o.path.isdir("D:\\Bergama\\scripts") else _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama")), "Data", "assets_hires.json")
     if _o.path.exists(p):
         try:
             with open(p, "r") as fh:
@@ -1684,7 +1684,7 @@ def bergama_data(name, _c={}):
     from another version of this script stops the script with a message saying which file to copy."""
     import os as _os, hashlib as _hl
     if not _c:
-        p_ = _os.path.join(_os.path.expanduser("~"), "Downloads", "Bergama", "Data", "bergama_booklet_data.py")
+        p_ = _os.path.join(("D:\\Bergama" if _os.path.isdir("D:\\Bergama\\scripts") else _os.path.join(_os.path.expanduser("~"), "Downloads", "Bergama")), "Data", "bergama_booklet_data.py")
         if not _os.path.isfile(p_):
             raise RuntimeError("Data file missing: copy bergama_booklet_data.py from the run kit's Data folder into " + _os.path.dirname(p_))
         with open(p_, encoding="utf-8", newline="") as f_:
@@ -3023,7 +3023,7 @@ BK_ASSET_SOURCES = [
 # course survey inside the site frame (the ONE named exception to public-only sources, N3 a) and Copernicus GLO-30
 # outside it (its own source and credit lines, read from the Data file the water board reads; this copy if missing)
 ELEV_SURVEY = u"Site survey, Bergama (course file), contours 1-10 m: the ground inside the site frame"
-ELEV_DEM_FILE = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "Data", "bergama_dem_glo30.json")
+ELEV_DEM_FILE = os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "Data", "bergama_dem_glo30.json")
 ELEV_DEM = dict(
     source=u"Copernicus DEM GLO-30, ESA / DLR / Airbus, TanDEM-X 2011-2015; https://dataspace.copernicus.eu/"
            u"explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM",
@@ -3052,7 +3052,7 @@ def elevation_sources(numbered):
 def cutout_sources():
     """T4 30 Oct (M12, D1 a): one line per cutout source in Data/cutouts/cutouts.json (optional "source" of an entry:
     author / title / URL), once each, in key order; [] when the file or the field is missing"""
-    p_ = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "Data", "cutouts", "cutouts.json")
+    p_ = os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "Assets", "cutouts", "cutouts.json")
     try:
         with open(p_, encoding="utf-8") as f_:
             d_ = json.load(f_).get("cutouts") or {}

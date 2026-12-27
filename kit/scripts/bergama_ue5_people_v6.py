@@ -14,7 +14,7 @@ import shapely
 
 import bergama_ue5_begum_stools_v1 as STOOLS
 
-UEC = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "cached", "bergama_ue5")
+UEC = os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "cached", "bergama_ue5")
 IFC, PPL, FUR = os.path.join(UEC, "ifc"), os.path.join(UEC, "people"), os.path.join(UEC, "furniture_polyhaven")
 NEAR, TURN_M = 4.0, 6.5
 # picture: camera (x, y, z), target, lens, seats to fill, farthest seat m, figures by hand: (id, x, y, looks towards x, y, why)

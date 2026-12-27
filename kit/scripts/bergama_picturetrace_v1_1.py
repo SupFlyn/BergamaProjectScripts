@@ -29,7 +29,7 @@ VERSION = "v1.1"   # v1.1 (30 Nov 2026; Aras 29 Nov 23:53 UTC new SVG B19_setB_l
 #                    are kept from the pictures.json of KEEP_SVG (saved once to pictures_keep.json), as MasterplanBase
 #                    keeps their masterplan.json layers
 LABEL = "PictureTrace"
-BERGAMA_ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+BERGAMA_ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 CACHE_DIR = os.path.join(BERGAMA_ROOT, "cached", "bergama_masterplanbase")
 MP_JSON = os.path.join(CACHE_DIR, "masterplan.json")
 OUT_JSON = os.path.join(CACHE_DIR, "pictures.json")

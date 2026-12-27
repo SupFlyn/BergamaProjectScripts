@@ -1548,7 +1548,7 @@ WINTER_FLOW = 18653245          # A7: natural flow Dec-Apr at the site (m³, cal
 # (written on every run of bergama_water_balance_v2.py), else the default-lands copy of 24 Oct 08:21 (research/
 # water_balance/water_balance_results_default.json).
 WB_FILES = [os.path.join(bg_cache("Bergama_water_balance_analysis"), "water_balance_results.json"),   # 27 Oct: cached/
-            os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "output", "Bergama_water_balance_analysis",
+            os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "output", "Bergama_water_balance_analysis",
                          "water_balance_results.json"),
             os.path.join(os.path.expanduser("~"), "Downloads", "Bergama_water_balance_analysis",
                          "water_balance_results.json")]
@@ -2359,7 +2359,7 @@ def out_folder(doc):
     return bg_output(OUT_FOLDER)                    # final PDFs only (27 Oct)
 
 
-DATA_DIR = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "Data")   # 25 Oct: every data file here
+DATA_DIR = os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "Data")   # 25 Oct: every data file here
 
 
 #@include ../common/search_dirs.py

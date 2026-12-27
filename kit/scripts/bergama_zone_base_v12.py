@@ -3,7 +3,7 @@
 into the open Rhino file as an editable base.
 
 NEW IN v12 (round 8, P1, 9 Nov 2026; Aras 9 Nov 05:47, decisions S1-S7 as proposed):
-  (1) Aras's masterplan SVG is READ LIVE on every press: Downloads/Bergama/Data/assets/masterlastversion.svg (run kit:
+  (1) Aras's masterplan SVG is READ LIVE on every press: Downloads/Bergama/Assets/plan_sources/masterlastversion.svg (run kit:
       Data/assets/masterlastversion.svg). Nothing of the drawing is kept in this script: change the SVG, press again.
       It is placed on site_alan (the SVG's plan frame, 7514.18 x 1397.44 units = site_alan 2,844.97 x 529.09 m,
       2.64121 units per m; the frame copy of the Selinos group is the true one). Its zones are baked as NEW layers
@@ -124,7 +124,7 @@ VERSION = "bergama_zone_base v12 (2026-11-09)"  # v12 round 8 P1: Aras's masterp
 #   Downloads/Bergama/cached/<name>/           caches, results other scripts read, any other working file
 #   Downloads/Bergama/cached/booklet/<name>/   the script's booklet assets (blocks.json, results, images);
 #                                              the booklet's own leftovers in cached/booklet/
-BERGAMA_ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+BERGAMA_ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 
 
 def bg_output(name):
@@ -234,7 +234,7 @@ def bergama_data(name, _c={}):
     from another version of this script stops the script with a message saying which file to copy."""
     import os as _os, hashlib as _hl
     if not _c:
-        p_ = _os.path.join(_os.path.expanduser("~"), "Downloads", "Bergama", "Data", "bergama_zone_base_data.py")
+        p_ = _os.path.join(("D:\\Bergama" if _os.path.isdir("D:\\Bergama\\scripts") else _os.path.join(_os.path.expanduser("~"), "Downloads", "Bergama")), "Data", "bergama_zone_base_data.py")
         if not _os.path.isfile(p_):
             raise RuntimeError("Data file missing: copy bergama_zone_base_data.py from the run kit's Data folder into " + _os.path.dirname(p_))
         with open(p_, encoding="utf-8", newline="") as f_:
@@ -267,7 +267,7 @@ LAYER_COLOURS = {                                  # the masterplan palette's to
     "INT_ZONE_HERITAGE_SETTING": "F6E3DF", "INT_PATH_park": "8C8A6D", "INT_PATH_walk": "E8CFCF", "INT_PATH_bike": "A8705C",
     "INT_ROUTE_circulation": "BE3D72", "INT_ROUTE_footbridge": "BE3D72", "INT_PLANT_shrubgroup": "87967B",
     "INT_PATH_ramp": "AAAAAA"}
-SVG_FILE = "masterlastversion.svg"                 # v12: Aras's masterplan, Downloads/Bergama/Data/assets/ (read live)
+SVG_FILE = "masterlastversion.svg"                 # v12: Aras's masterplan, Downloads/Bergama/Assets/plan_sources/ (read live)
 SVG_REF_JSON = "svg_reference.json"                # v12: in Downloads/Bergama/cached/bergama_zone_base/
 PARENT = {"A": "Option_A", "B": "Option_B"}
 
@@ -807,7 +807,7 @@ def near_work(g, areas, tol):
 
 
 # ================================================================ SVG READER (stdlib only) BEGIN
-# v12: Aras's masterplan SVG (Downloads/Bergama/Data/assets/masterlastversion.svg) is read LIVE on every press; nothing
+# v12: Aras's masterplan SVG (Downloads/Bergama/Assets/plan_sources/masterlastversion.svg) is read LIVE on every press; nothing
 # of it is kept in this script. Parts copied from bergama_plan_to_rhino_v2 (path parser, transforms, placing).
 import re as _re
 import math as _m
@@ -1798,7 +1798,7 @@ def svg_study_areas(doc):
 def svg_read(doc, log):
     """v12: Aras's masterplan SVG read now -> (items to bake, True) or ([], False) when it is missing or unreadable
     (WARNING lines, never stops). Writes svg_reference.json."""
-    p = os.path.join(BERGAMA_ROOT, "Data", "assets", SVG_FILE)
+    p = os.path.join(BERGAMA_ROOT, "Assets", "plan_sources", SVG_FILE)
     if not os.path.isfile(p):
         log.append(u"WARNING SVG: %s not found: only the built-in base was baked (objects baked from an earlier SVG "
                    u"are left as they are). Copy masterlastversion.svg from the run kit's Data/assets folder there." % p)

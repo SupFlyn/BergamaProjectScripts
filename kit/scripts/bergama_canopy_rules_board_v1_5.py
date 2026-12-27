@@ -50,7 +50,7 @@ its method and source; the board itself carries no source words), counts json. L
 """
 import glob, json, math, os, re, shutil, sys, time, urllib.request
 
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 OUT_DIR = os.path.join(ROOT, "output", "canopy_rules_board")
 LOG_DIR = os.path.join(ROOT, "logs")
 COPY_NAME = "Bergama_canopies_rules_board"
@@ -160,7 +160,7 @@ DEF = {"CAN_SQ_M": 3.0, "CAN_SQ_KEEP": 0.5, "CAN_SQ_COL_D": 0.6, "CAN_TREE_SPLIT
 
 
 def build_values():
-    pats = [os.path.join(ROOT, "Project Files", "scripts", "bergama_acbuild_v*.py"), os.path.join(ROOT, "scripts", "bergama_acbuild_v*.py")]
+    pats = [os.path.join(ROOT, "scripts", "bergama_acbuild_v*.py"), os.path.join(ROOT, "scripts", "bergama_acbuild_v*.py")]
     fs = sorted([f for p in pats for f in glob.glob(p)], key=os.path.getmtime)
     v = dict(DEF)
     if not fs:

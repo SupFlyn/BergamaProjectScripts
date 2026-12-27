@@ -1,6 +1,6 @@
 # check: ground height just outside the glazing at floor 0.00; usage: key building.glb
 import json,sys,math,numpy as np
-sys.path.insert(0,"C:/Users/Nil/Downloads/Bergama/Project Files/scripts")
+sys.path.insert(0,"C:/Users/Nil/Downloads/Bergama/scripts")
 import bergama_ue5_library_shelves_v1 as L
 I="C:/Users/Nil/Downloads/Bergama/cached/bergama_ue5/ifc/"
 import os

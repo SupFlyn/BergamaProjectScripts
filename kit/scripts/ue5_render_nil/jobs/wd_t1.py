@@ -1,7 +1,7 @@
 # minutes 30
 # water diagram: test, long section
 import os, json
-ROOT0 = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+ROOT0 = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 SRC = os.path.join(ROOT0, "ue5_render_nil", "bergama_ue5_render_v1_96.py")
 os.environ["BGA_NORUN"] = "1"
 exec(compile(open(SRC, encoding="utf-8").read(), SRC, "exec"), globals())

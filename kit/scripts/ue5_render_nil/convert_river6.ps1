@@ -1,5 +1,5 @@
 ﻿$ErrorActionPreference='Continue'; $mark='C:\Users\Nil\Downloads\Bergama\output\bergama_ue5\GPU_BUSY_RENDER.txt'
-Set-Location 'C:\Users\Nil\Downloads\Bergama\Project Files\scripts'; $py='C:\Users\Nil\AppData\Local\Programs\Python\Python312\python.exe'; $log='C:\Users\Nil\Downloads\Bergama\output\bergama_ue5\nil\river6_convert.txt'
+Set-Location 'C:\Users\Nil\Downloads\Bergama\scripts'; $py='C:\Users\Nil\AppData\Local\Programs\Python\Python312\python.exe'; $log='C:\Users\Nil\Downloads\Bergama\output\bergama_ue5\nil\river6_convert.txt'
 if (Test-Path $mark) { 'a render is running: not started'; exit 5 }
 $sw=[Diagnostics.Stopwatch]::StartNew()
 foreach($l in @(

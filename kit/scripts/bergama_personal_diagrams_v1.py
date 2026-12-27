@@ -16,7 +16,7 @@ Run:  py -3 bergama_personal_diagrams_v1.py --who n6      Log: Downloads\\Bergam
 import json, math, os, random, re, sys, time
 
 VERSION = "v1"
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 PT = 72.0 / 25.4
 DPI = 300
 H = lambda h: tuple(int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
@@ -433,8 +433,8 @@ def d_site(cfg, ex, mst, out):
             log("FLAG the building spans %.0f m along the sheet: more than the 1:500 window (%.0f m)" % (span, (W - 10) * 0.5))
         fm = underlay(sh, mst, cv, 500, 0, 0, W, Hh)
         tomm = lambda p: fm(s2v(p))
-        svg = find_file("B19_setB_layers130svg.svg", [os.path.join(ROOT, "Data", "assets", "plan", "B19_setB_layers130svg.svg")]) or \
-            find_file("B19_setB_layers123-son.svg", [os.path.join(ROOT, "Data", "assets", "plan", "B19_setB_layers123-son.svg")])
+        svg = find_file("B19_setB_layers130svg.svg", [os.path.join(ROOT, "Assets", "plan_sources", "plan", "B19_setB_layers130svg.svg")]) or \
+            find_file("B19_setB_layers123-son.svg", [os.path.join(ROOT, "Assets", "plan_sources", "plan", "B19_setB_layers123-son.svg")])
         lay = svg_layers(svg, ["araba_yolu", "paths", "hardscape_general_circulation", "bisiklet_yolu", "bisiklet_parki"]) if svg else {}
         if not svg:
             log("FLAG masterplan SVG not found: no circulation overlay")
@@ -658,7 +658,7 @@ def d_axo(cfg, ex, out):
 
 def people_clips():
     """standing people from UEBAN_AST.svg: the bottom-left block of single figures, found by blank rows / columns"""
-    ast = find_file("UEBAN_AST.svg", [os.path.join(ROOT, "Data", "assets", "UEBAN_AST.svg")])
+    ast = find_file("UEBAN_AST.svg", [os.path.join(ROOT, "Assets", "plan_sources", "UEBAN_AST.svg")])
     if not ast:
         log("FLAG UEBAN_AST.svg not found under Downloads: users drawn as counts only")
         return None, []

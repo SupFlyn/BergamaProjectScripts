@@ -50,7 +50,7 @@ Writes Downloads/Bergama/output/urban_board/views/N1_v2.png ... N6_v2.png; log l
 """
 import json, math, os, re, sys, time, urllib.request
 
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 OUT = os.path.join(ROOT, "output", "urban_board", "views")
 LOGD = os.path.join(ROOT, "logs")
 # key, camera (survey x, y), target (survey x, y), camera height over the ground under it (m), view cone (deg)
@@ -116,8 +116,8 @@ def find_port():
 
 
 def origin():
-    for p in (os.path.join(ROOT, "Project Files", "output", "linked_buildings", "master_links.json"),
-              os.path.join(ROOT, "output", "linked_buildings", "master_links.json")):
+    for p in (os.path.join(ROOT, "cached", "linked_buildings", "master_links.json"),
+              os.path.join(ROOT, "cached", "linked_buildings", "master_links.json")):
         if os.path.exists(p):
             o = json.load(open(p, encoding="utf-8")).get("origin")
             if o:
