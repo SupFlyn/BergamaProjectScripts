@@ -121,12 +121,12 @@ step("long", ["long_test2"], "octane", octane("bergama_octane_season_v1.py", "lo
 block("a_low_terrace", "a", "-2.005")
 block("f1_timber_deck", "f1", "2.505")
 block("i2_seat_reeds", "i2", redo=True)
-block("i1_lawn_seats", "i1n", ".47")
+block("i1_lawn_seats", "i1n", redo=True)               # slid to the land side, 27 Dec: a straight stretch 6 m wide
 block("d1_gravel_promenade", "d1", "-1.51")
 block("e2_natural_bank", "e2", "-6.46")
 block("h_old_bridge", "h", "-11.22", x1="8.8")
 block("c1_quay_promenade", "c1", redo=True)
-block("j_road_wall", "j", redo=True)
+block("j_road_wall", "j", redo=True)                      # moved to the Tabak bridge, 27 Dec: river along local x, pier at the edge of the block
 block("g_inlet", "g", redo=True)                           # wall, as in the masterplan; Aras has not chosen wall or bank yet
 
 for s_, b_ in (("c1", "c1_quay_promenade"), ("j", "j_road_wall")):      # ripples also in the mirror of the deck and the wall

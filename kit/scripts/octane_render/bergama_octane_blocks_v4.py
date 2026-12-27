@@ -259,7 +259,11 @@ def block():
                     me.polygons.foreach_get("normal", nz)
                     ix = (np.abs(nz.reshape(-1, 3)[:, 2]) < 0.25) | role.startswith(("rock", "timber")) | (role.startswith("bridge") & (nz.reshape(-1, 3)[:, 2] < -0.05))
                     if over and role in ("riverbed", "bank", "soil"):        # the map is seen from above: under the bridge it shows the road, so the ground there takes its own stone
-                        ix |= np.array([over(p_.center) for p_ in me.polygons])
+                        ix |= np.array([over(p_.center) or any(over(me.vertices[v_].co) for v_ in p_.vertices) for p_ in me.polygons])
+                    if over and role == "wall" and role in B["scans"]:      # top of the river wall beside the bridge: the map shows stones of the bridge there (Aras 27 Dec), so the wall takes its own stone all over
+                        ix[:] = True
+                    if over and role.startswith("bridge"):  # ledges of a pier below the road: the map shows the road there
+                        ix |= np.array([over(p_.center + Vector((0, 0, .02))) for p_ in me.polygons])
                     me.polygons.foreach_set("material_index", ix.astype(np.int32))
                 elif r.startswith("riverbed_back") and "riverbed" in B["side"]:
                     c = B["side"]["riverbed"]
@@ -506,7 +510,58 @@ def check_places():
     log(("FLAG " if worst > .002 or not tot else "") + "instances: %d, largest difference to the wanted places %.5f" % (tot, worst))
 
 
+def keeper():
+    """a test of every low plant at its real width (Aras 27 Dec: "the grass flows outside"): over the top of the river wall, past the wall, or past the outline of the block -> pulled in, or None = left out"""
+    from mathutils.bvhtree import BVHTree
+    wall, land, reach, half, n = [], [], {}, SIZE / 2 - .01, dict(moved=0, out=0, far=0.0)
+    for o in bpy.data.objects:
+        if o.type == "MESH" and o.name.startswith("site__") and not re.search("glass|railing|timber|cut|bridge", o.name):
+            t = BVHTree.FromPolygons([v.co for v in o.data.vertices], [p.vertices[:] for p in o.data.polygons])
+            land.append(t)
+            if o.name.startswith("site__wall"):
+                wall.append(t)
+    down = Vector((0, 0, -1))
+
+    def bad(x, y, z):
+        a = Vector((x, y, z + .3))
+        for t in wall:                                      # wall top at the height of the plant, also where the lawn lies over it
+            q = t.ray_cast(a, down, .6)[0]
+            if q is not None:
+                return True
+        return bool(wall) and all(t.ray_cast(a, down, 1.3)[0] is None for t in land)
+
+    def pull(me, M):
+        if me.name not in reach:                            # farthest leaf in 16 directions
+            c = bounds(me)[0]
+            w = np.arange(16) * math.pi / 8
+            reach[me.name] = c[(c[:, :2] @ np.array([np.cos(w), np.sin(w)])).argmax(0)]
+        A, z = np.array(M), M.translation.z
+        q = reach[me.name] @ A[:3, :3].T + A[:3, 3]
+        mid, go = (q[:, :2].min(0) + q[:, :2].max(0)) / 2, np.zeros(2)
+        r = float(np.linalg.norm(q[:, :2] - mid, axis=1).max())
+        for _ in range(7):
+            p = q[:, :2] + go
+            go += np.minimum(0, half - p.max(0)) + np.maximum(0, -half - p.min(0))
+            p = q[:, :2] + go
+            b = [i for i in range(len(p)) if bad(p[i, 0], p[i, 1], z)]
+            if not b:
+                break
+            v = (mid + go) - p[b].mean(0)
+            v = v / max(float(np.linalg.norm(v)), 1e-6)
+            go += v * .3 * r
+        else:
+            n["out"] += 1
+            return None
+        d = float(np.linalg.norm(go))
+        if d > 0:
+            n["moved"] += 1; n["far"] = max(n["far"], d)
+            M = Matrix.Translation((go[0], go[1], 0)) @ M
+        return M
+    return pull, n
+
+
 def plants():
+    pull, pulled = keeper()
     KEEP.update(o.name for o in bpy.data.objects)
     models, count, tr = {}, {}, {s: tree_models(s, row) for s, row in B["trees"].items() if not os.environ.get("BGA_NOTREES")}
     for s, V in tr.items():
@@ -576,11 +631,16 @@ def plants():
             f, r = 1.0 - 0.07 * j, {"reed": 0.09, "tree": 0.0}.get(k, 0.05) * j
             a = -math.radians(yaw + 140 * j)                 # Unreal turns the other way round
             dx, dy = rnd.uniform(-r, r), -rnd.uniform(-r, r)
-            put(me, Matrix.Translation((x + dx - (cx * math.cos(a) - cy * math.sin(a)) * sw * f, y + dy - (cx * math.sin(a) + cy * math.cos(a)) * sw * f, z - float(lo[2]) * s * f - (0.06 if k == "tree" else 0.01))) @ Matrix.Rotation(a, 4, "Z") @ Matrix.Diagonal((sw * f, sw * f, s * f, 1)))
+            M = Matrix.Translation((x + dx - (cx * math.cos(a) - cy * math.sin(a)) * sw * f, y + dy - (cx * math.sin(a) + cy * math.cos(a)) * sw * f, z - float(lo[2]) * s * f - (0.06 if k == "tree" else 0.01))) @ Matrix.Rotation(a, 4, "Z") @ Matrix.Diagonal((sw * f, sw * f, s * f, 1))
+            if not re.search("tree|shrub|mound", k):         # trees and shrubs stay where they are
+                M = pull(me, M)
+            if M is not None:
+                put(me, M)
         count[k] = count.get(k, 0) + 1
     for nm, L in PUT.items():
         spread(col, bpy.data.meshes[nm], L)
-    log("plants: %s, %d places of %d models" % (count, sum(len(L) for L in PUT.values()), len(PUT)))
+    log("low plants at the river wall and the outline: %d pulled in (%.2f m at most), %d left out" % (pulled["moved"], pulled["far"], pulled["out"]))
+    log("plants: %s, %d places of %d models" % (count,sum(len(L) for L in PUT.values()), len(PUT)))
     asked = {}
     for p in S["plants"]:
         asked[p[0]] = asked.get(p[0], 0) + 1
