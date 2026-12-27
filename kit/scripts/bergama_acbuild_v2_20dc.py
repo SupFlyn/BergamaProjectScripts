@@ -449,7 +449,7 @@ GH_LABEL = "AcBuild"
 OUT_FOLDER = "bergama_archicad_site"   # v1.42: own cache (the sections project keeps bergama_archicad)
 LOG_NAME = "bergama_acbuild_site_log.txt"
 GH_INPUTS = {}
-_BG = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+_BG = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 BERGAMA_ROOT = os.path.join(_BG, "Project Files") if os.path.isdir(os.path.join(_BG, "Project Files", "scripts")) else _BG   # v1.60
 CACHE_DIR = os.path.join(BERGAMA_ROOT, "cached", OUT_FOLDER)
 OUT_DIR = CACHE_DIR
@@ -515,7 +515,7 @@ PROGRESS_FILE = os.path.join(BERGAMA_ROOT, "logs", "bergama_acbuild_progress%s.t
 # with UpdateHotlinks). A row whose file is missing, or whose origin / rotation is not known (NEEDS_ORIGIN), keeps the
 # generated building and writes a FLAG line. The generator draws no community hub (no row). Off = v2.18bv (v2.19 stage 11)
 LINKED_BUILDINGS = False   # v2.20cm: off (SUB_NO_LINKS: no hotlink below the master; MB_TABLE rows go to the master)
-LB_DIR = os.path.join(_BG, "output")              # Downloads\Bergama\output (a junction to Project Files\output on the Desktop)
+LB_DIR = os.path.join(_BG, "Archicad", "04_buildings")
 # key: (file under LB_DIR or None, origin = survey x, y of the file's own 0,0 or None, rotation = deg CCW of the file's +X
 #       in plan or None, floor = survey m of the file's story 0 (None = the generator's floor), source of the values)
 LB_TABLE = {
@@ -538,7 +538,7 @@ LB_TABLE = {
     # on the laptop dry replay: public floor rule 46.744 vs lab floor 49.502); same frame, same rings. When the v29 pln is
     # not on this PC the row falls back to v28 with its own -3.105 (LB_FALLBACK, FLAG)
     # 10 Dec 2026 (laptop): link now Bergama_N6_building_v34.pln (generator v34, main 6ac4a064; frame kept from v29: origin, rotation, LAB_DZ)
-    "N6": ("n6_building/Bergama_N6_building_v34.pln", (31029.782, 31148.855), 310.090, None,
+    "N6": ("N6/n6_building/Bergama_N6_building_v34.pln", (31029.782, 31148.855), 310.090, None,
            u"N6 thread 8 Dec 2026, v29 (as v28, mirrored: lab west at file 0.00 = research wing 65.7 m + entrance hall + "
            u"teaching wing 52.9 m; public east = purple wing 69.8 m + grey box, file -2.758); frame as v11 (diff 18)"),
     "N1": (None, None, None, None, u"no file of its own (JOB 136 J search, 7 Dec 2026)"),
@@ -587,7 +587,7 @@ LB_RING_DZ = {"N6": [0.0, -2.758]}   # v2.19 diff 38: = v29 LAB_DZ (the public r
 #                                      both by the floor rule on the built ground, layers102 dry replay); diff 23: = v15
 #                                      LAB_DZ (unchanged)
 # v2.19 diff 38 LB_FALLBACK: per row, (file, ring dz) used instead when the row's file is not on this PC (FLAG in the log)
-LB_FALLBACK = {"N6": ("n6_building/Bergama_N6_building_v28.pln", [0.0, -3.105])}
+LB_FALLBACK = {"N6": ("N6/n6_building/Bergama_N6_building_v28.pln", [0.0, -3.105])}
 LB_FB_NOTE = []
 for _k, (_fn, _dz) in LB_FALLBACK.items():
     _row = LB_TABLE.get(_k)
@@ -617,7 +617,7 @@ LB_FREE_SKIP = ("rock", "su_bitkii", "sazlik")    # kinds a freed part never tak
 LB_FREE_EDGE_TOL = 0.05           # m, a piece this close to a freed part's outline shares that run (ASSUMED)
 LB_FREE_EDGE_MIN_M = 0.5          # m, shortest shared run that gives a freed part a kind; else bare survey ground (ASSUMED)
 LB_FREE_MIN_M2 = 0.5              # m2, freed slivers under this stay bare survey ground (ASSUMED)
-LB_JSON = os.path.join(_BG, "output", "linked_buildings", "placements.json")   # the table + each row's state, every run
+LB_JSON = os.path.join(_BG, "cached", "linked_buildings", "placements.json")   # the table + each row's state, every run
 LB_REC_NAME = "linked_buildings_placed.json"      # in this file's cache folder: key -> file, node and instance guids
 LB_FILTER_FAIL = [False]                          # v2.19: the IsEditable filter failed: no purge of unlabelled elements
 # v2.19 PROJECT_GUARD (JOB 137): AcBuild changes only a project it is meant for. BERGAMA_TARGET_PLN (the launcher may set
@@ -3659,13 +3659,13 @@ NB_NO_BUILD = True
 # key: (file under LB_DIR, or a glob pattern there = its newest match; origin = survey x, y of the file's own 0,0;
 #       rotation = deg CCW of the file's +X; n = the first n rings of MB_FOOT carry the floor rule; source)
 MB_TABLE = {
-    "N6": ("n6_building/Bergama_N6_building_v[0-9]*.pln", (31029.782, 31148.855), 310.090, 2,   # v2.20cn: newest built
+    "N6": ("N6/n6_building/Bergama_N6_building_v[0-9]*.pln", (31029.782, 31148.855), 310.090, 2,   # v2.20cn: newest built
            u"frame of LB_TABLE N6 (v29..v34; v87-v89 SITE_ROT 310.090); floor from the lab rings (file x < 150)"),
-    "HUB": ("community_hub/Bergama_hub1_fix[0-9]*.pln",   # v2.20cq: newest fix (fix3 final 12 Dec 21:00 UTC)
+    "HUB": ("hub/community_hub/Bergama_hub1_fix[0-9]*.pln",   # v2.20cq: newest fix (fix3 final 12 Dec 21:00 UTC)
             (29695.203, 32668.687), 310.094, 2,
             u"hub rev4 ground-floor outline (hub_rev4_data.json EXT fi 0) fitted onto his nil bina1 + bina2 (IoU 1.000, "
             u"cloud fit 12 Dec 2026 on layers123-son)"),
-    "BEGUM": ("begum_community/Begum_community_plan_v[0-9]*.pln",   # v2.20cs: newest plan (v3 12 Dec 21:39 UTC)
+    "BEGUM": ("Begum/begum_community/Begum_community_plan_v[0-9]*.pln",   # v2.20cs: newest plan (v3 12 Dec 21:39 UTC)
               (30523.937, 31516.079), 321.588, 3,
               u"Begum roof-plan outlines (begum_mass_export.json of Begum_community_board.pln) fitted onto his begum "
               u"plan picture (IoU 0.925: the picture is an older plan state; about 0.5 m ASSUMED)"),
@@ -3682,7 +3682,7 @@ MB_FOOT = {
              [(111.33, -64.64), (132.18, -64.64), (132.18, -76.79), (111.33, -76.79)],
              [(141.98, -61.29), (121.28, -61.29), (121.28, -44.34), (141.98, -44.34)]],
 }
-MB_JSON = os.path.join(_BG, "output", "linked_buildings", "master_links.json")
+MB_JSON = os.path.join(_BG, "cached", "linked_buildings", "master_links.json")
 
 
 # v2.20cm SEC_V10 (Aras 12 Dec 2026 18:31 UTC "have you updated the section locations ? according to the latest changes on
@@ -24404,7 +24404,7 @@ SYM_MISSING = {"parasol": ("parasol 3d", "umbrella 3d", "garden umbrella", "mark
 SYMLIB = {}                # library kind -> (part name, offset) found in this Archicad
 # v2.16ai: Aras's own objects (kit/objects on main; the Desktop keeps them in <Project Files>\objects). objects.json
 # lists them: a native .gsm goes into the embedded library as it is, a mesh object as GDL text with its texture picture
-OBJ_DIR = os.path.join(BERGAMA_ROOT, "objects")
+OBJ_DIR = os.path.join(BERGAMA_ROOT, "Assets", "objects")
 OBJ_SIZE = {}              # part name -> (length along its x, width along its y, half width of its foot or 0): m, from objects.json
 OBJ_KIND = {}              # v2.16al: symbol kind -> part name, as objects.json says ("kind")
 SYM_GAP_M = 0.6            # m: room to walk between two of his objects (ASSUMED)

@@ -2,7 +2,7 @@
 # Pick the Archicad FBX; UE 5.8 opens the project and runs the newest Downloads\Bergama\scripts\bergama_ue5_render_v*.py.
 # Asked once and kept in cached\bergama_ue5: the .uproject, and UnrealEditor.exe when not in C:\Program Files\Epic Games\UE_5.8*.
 Add-Type -AssemblyName System.Windows.Forms
-$bg = Join-Path $env:USERPROFILE 'Downloads\Bergama'
+$bg = if (Test-Path 'D:\Bergama\scripts') { 'D:\Bergama' } else { Join-Path $env:USERPROFILE 'Downloads\Bergama' }
 $cu = Join-Path $bg 'cached\bergama_ue5'
 New-Item -ItemType Directory -Force -Path $cu | Out-Null
 function Pick($title, $filter, $dir, $multi = $false) {

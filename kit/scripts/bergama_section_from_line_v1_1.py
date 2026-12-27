@@ -85,7 +85,7 @@ BOOK_FRAME_MM = (348.0, 54.0)
 BOOK_SCALES = (200, 250, 500, 1000, 1250, 1500, 2000, 2500)   # booklet label lists (R9_LBL_ROUND / SECOND)
 
 # ---- Bergama folders (Aras 24 Oct 08:28 + 27 Oct 11:07; SCRIPT_STANDARD §9). Every script uses ONLY these. ----
-BERGAMA_ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+BERGAMA_ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 
 
 def bg_output(name):

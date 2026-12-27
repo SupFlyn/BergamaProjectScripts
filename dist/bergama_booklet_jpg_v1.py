@@ -29,7 +29,7 @@ DPI = 100                           # used when the dpi input is empty
 MAX_PX = 1568                       # long edge cap in pixels (Claude reads larger images scaled down to this)
 JPG_QUALITY = 80                    # 0-100; 80 keeps small text sharp at a third of the size of 95
 
-BERGAMA_ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+BERGAMA_ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 OUT_DIR = os.path.join(BERGAMA_ROOT, "output", OUT_FOLDER)
 CACHE_DIR = os.path.join(BERGAMA_ROOT, "cached", OUT_FOLDER)
 SRC_DIR = os.path.join(BERGAMA_ROOT, "output", SRC_FOLDER)

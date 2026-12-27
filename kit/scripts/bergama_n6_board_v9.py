@@ -9,14 +9,14 @@ Stages (py -3 bergama_n6_board_v9.py [views] [figures] [roofs] [layout] [pdf] [-
   figures - 2D silhouette people in every section / elevation
   roofs   - roof planes shown on the roof plan
   layout  - A0 landscape layout "N6-01 board" with every view placed as a drawing + titles + axonometry picture
-  pdf     - publish that layout as PDF into Downloads\\Bergama\\output\\n6_building
+  pdf     - publish that layout as PDF into Downloads\\Bergama\\Archicad\\04_buildings\\N6\\n6_building
 Research + education block only (model x -18..66); the public body (x 261..312) is not on this sheet.
 Log: Downloads\\Bergama\\logs\\n6_board_<time>.txt
 """
 import json, math, os, sys, time, urllib.request
 
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
-OUT_DIR = os.path.join(ROOT, "output", "n6_building")
+ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
+OUT_DIR = os.path.join(ROOT, "Archicad", "04_buildings", "N6", "n6_building")
 TAG = "n6_board"          # state files: logs\\<TAG>_<project name>_*.json (a new model file starts clean)
 LOG_DIR = os.path.join(ROOT, "logs")
 PEN_SET = u"12 Bergama board 200"

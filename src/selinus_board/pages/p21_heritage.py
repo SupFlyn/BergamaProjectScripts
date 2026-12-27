@@ -253,12 +253,12 @@ HER21_WALK_MM = 1.5            # mm: the stream walk (the loop's spine), white d
 HER21_CASE_MM = 0.5            # mm: a white casing this much wider than a loop line (separates it from the base)
 HER21_NEAT_MM = 0.25 * 25.4 / 72.0     # G17: the map's neatline, 0.25 pt
 HER21_NORTH_MM = 5.0           # v59 (G-R4-9): the north arrow's height (north_items, no plate)
-# Photos: Downloads/Bergama/Data/heritage_photos/ holds (a) the own site photos by their file names below (copied
+# Photos: Downloads/Bergama/Assets/heritage_photos/ holds (a) the own site photos by their file names below (copied
 # from revision_2026-10-29/T1/photos/files/; no credit, D13) and (b) the Commons set from Aras's other account
 # (Bergama_assets_2026-10.zip unpacked here: photos.csv + its photo files, beside it or in photos/). photos.csv
 # columns read: file, place, credit (or "credit line"); other columns are ignored. The place column is matched to
 # the places below by their aliases (Turkish letters folded).
-HER21_PHOTO_DIR = os.path.join(DATA_DIR, "heritage_photos")
+HER21_PHOTO_DIR = os.path.join(DATA_DIR, "..", "Assets", "heritage_photos")
 HER21_PHOTO_CSV = "photos.csv"
 HER21_GONDOLA_TOP = (30460.0, 33003.0)     # Teleferik top station, OSM node 2295928363 (h03 Q3), h01 §0 lat/lon fit
 HER21_K5 = (30294.0, 31792.0)              # Üç Kemer Köprüsü (K5), h01 §0 survey frame / §5 P09

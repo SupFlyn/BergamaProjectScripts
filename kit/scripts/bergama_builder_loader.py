@@ -12,7 +12,7 @@ import scriptcontext as _ld_sc
 _LD_NAME = "BuilderLoader v1"
 _LD_REPO, _LD_BRANCH, _LD_FOLDER = "SupFlyn/BergamaProjectScripts", "main", "kit/scripts"
 _LD_PREFIX = "bergama_build_gh_chain"
-_LD_BASE = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+_LD_BASE = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 _LD_SCRIPTS = os.path.join(_LD_BASE, "scripts")
 _LD_SETTINGS = os.path.join(_LD_BASE, "Data", "shared_settings.txt")      # token= line used if present (repo is public)
 

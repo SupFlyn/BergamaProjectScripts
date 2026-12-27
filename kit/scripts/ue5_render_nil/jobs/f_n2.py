@@ -1,6 +1,6 @@
 # minutes 120
 import os, json, hashlib, urllib.request
-ROOT0 = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+ROOT0 = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 SRC = os.path.join(ROOT0, "ue5_render_nil", "bergama_ue5_render_v1_94.py")
 os.environ["BGA_NORUN"] = "1"
 TXT = open(SRC, encoding="utf-8").read()

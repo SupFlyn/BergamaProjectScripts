@@ -3,7 +3,7 @@
 missing", "river fill is failed ... we lost ground fills", "use one from open source browsers ... really good svg
 reading engine", "yeah take chromium svg reader".
 
-Prints his masterplan (Downloads/Bergama/Data/assets/plan/master.svg) ONCE to a vector PDF with the laptop's Chromium
+Prints his masterplan (Downloads/Bergama/Assets/plan_sources/plan/master.svg) ONCE to a vector PDF with the laptop's Chromium
 (Microsoft Edge, or Chrome), so every picture, texture, pattern, gradient and clip of his file comes out as a browser
 draws it. Pages (pages_common v3.36 pc_masterplan) then place that PDF cut to the working area. Run it again only
 when master.svg changes. Runs OUTSIDE Rhino:  py -3 bergama_master_print_v1.py   (it may take many minutes)
@@ -14,8 +14,8 @@ master_print.svg + master_print_img/ (his embedded pictures as files, so the bro
 import os, re, sys, json, time, glob, base64, shutil, subprocess
 
 VERSION = "v1.1"
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
-SVG = os.path.join(ROOT, "Data", "assets", "plan", "master.svg")
+ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
+SVG = os.path.join(ROOT, "Assets", "plan_sources", "plan", "master.svg")
 CDIR = os.path.join(ROOT, "cached", "bergama_masterplanbase")
 BROWSERS = (r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
             r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",

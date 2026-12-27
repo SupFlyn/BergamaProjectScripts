@@ -26,7 +26,7 @@ Out: Downloads/Bergama/output/four_seasons/ (one PDF per cut, the A0 sheet, a PN
 import bisect, json, math, os, re, sys, time, urllib.request
 
 VERSION = "v1"
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 OUT = os.path.join(ROOT, "output", "four_seasons")
 LOGD = os.path.join(ROOT, "logs")
 STATE = os.path.join(OUT, "state.json")
@@ -127,8 +127,8 @@ def data(name):
 
 
 def origin(C):
-    for p in (os.path.join(ROOT, "Project Files", "output", "linked_buildings", "master_links.json"),
-              os.path.join(ROOT, "output", "linked_buildings", "master_links.json")):
+    for p in (os.path.join(ROOT, "cached", "linked_buildings", "master_links.json"),
+              os.path.join(ROOT, "cached", "linked_buildings", "master_links.json")):
         if os.path.exists(p):
             o = json.load(open(p, encoding="utf-8")).get("origin")
             if o:

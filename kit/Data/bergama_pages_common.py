@@ -43,7 +43,7 @@ PC_PNG_TILE = 1400           # px: largest side of one review tile
 
 
 def pc_root():
-    return os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+    return ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 
 
 def pc_data(log):

@@ -300,7 +300,7 @@ LOG_NAME = "bergama_masterplan_log.txt"
 #   Downloads/Bergama/cached/<name>/           caches, results other scripts read, any other working file
 #   Downloads/Bergama/cached/booklet/<name>/   the script's booklet assets (blocks.json, results, images);
 #                                              the booklet's own leftovers in cached/booklet/
-BERGAMA_ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+BERGAMA_ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 
 
 def bg_output(name):
@@ -1670,7 +1670,7 @@ def out_folder(doc):
     return bg_output(OUT_FOLDER)                    # final PDFs only (27 Oct)
 
 
-DATA_DIR = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "Data")   # 25 Oct: every data file here
+DATA_DIR = os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "Data")   # 25 Oct: every data file here
 
 
 def search_dirs(doc):
@@ -1705,7 +1705,7 @@ def bergama_data(name, _c={}):
     from another version of this script stops the script with a message saying which file to copy."""
     import os as _os, hashlib as _hl
     if not _c:
-        p_ = _os.path.join(_os.path.expanduser("~"), "Downloads", "Bergama", "Data", "bergama_masterplan_data.py")
+        p_ = _os.path.join(("D:\\Bergama" if _os.path.isdir("D:\\Bergama\\scripts") else _os.path.join(_os.path.expanduser("~"), "Downloads", "Bergama")), "Data", "bergama_masterplan_data.py")
         if not _os.path.isfile(p_):
             raise RuntimeError("Data file missing: copy bergama_masterplan_data.py from the run kit's Data folder into " + _os.path.dirname(p_))
         with open(p_, encoding="utf-8", newline="") as f_:
@@ -1842,7 +1842,7 @@ EVENTS = dict(n=8, name="Summer bed events", where="Dry bed beside the 4 m water
 
 # the site board's own vote (selinus_board v34+, city_link_movement.json; it runs before both scripts)
 SPINE_MV_FILES = [os.path.join(bg_cache("selinus_board"), "city_link_movement.json"),
-                  os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "output", "selinus_board",
+                  os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "output", "selinus_board",
                                "city_link_movement.json")]
 
 
@@ -4665,7 +4665,7 @@ import os as _bm_os
 import json as _bm_json
 import math as _bm_math
 
-BASEMAP_FILE = _bm_os.path.join(_bm_os.path.expanduser("~"), "Downloads", "Bergama", "cached", "basemap",
+BASEMAP_FILE = _bm_os.path.join(("D:\\Bergama" if _bm_os.path.isdir("D:\\Bergama\\scripts") else _bm_os.path.join(_bm_os.path.expanduser("~"), "Downloads", "Bergama")), "cached", "basemap",
                                 "basemap.json")
 BASEMAP_FORMAT = 1
 BASEMAP_MARGIN = 250.0           # m: the extent reaches this far beyond the farthest REACH place
@@ -9384,7 +9384,7 @@ def hr_library():
     if "lib" in _HR_LIB:
         return _HR_LIB["lib"]
     lib = {}
-    p = _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama", "Data", "assets_hires.json")
+    p = _o.path.join(("D:\\Bergama" if _o.path.isdir("D:\\Bergama\\scripts") else _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama")), "Data", "assets_hires.json")
     if _o.path.exists(p):
         try:
             with open(p, "r") as fh:
@@ -13890,7 +13890,7 @@ P16_TINT_TERR_M = 4.0                        # design value: half-width (m) of t
 #                                              (the same band sn_zone_fields gives the terraces)
 P16_TINT_PANELS = (u"Zones", u"Feeling", u"Sound", u"Smell", u"Encounters")   # panels that show the project (D9)
 P16_NORTH_MM = 5.0                           # design value: north arrow height (common/keymap north_items), mm
-P16_PHOTO_DIR = os.path.join(DATA_DIR, "heritage_photos")   # the run kit's photo folder (p.21's contract)
+P16_PHOTO_DIR = os.path.join(DATA_DIR, "..", "Assets", "heritage_photos")   # the run kit's photo folder (p.21's contract)
 P16_PHOTO_CSV = "photos.csv"
 P16_PHOTO_W, P16_PHOTO_H = 22.0, 16.5        # mm: one History photo at most (4:3, cropped to fill)
 # History photos: own site photos by file name (no credit, D13) first, else a photos.csv row whose place or file
@@ -19611,7 +19611,7 @@ def river_walks(survey, removes=()):
 # v11 constants (Thread 5)
 SPINE_W_M = 6.0                # drawn width of the spines, m (graphic)
 WALK_FACET_M = 4.0             # option B: walks as straight facets, Douglas-Peucker tolerance, m (graphic)
-_BERGAMA = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+_BERGAMA = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 
 
 def dp_open(P, tol):

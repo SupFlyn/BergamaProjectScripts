@@ -46,7 +46,7 @@ GH_LABEL = "PageSeasons"
 OUT_FOLDER = "bergama_page_seasons"
 LOG_NAME = "bergama_page_seasons_log.txt"
 GH_INPUTS = {"cut": "text = S4", "scale": "int 0..3000 = 0"}
-BERGAMA_ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+BERGAMA_ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 OUT_DIR = os.path.join(BERGAMA_ROOT, "output", OUT_FOLDER)
 CACHE_DIR = os.path.join(BERGAMA_ROOT, "cached", OUT_FOLDER)
 SEC_CACHE = os.path.join(BERGAMA_ROOT, "cached", "bergama_sections")

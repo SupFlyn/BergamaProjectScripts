@@ -9,7 +9,7 @@ v2 (Aras 17 Nov 12:33 UTC): a clean run ends with the same window in green: fini
 """
 import glob, os, re, runpy, traceback
 
-_BG = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+_BG = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 ROOT = os.path.join(_BG, "Project Files") if os.path.isdir(os.path.join(_BG, "Project Files", "scripts")) else _BG   # 18 Nov: new layout
 LOG_DIR = os.path.join(ROOT, "logs")
 LOG_FILE = os.path.join(LOG_DIR, "bergama_acbuild_site_log.txt")

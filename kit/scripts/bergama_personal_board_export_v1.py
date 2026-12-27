@@ -17,7 +17,7 @@ Log lines: FLAG = something to check.
 """
 import json, os, re, sys, time, urllib.request
 
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 OUT_DIR = os.path.join(ROOT, "cached", "personal_boards")
 ENTRANCE_TOL = 0.8      # m: a door this close to the outer slab edge counts as an entrance
 FLAGS = []

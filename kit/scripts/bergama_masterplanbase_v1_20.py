@@ -74,19 +74,19 @@ GH_LABEL = "MasterplanBase"
 OUT_FOLDER = "bergama_masterplanbase"
 LOG_NAME = "bergama_masterplanbase_log.txt"
 GH_INPUTS = {"rebuild": "bool"}
-BERGAMA_ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+BERGAMA_ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 OUT_DIR = os.path.join(BERGAMA_ROOT, "output", OUT_FOLDER)
 CACHE_DIR = os.path.join(BERGAMA_ROOT, "cached", OUT_FOLDER)
 LOG_DIR = os.path.join(BERGAMA_ROOT, "logs")
 MP_FILE = "masterplan.json"
-MP_SVG = os.path.join("Data", "assets", "plan", "B19_setB_layers123.3.svg")   # v1.18 (v1.17: B19_setB_layers103.svg; v1.16: B19_setB_layers102.svg;v1.11-v1.15: B19_setB_layers100.svg; v1.10: masterplan_Latest.svg; v1.5-v1.9: master.svg)
+MP_SVG = os.path.join("Assets", "plan_sources", "plan", "B19_setB_layers123.3.svg")   # v1.18 (v1.17: B19_setB_layers103.svg; v1.16: B19_setB_layers102.svg;v1.11-v1.15: B19_setB_layers100.svg; v1.10: masterplan_Latest.svg; v1.5-v1.9: master.svg)
 KEEP_SVG = "masterplan_Latest.svg"           # v1.11: layers his new file no longer has are kept from this file's cache
 KEEP_KEYS = ("agaclar-2",)                   # v1.11: his trees, other trees and tas-2 stones (agaclar -> agaclar-2)
-GREENARY = os.path.join("Data", "assets", "plan", "greenary_2026-11-30.svg")   # v1.12: his vector green + planting
+GREENARY = os.path.join("Assets", "plan_sources", "plan", "greenary_2026-11-30.svg")   # v1.12: his vector green + planting
 GREENARY_XF = (1.0, 0.0, 0.0, 1.0, -294.0, 4.0)   # v1.12: greenary SVG units -> B19 SVG units: a pure shift (laptop
 #                    JOB 62, logs\\greenary_registration_2026-11-30.txt: artboards 7086.61 vs 7216.46 units wide; best fit
 #                    scale 1.0000, no rotation, x - 294.0, y + 4.0 units; green IoU 0.15 -> 0.84, edge mean 0.68 m)
-ISKELE = os.path.join("Data", "assets", "plan", "iskeletas_rings_2026-11-30.json")   # v1.12: his river-edge stone
+ISKELE = os.path.join("Assets", "plan_sources", "plan", "iskeletas_rings_2026-11-30.json")   # v1.12: his river-edge stone
 #                    paving (Aras 30 Nov 12:09-12:11 UTC iskeletas.svg, "stone pavement at the edge of the river to people
 #                    to walk on top"), traced once from his file (Chromium render 4 px/unit, marching squares, 0.02 u)
 ISKELE_XF = (1.0, 0.0, 0.0, 1.0, 34.0, 346.0)   # v1.12: iskeletas SVG units -> B19 SVG units: a pure shift (laptop
@@ -111,7 +111,7 @@ PLANT_SP = {"trees_tamarisk": "trees_tamarisk", "trees_willow": "trees_willow",
             "large_flowering_shrubs": "trees_large_shrub", "perennials": "trees_perennial",
             "wet_edge_grasses": "trees_wet_grass"}   # v1.12: his Layer_4 group -> AcBuild species
 ROCK_KEY = "su/kaya/greenary_rocks"           # v1.12: his Layer_4 rocks: boulders (AcBuild: kaya = rock)
-TREE_LAYER = os.path.join("Data", "assets", "plan", "tree_layer_v28_123_3.svg")   # v1.19: his trees on the green areas
+TREE_LAYER = os.path.join("Assets", "plan_sources", "plan", "tree_layer_v28_123_3.svg")   # v1.19: his trees on the green areas
 TREE_XF = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)   # v1.20: v28 is on the 123.3 artboard (v1.19: v27, 1222.1 -> 123.3: 0, -260.626)
 TREE_SP = {"plane": "trees_shade_plane_ash", "ash": "trees_shade_plane_ash", "willow": "trees_willow",
            "olive": "trees_olive", "stone_pine": "trees_stone_pine", "tamarisk": "trees_tamarisk",
@@ -119,7 +119,7 @@ TREE_SP = {"plane": "trees_shade_plane_ash", "ash": "trees_shade_plane_ash", "wi
 KEEP_DROP = ("agaclar-2/PLANTING_v13_1", "agaclar-2/diger_agaclar")   # v1.12: kept layers his greenary replaces
 HEDGE_ASPECT = 2.0                            # v1.12: a plant symbol this much longer than wide is a row of plants
 KEEP_FILE = "masterplan_keep.json"           # v1.11: those layers, taken once from the masterplan.json of KEEP_SVG
-MP_SVG_GLOB = os.path.join("Data", "assets", "plan", "B19_setB_layers*.svg")
+MP_SVG_GLOB = os.path.join("Assets", "plan_sources", "plan", "B19_setB_layers*.svg")
 BASEMAP_CACHE = os.path.join("cached", "bergama_basemap", "basemap_layers.json")
 PLACE_GROUP = "ev-yol"                       # his existing roads + buildings: their box = site_alan turned flat
 CHECK_GROUP = "existing_buildings"

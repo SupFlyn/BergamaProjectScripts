@@ -12,7 +12,7 @@ EXPERIMENT: whether Archicad builds 3D faster this way than all at once is not t
 """
 import json, os, time, urllib.request
 
-_BG = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+_BG = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 ROOT = os.path.join(_BG, "Project Files") if os.path.isdir(os.path.join(_BG, "Project Files", "scripts")) else _BG
 LOG = os.path.join(ROOT, "logs", "bergama_open3d_log.txt")
 KEEP_HIDDEN = (u"BGA Ground view ", u"BGA SEO operators")      # hidden by design: never turned on here

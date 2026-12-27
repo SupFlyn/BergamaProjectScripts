@@ -62,7 +62,7 @@ exit /b
 & {
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $e = [char]27
-$f = Join-Path $env:USERPROFILE 'Downloads\Bergama\Data\shared_settings.txt'
+$f = if (Test-Path 'D:\Bergama\scripts') { 'D:\Bergama\Data\shared_settings.txt' } else { Join-Path $env:USERPROFILE 'Downloads\Bergama\Data\shared_settings.txt' }
 $repo = 'SupFlyn/BergamaProjectScripts'
 $old = [ordered]@{}
 if (Test-Path -LiteralPath $f) {

@@ -19,7 +19,7 @@ import os, re, sys, json, time, glob, base64, shutil, subprocess, math
 
 VERSION = "v1.22"
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 CDIR = os.path.join(ROOT, "cached", "bergama_urban_board")
 OUT = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else os.path.join(ROOT, "output", "urban_board")
 LOGD = os.path.join(ROOT, "logs")
@@ -63,7 +63,7 @@ def find_svg():
     if "--svg" in sys.argv:
         return sys.argv[sys.argv.index("--svg") + 1]
     for nm in SVGS:
-        p = os.path.join(ROOT, "Data", "assets", "plan", nm)
+        p = os.path.join(ROOT, "Assets", "plan_sources", "plan", nm)
         if os.path.isfile(p):
             if nm != SVGS[0]:
                 log("FLAG recoloured masterplan not found: %s has the old colours" % nm)

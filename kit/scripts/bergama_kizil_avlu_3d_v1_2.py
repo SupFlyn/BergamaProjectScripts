@@ -74,7 +74,7 @@ def bounds(r):
 class Ground(object):
     def __init__(self):
         self.p, self.h = [], []
-        f = os.path.join(K.ROOT, "Project Files", "logs", "heritage_audit", "ctx_details.json")
+        f = os.path.join(K.ROOT, "logs", "heritage_audit", "ctx_details.json")
         if not os.path.isfile(f):
             print("FLAG no ground file %s: everything stands on the datum" % f)
             return

@@ -12,7 +12,7 @@ import csv, json, math, os, random, re, struct, sys
 import numpy as np
 import shapely
 
-UEC = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "cached", "bergama_ue5")
+UEC = os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "cached", "bergama_ue5")
 IFC, PPL, FUR = os.path.join(UEC, "ifc"), os.path.join(UEC, "people"), os.path.join(UEC, "furniture_polyhaven")
 NEAR, TURN_M = 4.0, 6.5
 # picture: camera (x, y, z), target, lens, seats to fill, farthest seat m, figures by hand: (id, x, y, looks towards x, y, why)

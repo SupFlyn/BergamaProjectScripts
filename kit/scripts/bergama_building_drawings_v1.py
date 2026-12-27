@@ -33,7 +33,7 @@ import urllib.request
 
 VERSION = "building_drawings v1"
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 SCALE = 200
 PEN_SET = u"14 Bergama final review 200"
 POS = (20.0, 330.0)          # mm on the scratch layout: above an A3 master's own frame
@@ -49,7 +49,7 @@ def arg(k, d=None):
 
 
 NAME = arg("--name", "building")
-OUT = arg("--out", os.path.join(ROOT, "Project Files", "output", "final_review", NAME))
+OUT = arg("--out", os.path.join(ROOT, "output", "final_review", NAME))
 ROT = float(arg("--rot")) if arg("--rot") else None
 TIGHT = "--compact" in sys.argv
 

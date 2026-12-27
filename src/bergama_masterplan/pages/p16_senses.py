@@ -57,7 +57,7 @@ P16_TINT_TERR_M = 4.0                        # design value: half-width (m) of t
 #                                              (the same band sn_zone_fields gives the terraces)
 P16_TINT_PANELS = (u"Zones", u"Feeling", u"Sound", u"Smell", u"Encounters")   # panels that show the project (D9)
 P16_NORTH_MM = 5.0                           # design value: north arrow height (common/keymap north_items), mm
-P16_PHOTO_DIR = os.path.join(DATA_DIR, "heritage_photos")   # the run kit's photo folder (p.21's contract)
+P16_PHOTO_DIR = os.path.join(DATA_DIR, "..", "Assets", "heritage_photos")   # the run kit's photo folder (p.21's contract)
 P16_PHOTO_CSV = "photos.csv"
 P16_PHOTO_W, P16_PHOTO_H = 22.0, 16.5        # mm: one History photo at most (4:3, cropped to fill)
 # History photos: own site photos by file name (no credit, D13) first, else a photos.csv row whose place or file

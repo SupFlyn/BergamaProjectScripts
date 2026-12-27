@@ -301,7 +301,7 @@ LOG_NAME = "bergama_masterplan_log.txt"
 #   Downloads/Bergama/cached/<name>/           caches, results other scripts read, any other working file
 #   Downloads/Bergama/cached/booklet/<name>/   the script's booklet assets (blocks.json, results, images);
 #                                              the booklet's own leftovers in cached/booklet/
-BERGAMA_ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+BERGAMA_ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 
 
 def bg_output(name):
@@ -1782,7 +1782,7 @@ def out_folder(doc):
     return bg_output(OUT_FOLDER)                    # final PDFs only (27 Oct)
 
 
-DATA_DIR = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "Data")   # 25 Oct: every data file here
+DATA_DIR = os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "Data")   # 25 Oct: every data file here
 
 
 def search_dirs(doc):
@@ -1817,7 +1817,7 @@ def bergama_data(name, _c={}):
     from another version of this script stops the script with a message saying which file to copy."""
     import os as _os, hashlib as _hl
     if not _c:
-        p_ = _os.path.join(_os.path.expanduser("~"), "Downloads", "Bergama", "Data", "bergama_b19_plan_data.py")
+        p_ = _os.path.join(("D:\\Bergama" if _os.path.isdir("D:\\Bergama\\scripts") else _os.path.join(_os.path.expanduser("~"), "Downloads", "Bergama")), "Data", "bergama_b19_plan_data.py")
         if not _os.path.isfile(p_):
             raise RuntimeError("Data file missing: copy bergama_b19_plan_data.py from the run kit's Data folder into " + _os.path.dirname(p_))
         with open(p_, encoding="utf-8", newline="") as f_:
@@ -2026,7 +2026,7 @@ EVENTS = dict(n=8, name="Summer bed events", where="Dry bed beside the 4 m water
 
 # the site board's own vote (selinus_board v34+, city_link_movement.json; it runs before both scripts)
 SPINE_MV_FILES = [os.path.join(bg_cache("selinus_board"), "city_link_movement.json"),
-                  os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "output", "selinus_board",
+                  os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "output", "selinus_board",
                                "city_link_movement.json")]
 
 
@@ -4511,7 +4511,7 @@ def fig_library():
     if "lib" in _FIG_LIB:
         return _FIG_LIB["lib"]
     lib = {}
-    root = _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama", "Data")
+    root = _o.path.join(("D:\\Bergama" if _o.path.isdir("D:\\Bergama\\scripts") else _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama")), "Data")
     for p in (_o.path.join(root, "figures_A1.json"), _o.path.join(root, "figures", "figures_A1.json")):
         if _o.path.exists(p):
             try:
@@ -5250,7 +5250,7 @@ import os as _bm_os
 import json as _bm_json
 import math as _bm_math
 
-BASEMAP_FILE = _bm_os.path.join(_bm_os.path.expanduser("~"), "Downloads", "Bergama", "cached", "basemap",
+BASEMAP_FILE = _bm_os.path.join(("D:\\Bergama" if _bm_os.path.isdir("D:\\Bergama\\scripts") else _bm_os.path.join(_bm_os.path.expanduser("~"), "Downloads", "Bergama")), "cached", "basemap",
                                 "basemap.json")
 BASEMAP_FORMAT = 2               # round 5 (S2): 2 = buildings carry "fabric" and "annex", land cover adds grass / shrub
 BASEMAP_FORMATS_READ = (1, 2)    # a format 1 file (written before round 5) still reads: key maps then draw one house
@@ -11341,7 +11341,7 @@ _SIL_CUT = {}
 
 
 def sil_cut_dir():
-    return _sil_os.path.join(_sil_os.path.expanduser("~"), "Downloads", "Bergama", "Data", "cutouts")
+    return _sil_os.path.join(("D:\\Bergama" if _sil_os.path.isdir("D:\\Bergama\\scripts") else _sil_os.path.join(_sil_os.path.expanduser("~"), "Downloads", "Bergama")), "Assets", "cutouts")
 
 
 def sil_cut_library():
@@ -12309,7 +12309,7 @@ PLA_TONE_LOG = {}                 # "numpy" / "lut" / failure -> count
 
 def pla_img_dir():
     import os as _o
-    return _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama", "Data", "plants")
+    return _o.path.join(("D:\\Bergama" if _o.path.isdir("D:\\Bergama\\scripts") else _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama")), "Data", "plants")
 
 
 def pla_images(on=True):
@@ -13841,7 +13841,7 @@ def hr_library():
     if "lib" in _HR_LIB:
         return _HR_LIB["lib"]
     lib = {}
-    p = _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama", "Data", "assets_hires.json")
+    p = _o.path.join(("D:\\Bergama" if _o.path.isdir("D:\\Bergama\\scripts") else _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama")), "Data", "assets_hires.json")
     if _o.path.exists(p):
         try:
             with open(p, "r") as fh:
@@ -19673,7 +19673,7 @@ P16_TINT_TERR_M = 4.0                        # design value: half-width (m) of t
 #                                              (the same band sn_zone_fields gives the terraces)
 P16_TINT_PANELS = (u"Zones", u"Feeling", u"Sound", u"Smell", u"Encounters")   # panels that show the project (D9)
 P16_NORTH_MM = 5.0                           # design value: north arrow height (common/keymap north_items), mm
-P16_PHOTO_DIR = os.path.join(DATA_DIR, "heritage_photos")   # the run kit's photo folder (p.21's contract)
+P16_PHOTO_DIR = os.path.join(DATA_DIR, "..", "Assets", "heritage_photos")   # the run kit's photo folder (p.21's contract)
 P16_PHOTO_CSV = "photos.csv"
 P16_PHOTO_W, P16_PHOTO_H = 22.0, 16.5        # mm: one History photo at most (4:3, cropped to fill)
 # History photos: own site photos by file name (no credit, D13) first, else a photos.csv row whose place or file
@@ -25591,7 +25591,7 @@ def river_walks(survey, removes=()):
 # v11 constants (Thread 5)
 SPINE_W_M = 6.0                # drawn width of the spines, m (graphic)
 WALK_FACET_M = 4.0             # option B: walks as straight facets, Douglas-Peucker tolerance, m (graphic)
-_BERGAMA = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+_BERGAMA = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 
 
 def dp_open(P, tol):
@@ -26771,9 +26771,9 @@ def b14_p20_items(pg, C, site, scale, warn, zb_used):
         lines.append(u"ERROR p20 b19 v14: PyMuPDF (fitz) not importable in this Rhino (%s): p20 exported the v13 way "
                      u"(B19's own sheet)" % ex_)
         return lines + b13_p20_items(pg, C, site, scale, warn, zb_used)
-    path = os.path.join(DATA_DIR, "assets", B13_SVG)
+    path = os.path.join(DATA_DIR, "..", "Assets", "plan_sources", B13_SVG)
     if not os.path.isfile(path):
-        lines.append(u"ERROR p20 b19 v14: %s not found (Downloads/Bergama/Data/assets/): p20 exported the v13 way" %
+        lines.append(u"ERROR p20 b19 v14: %s not found (Downloads/Bergama/Assets/plan_sources/): p20 exported the v13 way" %
                      B13_SVG)
         return lines + b13_p20_items(pg, C, site, scale, warn, zb_used)
     t0 = time.time()
@@ -40357,9 +40357,9 @@ def b13_svg_roads(D, Wm, Hm, T, lines):
     SVG units -> the map's metres by the plan frame = site_alan turned flat (as ZoneBase places the SVG); widths and
     dashes = his units / units per m, printed at the map's true scale T. Fills keep colour + opacity; strokes keep
     their colour, their opacity as the line's `opacity` field (booklet v38). Returns legend rows."""
-    path = os.path.join(DATA_DIR, "assets", B13_SVG)
+    path = os.path.join(DATA_DIR, "..", "Assets", "plan_sources", B13_SVG)
     if not os.path.isfile(path):
-        lines.append(u"FLAG b19 p20 svg roads: %s not found (Downloads/Bergama/Data/assets/): no roads from it" % B13_SVG)
+        lines.append(u"FLAG b19 p20 svg roads: %s not found (Downloads/Bergama/Assets/plan_sources/): no roads from it" % B13_SVG)
         return []
     with open(path, encoding="utf-8", errors="replace") as f_:
         s = f_.read()

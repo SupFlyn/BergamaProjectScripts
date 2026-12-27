@@ -32,7 +32,7 @@ Log: Downloads\\Bergama\\logs\\story_links_v1_<file>_<date>.txt
 import json, os, sys, time, urllib.request
 
 VERSION = "v1.2"
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 LOG_DIR = os.path.join(ROOT, "logs")
 LOG = []
 

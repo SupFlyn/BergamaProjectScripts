@@ -37,14 +37,14 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps, ImageStat
 
 Image.MAX_IMAGE_PIXELS = None
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 
 
 def arg(name, default=None):
     return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default
 
 
-SVG = arg("--svg", os.path.join(ROOT, "Project Files", "Data", "assets", "plan", "B19_setB_layers124 [Recovered2].svg"))
+SVG = arg("--svg", os.path.join(ROOT, "Assets", "plan_sources", "plan", "B19_setB_layers124 [Recovered2].svg"))
 OUT = arg("--out", os.path.join(ROOT, "output", "masterplan", "B19_setB_layers124_recoloured_v1.svg"))
 PICS = arg("--pics", os.path.dirname(os.path.abspath(SVG)))
 LIGHT = int(arg("--light", 0))

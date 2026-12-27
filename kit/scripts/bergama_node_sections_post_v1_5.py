@@ -58,7 +58,7 @@ except ImportError:
 from PIL import Image
 
 VERSION = "v1.5b"
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 SEC = os.path.join(ROOT, "output", "urban_board", "sections")
 OUT = os.path.join(ROOT, "output", "urban_board", "sections_post")
 CACHE = os.path.join(ROOT, "cached", "section_post")

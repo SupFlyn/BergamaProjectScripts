@@ -7,7 +7,7 @@ import json, math, os, re, shutil, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import bergama_ue5_library_shelves_v1 as L
-SRC = os.path.join(L.B, "Project Files", "output", "hub_export_2026-12-25", "begum_ends")
+SRC = os.path.join(L.B, "output", "hub_export_2026-12-25", "begum_ends")
 DST = os.path.join(L.IFC, "begum_paved")
 g, bb = L.read(SRC + ".glb")
 N, O = (json.load(open(p + ".rooms.json", encoding="utf-8")) for p in (SRC, DST))

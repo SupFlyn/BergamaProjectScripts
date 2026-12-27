@@ -276,7 +276,7 @@ LOG_NAME = "bergama_water_board_log.txt"
 #   Downloads/Bergama/cached/<name>/           caches, results other scripts read, any other working file
 #   Downloads/Bergama/cached/booklet/<name>/   the script's booklet assets (blocks.json, results, images);
 #                                              the booklet's own leftovers in cached/booklet/
-BERGAMA_ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+BERGAMA_ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 
 
 def bg_output(name):
@@ -2898,7 +2898,7 @@ _SIL_CUT = {}
 
 
 def sil_cut_dir():
-    return _sil_os.path.join(_sil_os.path.expanduser("~"), "Downloads", "Bergama", "Data", "cutouts")
+    return _sil_os.path.join(("D:\\Bergama" if _sil_os.path.isdir("D:\\Bergama\\scripts") else _sil_os.path.join(_sil_os.path.expanduser("~"), "Downloads", "Bergama")), "Assets", "cutouts")
 
 
 def sil_cut_library():
@@ -3866,7 +3866,7 @@ PLA_TONE_LOG = {}                 # "numpy" / "lut" / failure -> count
 
 def pla_img_dir():
     import os as _o
-    return _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama", "Data", "plants")
+    return _o.path.join(("D:\\Bergama" if _o.path.isdir("D:\\Bergama\\scripts") else _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama")), "Data", "plants")
 
 
 def pla_images(on=True):
@@ -5243,7 +5243,7 @@ def hr_library():
     if "lib" in _HR_LIB:
         return _HR_LIB["lib"]
     lib = {}
-    p = _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama", "Data", "assets_hires.json")
+    p = _o.path.join(("D:\\Bergama" if _o.path.isdir("D:\\Bergama\\scripts") else _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama")), "Data", "assets_hires.json")
     if _o.path.exists(p):
         try:
             with open(p, "r") as fh:
@@ -5788,7 +5788,7 @@ def bergama_data(name, _c={}):
     from another version of this script stops the script with a message saying which file to copy."""
     import os as _os, hashlib as _hl
     if not _c:
-        p_ = _os.path.join(_os.path.expanduser("~"), "Downloads", "Bergama", "Data", "bergama_water_board_data.py")
+        p_ = _os.path.join(("D:\\Bergama" if _os.path.isdir("D:\\Bergama\\scripts") else _os.path.join(_os.path.expanduser("~"), "Downloads", "Bergama")), "Data", "bergama_water_board_data.py")
         if not _os.path.isfile(p_):
             raise RuntimeError("Data file missing: copy bergama_water_board_data.py from the run kit's Data folder into " + _os.path.dirname(p_))
         with open(p_, encoding="utf-8", newline="") as f_:
@@ -6012,7 +6012,7 @@ import os as _bm_os
 import json as _bm_json
 import math as _bm_math
 
-BASEMAP_FILE = _bm_os.path.join(_bm_os.path.expanduser("~"), "Downloads", "Bergama", "cached", "basemap",
+BASEMAP_FILE = _bm_os.path.join(("D:\\Bergama" if _bm_os.path.isdir("D:\\Bergama\\scripts") else _bm_os.path.join(_bm_os.path.expanduser("~"), "Downloads", "Bergama")), "cached", "basemap",
                                 "basemap.json")
 BASEMAP_FORMAT = 2               # round 5 (S2): 2 = buildings carry "fabric" and "annex", land cover adds grass / shrub
 BASEMAP_FORMATS_READ = (1, 2)    # a format 1 file (written before round 5) still reads: key maps then draw one house
@@ -12245,7 +12245,7 @@ def fig_library():
     if "lib" in _FIG_LIB:
         return _FIG_LIB["lib"]
     lib = {}
-    root = _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama", "Data")
+    root = _o.path.join(("D:\\Bergama" if _o.path.isdir("D:\\Bergama\\scripts") else _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama")), "Data")
     for p in (_o.path.join(root, "figures_A1.json"), _o.path.join(root, "figures", "figures_A1.json")):
         if _o.path.exists(p):
             try:
@@ -16251,7 +16251,7 @@ _FACT_CACHE = {}
 
 def _fact_home(*p):
     import os as _o
-    return _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama", *p)
+    return _o.path.join(("D:\\Bergama" if _o.path.isdir("D:\\Bergama\\scripts") else _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama")), *p)
 
 
 # results files other scripts write (new place first, then where older versions wrote them)
@@ -18027,7 +18027,7 @@ WINTER_FLOW = 18653245          # A7: natural flow Dec-Apr at the site (m³, cal
 # (written on every run of bergama_water_balance_v2.py), else the default-lands copy of 24 Oct 08:21 (research/
 # water_balance/water_balance_results_default.json).
 WB_FILES = [os.path.join(bg_cache("Bergama_water_balance_analysis"), "water_balance_results.json"),   # 27 Oct: cached/
-            os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "output", "Bergama_water_balance_analysis",
+            os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "output", "Bergama_water_balance_analysis",
                          "water_balance_results.json"),
             os.path.join(os.path.expanduser("~"), "Downloads", "Bergama_water_balance_analysis",
                          "water_balance_results.json")]
@@ -19548,7 +19548,7 @@ def out_folder(doc):
     return bg_output(OUT_FOLDER)                    # final PDFs only (27 Oct)
 
 
-DATA_DIR = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "Data")   # 25 Oct: every data file here
+DATA_DIR = os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "Data")   # 25 Oct: every data file here
 
 
 def search_dirs(doc):
@@ -25013,7 +25013,7 @@ def _p13_from_engine(items, sea):
 # group across the box edge is opened; a loose piece goes by its centre). A missing file or species box = one WARNING
 # and the engine's own plants (the v18 look). SVG reading below: copied from PlantingAnalysis v1 (= PlanToRhino v2),
 # names prefixed _ag_.
-AGACLAR = os.path.join(DATA_DIR, "assets", "agaclar.svg")
+AGACLAR = os.path.join(DATA_DIR, "..", "Assets", "plan_sources", "agaclar.svg")
 AGAC_SECT_BOX = {                    # PlantingAnalysis v1 ARAS_BOX, section boxes (x, y, w, h in his file's units)
     "plane": (3658, 1026, 418, 325), "ash": (1368, 727, 476, 697), "willow": (4111, 520, 485, 836),
     "olive": (4670, 713, 419, 653), "stone_pine": (2880, 908, 400, 458), "tamarisk": (2134, 729, 413, 674),
@@ -26736,7 +26736,7 @@ WB45_REED_SHAPES = 24                # MP45_REED_SHAPES
 WB45_ARROW_M = (4.1, 3.0)            # MP45_ARROW_M
 WB45_ARROW_STEP_M = 44.0             # MP45_ARROW_STEP_M
 WB45_SEED = 4510                     # MP45_SEED (reeds: + 1, as MasterPlan)
-WB45_SVG = os.path.join(DATA_DIR, "assets", "masterlastversion.svg")
+WB45_SVG = os.path.join(DATA_DIR, "..", "Assets", "plan_sources", "masterlastversion.svg")
 _WB45_TOK = re.compile(r"[A-Za-z]|[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?")
 _WB45_NS = (u'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">', u'</svg>')
 

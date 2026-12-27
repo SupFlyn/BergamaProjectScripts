@@ -10,7 +10,7 @@ LOADER = '''def bergama_data(name, _c={}):
     from another version of this script stops the script with a message saying which file to copy."""
     import os as _os, hashlib as _hl
     if not _c:
-        p_ = _os.path.join(_os.path.expanduser("~"), "Downloads", "Bergama", "Data", "%(file)s")
+        p_ = _os.path.join(("D:\\\\Bergama" if _os.path.isdir("D:\\\\Bergama\\\\scripts") else _os.path.join(_os.path.expanduser("~"), "Downloads", "Bergama")), "Data", "%(file)s")
         if not _os.path.isfile(p_):
             raise RuntimeError("Data file missing: copy %(file)s from the run kit's Data folder into " + _os.path.dirname(p_))
         with open(p_, encoding="utf-8", newline="") as f_:

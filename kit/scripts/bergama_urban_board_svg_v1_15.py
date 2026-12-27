@@ -94,7 +94,7 @@ Log: logs/urban_board_svg_<time>.txt
 import os, re, sys, json, time, glob, base64, shutil, subprocess, math
 
 VERSION = "v1.15"
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 CDIR = os.path.join(ROOT, "cached", "bergama_urban_board")
 OUT = os.path.join(ROOT, "output", "urban_board")
 LOGD = os.path.join(ROOT, "logs")
@@ -163,14 +163,14 @@ def log(s):
 def find_svg():
     if "--svg" in sys.argv:
         return sys.argv[sys.argv.index("--svg") + 1]
-    p = os.path.join(ROOT, "Data", "assets", "plan", "B19_setB_layers130svg.svg")
+    p = os.path.join(ROOT, "Assets", "plan_sources", "plan", "B19_setB_layers130svg.svg")
     if os.path.isfile(p):
         return p
     dl = os.path.dirname(ROOT)
     for d, _, fs in os.walk(dl):
         if "B19_setB_layers130svg.svg" in fs:
             return os.path.join(d, "B19_setB_layers130svg.svg")
-    p = os.path.join(ROOT, "Data", "assets", "plan", "B19_setB_layers123-son.svg")
+    p = os.path.join(ROOT, "Assets", "plan_sources", "plan", "B19_setB_layers123-son.svg")
     if os.path.isfile(p):
         log("FLAG layers130svg not found on this PC: using MasterplanBase's B19_setB_layers123-son.svg (same vectors)")
         return p

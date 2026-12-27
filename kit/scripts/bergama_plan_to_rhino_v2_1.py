@@ -49,8 +49,8 @@ Component: Rhino 8 > Grasshopper > Python 3 Script, paste the whole file.
   input  ShowSurvey   Boolean Toggle: False = every layer outside masterplan hidden; True = those layers shown again
   output log          the last run's report
   output done         "done HH:MM:SS.ss · N s" after a good run
-The SVG: the newest .svg in Downloads/Bergama/Data/assets/plan/ (drop each new edit there; the newest file wins);
-if that folder has none, Downloads/Bergama/Data/assets/masterlastversion.svg (v2.1).
+The SVG: the newest .svg in Downloads/Bergama/Assets/plan_sources/plan/ (drop each new edit there; the newest file wins);
+if that folder has none, Downloads/Bergama/Assets/plan_sources/masterlastversion.svg (v2.1).
 The file is NOT saved by the script: save it yourself (Ctrl+S) when the bake looks right.
 """
 import os, time, math, re, base64
@@ -62,8 +62,8 @@ OUT_FOLDER = "bergama_plan_to_rhino"
 LOG_NAME = "bergama_plan_to_rhino_log.txt"
 ROOT_LAYER = "masterplan"
 SITE_LAYER = "site_alan"
-PLAN_SUBDIR = os.path.join("assets", "plan")      # under Downloads/Bergama/Data/
-PLAN_FALLBACK = os.path.join("assets", "masterlastversion.svg")   # v2.1: used when assets/plan/ has no .svg
+PLAN_SUBDIR = os.path.join("..", "Assets", "plan_sources", "plan")      # under Downloads/Bergama/Data/
+PLAN_FALLBACK = os.path.join("..", "Assets", "plan_sources", "masterlastversion.svg")   # v2.1: used when assets/plan/ has no .svg
 GROUND_SHIFT = ("ground_topt", 21.69, 0.89)     # v2.1 S1: this group moved by (+dx, +dy) SVG units ...
 GROUND_SHIFT_TOL = 2.0                           # ... only when its frame copy is off by that much (+- units)
 CAP = 0.716                                       # Arial capital height / font size (Rhino sizes text by capitals)
@@ -115,7 +115,7 @@ CALLOUT_LAYER = "proposal_annotations"            # a text inside one of its fil
 CALLOUT_TEXT_LAYER = "texts_proposal_places"
 
 # ---- Bergama folders (template block, SCRIPT_STANDARD §9) ----
-BERGAMA_ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+BERGAMA_ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 
 
 def bg_output(name):

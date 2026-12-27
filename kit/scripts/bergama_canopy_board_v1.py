@@ -19,7 +19,7 @@ Log: Downloads\\Bergama\\logs\\canopy_board_<time>.txt
 """
 import glob, json, math, os, re, sys, time, urllib.request
 
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 OUT_DIR = os.path.join(ROOT, "output", "canopy_board")
 LOG_DIR = os.path.join(ROOT, "logs")
 TAG = "canopy_board"
@@ -129,7 +129,7 @@ def chunks(a, n=500):
 
 # ---------------- build values, read live from the newest AcBuild script ----------------
 def build_values():
-    pats = [os.path.join(ROOT, "Project Files", "scripts", "bergama_acbuild_v*.py"), os.path.join(ROOT, "scripts", "bergama_acbuild_v*.py")]
+    pats = [os.path.join(ROOT, "scripts", "bergama_acbuild_v*.py"), os.path.join(ROOT, "scripts", "bergama_acbuild_v*.py")]
     fs = sorted([f for p in pats for f in glob.glob(p)], key=os.path.getmtime)
     if not fs:
         log("FLAG build values: no bergama_acbuild_v*.py in Project Files\\scripts: the value box stays empty")

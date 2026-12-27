@@ -153,7 +153,7 @@ def wn_reset():
 #   Downloads/Bergama/cached/<name>/           caches, results other scripts read, any other working file
 #   Downloads/Bergama/cached/booklet/<name>/   the script's booklet assets (blocks.json, results, images);
 #                                              the booklet's own leftovers in cached/booklet/
-BERGAMA_ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+BERGAMA_ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 
 
 def bg_output(name):
@@ -3947,7 +3947,7 @@ def hr_library():
     if "lib" in _HR_LIB:
         return _HR_LIB["lib"]
     lib = {}
-    p = _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama", "Data", "assets_hires.json")
+    p = _o.path.join(("D:\\Bergama" if _o.path.isdir("D:\\Bergama\\scripts") else _o.path.join(_o.path.expanduser("~"), "Downloads", "Bergama")), "Data", "assets_hires.json")
     if _o.path.exists(p):
         try:
             with open(p, "r") as fh:
@@ -5298,7 +5298,7 @@ def bk_cover(doc, n, lines):
 
 
 def _bk_cutout_sources():
-    p_ = os.path.join(BERGAMA_ROOT, "Data", "cutouts", "cutouts.json")
+    p_ = os.path.join(BERGAMA_ROOT, "Assets", "cutouts", "cutouts.json")
     try:
         with open(p_, encoding="utf-8") as f_:
             d_ = json.load(f_).get("cutouts") or {}

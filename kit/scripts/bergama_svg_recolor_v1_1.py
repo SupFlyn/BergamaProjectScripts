@@ -33,7 +33,7 @@ FAMILIES = {
 }
 
 HOME = os.path.expanduser("~")
-BASE = os.path.join(HOME, "Downloads", "Bergama")
+BASE = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(HOME, "Downloads", "Bergama"))
 OUT = os.path.join(BASE, "output", "green_edges")
 LOG = []
 

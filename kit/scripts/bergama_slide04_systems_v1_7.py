@@ -33,7 +33,7 @@ OUT_FOLDER = "bergama_slide04_systems"
 LOG_NAME = "bergama_slide04_systems_log.txt"
 GH_INPUTS = {}
 COMMON = os.path.join("Data", "bergama_nodes_common.py")
-BERGAMA_ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+BERGAMA_ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 OUT_DIR = os.path.join(BERGAMA_ROOT, "output", OUT_FOLDER)
 LOG_DIR = os.path.join(BERGAMA_ROOT, "logs")
 NAME = u"Slide04_systems"
@@ -47,7 +47,7 @@ INK, GREY, ACC, WATER_LN = "2C2219", "6E675E", "C07A2E", "3F86B8"
 WB_FILE = "water_balance_results.json"
 WB_DEFAULT = os.path.join("Data", "water_balance_results_default.json")
 WB_KEY = os.path.join("Data", "water_balance_key_figures.json")
-SVG = os.path.join("Data", "assets", "plan", "master.svg")
+SVG = os.path.join("Assets", "plan_sources", "plan", "master.svg")
 # strip storage, 4 m reference strip, worst case (CONCEPT_RECORD.md "Strip losses" table, tables/A6_strip_storage.csv):
 # "| **4 m (reference)** | 11,796 m² | 3,539 m³ | 18,208 / **26,675 m³** | 58,550 / **83,060 m³** |"
 STRIP_SEALED_M3, STRIP_UNSEALED_M3 = 26675, 83060

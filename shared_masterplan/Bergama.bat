@@ -31,7 +31,8 @@ if not defined PYW (
   exit /b 1
 )
 set "SYNCPY=bergama_shared_sync_v2_2.py"
-set "SYNC=%USERPROFILE%\Downloads\Bergama\scripts\%SYNCPY%"
+set "SYNC=D:\Bergama\scripts\%SYNCPY%"
+if not exist "%SYNC%" set "SYNC=%USERPROFILE%\Downloads\Bergama\scripts\%SYNCPY%"
 if not exist "%SYNC%" set "SYNC=%USERPROFILE%\Downloads\Bergama\%SYNCPY%"
 if not exist "%SYNC%" set "SYNC=%~dp0%SYNCPY%"
 if not exist "%SYNC%" (

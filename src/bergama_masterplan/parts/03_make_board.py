@@ -460,7 +460,7 @@ def river_walks(survey, removes=()):
 # v11 constants (Thread 5)
 SPINE_W_M = 6.0                # drawn width of the spines, m (graphic)
 WALK_FACET_M = 4.0             # option B: walks as straight facets, Douglas-Peucker tolerance, m (graphic)
-_BERGAMA = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+_BERGAMA = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 
 
 def dp_open(P, tol):

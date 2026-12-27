@@ -15,7 +15,7 @@ SL, ST, PL = data("section_lines.json"), data("section_line_style_v1.json"), dat
 A, B, C, D, E, F = PL["matrix"]
 DET = A * D - B * C
 M = math.sqrt(abs(DET))                                             # metres per unit of the masterplan
-OUT = opt("--out") or os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "output", "section_lines")
+OUT = opt("--out") or os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "output", "section_lines")
 
 
 def unit(p):

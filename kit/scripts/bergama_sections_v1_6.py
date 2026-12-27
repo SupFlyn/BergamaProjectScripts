@@ -127,7 +127,7 @@ STRIP_HELD = {"winter": False, "spring": True, "summer": True, "autumn": True}  
 S4_WINDOW = (538.0, 652.0)      # the engine's design of both banks (SECTIONS 1-1' s 538-598, 2-2' s 652-588)
 
 # ---- Bergama folders (Aras 24 Oct 08:28 + 27 Oct 11:07; SCRIPT_STANDARD §9). Every script uses ONLY these. ----
-BERGAMA_ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+BERGAMA_ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 
 
 def bg_output(name):
@@ -1896,11 +1896,11 @@ def cutout(pg, key, X, Y, h_mm=None, n=0, flip=False, layer="people", depth=0):
     if lib is None:
         lib = {}
         try:
-            with open(os.path.join(DATA_DIR, "cutouts", "cutouts.json"), encoding="utf-8") as f:
+            with open(os.path.join(DATA_DIR, "..", "Assets", "cutouts", "cutouts.json"), encoding="utf-8") as f:
                 js = json.load(f).get("cutouts", {})
             for k, v in js.items():
                 vs = v if isinstance(v, list) else [v]
-                lib[k] = [e for e in vs if os.path.isfile(os.path.join(DATA_DIR, "cutouts", e.get("file", "")))]
+                lib[k] = [e for e in vs if os.path.isfile(os.path.join(DATA_DIR, "..", "Assets", "cutouts", e.get("file", "")))]
         except Exception:
             lib = {}
         _CUT["lib"] = lib
@@ -1909,7 +1909,7 @@ def cutout(pg, key, X, Y, h_mm=None, n=0, flip=False, layer="people", depth=0):
         return False
     e = es[n % len(es)]
     f_ = (e.get("depth") or {}).get(str(depth)) if depth else None     # v1.23: the library's depth tones
-    p = os.path.join(DATA_DIR, "cutouts", f_ if f_ and os.path.isfile(os.path.join(DATA_DIR, "cutouts", f_)) else e["file"])
+    p = os.path.join(DATA_DIR, "..", "Assets", "cutouts", f_ if f_ and os.path.isfile(os.path.join(DATA_DIR, "..", "Assets", "cutouts", f_)) else e["file"])
     sz = _CUT.get(p)
     if sz is None:
         with open(p, "rb") as f:

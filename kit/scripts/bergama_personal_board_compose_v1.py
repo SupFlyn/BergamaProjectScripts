@@ -18,7 +18,7 @@ try:
 except ImportError:
     import fitz
 
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 MM = 72.0 / 25.4
 MAX_PDF = 25 * 1024 * 1024
 

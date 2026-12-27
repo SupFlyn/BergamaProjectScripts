@@ -20,7 +20,7 @@ except ImportError:
     import fitz
 
 VERSION = "v1.4"
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 MM = 72.0 / 25.4
 WHO = sys.argv[sys.argv.index("--who") + 1].lower() if "--who" in sys.argv else "n6"
 if "--port" not in sys.argv:     # v1.4a: never a default port (19723 = Begum SON on the laptop, never touched)

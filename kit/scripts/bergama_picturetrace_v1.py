@@ -26,7 +26,7 @@ import os, re, sys, json, math, time, glob, zlib, struct, base64, hashlib, tempf
 
 VERSION = "v1.0"
 LABEL = "PictureTrace"
-BERGAMA_ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+BERGAMA_ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 CACHE_DIR = os.path.join(BERGAMA_ROOT, "cached", "bergama_masterplanbase")
 MP_JSON = os.path.join(CACHE_DIR, "masterplan.json")
 OUT_JSON = os.path.join(CACHE_DIR, "pictures.json")

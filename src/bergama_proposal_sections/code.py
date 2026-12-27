@@ -74,7 +74,7 @@ NEW IN (revision 30 Oct, T6, booklet p12; the version number is set at the end o
     garden wall. W4: crest walk, bike lane and tree corridor, a ramp on a berm to a viewing terrace above Q500, steps
     to the boardwalk. Faded trees behind every cut (R16). Key map on the M4 base with the study area.
   * D1: two sheets from one geometry: Bergama_proposal_sections_A.pdf (style b, vector) and ..._A_style_a.pdf (style
-    a, cutouts from Downloads/Bergama/Data/cutouts/); crops suffixed _a / _b (unsuffixed = b). Legend inside ps_all.
+    a, cutouts from Downloads/Bergama/Assets/cutouts/); crops suffixed _a / _b (unsuffixed = b). Legend inside ps_all.
     v13 (Aras 31 Oct, booklet p12): style a only, ONE sheet Bergama_proposal_sections_A.pdf, plain crop ids.
 NEW IN v14 (round 2 critique, Aras 31 Oct, booklet p12; R2-A modules): nobody in the water except on stepping stones,
   back trees on the cut ground and never over the water, mixed planting groups on depth layers, designed sky, all
@@ -325,7 +325,7 @@ _DIFF = "/Differences [129 /Gbreve 141 /gbreve 143 /Idotaccent 144 /dotlessi 157
 # ---------------------------------------------------------------- the board (A0 landscape, one page)
 #@include ../common/load_palette.py
 
-DATA_DIR = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "Data")   # 25 Oct: every data file here
+DATA_DIR = os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "Data")   # 25 Oct: every data file here
 
 # v20 (round 6, Q9): the sketch engine and data/SKETCH_SRC.py are back (restored from f93d84b); the agriculture
 # script's p17 plant ladder includes the same SKETCH_SRC read-only.

@@ -17,7 +17,7 @@ Method and parts = v121 (history of v66..v121 in the docstring of bergama_n6_bui
 
 Run on the PC with Archicad 30 + Tapir (3.1.0 or newer), with the own Archicad on port N:
   python bergama_n6_building_v122.py --port N [--base <file>] [--no-open]
-Target Downloads\\Bergama\\output\\n6_building\\Bergama_N6_building_v122.pln = a fresh copy of N6_stair_base.pln (Aras's stair
+Target Downloads\\Bergama\\Archicad\\04_buildings\\N6\\n6_building\\Bergama_N6_building_v122.pln = a fresh copy of N6_stair_base.pln (Aras's stair
 is the Stair default there). It works if: 3 of 3 stairs, 0 doors left out, 0 moved elements, no roof FLAG in the log
 Downloads\\Bergama\\logs\\n6_building_v122_<date>.txt.
 """
@@ -25,8 +25,8 @@ import colorsys, json, math, os, shutil, sys, time, urllib.request
 
 VERSION = "v122"
 HOME = os.path.expanduser("~")
-ROOT = os.path.join(HOME, "Downloads", "Bergama")
-OUT_DIR = os.path.join(ROOT, "output", "n6_building")
+ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(HOME, "Downloads", "Bergama"))
+OUT_DIR = os.path.join(ROOT, "Archicad", "04_buildings", "N6", "n6_building")
 LOG_DIR = os.path.join(ROOT, "logs")
 TARGET = os.path.join(OUT_DIR, "Bergama_N6_building_%s.pln" % VERSION)
 BOARD_JSON = os.path.join(ROOT, "cached", "n6_building", "n6_board_data.json")

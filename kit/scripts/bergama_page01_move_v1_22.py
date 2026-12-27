@@ -28,7 +28,7 @@ LOG_NAME = "bergama_page01_move_log.txt"
 GH_INPUTS = {"scale": "int 0..30000 = 0"}
 COMMON = os.path.join("Data", "bergama_pages_common.py")
 PLACES = os.path.join("Data", "bergama_places.geojson")
-BERGAMA_ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+BERGAMA_ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 OUT_DIR = os.path.join(BERGAMA_ROOT, "output", OUT_FOLDER)
 MV_FILE = os.path.join(BERGAMA_ROOT, "cached", "bergama_movement", "movement.json")
 LOG_DIR = os.path.join(BERGAMA_ROOT, "logs")

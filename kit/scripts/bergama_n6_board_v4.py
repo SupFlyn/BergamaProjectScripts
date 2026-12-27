@@ -32,14 +32,14 @@ Everything is placed from Downloads/Bergama/cached/n6_building/n6_board_data.jso
 so the board follows the building live. Sheet: A0 portrait when everything fits, else A0 landscape (logged).
 
 Stages (python bergama_n6_board_v1.py [views] [figures] [roofs] [layout] [pdf]; no argument = all; --port N)
-Log: Downloads/Bergama/logs/n6_board_v1_<time>.txt. Board PDF: Downloads/Bergama/output/n6_building/Bergama_N6_boards_A0.pdf
+Log: Downloads/Bergama/logs/n6_board_v1_<time>.txt. Board PDF: Downloads/Bergama/Archicad/04_buildings/N6/n6_building/Bergama_N6_boards_A0.pdf
 To refresh section / elevation markers after a new building version: delete the "N6 ..." markers in Archicad first.
 """
 import json, math, os, sys, time, urllib.request
 
 VERSION = "v4"
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
-OUT_DIR = os.path.join(ROOT, "output", "n6_building")
+ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
+OUT_DIR = os.path.join(ROOT, "Archicad", "04_buildings", "N6", "n6_building")
 LOG_DIR = os.path.join(ROOT, "logs")
 CACHE = os.path.join(ROOT, "cached", "n6_building")
 BOARD_JSON = os.path.join(CACHE, "n6_board_data.json")

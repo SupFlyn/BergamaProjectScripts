@@ -1361,7 +1361,7 @@ def out_folder(doc):
     return bg_output(OUT_FOLDER)                    # final PDFs only (27 Oct)
 
 
-DATA_DIR = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "Data")   # 25 Oct: every data file here
+DATA_DIR = os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "Data")   # 25 Oct: every data file here
 
 
 #@include ../../common/search_dirs.py

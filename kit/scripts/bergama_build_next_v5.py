@@ -41,10 +41,10 @@ Counts per run: cached\bergama_archicad_site\build_next_counts.json.
 """
 import datetime, glob, hashlib, json, os, re, runpy, shutil, subprocess, sys, time, urllib.request
 
-_BG = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+_BG = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 ROOT = os.path.join(_BG, "Project Files") if os.path.isdir(os.path.join(_BG, "Project Files", "scripts")) else _BG
 SCRIPTS = os.path.join(ROOT, "scripts")
-AC_DIR = os.path.join(ROOT, "archicad")
+AC_DIR = os.path.join(ROOT, "Archicad", "01_master")
 STATUS = os.path.join(ROOT, "logs", "bergama_build_next_status.txt")
 COUNTS = os.path.join(ROOT, "cached", "bergama_archicad_site", "build_next_counts.json")
 AUTOSAVE = os.path.join(os.path.expanduser("~"), "GRAPHISOFT")

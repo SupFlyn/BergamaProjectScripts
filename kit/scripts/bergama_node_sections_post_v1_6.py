@@ -66,7 +66,7 @@ except ImportError:
 from PIL import Image
 
 VERSION = "v1.6"
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 SEC = sys.argv[sys.argv.index("--sec") + 1] if "--sec" in sys.argv else os.path.join(ROOT, "output", "urban_board", "sections")
 OUT = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else os.path.join(ROOT, "output", "urban_board", "sections_post")
 KDATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Data")
