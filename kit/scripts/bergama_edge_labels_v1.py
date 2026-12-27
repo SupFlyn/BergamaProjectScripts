@@ -35,7 +35,7 @@ TITLE_MM = 5.0
 SPECIAL = {
     "a_low_terrace": dict(names={"terrace": "Low terrace", "lawn": "Lawn", "wall": None}, at={"pavers": (-6.4, -4.4), "terrace": (3.6, -9.0)}),
     "b1_seating_steps": dict(at={"quay": (-9.0, 0.5)}, more=[("Lowest seat {z}", 2.7, -7.1, None)]),
-    "c1_quay_promenade": dict(names={"wall": None, "lawn": "Lawn", "deck": "Timber deck {z}"}, at={"quay": (-3.0, 7.0), "deck": (3.7, -0.3), "water": (9.8, 0.6)}, more=[("Timber seating", -3.9, -5.0, 72.6)]),
+    "c1_quay_promenade": dict(names={"wall": None, "lawn": "Lawn", "deck": "Timber deck {z}"}, at={"quay": (-3.0, 7.0), "deck": (3.7, -3.8), "water": (9.8, 0.6)}, more=[("Timber seating", -3.9, -5.0, 72.6)]),
     "d1_gravel_promenade": dict(names={"bank": "Bank slope"}),
     "d2_high_seating": dict(names={"terrace": "Stone seating, 6 rows"}, at={"water": (7.0, -4.0), "step": (-1.8, 8.1)}, more=[("Stone terrace", -5.4, 6.0, None)]),
     "e1_reed_bank": dict(at={"quay": (-10.2,3.5)}, more=[("Reed bed", -0.7, 7.1, None)]),
@@ -43,7 +43,7 @@ SPECIAL = {
     "f1_timber_deck": dict(names={"deck": "Timber deck {z}", "bank": "Bank slope"}, at={"deck": (-1.5, -5.0), "bank": (2.4, -6.0)}, more=[("Canopy, white panels", -1.45, 2.55, 52.17), ("Canopy, glass panels", -4.4, -8.85, 52.0), ("Reed bed", 4.2, 3.4, None)]),
     "g_inlet": dict(names={"lawn": "Lawn", "bank": None, "wall": None}, at={"quay": (-10.4, -2.4), "lawn": (-7.6, 10.0)}, more=[("River wall", -3.2, 2.8, 43.5)]),
     "h_old_bridge": dict(names={"pavers": None, "bank": None, "wall": None, "step": None, "terrace": None, "lawn": "Lawn"}, at={"quay": (7.5, 9.0), "water": (-1.5, -8.0)}, more=[("Bridge road {z}", 2.0, 0.6, None), ("Old stone arch", 3.0, -1.6, 58.3), ("Stair to the river", -7.2, -8.0, None)]),
-    "i1_lawn_seats": dict(names={"lawn": "Lawn"}, at={"cycle": (-0.2, 0.9)}),
+    "i1_lawn_seats": dict(names={"lawn": "Lawn"}, at={"cycle": (-0.2, 5.4), "bank": (5.6, -2.6)}),
     "i2_seat_reeds": dict(bed_y=6.0, names={"quay": "Promenade", "lawn": "Lawn", "bank": None, "wall": None}, at={"water": (11.0, 8.0)}, more=[("Old walls", -10.3, -5.0, None), ("Exhibition ground", -7.0, -10.2, None)]),
     "j_road_wall": dict(names={"quay": "Paving along the road", "pavers": None, "terrace": None, "bank": None, "asphalt": None, "wall": None}, at={"cycle": (-10.9, 6.5), "lawn": (9.0, 3.6), "water": (4.0, -7.5)}, more=[("Tabak Bridge", -5.4, -8.2, 69.6), ("River wall", 5.0, -2.4, 66.0), ("Bridge road", -7.8, 1.5, None), ("Road", 7.0, 10.9, None)]),
 }
@@ -165,6 +165,8 @@ def label(name, folder):
     last = np.where(rows.any(0), Hp - 1 - rows[::-1].argmax(0), 0)
     P, done, gap = pixels(J, W, Hp), [], 1.5 * size
     L = [(t, P(p), up) for t, p, up in points(b, J, SPECIAL.get(name, {}))]
+    near = lambda x, y: y - first[min(W - 1, int(x))] <= last[min(W - 1, int(x))] - y      # short lines: every label stands on the side of the block that is closer to its point
+    L = [(t, q, up and near(*q)) for t, q, up in L]
     for up in (True, False):                             # text runs to the right of its leader: a label further left lies further out, so nothing crosses
         placed = []
         for t, (x, y), _ in sorted((q for q in L if q[2] == up), key=lambda q: -q[1][0]):
@@ -187,6 +189,7 @@ def label(name, folder):
     s.append('<text x="%.1f" y="%.1f" font-family="%s, Arial, sans-serif" font-weight="600" font-size="%.1f" fill="#%s">%s</text>' % (size, y0 + 1.5 * TITLE_MM * px, FONT, TITLE_MM * px, INK, TITLE[name]))
     s += key_map(size, y0 + 2.4 * TITLE_MM * px, x1 - 2 * size, px, name)[0] if KEY else []
     for t, x, y, v, w in done:
+        s.append('<path d="M%.1f %.1fV%.1f" stroke="#ffffff" stroke-width="%.2f" stroke-dasharray="0 %.2f" stroke-linecap="round" fill="none"/>' % (x, y, v, 0.5 * px, 0.75 * px))      # white under the dots: seen on the black cut too
         s.append('<path d="M%.1f %.1fV%.1f" stroke="#%s" stroke-width="%.2f" stroke-dasharray="0 %.2f" stroke-linecap="round" fill="none"/><circle cx="%.1f" cy="%.1f" r="%.2f" fill="#ffffff" stroke="#%s" stroke-width="%.2f"/>'
                  % (x, y, v, INK, 0.25 * px, 0.75 * px, x, y, 0.55 * px, INK, 0.2 * px))
         s.append('<text x="%.1f" y="%.1f" font-family="%s, Arial, sans-serif" font-size="%.1f" fill="#%s">%s</text>' % (x + 0.4 * size, v + 0.35 * size, FONT, size, INK, t.replace("&", "&amp;")))
