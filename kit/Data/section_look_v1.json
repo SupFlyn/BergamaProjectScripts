@@ -5,6 +5,7 @@
  "source": "measured on STUDIO-MRA, Schnitte durchs Quartier, Holzkirchen 2022 (project files, library/examples/sections/STUDIO-MRA_Holzkirchen_sections_2022.jpg, 2667 x 1563 px; a person of 14.5 px taken as 1.75 m = 8.3 px per m); water and reeds are not in the reference: own choice",
  "ground_m": 0.27,
  "ground_colour": "000000",
+ "cut_heritage": ["CFCDC9", "5A5856"],
  "thin_mm": 0.18,
  "thin_dark": "4A4A4A",
  "thin_near": "808080",
