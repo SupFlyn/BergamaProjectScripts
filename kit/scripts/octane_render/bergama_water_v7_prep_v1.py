@@ -16,6 +16,9 @@ bpy.ops.wm.read_homefile(use_empty=True)
 for part in ("site", "water", "things"):
     bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "cached", "edge_blocks", KEY, part + ".glb"))
 sc = bpy.context.scene
+if os.environ.get("BGA_OLD") != "1":                          # the older ducks, bags and leaves are not in the picture any more, so not in the water either
+    for o in [o for o in sc.objects if o.name.startswith("hex__")]:
+        bpy.data.objects.remove(o)
 for o in sc.objects:
     if o.type == "MESH":
         o.data.transform(o.matrix_world)
