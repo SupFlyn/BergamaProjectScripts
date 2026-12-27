@@ -32,9 +32,9 @@ PLANTS = {
 # ground one plant of the older scenes covers at height 1 (measured on those models): the scene lists were laid out for these widths, so fewer of the wider library clumps are needed
 WIDTH = {"short": 13.03, "mid": 4.15, "tall": 4.18, "dry": 2.49, "herb": 3.36, "white": .88, "yellow": .86, "blue": .67, "purple": .17}
 # start of a material name (with a mask or not): mean colour the picture is drawn to, how far.  Without it the CGAxis crowns are poison green, the grass black-olive and the sandstone orange (first picture, 28 Dec)
-TONE = {"cgx_54": ("71874A", .85), "cgx_67": ("8A9A6C", .85), "cgx_72": ("6F8748", .85), "btq_Grass-Dry": (None, 0), "btq_Grass_Bromus-erectus_A_autumn": (None, 0), "btq_Grass-Cut": ("7F9A45", .9), "btq_Grass": ("8A9A4E", .8), "btq_Rock_Sandstone": ("A3988A", .65)}
+TONE = {"cgx_54": ("71874A", .85), "cgx_67": ("8A9A6C", .85), "cgx_72": ("6F8748", .85), "btq_Grass-Dry": (None, 0), "btq_Grass_Bromus-erectus_A_autumn": (None, 0), "btq_Grass-Cut": ("7F9A45", .9), "btq_Grass": ("8A9A4E", .8), "btq_Rock_Sandstone": ("A3988A", .65), "btq_Shrub_Artemisia": ("8A9678", .85)}      # sagebrush came out almost black
 BOULDER = ("rd_ROCKGROUND-04", 2.3)                        # surface of the big stones: ROCKS-N-MOSS-01 of World Creator RockPack3, 230 cm by its file name (Aras 28 Dec: "a direct boulder material ... mixed with moss", "you can use that")
-MOSS = ("67753C", .8)
+MOSS = ("4F5A2B", .9)                                      # as dark as the moss in the rock picture
 RUSH = ["btq_Grass_Juncus-acutus_%s%s" % (q, _A) for q in "BCE"]
 TREES = {"plane": ["cgx_54_31", "cgx_54_32"], "willow": ["cgx_67_37", "cgx_67_39", "cgx_67_40"], "ash": ["cgx_72_29"], "tamarisk": ["btq_Shrub_Artemisia-tridentata_%s_summer" % q for q in "ABCD"], "olive": ["btq_Tree_Olea-europaea_%s_summer" % q for q in "ABCDE"]}
 STONES = ["btq_Rock_Sandstone-Photoscan_%s%s" % (q, _A) for q in "ABCDEF"] + ["btq_Rock_Granite-Photoscan_%s%s" % (q, _A) for q in "ACDF"]
