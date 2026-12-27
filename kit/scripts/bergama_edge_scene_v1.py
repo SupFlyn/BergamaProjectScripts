@@ -66,7 +66,7 @@ SCENE.update({
     "d2_high_seating": dict(auto=dict(squat=1, sit=16, walk=5, pair=2, bike=1, bench=1, table=1, dog=1, pigeon=1, duck=5, heron=1, boulder=7, reed=4, leaves=70), tree=[("tamarisk", -11.4, -11.0, 4.2)], sun=SUN),
     "a_low_terrace": dict(damp=1.6, bank="mixed_green", foot=0.35, auto=dict(squat=1, sit=5, walk=9, up=(5, 70.15), pair=2, bike=2, bench=2, table=2, dog=1, pigeon=1, duck=3, heron=1, boulder=4, reed=5, leaves=40), tree=[("tamarisk", -10.8, -9.8, 4.8), ("tamarisk", -11.0, -3.9, 5.2), ("willow", -9.9, 4.6, 7.2)], sun=SUN),
     "c1_quay_promenade": dict(auto=dict(deck=1, sit=5, walk=5, pair=2, bike=2, table=3, dog=1, pigeon=1, duck=4, heron=1, reed=5, leaves=50), tree=[("tamarisk", -10.7, -10.6, 4.6), ("tamarisk", -10.8, -6.3, 4.8), ("willow", -10.6, 8.6, 7.0)], sun=SUN),
-    "j_road_wall": dict(auto=dict(picnic=1, ride=3, lean=4, street=4, street_up=-0.05, car_at=-4.0, duck=5, heron=1, leaves=70), tree=[], own=[("tamarisk", 6.5, 8.9), ("tamarisk", 11.9, 9.3), ("willow", 3.2, 9.6)], sun=SUN),
+    "j_road_wall": dict(auto=dict(picnic=1, ride=3, lean=4, street=6, street_up=-0.05, car_at=0.0, car=(-7.75, -3.5, 90), duck=5, heron=1, leaves=70), tree=[], own=[("tamarisk", 6.5, 1.9), ("tamarisk", 11.9, 2.3), ("willow", 3.2, 2.6)], sun=SUN),
     "d1_gravel_promenade": dict(auto=dict(walk=7, pair=2, bike=3, bench=2, dog=1, pigeon=1, duck=5, heron=1, boulder=10, reed=6, leaves=50), tree=[("tamarisk", -11.5, -5.0, 4.4), ("plane", -11.5, 4.4, 6.0), ("tamarisk", -1.6, 9.2, 2.4)], sun=SUN),
     "e1_reed_bank": dict(reeds_from=0.44, bank="mixed_green", auto=dict(walk=6, pair=2, bike=3, bench=2, dog=1, pigeon=1, duck=4, heron=2, leaves=40), tree=[("tamarisk", -5.3, 10.6, 4.2), ("tamarisk", -1.0, -4.4, 2.4)], sun=SUN),
     "e2_natural_bank": dict(bank="mixed", auto=dict(walk=6, pair=2, bench=1, dog=1, duck=5, heron=2, leaves=60), tree=[("tamarisk", -5.9, 8.8, 2.8), ("tamarisk", -6.4, -7.4, 2.4), ("willow", -5.9, 1.6, 4.4)], sun=SUN),
@@ -420,7 +420,7 @@ def auto_scene(C, b, rnd):
                     C["stand"].append((f, float(x), float(y), math.degrees(math.atan2(d[1], d[0])) + rnd.choice((0, 180)), rnd.uniform(1.74, 1.84) if f[0] == "M" else rnd.uniform(1.62, 1.72), col()))
                     taken.append((float(x), float(y), 0.5))
             c = m + d * A.get("car_at", 0.0)
-            C["car"] = [] if "car_at" not in A else [(float(c[0]), float(c[1]), math.degrees(math.atan2(d[1], d[0])))]
+            C["car"] = [] if "car_at" not in A else [A["car"]] if "car" in A else [(float(c[0]), float(c[1]), math.degrees(math.atan2(d[1], d[0])))]
     for k in range(A.get("walk", 0)):
         p = (find(0.75, dz=0.4, test=lambda x, y: zat(x, y) > A["up"][1] and clear(x, y)) if k < A.get("up", (0, 0))[0] else None) or find(0.75, dz=0.24 if k % 2 else 0.4, test=clear) or find(0.5, ("quay", "path", "pavers"), dz=0.4, test=lambda x, y: clear(x, y, 0.42))     # sloping and narrow paths too
         if p:
