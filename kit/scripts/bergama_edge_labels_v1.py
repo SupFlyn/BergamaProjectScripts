@@ -27,7 +27,7 @@ SPECIAL = {
     "e2_natural_bank": dict(names={"bank": "Natural bank", "wall": None}, at={"bank": (-8.7, 0.9), "water": (1.5, -9.5), "quay": (-11.2, -10.9)}, more=[("Reed bed", -5.0, 10.4, 69.7)]),
     "f1_timber_deck": dict(names={"deck": "Timber deck {z}", "bank": "Bank slope"}, at={"deck": (-1.5, -5.0), "bank": (2.4, -6.0)}, more=[("Canopy, white panels", -1.45, 2.55, 52.17), ("Canopy, glass panels", -4.4, -8.85, 52.0), ("Reed bed", 4.2, 3.4, None)]),
     "g_inlet": dict(names={"lawn": "Lawn", "bank": None, "wall": None}, at={"quay": (-10.4, -2.4), "lawn": (-7.6, 10.0)}, more=[("River wall", -3.2, 2.8, 43.5)]),
-    "h_old_bridge": dict(names={"pavers": None, "cycle": None, "lawn": "Lawn"}, at={"quay": (7.5, 7.5), "bank": (-8.8, 3.0)}, more=[("Üç Kemer Bridge {z}", 3.6, -6.0, None)]),
+    "h_old_bridge": dict(names={"pavers": None, "bank": None, "wall": None, "lawn": "Lawn"}, at={"quay": (6.0, 5.0), "cycle": (8.6, 7.0)}, more=[("Üç Kemer Bridge {z}", 3.6, -6.0, None), ("River wall", -10.6, 5.0, 57.3)]),
     "i1_lawn_seats": dict(names={"lawn": "Lawn"}, at={"cycle": (-6.0, -0.8)}),
     "i2_seat_reeds": dict(bed_y=6.0, names={"quay": "Promenade", "lawn": "Lawn", "bank": None, "wall": None}, at={"water": (11.0, 8.0)}, more=[("Old walls", -10.3, -5.0, None), ("Exhibition ground", -7.0, -10.2, None)]),
     "j_road_wall": dict(names={"quay": "Paving along the road", "asphalt": "Road", "wall": None}, at={"quay": (-6.55, -0.4), "asphalt": (-9.5, -9.0)}, more=[("River wall", 4.05, -4.0, 66.5)]),
