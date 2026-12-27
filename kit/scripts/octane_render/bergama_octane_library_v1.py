@@ -48,7 +48,7 @@ class Lib:
         if key in self.mats:
             return self.mats[key]
         f = lambda q: os.path.join(self.dir, M[q])
-        stone = name.startswith("btq_Rock")                 # the alpha of a scanned rock is its roughness, not a hole
+        stone = name.startswith(("btq_Rock", "rd_ROCK"))                 # the alpha of a scanned rock is its roughness, not a hole
         if M.get("clear") and M.get("color") and not M.get("col") and M["rough"] < .1:      # CGAxis models come in as "clear" throughout, bark and pots too: only smooth ones without a picture are glass
             m, nt, u = self.tree("lib_" + name)
             old = u.outputs[0].links[0].to_socket
@@ -205,9 +205,15 @@ class Lib:
         nz = np.empty(len(me.polygons) * 3, np.float32); me.polygons.foreach_get("normal", nz)
         ax, c = np.repeat(np.abs(nz.reshape(-1, 3)).argmax(1), 3), co[ix] / MOSS_TILE
         me.uv_layers.new(name="moss").data.foreach_set("uv", np.stack([np.where(ax == 0, c[:, 1], c[:, 0]), np.where(ax == 2, c[:, 1], c[:, 2])], 1).astype(np.float32).ravel())
-        k = src.name[4:]
-        for i, (n, q) in enumerate(self.kit[k]["materials"].items()):
-            me.materials[i] = self.material(n, q, True)
+        p = T.pictures(self.dir, self.kit, T.BOULDER[0])
+        if p["col"]:                                        # the mossy rock at its real size, laid on from three sides, every stone shows another part
+            r = random.Random(name)
+            t = c * MOSS_TILE / T.BOULDER[1] + np.array([r.random(), r.random(), r.random()], np.float32)
+            me.uv_layers[0].data.foreach_set("uv", np.stack([np.where(ax == 0, t[:, 1], t[:, 0]), np.where(ax == 2, t[:, 1], t[:, 2])], 1).astype(np.float32).ravel())
+        for i, (n, q) in enumerate(self.kit[src.name[4:]]["materials"].items()):
+            me.materials[i] = self.material(T.BOULDER[0], dict(col=p["col"], nor=p["nor"], rough=.85, metal=0), True) if p["col"] else self.material(n, q, True)
+        if not p["col"]:
+            self.log("FLAG library: no picture of " + T.BOULDER[0])
         col.objects.link(bpy.data.objects.new(name, me))
 
 
