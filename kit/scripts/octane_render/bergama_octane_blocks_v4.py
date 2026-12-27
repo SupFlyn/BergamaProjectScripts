@@ -202,6 +202,15 @@ def map_uv(me):
     me.uv_layers.new(name="map").data.foreach_set("uv", uv.astype(np.float32).ravel())
 
 
+def covers(obs):
+    """a test: does one of these meshes lie above a point? None without meshes"""
+    if not obs:
+        return None
+    from mathutils.bvhtree import BVHTree
+    T = [BVHTree.FromPolygons([o.matrix_world @ v.co for v in o.data.vertices], [p.vertices[:] for p in o.data.polygons]) for o in obs]
+    return lambda q: any(t.ray_cast(q, (0, 0, 1))[0] is not None for t in T)
+
+
 def block():
     G, seen = ground(), {}
     for part in ("site", "water", "people", "things"):
@@ -210,7 +219,9 @@ def block():
             log("no %s part in this block" % part)
             continue
         n = 0
-        for o in new_objects(lambda: bpy.ops.import_scene.gltf(filepath=p)):
+        new = list(new_objects(lambda: bpy.ops.import_scene.gltf(filepath=p)))
+        over = covers([o for o in new if o.type == "MESH" and o.name.startswith("site__bridge")])
+        for o in new:
             if o.type != "MESH":
                 continue
             me, name = o.data, o.name
@@ -246,7 +257,10 @@ def block():
                     me.materials.append(G); me.materials.append(seen["scan_" + role])
                     nz = np.empty(len(me.polygons) * 3, np.float32)
                     me.polygons.foreach_get("normal", nz)
-                    me.polygons.foreach_set("material_index", ((np.abs(nz.reshape(-1, 3)[:, 2]) < 0.25) | role.startswith(("rock", "timber"))) | (role.startswith("bridge") & (nz.reshape(-1, 3)[:, 2] < -0.05)).astype(np.int32))
+                    ix = (np.abs(nz.reshape(-1, 3)[:, 2]) < 0.25) | role.startswith(("rock", "timber")) | (role.startswith("bridge") & (nz.reshape(-1, 3)[:, 2] < -0.05))
+                    if over and role in ("riverbed", "bank", "soil"):        # the map is seen from above: under the bridge it shows the road, so the ground there takes its own stone
+                        ix |= np.array([over(p_.center) for p_ in me.polygons])
+                    me.polygons.foreach_set("material_index", ix.astype(np.int32))
                 elif r.startswith("riverbed_back") and "riverbed" in B["side"]:
                     c = B["side"]["riverbed"]
                     me.materials.append(plain(name, c[:3], c[3]))
