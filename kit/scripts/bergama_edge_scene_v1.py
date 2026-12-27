@@ -1054,7 +1054,14 @@ def build(b, log):
     b = dict(b, faces={k: v for k, v in b["faces"].items() if k != "rock"})      # single library boulders of the site file: left out (Aras: boulders only at i2, where the set stones replace them)
     # ---- model surfaces
     site = {}
+    dig = {"OLD-WALL": "bridge", "GROUND-EXHIBITION": "soil"}      # ancient walls = old stone, floor of the excavation court = bare earth
+    if any(q[2] and q[2]["id"].startswith("GROUND-EXHIBITION") for q in b["faces"].get("ground", [])):
+        dig["GROUND-"] = "soil"                               # the terrain that shows beside the court floor is the same earth
+    split = {}
     for r, L in b["faces"].items():
+        for q in L:
+            split.setdefault(next((n for i, n in dig.items() if q[2] and q[2]["id"].startswith(i)), r), []).append(q)
+    for r, L in split.items():
         if r == "water" or not L:
             continue
         k = np.cumsum([0] + [len(v) for v, _, _ in L])
@@ -1604,6 +1611,17 @@ def build(b, log):
         keep, k = KIT.get(q[0], (1.0, q[0]))
         if rk.random() < keep:
             plants.append([k] + q[1:])
+    if any(q[2] and q[2]["id"].startswith("GROUND-EXHIBITION") for q in b["faces"].get("ground", [])):      # excavation court: open earth, weeds mostly at the foot of the walls
+        rd, dw = random.Random(41), ndimage.distance_transform_edt(~np.isin(RG, ("wall", "kerb"))) * st
+        floor, nd = np.argwhere(RG == "ground"), 0
+        for _ in range(int(len(floor) * st * st * 26)):
+            i, j = floor[rd.randrange(len(floor))]
+            x, y = (i + rd.random()) * st - H, (j + rd.random()) * st - H
+            if max(abs(x), abs(y)) < H - 0.12 and RG[cell(x, y)] == "ground" and rd.random() < (0.75 if dw[i, j] < 0.35 else 0.07):
+                k_, h_ = rd.choice((("kit_short", 0.10), ("kit_short", 0.13), ("kit_mid", 0.20), ("kit_mid", 0.26)))
+                plants.append([k_, round(x, 3), round(y, 3), round(g(x, y) - 0.01, 3), round(h_ * rd.uniform(0.8, 1.2), 3), round(rd.uniform(0, 360), 1), 1.0])
+                nd += 1
+        added.append("%d grass tufts in the excavation court, mostly at the foot of the old walls" % nd)
     MK.make(os.path.join(os.path.dirname(out), "meadow_kit.glb"))
     # ---- files
     fig = PK.palette(crowd) if crowd else {}
