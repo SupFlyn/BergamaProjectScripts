@@ -16,7 +16,10 @@ f = lambda n: np.load(os.path.join(W, "%s_%s_%s.npy" % (KEY, MODE, n))).astype(n
 B = json.load(open(os.path.join(T.ROOT, "cached", "bergama_octane", "blocks", KEY, "bake.json")))
 a = f("sun")
 m = f("mask")[..., 1:2] if os.path.isfile(os.path.join(W, "%s_%s_mask.npy" % (KEY, MODE))) else np.ones_like(a[..., 1:2])
-a[..., :3] += f("sky")[..., :3] + f("mirror")[..., :3] * MIR
+mi = f("mirror")[..., :3]
+if os.path.isfile(os.path.join(W, "%s_%s_open.npy" % (KEY, MODE))):      # high decks and walls mirror as one dark flat field: half of the open sky is mixed in, so the ripples stay visible
+    mi += .5 * np.clip(f("open")[..., :3] - mi, 0, None)
+a[..., :3] += f("sky")[..., :3] + mi * MIR
 m = np.clip(m / (np.percentile(m, 99.5) if (m > .5 * m.max()).mean() > .01 else np.percentile(m[m > .5 * m.max()], 50)), 0, 1)      # small water: middle value of the lit pixels
 if not KEY.startswith("e2_"):                               # water in the shade of decks and walls keeps its colour instead of going black: a share of the sunlit water of e2 (the picture Aras picked)
     s, k = f("sun")[..., 1], m[..., 0] > .99

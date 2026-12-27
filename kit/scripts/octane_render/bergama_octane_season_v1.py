@@ -347,12 +347,30 @@ def tone(parts, B, paper, cut, top, walls):
     return clean(np.concatenate([p, al], -1))
 
 
+def same_river(p, mirror, m):
+    """the long section is seen from higher up, so its river mirrors less sky and turns darker than in the season blocks: the missing sky light is added in the pattern of its own reflections, up to their middle colour 3D5A59"""
+    ok = (m > .9) & (p[..., 3] > .9)
+    if ok.sum() < 500:
+        log("FLAG river not found, colour left as it is")
+        return p
+    a, r = p[..., :3] ** 2.2, mirror[..., :3] @ np.array([.2126, .7152, .0722])
+    miss = np.clip((np.array([61, 90, 89]) / 255) ** 2.2 - np.median(a[ok], axis=0), 0, None)
+    r = np.clip(r / max(np.median(r[ok]), 1e-9), 0, 2.5)
+    before = np.median(p[ok], axis=0)[:3]
+    p[..., :3] = np.clip(a + miss * (r * np.clip(m, 0, 1))[..., None], 0, 1) ** (1 / 2.2)
+    log("river: middle colour %s -> %s, 5-95 %% %s" % ((before * 255).round().tolist(), (np.median(p[ok], axis=0)[:3] * 255).round().tolist(), (np.percentile(p[ok][:, :3].mean(-1), [5, 95]) * 255).round().tolist()))
+    return p
+
+
 def main():
     import addon_utils
     log("Blender %s, season %s, size x %.2f, %d samples" % (bpy.app.version_string, SEASON, SHARE, SPP))
     bpy.ops.wm.open_mainfile(filepath=os.path.join(DIR, "scene.blend"))
     if not addon_utils.check("octane")[1]:
         addon_utils.enable("octane")
+    if LONG:                                                # loose strokes under the section
+        for o in [o for o in bpy.context.scene.objects if o.type == "MESH" and len(o.data.vertices) == 8 and o.dimensions.y < .3 and max((o.matrix_world @ v.co).z for v in o.data.vertices) < -4]:
+            bpy.data.objects.remove(o)
     seam()
     sc, B = bpy.context.scene, B_["B"]
     cam = sc.camera
@@ -400,6 +418,8 @@ def main():
     else:
         M = [np.zeros((h, w))] * 4
     p = tone(P, B, *M)
+    if LONG:
+        p = same_river(p, P["mirror"], q("river", lambda o, m: m.startswith("water_real_river")))
     log("covered %.3f of the picture" % (p[..., 3] > .5).mean())
     im = bpy.data.images.new("out", w, h, alpha=True)
     im.alpha_mode = "STRAIGHT"
