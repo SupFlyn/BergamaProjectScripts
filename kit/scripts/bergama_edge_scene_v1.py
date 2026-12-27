@@ -66,7 +66,7 @@ SCENE.update({
     "d2_high_seating": dict(auto=dict(squat=1, sit=16, walk=5, pair=2, bike=1, bench=1, table=1, dog=1, pigeon=1, duck=5, heron=1, boulder=7, reed=4, leaves=70), tree=[("tamarisk", -11.4, -11.0, 4.2)], sun=SUN),
     "a_low_terrace": dict(damp=1.6, bank="mixed_green", foot=0.35, auto=dict(squat=1, sit=5, walk=9, up=(5, 70.15), pair=2, bike=2, bench=2, table=2, dog=1, pigeon=1, duck=3, heron=1, boulder=4, reed=5, leaves=40), tree=[("tamarisk", -10.8, -9.8, 4.8), ("tamarisk", -11.0, -3.9, 5.2), ("willow", -9.9, 4.6, 7.2)], sun=SUN),
     "c1_quay_promenade": dict(auto=dict(deck=1, sit=5, walk=5, pair=2, bike=2, table=3, dog=1, pigeon=1, duck=4, heron=1, reed=5, leaves=50), tree=[("tamarisk", -10.7, -10.6, 4.6), ("tamarisk", -10.8, -6.3, 4.8), ("willow", -10.6, 8.6, 7.0)], sun=SUN),
-    "j_road_wall": dict(auto=dict(picnic=1, ride=3, lean=4, street=6, street_up=-0.05, car_at=0.0, car=(-7.75, -3.5, 90), duck=5, heron=1, leaves=70), tree=[], own=[("tamarisk", 6.5, 1.9), ("tamarisk", 11.9, 2.3), ("willow", 3.2, 2.6)], sun=SUN),
+    "j_road_wall": dict(auto=dict(picnic=1, picnic_at=(-2.6, 2.8), ride=3, lean=0, duck_at=[(-0.6683, -7.2806, 137.15, 0), (0.6595, -7.7482, 132.9, 1), (0.8584, -9.0233, 142.68, 0), (-0.262, -10.1919, 128.69, 1), (1.4635, -10.221, 104.36, 0)], heron_at=[(-3.3919, -10.3218, 8.25)], street=6, street_up=-0.05, car_at=0.0, car=(-7.75, -3.5, 90), duck=5, heron=1, leaves=70), tree=[], own=[("tamarisk", 6.5, 1.9), ("tamarisk", 11.9, 2.3), ("willow", 3.2, 2.6)], sun=SUN),
     "d1_gravel_promenade": dict(auto=dict(walk=7, pair=2, bike=3, bench=2, dog=1, pigeon=1, duck=5, heron=1, boulder=10, reed=6, leaves=50), tree=[("tamarisk", -11.5, -5.0, 4.4), ("plane", -11.5, 4.4, 6.0), ("tamarisk", -1.6, 9.2, 2.4)], sun=SUN),
     "e1_reed_bank": dict(reeds_from=0.44, bank="mixed_green", auto=dict(walk=6, pair=2, bike=3, bench=2, dog=1, pigeon=1, duck=4, heron=2, leaves=40), tree=[("tamarisk", -5.3, 10.6, 4.2), ("tamarisk", -1.0, -4.4, 2.4)], sun=SUN),
     "e2_natural_bank": dict(bank="mixed", auto=dict(walk=6, pair=2, bench=1, dog=1, duck=5, heron=2, leaves=60), tree=[("tamarisk", -5.9, 8.8, 2.8), ("tamarisk", -6.4, -7.4, 2.4), ("willow", -5.9, 1.6, 4.4)], sun=SUN),
@@ -315,6 +315,8 @@ def auto_scene(C, b, rnd):
             P = [q for q in P if not low[q]]
         rnd.shuffle(P)
         P.sort(key=lambda q: round(tilt[q] / 0.12))
+        if A.get("picnic_at"):                                # a fixed place, so no tree hides the group
+            P.sort(key=lambda q: math.dist(xy(*q), A["picnic_at"]))
         for q in P:
             x, y = xy(*q)
             p = near_w[0][q], near_w[1][q]                    # on the land side: never on the bank behind a railing or close to the water
@@ -474,10 +476,12 @@ def auto_scene(C, b, rnd):
     def bank(x, y, r):                                       # water within r metres of the bank
         i, j, k = int((x + H) / st), int((y + H) / st), int(r / st)
         return dry[max(0, i - k):i + k + 1, max(0, j - k):j + k + 1].any()
+    C["duck"], C["heron"] = A.get("duck_at", C["duck"]), []      # fixed ducks: the waves of the finished river simulation stay valid
     for _ in range(A.get("heron", 0)):
         p = find(0.3, water=True, test=lambda x, y: bank(x, y, 2.2) and ZW[int((x + H) / st), int((y + H) / st)] - zat(x, y) < 0.3 and all(math.hypot(x - q["at"][0], y - q["at"][1]) > 1.2 for q in b["plants"]) and all(math.hypot(x - q[0], y - q[1]) > 3.0 for q in C["heron"]))      # a heron stands only where it is shallow, beside the reeds
         if p:
             C["heron"].append((p[0], p[1], rnd.uniform(-90, 90)))
+    C["heron"] = A.get("heron_at", C["heron"])
     for _ in range(A.get("reed", 0)):
         p = find(0.3, ("bank",), test=lambda x, y: -0.35 < zat(x, y) - wl(x, y) < 0.35, dz=1.0)      # on the earth bank at the water line, never in the concrete bed
         if p:
