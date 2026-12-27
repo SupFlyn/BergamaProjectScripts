@@ -7,8 +7,8 @@ from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 import bergama_library_table_v1 as T
 
-BIG = 1.0                                                   # metres: stones this long or longer get moss
-MOSS_TILE, MOSS_FULL, MOSS_END = 0.5, 0.10, 0.45            # picture width in m; moss full up to this share of the visible height, gone at that one
+BIG = 0.6                                                   # metres: stones this long or longer get moss
+MOSS_TILE, MOSS_FULL, MOSS_END = 0.5, 0.25, 0.70            # picture width in m; moss full up to this share of the height above ground and water, gone at that one
 
 
 class Lib:
@@ -16,13 +16,40 @@ class Lib:
         self.dir, self.tree, self.pic, self.plain, self.log = folder, tree, pic, plain, log
         self.kit, self.mats, self.meshes = json.load(open(os.path.join(folder, "kit.json"), encoding="utf-8")), {}, {}
 
+    def toned(self, path, hexa, amt, mask=None):
+        """copy of a colour picture drawn towards a mean colour (as a gain per channel, the grain stays); mask: only the leaf counts for the mean"""
+        p = os.path.join(self.dir, "tex", "toned_%s_%s_%d.jpg" % (os.path.splitext(os.path.basename(path))[0], hexa, round(amt * 100)))
+        if os.path.isfile(p):
+            return p
+        def px(f):
+            i = bpy.data.images.load(f)
+            a = np.empty(i.size[0] * i.size[1] * 4, np.float32); i.pixels.foreach_get(a)
+            q = tuple(i.size); bpy.data.images.remove(i)
+            return a.reshape(q[1], q[0], 4)[..., :3], q
+        lin = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
+        c, (w, h) = px(path)
+        c = lin(c)
+        on = np.ones((h, w), bool)
+        if mask:
+            m, (mw, mh) = px(mask)
+            on = m[np.arange(h) * mh // h][:, np.arange(w) * mw // w, 0] > .5
+            on = on if on.any() else np.ones((h, w), bool)
+        goal = lin(np.array([int(hexa[i:i + 2], 16) / 255 for i in (0, 2, 4)]))
+        c = np.clip(c * np.clip(goal / np.maximum(c[on].mean(0), .003), .25, 4) ** amt, 0, 1)
+        c = np.where(c <= .0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - .055)
+        i = bpy.data.images.new("toned", w, h, alpha=False)
+        i.pixels.foreach_set(np.concatenate([c, np.ones((h, w, 1))], -1).astype(np.float32).ravel())
+        i.filepath_raw, i.file_format = p, "JPEG"
+        i.save(quality=92); bpy.data.images.remove(i)
+        return p
+
     def material(self, name, M, moss=False):
         key = (name, moss)
         if key in self.mats:
             return self.mats[key]
         f = lambda q: os.path.join(self.dir, M[q])
         stone = name.startswith("btq_Rock")                 # the alpha of a scanned rock is its roughness, not a hole
-        if M.get("clear"):
+        if M.get("clear") and M.get("color") and not M.get("col") and M["rough"] < .1:      # CGAxis models come in as "clear" throughout, bark and pots too: only smooth ones without a picture are glass
             m, nt, u = self.tree("lib_" + name)
             old = u.outputs[0].links[0].to_socket
             s = nt.nodes.new("OctaneSpecularMaterial")
@@ -34,7 +61,10 @@ class Lib:
         else:
             m, nt, u = self.tree("lib_" + name + ("_moss" if moss else ""))
             new, link = nt.nodes.new, nt.links.new
-            c = self.pic(nt, f("col"), False).outputs["Texture out"]
+            hexa, amt = next((T.TONE[k] for k in sorted(T.TONE, key=len, reverse=True) if name.startswith(k)), (None, 0))
+            if name.startswith("cgx_") and not M.get("alpha") or "Flower" in name.split("|")[-1]:      # bark and flower heads keep their colour
+                hexa = None
+            c = self.pic(nt, self.toned(f("col"), hexa, amt, f("alpha") if M.get("alpha") and not stone else None) if hexa else f("col"), False).outputs["Texture out"]
             if moss:                                        # stone x (1 - share) + moss x share; the share lies in the second UV set, the moss picture in the third
                 parts = []
                 for path, uv, base in ((self.share(True), 2, c), (self.share(False), 2, None)):
@@ -42,7 +72,7 @@ class Lib:
                     p.inputs["UV set"].default_value = uv
                     link(p.outputs[0], n.inputs["Projection"])
                     if base is None:
-                        g, r = self.pic(nt, os.path.join(self.dir, "tex", "bq_Moss_Diffuse.jpg"), False), new("OctaneMeshUVProjection")
+                        g, r = self.pic(nt, self.toned(os.path.join(self.dir, "tex", "bq_Moss_Diffuse.jpg"), *T.MOSS), False), new("OctaneMeshUVProjection")
                         r.inputs["UV set"].default_value = 3
                         link(r.outputs[0], g.inputs["Projection"]); base = g.outputs["Texture out"]
                     link(base, k.inputs["Texture 1"]); link(n.outputs["Texture out"], k.inputs["Texture 2"]); parts.append(k)
@@ -59,6 +89,7 @@ class Lib:
                 u.inputs["Bump height"].default_value = .004
             if M.get("alpha") and not stone:
                 link(self.pic(nt, f("alpha"), True, True).outputs["Texture out"], u.inputs["Opacity"])
+            if (M.get("alpha") or "|bq_Grass" in name) and not stone:      # the grass blades are modelled, without a mask, but thin all the same
                 k = new("OctaneMultiplyTexture")            # light through the leaf
                 link(c, k.inputs["Texture 1"]); k.inputs["Texture 2"].default_value = .5
                 link(k.outputs["Texture out"], u.inputs["Transmission"])
@@ -105,7 +136,7 @@ class Lib:
         i.save(); bpy.data.images.remove(i)
         return p
 
-    def stones(self, obs, land, half, put, col):
+    def stones(self, obs, land, half, put, col, water=None):
         """obs: meshes with many loose stones of ours (removed at the end); land: ground meshes; put(mesh, matrix) places a stone, big ones become objects of their own in col"""
         rnd = random.Random(11)
         A = [(me, *box(me)) for me in (self.load(k) for k in T.STONES) if me]
@@ -117,6 +148,7 @@ class Lib:
             z = [q[0].z for q in (t.ray_cast(Vector((x, y, 100)), Vector((0, 0, -1))) for t in ground) if q[0] is not None]
             return max(z) if z else None
         n, big, moved = 0, 0, 0
+        self.water = [BVHTree.FromPolygons([v.co for v in o.data.vertices], [p.vertices[:] for p in o.data.polygons]) for o in water or ()]
         for o in obs:
             co, tri = triangles(o.data)
             for q in pieces(co, tri):
@@ -157,6 +189,10 @@ class Lib:
         g = np.linspace(0, 1, 9)                            # ground under the rock on a 9 x 9 grid
         Z = np.array([[level(float(lo[0] + (hi[0] - lo[0]) * i), float(lo[1] + (hi[1] - lo[1]) * j)) or np.nan for i in g] for j in g])
         Z = np.where(np.isnan(Z), np.nanmin(Z) if np.isfinite(Z).any() else lo[2], Z)
+        c = (lo + hi) / 2                                   # a stone in the water: the moss begins at the water line
+        w = [q[0].z for q in (t.ray_cast(Vector((float(c[0]), float(c[1]), 100)), Vector((0, 0, -1))) for t in self.water) if q[0] is not None]
+        if w and max(w) < hi[2] - .05:
+            Z = np.maximum(Z, max(w))
         x, y = ((co[:, k] - lo[k]) / max(hi[k] - lo[k], 1e-6) * 8 for k in (0, 1))
         i, j = np.minimum(x.astype(int), 7), np.minimum(y.astype(int), 7)
         fx, fy = x - i, y - j

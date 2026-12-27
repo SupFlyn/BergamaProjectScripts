@@ -307,7 +307,7 @@ def block():
         col = bpy.data.collections.new("boulders")
         bpy.context.scene.collection.children.link(col)
         land = [o for o in bpy.data.objects if o.type == "MESH" and re.match("site__(soil|bank|ground|lawn|meadow|riverbed)", o.name)]
-        LIB.stones(rocks, land, SIZE / 2 - .01, lambda me, M: PUT.setdefault(me.name, []).append(M), col)
+        LIB.stones(rocks, land, SIZE / 2 - .01, lambda me, M: PUT.setdefault(me.name, []).append(M), col, [o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith("water__top")])
 
 
 def thin_edges(me):
@@ -535,13 +535,15 @@ def check_places():
 def keeper():
     """a test of every low plant at its real width (Aras 27 Dec: "the grass flows outside"): over the top of the river wall, past the wall, or past the outline of the block -> pulled in, or None = left out"""
     from mathutils.bvhtree import BVHTree
-    wall, land, reach, half, n = [], [], {}, SIZE / 2 - .01, dict(moved=0, out=0, far=0.0)
+    wall, land, hard, reach, half, n = [], [], [], {}, SIZE / 2 - .01, dict(moved=0, out=0, far=0.0)
     for o in bpy.data.objects:
         if o.type == "MESH" and o.name.startswith("site__") and not re.search("glass|railing|timber|cut|bridge", o.name):
             t = BVHTree.FromPolygons([v.co for v in o.data.vertices], [p.vertices[:] for p in o.data.polygons])
             land.append(t)
             if o.name.startswith("site__wall"):
                 wall.append(t)
+            elif re.match("site__(kerb|cycle|pavers|paving|quay|terrace|step|asphalt)", o.name):      # library clumps are wide: none hangs over a kerb onto a path
+                hard.append(t)
     down = Vector((0, 0, -1))
 
     def bad(x, y, z):
@@ -550,9 +552,13 @@ def keeper():
             q = t.ray_cast(a, down, .6)[0]
             if q is not None:
                 return True
+        b = Vector((x, y, z + .3))
+        top = max((q.z for q in (t.ray_cast(b, down, .6)[0] for t in hard) if q is not None), default=None) if LIB else None
+        if top is not None and top > z - .12 and not any((q is not None and q.z >= top - .002) for q in (t.ray_cast(b, down, .6)[0] for t in land if t not in hard)):
+            return True
         return bool(wall) and all(t.ray_cast(a, down, 1.3)[0] is None for t in land)
 
-    def pull(me, M):
+    def pull(me, M, small=0):
         if me.name not in reach:                            # farthest leaf in 16 directions
             c = bounds(me)[0]
             w = np.arange(16) * math.pi / 8
@@ -572,6 +578,8 @@ def keeper():
             v = v / max(float(np.linalg.norm(v)), 1e-6)
             go += v * .3 * r
         else:
+            if LIB and small < 2:                           # a wide clump on a narrow green: the same one narrower
+                return pull(me, M @ Matrix.Diagonal((.55, .55, 1, 1)), small + 1)
             n["out"] += 1
             return None
         d = float(np.linalg.norm(go))
@@ -671,6 +679,7 @@ def plants():
         if keep and rnd.random() > keep.get(k, 1.0):
             count[k] = count.get(k, 0) + 1
             continue
+        more = B["plants"][k]["more"] + (2 if LIB and k == "kit_reed" else 0)      # library reeds are single slim clumps: three at a place
         if rush and k == "kit_reed" and count.get(k, 0) % 12 == 5:      # sharp rush between the reeds, knee to hip high
             me, lo, hi = rush[rnd.randrange(len(rush))]
             h = min(h, .9)
@@ -679,8 +688,8 @@ def plants():
         cx, cy = float(lo[0] + hi[0]) / 2, float(lo[1] + hi[1]) / 2
         if max(abs(cx), abs(cy)) <= 0.5 * max(hi[0] - lo[0], hi[1] - lo[1]):
             cx = cy = 0.0
-        for j in range(1 + B["plants"][k]["more"]):
-            f, r = 1.0 - 0.07 * j, {"reed": 0.09, "tree": 0.0}.get(k, 0.05) * j
+        for j in range(1 + more):
+            f, r = 1.0 - 0.07 * j, {"reed": 0.09, "kit_reed": 0.12, "tree": 0.0}.get(k, 0.05) * j
             a = -math.radians(yaw + 140 * j)                 # Unreal turns the other way round
             dx, dy = rnd.uniform(-r, r), -rnd.uniform(-r, r)
             M = Matrix.Translation((x + dx - (cx * math.cos(a) - cy * math.sin(a)) * sw * f, y + dy - (cx * math.sin(a) + cy * math.cos(a)) * sw * f, z - float(lo[2]) * s * f - (0.06 if k == "tree" else 0.01))) @ Matrix.Rotation(a, 4, "Z") @ Matrix.Diagonal((sw * f, sw * f, s * f, 1))
