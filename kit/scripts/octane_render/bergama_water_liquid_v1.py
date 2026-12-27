@@ -8,7 +8,7 @@ Set-up  The fall of the river is taken out (still level = 0), the current comes 
 import bpy, glob, os, sys, time, traceback
 import numpy as np
 
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "Assets")
+ROOT = (os.environ.get("BGA_ASSETS") or os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "Assets"))
 KEY, NAME, CELL, N = sys.argv[sys.argv.index("--") + 1:][:4]
 CELL, N = float(CELL), int(N)
 SPEED, HEAD, CREST = .20, .02, -.16

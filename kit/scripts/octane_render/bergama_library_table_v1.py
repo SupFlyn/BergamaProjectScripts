@@ -1,0 +1,50 @@
+# -*- coding: utf-8 -*-
+"""Bergama: which piece of the render library stands for which material and plant.  v1, 28 Dec 2026.  Read by bake v5, blocks v5; no Blender needed.
+Kit: Assets/cached/render_library_kit/ (kit.json, tex, gsg, models), packed by bergama_library_kit_v1.py on Aras's laptop.
+Pattern sizes: counted on the pictures (tan and rustic pavers 5 x 10 stones, wall about 12 courses, rubble about 5.5 stones, floor 16 planks) x the real stone size; the others have no pattern, their size is our choice."""
+import glob, os
+
+# role: (entry of the kit, picture width in metres, share of our board colour laid over the picture, joints of ours stay)
+ROLES = {
+    "quay": ("gsg_StoneTile_Honed_Travertine_Tile", 2.4, .90, True), "pavers": ("gsg_ConcretePaver_Running_Bond_Tan_Concrete_Pavers", 1.5, .75, False),
+    "paving": ("gsg_Concrete_Greige_Smooth_Concrete", 3.0, .75, True), "terrace": ("gsg_Concrete_Greige_Smooth_Concrete", 3.0, .75, True), "step": ("gsg_Concrete_Greige_Smooth_Concrete", 3.0, .75, True),
+    "kerb": ("gsg_Concrete_Grey_Smooth_Concrete_01", 2.0, .75, True), "asphalt": ("gsg_Everyday_Asphalt_01", 2.5, .85, True), "cycle": ("gsg_Concrete_Tan_Smooth_Concrete", 2.0, .85, True),
+    "wall": ("gsg_Concrete_Ash_Worn_Concrete_01", 3.0, .65, True), "concrete": ("gsg_Concrete_Ash_Worn_Concrete_01", 3.0, .65, True), "riverbed": ("gsg_Concrete_Greige_Variable_Surface_Concrete_01", 3.4, .65, True),
+    "bridge_road": ("gsg_ConcretePaver_Running_Bond_Rustic_Worn_Concrete_Pavers", 1.0, .60, False), "bridge": ("pbr_ElsiMedievalWall-T_Elsi_Medieval_Wall_10_", 2.6, .45, True),
+    "rock": ("rd_ROCK-23", 2.6, .30, True), "rock_warm": ("rd_ROCK-23", 2.6, .30, True), "rock_dark": ("rd_ROCK-23", 2.6, .30, True),
+    "soil": ("pbr_GroundTexture_ground_18", 2.0, .40, True), "bank": ("pbr_GroundTexture_ground_08", 2.5, .40, True),
+    "ground": ("pbr_GrassTexture_grass_25", 2.2, .70, True), "lawn": ("pbr_GrassTexture_grass_25", 2.2, .85, True), "meadow": ("pbr_GrassTexture_grass_25", 2.6, .85, True),
+    "deck": ("gsg_WhiteOakWood_Raw_White_Oak_01", 1.6, .60, True), "path": ("gsg_Gravel_White_Sandy_Gravel", 1.5, .60, True), "timber": ("gsg_UnfinishedWood_White_Oak_Unfinished_01", 1.6, .50, True)}
+_S, _A = "_spring-summer", "_spring-summer-autumn"
+_L, _P, _T = "btq_Grass_Lolium-perenne_", "btq_Grass_Poa-trivialis_", "btq_Weed_Taraxacum-officinale_"
+# plant kind of scene.json: models; tamarisk, oleander, rockrose and reed stay ours (not in the library)
+PLANTS = {
+    "short": ["btq_Grass-Cut_Lolium-perenne_A" + _S, "btq_Grass-Cut_Lolium-perenne_D" + _S, "btq_Grass-Cut-Grid_Lolium-perenne_B" + _S, "btq_Grass-Cut-Grid_Lolium-perenne_C" + _S],
+    "mid": [_L + "A" + _S, _L + "D" + _S, _P + "A" + _S, _P + "B" + _S, _P + "C" + _S, "btq_Grass_Lolium-arundinaceum_A" + _S],
+    "tall": ["btq_Grass_Bromus-erectus_A_summer", "btq_Grass_Bromus-erectus_A_spring", "btq_Grass_Lolium-arundinaceum_A" + _S],
+    "dry": ["btq_Grass-Dry_Lolium-perenne_A" + _S, "btq_Grass-Dry_Lolium-perenne_D" + _S, "btq_Grass_Bromus-erectus_A_autumn"],
+    "herb": ["btq_Weed_Trifolium-repens_A" + _S, _T + "D" + _S, "btq_Grass_Digitaria-sanguinalis_A_summer"],
+    "white": ["btq_Flower_Achillea-millefolium_%s%s" % (q, _S) for q in "ABC"] + ["btq_Flower_Bellis-perennis_A" + _S],
+    "yellow": [_T + "A" + _S], "blue": ["btq_Flower_Centaurea-cyanus_%s%s" % (q, _S) for q in "BCE"], "purple": ["btq_Flower_Lavandula-angustifolia_%s%s" % (q, _S) for q in "BC"]}
+RUSH = ["btq_Grass_Juncus-acutus_%s%s" % (q, _A) for q in "BCE"]
+TREES = {"plane": ["cgx_54_31", "cgx_54_32"], "willow": ["cgx_67_37", "cgx_67_39", "cgx_67_40"], "ash": ["cgx_72_29"], "olive": ["btq_Tree_Olea-europaea_%s_summer" % q for q in "ABCDE"]}
+STONES = ["btq_Rock_Sandstone-Photoscan_%s%s" % (q, _A) for q in "ABCDEF"] + ["btq_Rock_Granite-Photoscan_%s%s" % (q, _A) for q in "ACDF"]
+PEBBLES = ["btq_Rock_Pebble_%s%s" % (q, _A) for q in "ABCDE"]
+
+
+def full(kit, key):
+    """the kit's own spelling of a model name (some models serve one season more or less)"""
+    if key in kit:
+        return key
+    q = [k for k in kit if k.startswith(key.rsplit("_", 1)[0] + "_")]
+    return q[0] if len(q) == 1 else None
+
+
+def pictures(folder, kit, key):
+    """{col, nor, rough: path} of a surface; rough is None where the library has no picture of it"""
+    if key.startswith("gsg_"):
+        d = os.path.join(folder, "gsg", key, "assets")
+        p = {a: glob.glob(os.path.join(glob.escape(d), "*_%s.png" % b)) for a, b in (("col", "basecolor"), ("nor", "normal"), ("rough", "roughness"))}
+        return {a: b[0] if b else None for a, b in p.items()}
+    e = kit.get(key) or {q: "tex/%s__%s.jpg" % (key, q) for q in ("col", "nor", "rough")}      # ROCK-23 was added after the packing and is not in kit.json
+    return {q: os.path.join(folder, e[q]) if e.get(q) and os.path.isfile(os.path.join(folder, e[q])) else None for q in ("col", "nor", "rough")}

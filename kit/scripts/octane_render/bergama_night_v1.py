@@ -7,7 +7,7 @@ Writes  Assets/output/bergama_octane/night/ : NIGHT_LOG.txt, one log per step, d
 Works when the last line of NIGHT_LOG.txt is "ALL DONE"; a failed step is a FLAG line, the steps that don't need it go on."""
 import ctypes, glob, os, shutil, socket, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "Assets")
+ROOT = (os.environ.get("BGA_ASSETS") or os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "Assets"))
 O = os.path.join(ROOT, "output", "bergama_octane")
 N, PNG = os.path.join(O, "night"), os.path.join(os.path.dirname(ROOT), "output", "PNG")
 UE = os.path.join(os.path.dirname(ROOT), "Unreal", "Project Files", "scripts", "bergama_ue5_edge_blocks_v1.py")

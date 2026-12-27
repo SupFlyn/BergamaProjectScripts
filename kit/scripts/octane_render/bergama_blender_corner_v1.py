@@ -10,7 +10,7 @@ import bpy, glob, json, math, os, re
 import numpy as np
 from mathutils import Matrix, Vector
 
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "Assets")
+ROOT = (os.environ.get("BGA_ASSETS") or os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "Assets"))
 UEC = os.path.join(ROOT, "cached", "bergama_ue5")
 TEX = os.path.join(ROOT, "cached", "bergama_octane", "textures")
 OUT = os.path.join(ROOT, "output", "bergama_octane", "corner")
