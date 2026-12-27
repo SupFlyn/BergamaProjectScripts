@@ -64,7 +64,7 @@ import glob, json, math, os, re, sys, time, urllib.request
 
 VERSION = "v1.3"
 BG = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
-OUT = os.path.join(BG, "output", "node_context")
+OUT = os.path.join(BG, *(("Archicad", "03_context") if os.path.isdir(os.path.join(BG, "Archicad", "03_context", "node_context")) else ("output",)), "node_context")
 
 # node box centres (survey m) = the middles of Aras's hand-drawn boxes (13 Dec 04:17 UTC), 230 m along the drawing's x
 # axis (survey -49.9 deg), 100 m across; same numbers as kit/scripts/bergama_urban_board_svg_v1_19.py NODES / NODE_D,
