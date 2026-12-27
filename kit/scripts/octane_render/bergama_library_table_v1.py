@@ -17,7 +17,8 @@ ROLES = {
     "deck": ("gsg_WhiteOakWood_Raw_White_Oak_01", 1.6, .60, True), "path": ("gsg_Gravel_White_Sandy_Gravel", 1.5, .60, True), "timber": ("gsg_UnfinishedWood_White_Oak_Unfinished_01", 1.6, .50, True)}
 _S, _A = "_spring-summer", "_spring-summer-autumn"
 _L, _P, _T = "btq_Grass_Lolium-perenne_", "btq_Grass_Poa-trivialis_", "btq_Weed_Taraxacum-officinale_"
-# plant kind of scene.json: models; tamarisk, oleander, rockrose and reed stay ours (not in the library)
+# plant kind of scene.json: models.  Aras 27 Dec: "you shouldnt be using any of the older assets" = library only.  Not in the library, so the nearest look stands in for the species of the plant list:
+# reed -> reed canary grass + feather reed grass, oleander -> rhododendron (same long leathery leaves), rockrose -> lavender (low grey-green mound), tamarisk -> sagebrush (feathery, many stems)
 PLANTS = {
     "short": ["btq_Grass-Cut_Lolium-perenne_A" + _S, "btq_Grass-Cut_Lolium-perenne_D" + _S, "btq_Grass-Cut-Grid_Lolium-perenne_B" + _S, "btq_Grass-Cut-Grid_Lolium-perenne_C" + _S],
     "mid": [_L + "A" + _S, _L + "D" + _S, _P + "A" + _S, _P + "B" + _S, _P + "C" + _S, "btq_Grass_Lolium-arundinaceum_A" + _S],
@@ -25,9 +26,13 @@ PLANTS = {
     "dry": ["btq_Grass-Dry_Lolium-perenne_A" + _S, "btq_Grass-Dry_Lolium-perenne_D" + _S, "btq_Grass_Bromus-erectus_A_autumn"],
     "herb": ["btq_Weed_Trifolium-repens_A" + _S, _T + "D" + _S, "btq_Grass_Digitaria-sanguinalis_A_summer"],
     "white": ["btq_Flower_Achillea-millefolium_%s%s" % (q, _S) for q in "ABC"] + ["btq_Flower_Bellis-perennis_A" + _S],
-    "yellow": [_T + "A" + _S], "blue": ["btq_Flower_Centaurea-cyanus_%s%s" % (q, _S) for q in "BCE"], "purple": ["btq_Flower_Lavandula-angustifolia_%s%s" % (q, _S) for q in "BC"]}
+    "yellow": [_T + "A" + _S], "blue": ["btq_Flower_Centaurea-cyanus_%s%s" % (q, _S) for q in "BCE"], "purple": ["btq_Flower_Lavandula-angustifolia_%s%s" % (q, _S) for q in "BC"],
+    "mound": ["btq_Flower_Lavandula-angustifolia_%s%s" % (q, _S) for q in "BC"], "shrub": ["btq_Shrub_Rhododendron-ponticum_%s%s" % (q, _S) for q in "ABC"],
+    "reed": ["btq_Grass_Phalaris-arundinacea_%s_summer-autumn" % q for q in "ABC"] + ["btq_Grass_Calamagrostis-acutiflora_%s%s" % (q, _S) for q in "BC"]}
+# ground one plant of the older scenes covers at height 1 (measured on those models): the scene lists were laid out for these widths, so fewer of the wider library clumps are needed
+WIDTH = {"short": 13.03, "mid": 4.15, "tall": 4.18, "dry": 2.49, "herb": 3.36, "white": .88, "yellow": .86, "blue": .67, "purple": .17, "reed": .31}
 RUSH = ["btq_Grass_Juncus-acutus_%s%s" % (q, _A) for q in "BCE"]
-TREES = {"plane": ["cgx_54_31", "cgx_54_32"], "willow": ["cgx_67_37", "cgx_67_39", "cgx_67_40"], "ash": ["cgx_72_29"], "olive": ["btq_Tree_Olea-europaea_%s_summer" % q for q in "ABCDE"]}
+TREES = {"plane": ["cgx_54_31", "cgx_54_32"], "willow": ["cgx_67_37", "cgx_67_39", "cgx_67_40"], "ash": ["cgx_72_29"], "tamarisk": ["btq_Shrub_Artemisia-tridentata_%s_summer" % q for q in "ABCD"], "olive": ["btq_Tree_Olea-europaea_%s_summer" % q for q in "ABCDE"]}
 STONES = ["btq_Rock_Sandstone-Photoscan_%s%s" % (q, _A) for q in "ABCDEF"] + ["btq_Rock_Granite-Photoscan_%s%s" % (q, _A) for q in "ACDF"]
 PEBBLES = ["btq_Rock_Pebble_%s%s" % (q, _A) for q in "ABCDE"]
 

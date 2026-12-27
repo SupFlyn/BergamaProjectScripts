@@ -210,7 +210,7 @@ def main2():
     run = F.river(Z.T if SIDEWAYS() else Z[::-1] if TURN else Z, 0.0, across=None)
     lv = F.leaves
     F.leaves = lambda a_, b_, c_: lv(a_, b_, c_, wide=.045, held=9)
-    afloat = leaves(sc, run, lev)
+    afloat = leaves(sc, run, lev) if os.environ.get("BGA_OLD") == "1" else []      # our simple leaves are out: library only
 
     # ripples below 5 cm: as a slope picture, where the water is lively
     a = up(pick(live, X[::3, ::3], Y[::3, ::3]).astype(np.float32))

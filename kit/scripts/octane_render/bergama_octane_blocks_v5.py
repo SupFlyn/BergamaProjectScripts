@@ -215,12 +215,17 @@ def covers(obs):
     return lambda q: any(t.ray_cast(q, (0, 0, 1))[0] is not None for t in T)
 
 
+OLD = os.environ.get("BGA_OLD") == "1"                     # 1 = older people, bicycles, animals beside the library (Aras 27 Dec: "you shouldnt be using any of the older assets")
+
+
 def block():
     global LIB
     G, seen, rocks = ground(), {}, []
     if B.get("library"):
         LIB = LL.Lib(os.path.join(ROOT, "cached", "render_library_kit"), tree, pic, plain, log)
     for part in ("site", "water", "people", "things"):
+        if part == "people" and LIB and not OLD:              # the older figures
+            continue
         p = os.path.join(SRC, part + ".glb")
         if not os.path.isfile(p):
             log("no %s part in this block" % part)
@@ -232,6 +237,9 @@ def block():
             if o.type != "MESH":
                 continue
             me, name = o.data, o.name
+            if LIB and not OLD and name.startswith("hex__"):   # the older bicycles, animals, bags, leaves
+                bpy.data.objects.remove(o)
+                continue
             me.transform(o.matrix_world); o.matrix_world = Matrix(); o.parent = None
             me.materials.clear()
             n += 1
@@ -575,20 +583,22 @@ def keeper():
 
 
 def library_plants(kit, tr):
-    """models of the library in place of ours; {kind: share of the places that are used}: the new clumps are wider than ours, so fewer cover the same ground"""
+    """models of the library; {kind: share of the places that are used}: these clumps are wider than the ones the lists were laid out for, so fewer cover the same ground"""
     keep, area = {}, lambda q: float((q[2][0] - q[1][0]) * (q[2][1] - q[1][1])) / max(float(q[2][2] - q[1][2]), .01) ** 2      # ground covered at height 1
     for k, names in LT.PLANTS.items():
         if "kit_" + k not in B["plants"]:
             continue
-        new = [(me, *bounds(me)[1:]) for me in (LIB.load(n) for n in names) if me]
-        old = kit.get(k)
-        if new and old:
-            keep["kit_" + k] = min(1.0, max(.25, float(np.mean([area(q) for q in old]) / np.mean([area(q) for q in new]))))
-        kit[k] = new or old or []
+        kit[k] = new = [(me, *bounds(me)[1:]) for me in (LIB.load(n) for n in names) if me]
+        if len(new) < len(names):
+            log("FLAG plant kind %s: %d of %d library models" % (k, len(new), len(names)))
+        if new and k in LT.WIDTH:
+            keep["kit_" + k] = min(1.0, max(.25, LT.WIDTH[k] / float(np.mean([area(q) for q in new]))))
     for s, names in LT.TREES.items():
-        if s in tr:
-            V = [([(me, np.eye(4))], float(bounds(me)[2][2])) for me in (LIB.load(n) for n in names) if me]
-            tr[s] = V or tr[s]
+        if s in B["trees"]:
+            tr[s] = [([(me, np.eye(4))], float(bounds(me)[2][2])) for me in (LIB.load(n) for n in names) if me]
+    for s in B["trees"]:
+        if not tr.get(s):
+            log("FLAG tree %s: no library model" % s)
     log("library plants, share of the places used: %s" % {k: round(v, 2) for k, v in keep.items()})
     return keep
 
@@ -596,11 +606,11 @@ def library_plants(kit, tr):
 def plants():
     pull, pulled = keeper()
     KEEP.update(o.name for o in bpy.data.objects)
-    models, count, tr = {}, {}, {s: tree_models(s, row) for s, row in B["trees"].items() if not os.environ.get("BGA_NOTREES")}
+    models, count, tr = {}, {}, {s: tree_models(s, row) for s, row in B["trees"].items() if not LIB and not os.environ.get("BGA_NOTREES")}
     for s, V in tr.items():
         log("tree %s: %s" % (s, ["%d parts, %.2f m, %d faces" % (len(p), h, sum(len(m.polygons) for m, _ in p)) for p, h in V]))
     kit = {}
-    if any("kit" in row for row in B["plants"].values()):
+    if not LIB and any("kit" in row for row in B["plants"].values()):
         for name, me, names in load(B["kit"]["file"]):
             mats = []
             for nm in names:
