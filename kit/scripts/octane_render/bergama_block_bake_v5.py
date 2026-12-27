@@ -165,7 +165,7 @@ COL, RGH = np.full((PX, PX, 3), 0.2, np.float32), np.full((PX, PX), 0.9, np.floa
 NOR = np.zeros((PX, PX, 3), np.float32)
 NOR[..., 2] = 1
 LUM = np.array([0.3, 0.59, 0.11], np.float32)
-side, scans = {}, {}
+side, scans, CAP = {}, {}, None
 for k, role in enumerate(ROLES):
     aid, hx, amt, tile, rx, nx, turn, metal = MAT[role]
     f = LT.pictures(KIT, LIB, aid) if LIB and role in LT.ROLES else {q: glob.glob(os.path.join(UEC, "textures", aid, "%s_%s.*" % (aid, q)))[0] for q in ("col", "nor", "rough")}
@@ -224,6 +224,16 @@ for k, role in enumerate(ROLES):
             k1, k2 = h2(np.floor(gx), np.floor(gy)), h2(np.floor(gx) + 17, np.floor(gy) + 17)
             j = (0.30 + 0.70 * sst(0.3, 0.7, e))[:, None] * (0.80 + 0.34 * k1)[:, None] * (1 + (np.array([1.05, 1.0, 0.92]) - 1) * k2[:, None])
             o = np.where(flat[:, None], o * j, o)
+        if LIB and role == "bridge":                         # top of the parapets: cap stones across the wall, 75 cm long, not the pattern of the wall face
+            on = N[:, 2] > .7
+            if CAP is None and on.sum() > 100:
+                q = np.stack([x[on][::50], y[on][::50]], 1)
+                CAP = np.linalg.eigh(np.cov((q - q.mean(0)).T))[1][:, 1]
+            if CAP is not None:
+                a = (x * CAP[0] + y * CAP[1]) / 75
+                k1, e = h2(np.floor(a), np.full_like(a, 5.0)), (.5 - np.abs(fr(a) - .5)) * 75
+                q = tint * ((.86 + .24 * k1) * (.35 + .65 * sst(.4, 1.2, e)) * (1 + (np.clip(v, .8, 1.2) - 1) * .8))[:, None]
+                o, d = np.where(on[:, None], q, o), np.where(on[:, None], d * .15, d)
         if role.startswith("deck") and "PLANK" in G:         # planks along the bank, as plank_mat of the Unreal script
             pw, pj, pl = G["PLANK"][1:]
             i, f = np.floor(x / pw), fr(x / pw) * pw
