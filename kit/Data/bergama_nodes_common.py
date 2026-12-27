@@ -2250,6 +2250,8 @@ def node_page(cfg, log):
     # <N>_sections.pdf page (A and B, never split) goes in the section room, true proportions, from the room's top;
     # the cached-cut drawing above stays off the page (the plan marks still use its windows)
     rs_pdf, rs_box = os.path.join(ROOT, "output", "bergama_12sectionsRhino", u"%s_sections.pdf" % node), None
+    if not os.path.isfile(rs_pdf):         # 27 Dec: the page of the last run, sorted into Assets
+        rs_pdf = os.path.join(ROOT, "Assets", "output", "bergama_12sectionsRhino", u"%s_sections.pdf" % node)
     if os.path.isfile(rs_pdf):
         items = [it for it in items if id(it) not in sec_ids]
         sec_ids.clear()

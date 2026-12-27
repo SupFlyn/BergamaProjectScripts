@@ -22,7 +22,7 @@ Outputs: Downloads/Bergama/output/kizil_avlu_plan/
 import json, math, os, sys, urllib.request
 
 ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
-OUT = os.path.join(ROOT, "output", "kizil_avlu_plan")
+OUT = os.path.join(ROOT, *(("Archicad", "06_heritage") if os.path.isdir(os.path.join(ROOT, "Archicad", "06_heritage", "kizil_avlu_plan")) else ("output",)), "kizil_avlu_plan")
 PROJECT = "Bergama_Kizil_Avlu_plan"                  # the open file's name must hold this
 ORIGIN = (30300.0, 31800.0)
 MID = (30232.1315, 31962.5465)                       # site survey: middle between the two towers

@@ -19,7 +19,7 @@ import bisect, json, math, os, random, struct, sys, urllib.request, zlib
 
 VERSION = "v6d"
 OFF = (30300.0, 31800.0)                                 # survey = model + OFF in the site plns (checked on the Ulu Cami corner, 23 Dec)
-HERE = os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "output", "heritage")
+HERE = os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), *(("Archicad", "06_heritage") if os.path.isdir(os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "Archicad", "06_heritage", "heritage")) else ("output",)), "heritage")
 SURF = {                                                # surface: colour (site photos, lifted from the overcast exposure)
     "stone": ("Heritage andesite", "8F857B"), "stone_d": ("Heritage andesite dark", "6F6762"),
     "trim": ("Heritage dressed stone", "A89D90"), "yellow": ("Heritage yellow stone", "C4A77F"),

@@ -7,6 +7,7 @@ Data\\assets -> Assets\\plan_sources, Data\\cutouts + heritage_photos -> Assets,
 archicad -> Archicad\\01_master, output\\n6_building -> Archicad\\04_buildings\\N6\\n6_building,
 output\\linked_buildings -> cached\\linked_buildings.
 cached and output of bergama_ue5, edge_blocks, urban_board and personal_boards: in Assets when the folder is there.
+output of node_context, canopy_slim, begum_community, heritage, kizil_avlu_plan: in Archicad when the folder is there.
 A Python file that would no longer compile is left as it was and printed. --backup keeps each old version.
 Not touched: folders octane_render, site_ground_up*, _before*, _archive*; bergama_site_rebuild* (they get their paths by
 hand); the *_data.py files (the scripts check their fingerprint).
@@ -64,13 +65,18 @@ LB_ROWS = [("n6_building/", "N6/n6_building/"), ("community_hub/", "hub/communit
            ("begum_community/", "Begum/begum_community/")]
 
 
-WORK = re.compile(r",\s*([\"'])(cached|output)\1\s*,\s*\1(bergama_ue5|edge_blocks|urban_board|personal_boards)\1")
+WORK = re.compile(r",\s*([\"'])(cached|output)\1\s*,\s*\1([a-z_0-9]+)\1")
+IN_ASSETS = ("bergama_ue5", "edge_blocks", "urban_board", "personal_boards")
+IN_ARCHICAD = {"node_context": "03_context", "canopy_slim": "05_canopies", "begum_community": "04_buildings/Begum",
+               "heritage": "06_heritage", "kizil_avlu_plan": "06_heritage"}
 
 
 def in_assets(t):
     """os.path.join(ROOT, "cached", "bergama_ue5" ...): takes ROOT\\Assets\\cached\\bergama_ue5 when that folder exists"""
     out, last = [], 0
     for m in WORK.finditer(t):
+        if not (m.group(3) in IN_ASSETS or (m.group(2) == "output" and m.group(3) in IN_ARCHICAD)):
+            continue
         i, depth = m.start() - 1, 0
         while i >= last and not (depth == 0 and t[i] == "("):          # back to the bracket this part stands in
             if depth == 0 and t[i] in ",\n":
@@ -80,10 +86,16 @@ def in_assets(t):
             i -= 1
         if i < last or not t[:i].endswith("os.path.join"):
             continue
-        a, q = t[i + 1:m.start()], m.group(1)
-        k, n = q + m.group(2) + q, q + m.group(3) + q
-        out += [t[last:m.start()], ", *((%sAssets%s,) if os.path.isdir(os.path.join(%s, %sAssets%s, %s, %s)) else ()), %s, %s"
-                % (q, q, a, q, q, k, n, k, n)]
+        a, q, kind, name = t[i + 1:m.start()], m.group(1), m.group(2), m.group(3)
+        n = q + name + q
+        if name in IN_ASSETS:
+            k = q + kind + q
+            new = ", *((%sAssets%s,) if os.path.isdir(os.path.join(%s, %sAssets%s, %s, %s)) else ()), %s, %s" % (
+                q, q, a, q, q, k, n, k, n)
+        else:
+            f = ", ".join(q + x + q for x in ["Archicad"] + IN_ARCHICAD[name].split("/"))
+            new = ", *((%s) if os.path.isdir(os.path.join(%s, %s, %s)) else (%soutput%s,)), %s" % (f, a, f, n, q, q, n)
+        out += [t[last:m.start()], new]
         last = m.end()
     return "".join(out) + t[last:]
 

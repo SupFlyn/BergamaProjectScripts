@@ -21,7 +21,7 @@ Log: Downloads\\Bergama\\logs\\begum_board_<time>.txt   (FLAG lines = something 
 import json, math, os, sys, time, urllib.request
 
 ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
-OUT_DIR = os.path.join(ROOT, "output", "begum_community")
+OUT_DIR = os.path.join(ROOT, *(("Archicad", "04_buildings", "Begum") if os.path.isdir(os.path.join(ROOT, "Archicad", "04_buildings", "Begum", "begum_community")) else ("output",)), "begum_community")
 TAG = "begum_board"       # state files: logs\\<TAG>_<project name>_*.json
 LOG_DIR = os.path.join(ROOT, "logs")
 PEN_SET = u"12 Bergama board 200"

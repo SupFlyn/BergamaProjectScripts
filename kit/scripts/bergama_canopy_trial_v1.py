@@ -8,7 +8,7 @@ Works when: the log ends with "refused 0" and 3 PNGs lie in Downloads\\Bergama\\
 import json, math, os, sys, urllib.request
 
 PORT = int(sys.argv[sys.argv.index("--port") + 1])
-OUT = os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "output", "canopy_slim")
+OUT = os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), *(("Archicad", "05_canopies") if os.path.isdir(os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "Archicad", "05_canopies", "canopy_slim")) else ("output",)), "canopy_slim")
 M, NX, NY, REPEAT = 3.0, 7, 3, "XDD"
 RISE = 0.5 * M * math.tan(math.radians(8.0)) * 0.995
 #            trunk  branch frame w, h   skin  slat w, h    rim top  split
