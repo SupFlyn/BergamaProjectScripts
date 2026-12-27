@@ -73,7 +73,7 @@ SCENE.update({
     "g_inlet": dict(bank="mixed_green", auto=dict(walk=7, pair=3, bike=1, bench=3, table=1, dog=1, pigeon=1, duck=5, heron=1, boulder=5, leaves=40), flowers=0.42, tree=[("willow", -2.4, 10.4, 7.0), ("plane", -9.6, 8.6, 7.4)], sun=SUN),
     "h_old_bridge": dict(bank="mixed", foot=0.35, auto=dict(walk=7, street=5, far_side=True, pair=2, bike=2, dog=1, duck=4, heron=1, boulder=5, reed=5, leaves=40), tree=[("plane", 10.4, 8.6, 6.8)], sun=SUN),
     "i1_lawn_seats": dict(auto=dict(sit=5, walk=5, pair=2, bike=2, dog=1, pigeon=1, duck=5, heron=1, boulder=6, reed=5, leaves=60), tree=[("willow", -9.6, 9.6, 6.6), ("tamarisk", 0.4, -8.0, 2.4), ("tamarisk", 0.2, 6.6, 2.7)], sun=SUN),
-    "f1_timber_deck": dict(bank="mixed_green", auto=dict(deck=1, walk=7, pair=3, bench=2, table=6, dog=1, duck=4, heron=2, leaves=40), tree=[("tamarisk", 4.0, 9.4, 2.6), ("tamarisk", 4.4, -3.4, 2.2)], sun=SUN),
+    "f1_timber_deck": dict(bank="mixed_green", auto=dict(deck=1, walk=7, pair=3, bench=2, table=4, table_at=[(-1.24, 5.4), (-8.26, -7.05), (-10.18, 5.73), (-1.59, 10.58)], bench_at=[(-4.75, 10.56), (-7.65, 10.79)], dog=1, duck=4, heron=2, leaves=40), tree=[("tamarisk", 4.0, 9.4, 2.6), ("tamarisk", 4.4, -3.4, 2.2)], sun=SUN),
     "i2_seat_reeds": dict(auto=dict(rack=[(-3.34, 2.99, 25), (-3.07, 2.4, 25), (-2.3, 0.72, 25), (-1.84, -0.28, 25), (-1.05, -2.01, 25), (-0.01, -4.28, 25)], sit=3, walk=6, pair=2, bike=6, bench=1, dog=1, pigeon=1, duck=4, heron=1, leaves=40), tree=[("tamarisk", -2.4, -10.6, 4.4)], own=[("willow", -6.5, -8.5)], bank="mixed", sun=SUN),
 })
 
@@ -220,8 +220,9 @@ def auto_scene(C, b, rnd):
         if rnd.random() < 0.4 and abs(zat(*q) - zat(x - 0.2 * c, y - 0.2 * s)) < 0.03:
             C["bag"].append((q[0], q[1], t + 90, rnd.choice(("8B6A4A", "46525B", "B9A58A", "70754C"))))
             taken.append((q[0], q[1], 0.2))
+    fixed_t, fixed_b = list(A.get("table_at", [])), list(A.get("bench_at", []))      # places the canopy roofs were made for
     for _ in range(A.get("table", 0)):
-        p = find(1.25, PLACE, test=lambda x, y: under(x, y) and (not A.get("deck") or role(x, y) == "deck"))
+        p = fixed_t.pop(0) if fixed_t else find(1.25, PLACE, test=lambda x, y: under(x, y) and (not A.get("deck") or role(x, y) == "deck"))
         if p:
             C["table"].append(p)
             taken.append((p[0], p[1], 1.7))                  # nobody stands right at a table
@@ -231,7 +232,7 @@ def auto_scene(C, b, rnd):
                 C["chair"].append(((rnd.choice(S0[1:]) if k < 2 else None), p[0] + 0.78 * math.cos(u), p[1] + 0.78 * math.sin(u), t + a + 180 + rnd.uniform(-10, 10), col(), "B99C7C"))
     side = lambda x, y: any(role(x - u, y) not in WALK + ("deck",) for u in (1.2, 1.35, 1.5))      # back to the edge of the paving, way in front stays free
     for _ in range(A.get("bench", 0)):
-        p = (find(1.05, PLACE, test=under) if not roof.is_empty else find(1.05, PLACE, test=side)) or find(1.05, PLACE)
+        p = fixed_b.pop(0) if fixed_b else (find(1.05, PLACE, test=under) if not roof.is_empty else find(1.05, PLACE, test=side)) or find(1.05, PLACE)
         if p:
             C["bench"].append((p[0], p[1], 0, 1.8))
             C["on_bench"].append((rnd.choice(S0[1:]), p[0] + 0.22, p[1] + rnd.choice((-0.42, 0.42)), rnd.uniform(-12, 12), col()))
@@ -285,13 +286,16 @@ def auto_scene(C, b, rnd):
         away, at_w = ndimage.distance_transform_edt(~wet, return_indices=True)
         P = [tuple(int(v) for v in q) for q in np.argwhere((away * st > 0.42) & (away * st < 0.60) & np.isin(RG, WALK + ("deck",)))]
         rnd.shuffle(P)
+        dry_ = ndimage.distance_transform_edt(~((ZW > ZG - 0.02) & (ZG > -1e8)))      # also away from ground just at water level
         for q in P:
+            if dry_[q] * st < 0.40:
+                continue
             x, y = xy(*q)
             d = np.array((at_w[0][q], at_w[1][q]), float) - q
             d /= np.linalg.norm(d) + 1e-9
             w_ = (x + 0.9 * d[0], y + 0.9 * d[1])
-            e_p = (x - 0.45 * d[0] - 0.75 * d[1], y - 0.45 * d[1] + 0.75 * d[0])
-            if max(map(abs, w_ + e_p)) > H - 0.8 or not iswet(*w_) or zat(x, y) - float(ZW[int((w_[0] + H) / st), int((w_[1] + H) / st)]) > 1.0 or role(*e_p) not in WALK or abs(zat(*e_p) - zat(x, y)) > 0.1 or any(math.hypot(x - u, y - v) < w + 0.8 for u, v, w in taken) or not clear(x, y, 0.7):
+            e_p = max(((x - 0.45 * d[0] - u * d[1], y - 0.45 * d[1] + u * d[0]) for u in (0.75, -0.75)), key=lambda q_: dry_[min(n - 1, max(0, int((q_[0] + H) / st))), min(n - 1, max(0, int((q_[1] + H) / st)))])
+            if max(map(abs, w_ + e_p)) > H - 0.8 or not iswet(*w_) or zat(x, y) - float(ZW[int((w_[0] + H) / st), int((w_[1] + H) / st)]) > 1.0 or role(*e_p) not in WALK or any(math.hypot(e_p[0] - u, e_p[1] - v) < w + 0.35 for u, v, w in taken) or dry_[int((e_p[0] + H) / st), int((e_p[1] + H) / st)] * st < 0.40 or abs(zat(*e_p) - zat(x, y)) > 0.1 or any(math.hypot(x - u, y - v) < w + 0.8 for u, v, w in taken) or not clear(x, y, 0.7):
                 continue
             h = math.degrees(math.atan2(d[1], d[0]))
             C["stand"] += [("Woman@squat", x, y, h, 0.88, col()), ("Man Waiting", e_p[0], e_p[1], h - 25, 1.78, col())]

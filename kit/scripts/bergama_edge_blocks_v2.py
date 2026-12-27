@@ -162,6 +162,8 @@ def role(e, sf):
         return "timber"
     if "railing steel" in s + m:
         return "railing"
+    if m == "glass":                                         # glass parapets drawn as walls or morphs
+        return "glass"
     if e["type"] in ("Object", "Lamp"):
         if "bridge" in L:
             return "bridge"
