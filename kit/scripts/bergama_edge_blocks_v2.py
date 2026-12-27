@@ -121,7 +121,7 @@ BLOCKS = {
     "e1_reed_bank": dict(at=(30999.0, 31060.0), water=-136.5, season="winter"),
     "e2_natural_bank": dict(at=(29676.0, 32563.0), water=24.6, season="winter"),
     "g_inlet": dict(at=(31185.34, 30675.40), water=62.2, season="winter"),
-    "h_old_bridge": dict(at=(30295.25, 31784.61), water=-159.1, season="winter"),
+    "h_old_bridge": dict(at=(30292.61, 31791.52), water=-159.1, season="winter"),
     "i1_lawn_seats": dict(at=(30484.59, 31425.65), water=-145.3, season="winter"),
     "i2_seat_reeds": dict(at=(29783.15, 32482.0), water=-154.2, season="winter"),
     "f1_timber_deck": dict(at=(31026.5, 30911.0), water=-172.8, season="winter"),
@@ -139,12 +139,6 @@ def what(e):
 
 
 def role(e, sf):
-    if e.get('role'):
-        return e['role']
-    return role0(e, sf) if not (sf or '').startswith('ROLE:') else sf[5:]
-
-
-def role0(e, sf):
     """material role of one face: element + material + surface names of the Archicad file"""
     w, m, s, L = what(e).lower(), (e.get("mat") or "").lower(), (sf or "").lower(), e["layer"].lower()
     if "season water" in w or "water - " in L:
@@ -293,6 +287,13 @@ def block(name, season=None, r_plants=True):
                 low += 1
     if low:
         log("block %s: %d terrain corners between pavings lowered under them" % (name, low))
+    for v, t, e in faces.get("bridge_road", []):             # the road beside a bridge deck: its corners go onto the corners of the deck, no 2 cm joint across the road
+        if e["type"] == "Mesh":
+            C_ = np.concatenate([q[0] for q in faces["bridge_road"] if q[2]["type"] == "Roof"] or [np.zeros((0, 3))])
+            for k in range(len(v)) if len(C_) else ():
+                d_ = np.hypot(*(C_[:, :2] - v[k, :2]).T)
+                if d_.min() < 0.05:
+                    v[k, :2] = C_[d_.argmin(), :2]
     paved = []                                              # open joints and notches up to 0.35 m wide between two pavings are closed with a stone strip
     for r in ("quay", "terrace", "pavers", "deck", "wall", "bridge", "bridge_road", "kerb"):
         for v, t, e in faces.get(r, []):
@@ -455,7 +456,7 @@ def block(name, season=None, r_plants=True):
             prof[bad] = np.interp(ss[bad], ss[~bad], prof[~bad])
         fill = Polygon([(-H, zb)] + list(zip(ss, prof)) + [(H, zb)]).buffer(0)
         box = shapely.box(-H, zb, H, 500)
-        whole = unary_union([fill] + [p.buffer(0).intersection(box) for p in pieces]).simplify(0.002)
+        whole = unary_union([fill] + [p.intersection(box) for p in pieces]).simplify(0.002)
         for p in polys(whole):
             cut.append(tri2(p, ax, sg))
         if segs_w:
