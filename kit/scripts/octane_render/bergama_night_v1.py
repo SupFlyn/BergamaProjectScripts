@@ -124,7 +124,7 @@ block("i2_seat_reeds", "i2", redo=True)
 block("i1_lawn_seats", "i1n", ".47")
 block("d1_gravel_promenade", "d1", "-1.51")
 block("e2_natural_bank", "e2", "-6.46")
-block("h_old_bridge", "h", "-13.035", x1="8.8")
+block("h_old_bridge", "h", "-11.22", x1="8.8")
 block("c1_quay_promenade", "c1", redo=True)
 block("j_road_wall", "j", redo=True)
 block("g_inlet", "g", redo=True)                           # wall, as in the masterplan; Aras has not chosen wall or bank yet
@@ -154,8 +154,8 @@ def run(s):
         if time.time() > end:
             return "only %.1f GB of memory free, %d needed" % (free_gb(), need)
         time.sleep(20)
-    if s["kind"] == "liquid" and shutil.disk_usage(ROOT).free < 25e9:
-        return "less than 25 GB free on the disk"
+    if s["kind"] == "liquid" and shutil.disk_usage(ROOT).free < 19e9:
+        return "less than 19 GB free on the disk"
     t0, low = time.time(), 999
     with open(L, "w", encoding="utf-8", errors="replace") as f:
         p = subprocess.Popen([BLENDER] + s["args"], stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env={**os.environ, "PYTHONIOENCODING": "utf-8", **s.get("env", {})}, creationflags=(0x4000 | 0x08000000) if WIN else 0)       # below normal priority, no window
