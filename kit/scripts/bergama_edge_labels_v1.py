@@ -21,7 +21,7 @@ NAME = {"quay": "Promenade", "pavers": "Concrete paving", "cycle": "Cycle path",
 GROUPS = (("Planted banks", (("e2_natural_bank", "Natural Boulder Bank"), ("e1_reed_bank", "Planted Bank with Boulders"), ("d1_gravel_promenade", "Promenade above the Meadow Bank"), ("i1_lawn_seats", "Lawn Seats and Meadow Bank"))),
           ("Timber decks and seating", (("f1_timber_deck", "Timber Deck with Canopy"), ("c1_quay_promenade", "Timber Deck above the River"), ("i2_seat_reeds", "Timber Seating by the Old Walls"))),
           ("Stone terraces and steps", (("a_low_terrace", "Low Terrace at the Water"), ("b1_seating_steps", "Stone Steps to the Water"), ("d2_high_seating", "High Stone Seating"))),
-          ("Bridge and river walls", (("h_old_bridge", "Üç Kemer Bridge"), ("j_road_wall", "Road along the River Wall"), ("g_inlet", "Inlet with River Wall"))))
+          ("Bridges and river walls", (("h_old_bridge", "Üç Kemer Bridge"), ("j_road_wall", "Tabak Bridge and River Wall"), ("g_inlet", "Inlet with River Wall"))))
 TOPIC = ("C3E29B", "EBCB9B", "D9D9D6", "F4A79D")         # colour of the numbers by topic (Aras 27 Dec 08:50 UTC): planted light green, timber light tan, stone light grey, bridge light red
 COLOUR = {k: c for (_, L), c in zip(GROUPS, TOPIC) for k, _ in L}
 ORDER = [q for _, L in GROUPS for q in L]
@@ -45,7 +45,7 @@ SPECIAL = {
     "h_old_bridge": dict(names={"pavers": None, "bank": None, "wall": None, "step": None, "terrace": None, "lawn": "Lawn"}, at={"quay": (7.5, 9.0), "water": (-1.5, -8.0)}, more=[("Bridge road {z}", 2.0, 0.6, None), ("Old stone arch", 3.0, -1.6, 58.3), ("Stair to the river", -7.2, -8.0, None)]),
     "i1_lawn_seats": dict(names={"lawn": "Lawn"}, at={"cycle": (-6.0, -0.8)}),
     "i2_seat_reeds": dict(bed_y=6.0, names={"quay": "Promenade", "lawn": "Lawn", "bank": None, "wall": None}, at={"water": (11.0, 8.0)}, more=[("Old walls", -10.3, -5.0, None), ("Exhibition ground", -7.0, -10.2, None)]),
-    "j_road_wall": dict(names={"quay": "Paving along the road", "asphalt": "Road", "wall": None}, at={"quay": (-6.55, -0.4), "asphalt": (-9.5, -9.0)}, more=[("River wall", 4.05, -4.0, 66.5)]),
+    "j_road_wall": dict(names={"quay": None, "pavers": None, "terrace": None, "bank": None, "asphalt": "Road", "wall": None}, at={"asphalt": (-7.8, 2.5), "cycle": (-10.9, -9.8), "lawn": (4.6, 7.6), "water": (6.0, -6.0)}, more=[("Tabak Bridge", -5.4, -3.2, 70.0), ("River wall", 5.0, 4.6, 66.0)]),
 }
 
 

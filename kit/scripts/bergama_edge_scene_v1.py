@@ -66,7 +66,7 @@ SCENE.update({
     "d2_high_seating": dict(auto=dict(squat=1, sit=16, walk=5, pair=2, bike=1, bench=1, table=1, dog=1, pigeon=1, duck=5, heron=1, boulder=7, reed=4, leaves=70), tree=[("tamarisk", -11.4, -11.0, 4.2)], sun=SUN),
     "a_low_terrace": dict(damp=1.6, bank="mixed_green", foot=0.35, auto=dict(squat=1, sit=5, walk=9, up=(5, 70.15), pair=2, bike=2, bench=2, table=2, dog=1, pigeon=1, duck=3, heron=1, boulder=4, reed=5, leaves=40), tree=[("tamarisk", -10.8, -9.8, 4.8), ("tamarisk", -11.0, -3.9, 5.2), ("willow", -9.9, 4.6, 7.2)], sun=SUN),
     "c1_quay_promenade": dict(auto=dict(deck=1, sit=5, walk=5, pair=2, bike=2, table=3, dog=1, pigeon=1, duck=4, heron=1, reed=5, leaves=50), tree=[("tamarisk", -10.7, -10.6, 4.6), ("tamarisk", -10.8, -6.3, 4.8), ("willow", -10.6, 8.6, 7.0)], sun=SUN),
-    "j_road_wall": dict(auto=dict(picnic=0, street=6, street_up=-0.05, car_at=-5.0, duck=5, heron=1, boulder=7, reed=7, leaves=90), tree=[], own=[("willow", -0.3, 8.1), ("willow", -0.6, 2.2), ("tamarisk", -2.0, -5.3), ("tamarisk", -0.6, -10.5), ("tamarisk", 0.3, -1.0)], sun=SUN),
+    "j_road_wall": dict(auto=dict(picnic=1, ride=3, lean=4, street=4, street_up=-0.05, car_at=-4.0, duck=5, heron=1, leaves=70), tree=[], own=[("tamarisk", 6.5, 8.9), ("tamarisk", 11.9, 9.3), ("willow", 3.2, 9.6)], sun=SUN),
     "d1_gravel_promenade": dict(auto=dict(walk=7, pair=2, bike=3, bench=2, dog=1, pigeon=1, duck=5, heron=1, boulder=10, reed=6, leaves=50), tree=[("tamarisk", -11.5, -5.0, 4.4), ("plane", -11.5, 4.4, 6.0), ("tamarisk", -1.6, 9.2, 2.4)], sun=SUN),
     "e1_reed_bank": dict(reeds_from=0.44, bank="mixed_green", auto=dict(walk=6, pair=2, bike=3, bench=2, dog=1, pigeon=1, duck=4, heron=2, leaves=40), tree=[("tamarisk", -5.3, 10.6, 4.2), ("tamarisk", -1.0, -4.4, 2.4)], sun=SUN),
     "e2_natural_bank": dict(bank="mixed", auto=dict(walk=6, pair=2, bench=1, dog=1, duck=5, heron=2, leaves=60), tree=[("tamarisk", -5.9, 8.8, 2.8), ("tamarisk", -6.4, -7.4, 2.4), ("willow", -5.9, 1.6, 4.4)], sun=SUN),
@@ -74,7 +74,7 @@ SCENE.update({
     "h_old_bridge": dict(bank="mixed", foot=0.35, auto=dict(clear=[(-6.6, -10.6, 1.4), (-6.3, -6.6, 1.7)], sit=2, grown=1, walk=7, street=5, far_side=True, pair=2, bike=2, dog=1, duck=4, heron=1, boulder=5, reed=5, leaves=40), tree=[("plane", -10.2, -10.3, 6.8)], sun=SUN),
     "i1_lawn_seats": dict(auto=dict(sit=5, walk=5, pair=2, bike=2, dog=1, pigeon=1, duck=5, heron=1, boulder=6, reed=5, leaves=60), tree=[("willow", -9.6, 9.6, 6.6), ("tamarisk", 0.4, -8.0, 2.4), ("tamarisk", 0.2, 6.6, 2.7)], sun=SUN),
     "f1_timber_deck": dict(bank="mixed_green", auto=dict(deck=1, walk=7, pair=3, bench=2, table=4, table_at=[(-1.24, 5.4), (-8.26, -7.05), (-10.18, 5.73), (-1.59, 10.58)], bench_at=[(-4.75, 10.56), (-7.65, 10.79)], dog=1, duck=4, heron=2, leaves=40), tree=[("tamarisk", 4.0, 9.4, 2.6), ("tamarisk", 4.4, -3.4, 2.2)], sun=SUN),
-    "i2_seat_reeds": dict(auto=dict(rack=[(-3.34, 2.99, 25), (-3.07, 2.4, 25), (-2.3, 0.72, 25), (-1.84, -0.28, 25), (-1.05, -2.01, 25), (-0.01, -4.28, 25)], sit=3, walk=6, pair=2, bike=6, bench=1, dog=1, pigeon=1, duck=4, heron=1, leaves=40), tree=[("tamarisk", -2.4, -10.6, 4.4)], own=[("willow", -6.5, -8.5)], bank="mixed", sun=SUN),
+    "i2_seat_reeds": dict(auto=dict(rack=[(0.79, 8.55, 12.5), (0.96, 7.77, 12.5), (1.14, 6.99, 12.5), (0.23, 11.1, 12.5), (0.4, 10.32, 12.5), (0.57, 9.54, 12.5)], sit=3, walk=6, pair=2, bike=6, bench=1, dog=1, pigeon=1, duck=4, heron=1, leaves=40), tree=[("tamarisk", -2.4, -10.6, 4.4)], own=[("willow", -6.5, -8.5)], bank="mixed", sun=SUN),
 })
 
 
@@ -1663,6 +1663,7 @@ def build(b, log):
          "corners_survey": {k: sv(x, y) for k, x, y in (("land_left", -H, -H), ("water_left", H, -H), ("water_right", H, H), ("land_right", -H, H))}, "base_level": b["zb"], "lowest_bed": round(b["bed"], 3),
          "camera": {"type": "orthographic", "elevation_deg": b["up"], "width_m": round(width, 4), "pixels": [W, Hp], "target_local": [round(float(v), 4) for v in tgt], "target_survey": sv(tgt[0], tgt[1]) + [round(float(tgt[2]), 3)],
                     "view_direction_local": [round(float(-v), 5) for v in R[2]]},
+         "river_flows_local": [round(0.51 * math.cos(a) - 0.86 * math.sin(a), 3), round(-0.51 * math.sin(a) - 0.86 * math.cos(a), 3)],      # the same as a direction; where x is the bigger part (Tabak bridge block) the river runs along x
          "river_flows_to_local_y": 1 if 0.51 * -math.sin(a) - 0.86 * math.cos(a) > 0 else -1,      # the river falls to the south-east in the whole site: survey direction (0.51, -0.86)
          "axes": "local x = land to water, y = along the bank (90 deg counter-clockwise), z = level in m",
          "sun": {"to_sun_local": [sx / l * math.cos(math.radians(sh)), sy / l * math.cos(math.radians(sh)), math.sin(math.radians(sh))], "height_deg": sh},
