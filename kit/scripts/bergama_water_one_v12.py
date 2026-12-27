@@ -1,27 +1,34 @@
 # -*- coding: utf-8 -*-
-"""bergama_water_one_v4.py (25 Dec 2026): concept sheet A0-2, box "Water balance" (801 x 393 mm), drawn anew as ONE composition (Aras 25 Dec, 09:19 UTC).
-python bergama_water_one_v4.py BLOCK.png SEASONS_DIR OUTDIR      works when it ends with "RESULT ok"
-BLOCK.png + .json: bergama_water_longblock_scene_v7.py; SEASONS_DIR: renders of bergama_water_seasonblocks_scene_v3.py.
-Above: the way of the water. Below: the year, each season standing over its three months, all on one store; flat pieces with large figures = the whole season, cubes = one month (Aras 25 Dec, 10:24 UTC: keep the strip at the bottom, add to it what the small season chambers told).
-Rules: stream (December to May) and rain go into the stores, then to the lab, which enriches the water for the croplands; treated town water goes straight to the lab; water back to the stream is only cleaned; no store below the canopies; the roads exist already, so no rain is caught there and no store lies below them; bed counts as watertight (Aras 25 Dec 2026).
-One scale each: cubes (volume = m3), wide pipes of the section (width = m3 a year), stores of the section (area = m3 held).
-Figures: water_river15_v10.json (mean of 12 cases, provisional)."""
+"""bergama_water_one_v12.py (27 Dec 2026): concept sheet A0-2, box "Water balance" (801 x 393 mm), drawn anew as ONE composition (Aras 25 Dec, 09:19 UTC).
+python bergama_water_one_v12.py BLOCK.png SEASONS_DIR OUTDIR      works when it ends with "RESULT ok"
+BLOCK.png + .json: bergama_water_longblock_scene_v14.py; SEASONS_DIR: renders of bergama_water_seasonblocks_scene_v8.py (pictures by Octane).
+Above: the way of the water. Below: the year, each season standing over its three months, all on one store; one cube for each water of a season, with figure and name, nothing monthly (Aras 27 Dec, 08:17 UTC: "too much going on"; 08:02: no arrows); amounts of each month: the json.
+Rules: stream and rain go into the stores, then to the lab, which enriches the water for the croplands; treated town water: June to September about half of it enters at the top of the Selinos, runs down once and goes through the stores to the lab, the rest goes straight to the lab (route accepted by Aras 25 Dec, 17:55 UTC); no pump back up; water back to the stream is only cleaned; no store below the canopies; the roads exist already, so no rain is caught there and no store lies below them; bed counts as watertight (Aras 25 Dec 2026).
+Below the cut line everything is drawn, nothing rendered: flat colours, thin lines, pale walls (Aras 25 Dec, 12:16 UTC: "the below of here looks too much AI still").
+One scale each: cubes of the seasons (volume = m3), wide pipes of the section (width = m3 a year), stores of the section (area = m3 held).
+Figures: water_river15_v13_new_roofs.json (mean of 12 cases, provisional)."""
 import io, json, math, os, random, sys
 import numpy as np
 import pymupdf as fitz
-from PIL import Image
+from PIL import Image, ImageChops, ImageDraw
 from scipy.interpolate import PchipInterpolator
 from shapely.geometry import LineString, Polygon
 from shapely.ops import unary_union
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [HERE]
+try:
+    import bergama_water_underground_v1 as UG
+except ImportError:
+    import under8 as UG
 DATA = next(p for p in (os.path.join(HERE, "..", "Data"), "/home/user/bergamaprojectscripts/kit/Data") if os.path.isdir(p))
 PIC, SEAS, OUT = (os.path.abspath(p) for p in sys.argv[1:4])
-RIV = json.load(open(os.path.join(DATA, "water_river15_v10.json"), encoding="utf-8"))
+RIV = json.load(open(os.path.join(DATA, "water_river15_v13_new_roofs.json"), encoding="utf-8"))
 W, H, MM, CAP = 801.0, 393.0, 72 / 25.4, 0.716
 rgb = lambda h: tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
 mixc = lambda a, b, t: tuple(p * (1 - t) + q * t for p, q in zip(a, b))
 INK, GREY, STREAM, STORE, ENR, CROP_, WHITE = rgb("171614"), rgb("7B7C79"), rgb("A9C3CF"), rgb("5C7A86"), rgb("89986A"), rgb("A9B884"), (1, 1, 1)
 SLINE, LIGHT = STORE, mixc(STORE, WHITE, .3)
+WALL_, LINE_C = (0xC9 / 255, 0xC3 / 255, 0xBC / 255), (.5, .5, .5)                # store walls of the node sections
 FONT = {b: next(os.path.join(d, n) for n in ns for d in ("/usr/share/fonts/truetype/liberation", r"C:\Windows\Fonts") if os.path.isfile(os.path.join(d, n)))
         for b, ns in ((0, ("LiberationSans-Regular.ttf", "arial.ttf")), (1, ("LiberationSans-Bold.ttf", "arialbd.ttf")))}
 FT = {b: fitz.Font(fontfile=p) for b, p in FONT.items()}
@@ -36,7 +43,7 @@ ten = lambda v: "%d" % (round(v / 10) * 10)
 S_ = lambda *k: sum(sum(RIV[n]) for n in k)
 ALL, FIELD = RIV["all_tanks_m3"], S_("f_stream", "f_store", "f_town")
 RF = .6196 * .72                                                   # m of rain a year, losses of the Turkish ministry's guide
-HARV = {"Pavings and quays": 28000, "Buildings": (1585 + 1611 + 3322) * RF, "Canopies": 3704 * RF}      # rain harvested a year
+HARV = {"Pavings and quays": 28000, "Buildings": (1819 + 1605 + 3322) * RF, "Canopies": 4738.5 * RF}      # rain harvested a year
 RAIN = sum(HARV.values())
 HELD = {"Buildings": 13422, "Pavings": 50400, "Quays": 14500}                                            # what each store holds
 assert abs(RAIN - S_("rain")) < 100 and abs(sum(HELD.values()) - ALL) < 1
@@ -44,8 +51,9 @@ ETO = [34, 42, 71, 101, 152, 190, 218, 197, 136, 84, 41, 30]       # greenhouses
 GHW = [500 * v / sum(ETO) for v in ETO]
 RAINF = [310, 404, 679, 8721, 22086, 4231, 0, 1044, 2160, 11491, 418, 286]      # crop water met by rain in the soil: fields_month_m3.json, FAO-56 daily balance, 34-year mean
 KC = 12.1 / max(RIV["f_stream"][m] + RIV["f_store"][m] + RIV["f_town"][m] for m in range(12)) ** (1 / 3)      # mm of side for a cube of 1 m3
-KP = 15 / FIELD                                                    # mm of pipe for 1 m3 a year
+KP = 11 / FIELD                                                    # mm of pipe for 1 m3 a year
 C3, S3 = math.cos(math.pi / 6), .5
+THRU = mixc(STREAM, WHITE, .62)                                    # town water that runs down the stream first
 TOPS = {"Pavings and quays": rgb("E3D8C3"), "Buildings": rgb("DDB98F"), "Canopies": WHITE}
 
 
@@ -93,7 +101,7 @@ def cube(x, y, v, parts=((1, STREAM),), top=None):
     for t, f in parts:
         if t > .004:
             e = GREY if f == WHITE else None
-            prism(x, y, a, z, z + a * t, f if f == WHITE else mixc(f, STORE if f == STREAM else INK, .15), rgb("E4E4E0") if f == WHITE else mixc(f, STORE if f == STREAM else INK, .38), top or f, e)
+            prism(x, y, a, z, z + a * t, f if f == WHITE else mixc(f, STORE if f in (STREAM, THRU) else INK, .15), rgb("E4E4E0") if f == WHITE else mixc(f, STORE if f in (STREAM, THRU) else INK, .38), top or f, e)
             z += a * t
     return y - 2 * a
 
@@ -191,48 +199,44 @@ def slab(x, y, w, f, rows=False):
     """flat piece of ground or water seen from above: x, y = left end, upper edge"""
     d, k, h = 4.6, 3.8, 1.4
     l = GREY if f == WHITE else None
-    poly([(x, y + d), (x + w, y + d), (x + w, y + d + h), (x, y + d + h)], mixc(f, INK, .28 if f != WHITE else .1), l, .2)
+    d_ = STORE if f == THRU else INK
+    poly([(x, y + d), (x + w, y + d), (x + w, y + d + h), (x, y + d + h)], mixc(f, d_, .28 if f != WHITE else .1), l, .2)
     poly([(x + k, y), (x + k + w, y), (x + w, y + d), (x, y + d)], f, l, .2)
-    poly([(x + w, y + d), (x + w + k, y), (x + w + k, y + h), (x + w, y + d + h)], mixc(f, INK, .4 if f != WHITE else .2), l, .2)
+    poly([(x + w, y + d), (x + w + k, y), (x + w + k, y + h), (x + w, y + d + h)], mixc(f, d_, .4 if f != WHITE else .2), l, .2)
     n = int(w / 2.4) if rows else 0
     for i in range(n):
         c = x + w * (i + .5) / n
         poly([(c + k * .86, y + d * .14), (c + k * .14, y + d * .86)], None, CROP_ if f == STORE else mixc(ENR, INK, .3) if f == ENR else mixc(ENR, WHITE, .3), .7, False)
 
 
-KS = .36 / 1000                                                    # mm of length of a flat piece for 1 m3
-KEPT = mixc(STREAM, STORE, .5)
+RAINC = mixc(STREAM, STORE, .5)
 
 
-def season(x0, mo, yi, yo):
-    """the whole season: what comes into the stores above the months, what leaves or stays below them; lengths = m3"""
+def season(x0, mo):
+    """one season on the store: one cube for each water that comes in or leaves, with its figure and its name; volume = m3"""
     su = lambda k: sum(RIV[k][i] for i in mo)
     L = RIV["level_end_of_month"]
-    kept = L[mo[-1]] - L[(mo[0] - 1) % 12]
-    own_, town_ = su("f_stream") + su("f_store"), su("f_town")
-    alone = sum(RAINF[i] for i in mo if RIV["f_stream"][i] + RIV["f_store"][i] < 50)
-    into = su("fill") + su("f_stream") + su("rain") - su("spill")
-    assert abs(into - kept - own_ - su("r_store")) < 60, (into, kept, own_, su("r_store"))              # the season closes
-    I = ([(su("fill") + su("f_stream"), STREAM, 0)] if su("fill") + su("f_stream") >= 50 else []) + ([(-kept, KEPT, 0)] if kept < 0 else []) + [(su("rain"), None, 0)]
-    O = [(su("r_store"), STREAM, 0)] if su("r_store") >= 50 else [(0, "house", 0)]
-    O += ([(kept, KEPT, 0)] if kept > 0 else []) + ([(own_, STORE, 1)] if own_ >= 50 else []) + ([(town_, WHITE, 1)] if town_ >= 50 else [(alone, ENR, 1)])
-    for y, row in ((yi, I), (yo, O)):
-        x = x0
-        for v, f, rows in row:
-            s = num(v) if f != "house" else ten(sum(GHW[i] for i in mo))
-            tw = FT[1].text_length(s, 5.0 / CAP * MM) / MM
-            if f == "house":
-                glasshouse(x + 5, y - 1); w = 10
-            elif f is None:                                        # rain, one piece for each surface
-                w = 0
-                for k in TOPS:
-                    q = v * HARV[k] / RAIN * KS
-                    slab(x + w, y, max(q, .3), TOPS[k]); w += q
-            else:
-                w = max(v * KS, .3); slab(x, y, w, f, rows)
-            text(x, y + 13, s, 5.0, 1)
-            x += max(w + 7, tw + 4.5)
-        print("season row ends at %.0f of 196 mm" % (x - x0))
+    river, own_ = su("fill") + su("f_stream"), su("f_stream") + su("f_store")
+    assert abs(river + su("rain") - su("spill") - L[mo[-1]] + L[(mo[0] - 1) % 12] - own_ - su("r_store")) < 60             # the season closes
+    for x, v, f, t in ((x0 + 18.5, river, STREAM, "from the Selinos"), (x0 + 60, su("rain"), RAINC, "rain")):
+        y = cube(x, YB - 2, v) if f == STREAM else cube(x, YB - 2, v, ((1, f),))
+        text(x, y - 8, th(v), 5.0, 1, "c"); text(x, y - 2.6, t, 3.5, 0, "c")
+    g = sum(GHW[i] for i in mo if RIV["r_store"][i] < 50)
+    O = [(own_, STORE, "to the croplands")] if own_ >= 50 else []
+    O += [(su("f_town"), WHITE, "town water to the croplands")] if su("f_town") >= 50 else []
+    O += [(su("r_store"), STREAM, "back to the Selinos")] if su("r_store") >= 50 else [(g, None, "to the greenhouses")]
+    m = YB + HB
+    for n, (v, f, t) in enumerate(O):
+        x, a, y = x0 + (21, 86, 151)[n], KC * v ** (1 / 3), m + 6.5
+        if f is None:
+            e = glasshouse(x, y)
+        elif f == STORE:
+            e = crops(x, y, v)
+        else:
+            cube(x, y + 2 * a, v, ((1, f),)); e = y + 2 * a
+        if f != WHITE:
+            flow([(x, m - .2), (x, y + (.4 if f is None else a * .5))], 2.4, STORE, f0=1.8, head=True)
+        text(x, e + 7.5, th(v) if v >= 1000 else ten(v) + " m³", 5.0, 1, "c"); text(x, e + 13, t, 3.5, 0, "c")
 
 
 # ================================================================ above: the way of the water
@@ -244,7 +248,37 @@ P = lambda x, y, z: (CX + (np.array([x, y, z]) - J["mid"]) @ R_ * S, CY - (np.ar
 F = lambda x, z: P(x, 0, z)
 ZM = 1 / (math.cos(el) * S)                                        # m of depth for 1 mm on the sheet
 w_, h_ = J["ortho"] * S, J["ortho"] * S * J["px"][1] / J["px"][0]
-im = np.asarray(Image.open(PIC).convert("RGBA")).copy()
+LINE_ = [q for q in J["line"]]
+plate = lambda g, at, to: (lambda i, b: (lambda f: (i.save(f, "PNG"), pg.insert_image(fitz.Rect(*[v * MM for v in b]), stream=f.getvalue())))(io.BytesIO()))(*UG.put(g, at, to))
+AC = "acer1_0_green.png"
+plate(*UG.layer(LINE_, -9.5, 4.6, [(2.8, 7.5, AC), (8.0, 7.5, AC), (40.2, 7.8, AC), (147.6, 9.5, AC)], [(0, 27.85), (27.85, 42.9), (42.9, LINE_[-1][0])],
+      [(28.4, 34.8, "asphalt"), (35.05, 37.4, "cycle"), (67.4, 71.2, "quay"), (84.3, 105.5, "quay"), (105.5, 140.6, "riverbed")], [(18.4, 21.6), (43.2, 67.3), (71.2, 84.3), (94.9, 101.5)]), F)
+XE_, YE_ = LINE_[-1][0], 28.0
+e_ = UG.layer([[0, LINE_[-1][1]], [YE_, LINE_[-1][1]]], -6, 4.6, planted=[(0, YE_)])
+plate(*e_, lambda y, z: P(XE_, y, z))
+
+
+def rings(g, f, l, m):
+    """flat pieces of the cut with their openings"""
+    for piece in g:
+        sh = pg.new_shape()
+        for q in piece:
+            sh.draw_polyline([fitz.Point(*(v * MM for v in F(*p))) for p in q])
+        sh.finish(fill=mixc(f, f, 0) if f else None, color=mixc(l, l, 0), width=m * MM, even_odd=True, closePath=True); sh.commit()
+
+
+G_ = .3                                                            # black cut line below everything that lies on the ground
+g_ = [tuple(q) for q in LINE_]
+sh = pg.new_shape()
+sh.draw_polyline([fitz.Point(*(v * MM for v in F(x, z - G_ / 2))) for x, z in g_]); sh.finish(color=(0, 0, 0), width=G_ * S * MM, closePath=False, lineCap=0, lineJoin=0); sh.commit()
+a, b = P(XE_, 0, LINE_[-1][1] - G_ / 2), P(XE_, YE_, LINE_[-1][1] - G_ / 2); poly([a, b], None, (0, 0, 0), G_ * S, False)
+pic = Image.open(PIC).convert("RGBA")
+px_ = pic.width / (J["ortho"] * S)                                 # points of the render for 1 mm
+at_ = lambda q: ((q[0] - CX + J["ortho"] * S / 2) * px_, (q[1] - CY + J["ortho"] * S * J["px"][1] / J["px"][0] / 2) * px_)
+mask = Image.new("L", (pic.width, pic.height), 255)                # below the cut line everything is drawn, nothing rendered
+ImageDraw.Draw(mask).polygon([at_(F(x, z - .02)) for x, z in LINE_] + [at_(P(XE_, YE_, LINE_[-1][1] - .02)), (pic.width + 9, pic.height * 2), (-9, pic.height * 2)], fill=0)
+pic.putalpha(ImageChops.multiply(pic.getchannel("A"), mask))
+im = np.asarray(pic).copy()
 j = np.where(im[..., 3].max(1) > 0)[0]
 buf = io.BytesIO()
 Image.fromarray(im[j[0]:j[-1] + 1]).save(buf, "PNG")
@@ -263,25 +297,107 @@ def chev(a, b, w, c=WHITE):
     poly([a + m * z - g * z * .6, a + g * z * .6, a - m * z - g * z * .6], None, c, .6, False)
 
 
-own, back, take, town = S_("f_stream", "f_store"), S_("r_store"), S_("fill", "f_stream"), S_("f_town")
+own, back, take, town, thru = S_("f_stream", "f_store"), S_("r_store"), S_("fill", "f_stream"), S_("f_town"), S_("through")
 q = own * KP
-for x in (92, 88.5, 72.5, 69):
-    a, b = F(x, ZP), F(x - .5, ZP)
+
+
+def way(p, r):
+    """middle line of a pipe with round bends"""
+    p, C = [np.array(v, float) for v in p], []
+    C.append(p[0])
+    for a, b, c in zip(p, p[1:], p[2:]):
+        u, v = (a - b) / np.linalg.norm(a - b), (c - b) / np.linalg.norm(c - b)      # right angles only
+        m = b + u * r + v * r
+        C += [m - v * r * math.cos(t) - u * r * math.sin(t) for t in np.linspace(0, math.pi / 2, 24)]
+    return LineString(C + [p[-1]])
+
+
+g_at = lambda x: float(np.interp(x, [a for a, _ in LINE_], [b for _, b in LINE_])) - G_
+LB = (43.5, 59.5, -3.0, -6.8)
+FL = {n: top_ - dep[n] for n, top_ in (("Buildings", -1.15), ("Pavings", -1.35), ("Quays", -2.05))}      # floors of the stores
+TP = {"Buildings": -1.15, "Pavings": -1.35, "Quays": -2.05}
+wd = lambda v: max(v * KP / S, .34)                                # pipe as wide as its water, m
+o_, t_, i_, b_, h_t = wd(own + thru), wd(town - thru), wd(take + thru), wd(back), wd(thru)
+PIPES = [(STREAM, way([(113, g_at(113) + G_), (113, -5.2), (101.2, -5.2)], 1.5), i_), (STREAM, way([(86.7, g_at(86.7) + G_), (86.7, -3.9), (84, -3.9)], .9), .34),
+         (STORE, way([(97.2, FL["Quays"]), (97.2, ZP), (56.9, ZP), (56.9, LB[3])], 1.7), o_), (STORE, LineString([(63, FL["Buildings"]), (63, ZP)]), .7), (STORE, LineString([(77.8, FL["Pavings"]), (77.8, ZP)]), .9),
+         (STORE, way([(100.2, FL["Quays"]), (100.2, ZP + .3), (131, ZP + .3), (131, g_at(131) + G_)], 1.2), b_),
+         (WHITE, way([(0, ZP), (52.8, ZP), (52.8, LB[3])], 1.7), t_), (ENR, way([(LB[0], -4.9), (20, -4.9), (20, g_at(20) + G_)], 2.2), wd(FIELD))]
+W_ = [(c, l.buffer(w / 2, cap_style="flat")) for c, l, w in PIPES]
+side_ = lambda l, w, k: l.offset_curve(k * (w - h_t) / 2).buffer(h_t / 2, cap_style="flat")
+TINT = [side_(PIPES[0][1], i_, 1), side_(PIPES[2][1], o_, 1)]      # town water that ran down the stream, beside the stream water in the same pipes
+FILT = [(107.4, -5.2, i_), (65.6, ZP, o_), (131, -6.2, b_)]
+bx = lambda a, b, z0, z1: Polygon([(a, z0), (b, z0), (b, z1), (a, z1)])
+ROOM = [bx(a, b, FL[n], TP[n]) for n, a, b in ST] + [bx(LB[0], LB[1], LB[3], LB[2])]
+CH = [bx(x - .75, x + .75, z - w / 2 - .35, z + w / 2 + .35) for x, z, w in FILT]
+wet = unary_union([g for _, g in W_] + ROOM + CH)
+wall = unary_union([unary_union([g for _, g in W_] + CH).buffer(.16, join_style="mitre"), unary_union(ROOM).buffer(.28, join_style="mitre")]).difference(wet)
+wall = wall.intersection(Polygon([(-.0, -20)] + [(x, z - G_ / 2) for x, z in LINE_] + [(XE_, -20)]))
+
+
+def flat(g, f, l=None, m=.18):
+    """a flat piece of the cut with its openings"""
+    for p in getattr(g, "geoms", [g]):
+        if p.geom_type != "Polygon":
+            continue
+        sh = pg.new_shape()
+        for k in [p.exterior] + list(p.interiors):
+            sh.draw_polyline([fitz.Point(*(v * MM for v in F(*c))) for c in k.coords])
+        sh.finish(fill=f, color=l, width=m * MM if l else 0, even_odd=True, closePath=True); sh.commit()
+
+
+line = lambda p, c=LINE_C, m=.18: poly([F(*v) for v in p], None, c, m, False)
+WL = mixc(STORE, INK, .35)
+under_ = Polygon([(0, -20)] + [(x, z - G_) for x, z in LINE_] + [(XE_, -20)])
+for c in (STREAM, WHITE, ENR, STORE):                              # water, one flat colour for each kind
+    flat(unary_union([g for k, g in W_ if k == c]).difference(unary_union(ROOM)).intersection(unary_union([under_, bx(112, 114, -4, BED), bx(130, 132, -4, BED), bx(86, 87.5, -4, g_at(86.7) + G_), bx(18, 22, -4, 0)])), c)
+for g in TINT:
+    flat(g.difference(unary_union(ROOM)).intersection(unary_union([under_, bx(110, 116, -4, BED)])), THRU, WALL_, .12)
+for g, (x, z, w) in zip(CH, FILT):                                 # filters: chamber with three screens
+    flat(g, STORE)
+    for d in (-.38, 0, .38):
+        up_ = z == -6.2
+        line([(x - .75, z + d), (x + .75, z + d)] if up_ else [(x + d, z - w / 2 - .35), (x + d, z + w / 2 + .35)], WHITE, .35)
+for (n, a, b), g in zip(ST, ROOM):                                 # stores: air, water to 90 %, water line
+    flat(g, WHITE)
+    z = TP[n] - .1 * dep[n]
+    flat(bx(a, b, FL[n], z), STORE); line([(a, z), (b, z)], WL, .35)
+a, b, zt, zb = LB                                                  # the lab: seven basins, from store water to enriched water
+flat(ROOM[-1], WHITE)
+for i in range(7):
+    u, v = a + (b - a) * i / 7, a + (b - a) * (i + 1) / 7
+    flat(bx(u, b, zb, zt - .5), mixc(ENR, STORE, i / 6))
+line([(a, zt - .5), (b, zt - .5)], WL, .35)
+for i in range(1, 7):
+    x = a + (b - a) * i / 7
+    flat(bx(x - .11, x + .11, *((zb + .9, zt) if i % 2 else (zb, zt - 1.3))), WALL_, LINE_C, .18)
+flat(wall, WALL_, LINE_C, .18)
+CH_ = h_t / 2                                                      # signs in the middle of the store water
+for x in (92, 88.5, 73, 70):
+    a, b = F(x, ZP + CH_), F(x - .5, ZP + CH_)
     chev(a, b, q)
-a, b = F(104.6, -5.2), F(104.1, -5.2); chev(a, b, take * KP)
-q = F(115.5, -5.7); text(q[0], q[1] + 1, th(take), 5.0, 1, "l", STORE); text(q[0], q[1] + 7, "stream to stores", 3.5, 0, "l", INK)
-q = F(132.6, -5.4); text(q[0], q[1] + 1, th(back), 5.0, 1, "l", STORE); text(q[0], q[1] + 7, "back to the stream", 3.5, 0, "l", INK)
+a, b = F(104.6, -5.2 + CH_), F(104.1, -5.2 + CH_); chev(a, b, take * KP)
+q = F(115.5, -5.7); text(q[0], q[1] + 1, th(take), 5.0, 1, "l", mixc(STORE, INK, .35)); text(q[0], q[1] + 7, "stream to stores", 3.5, 0, "l", INK)
+q = F(132.6, -5.4); text(q[0], q[1] + 1, th(back), 5.0, 1, "l", mixc(STORE, INK, .35)); text(q[0], q[1] + 7, "back to the stream", 3.5, 0, "l", INK)
 # the lab: stores and town water in, enriched water out, pipes as wide as their water
 for x in (36, 32):
-    chev(F(x, -4.9), F(x - .5, -4.9), FIELD * KP); chev(F(x - 4, ZP), F(x - 3.5, ZP), town * KP, GREY)
-q = F(17.6, -.4); text(q[0], q[1] + 11, th(FIELD), 5.0, 1, "r", mixc(ENR, INK, .3)); text(q[0], q[1] + 16.8, "enriched water", 3.5, 0, "r", INK)
-q = F(3, ZP); y = q[1] + 4.2; text(text(q[0], y, th(town), 5.0, 1, "l", INK) + 2.5, y, "treated town water", 3.5, 0, "l", INK)
-q = F(67.2, ZP); y = q[1] + 11.5; text(text(q[0], y, th(own), 5.0, 1, "l", STORE) + 2.5, y, "from our stores", 3.5, 0, "l", INK)
+    chev(F(x, -4.9), F(x - .5, -4.9), FIELD * KP); chev(F(x - 4, ZP), F(x - 3.5, ZP), (town - thru) * KP, GREY)
+q = F(17.6, -.4); text(q[0], q[1] + 11, th(FIELD), 5.0, 1, "r", mixc(ENR, INK, .5)); text(q[0], q[1] + 16.8, "enriched water", 3.5, 0, "r", INK)
+q = F(3, ZP); y = q[1] + 11.5; text(text(q[0], y, th(town - thru), 5.0, 1, "l", INK) + 2.5, y, "treated town water", 3.5, 0, "l", INK)
+q = F(45.5, ZP); y = q[1] + 13.5; text(text(q[0], y, th(own), 5.0, 1, "l", STORE) + 2.5, y, "from our stores", 3.5, 0, "l", INK)
 
 # names, and the rain as cubes over the surface that catches it
 text(text(8, 16, "Croplands", 8.1, 1) + 3, 16, "36 ha", 5.0)
 q = P(43.5, 28, 9.5); text(q[0] - 3, q[1] - 1, "Lab", 8.1, 1, "r")
 q = P(107.5, 28, BED); text(q[0], q[1] - 5, "Selinos", 8.1, 1)
+# town water that enters at the top of the stream (June to September)
+a, hw = 116.8, thru * KP / S / 2
+hw = max(hw, .3)
+top_quad = lambda x0, x1, y0, y1, z=BED + .2: [P(x0, y0, z), P(x1, y0, z), P(x1, y1, z), P(x0, y1, z)]
+poly(top_quad(a - hw - .16, a + hw + .16, 28, 39), WALL_, LINE_C, .18)
+poly(top_quad(a - hw, a + hw, 24, 39), THRU, None)
+c_ = [P(a - hw * 2.4, 24, BED + .2), P(a + hw * 2.4, 24, BED + .2), P(a, 19.5, BED + .2)]
+poly(c_, THRU, None)
+q = P(a + 1.5, 36, BED); text(q[0], q[1], th(thru), 5.0, 1, "l", INK); text(q[0], q[1] + 5.8, "town water, down the stream first", 3.5, 0, "l", INK)
 # how much of the irrigation our stores cover: 36 ha = 36 squares
 e, g = 7.6, 8.5
 p = lambda a, b, z: (612 + (a - b) * C3, 66 - (a + b) * S3 - z)
@@ -303,35 +419,44 @@ for q, c, ls in ((F(63.9, -2.6), INK, ("Buildings", th(HELD["Buildings"]), "%.0f
                  (F(87.7, -1.7), INK, ("Canopies", "%.0f %% of the rain" % (100 * HARV["Canopies"] / RAIN)))):
     for i, t in enumerate(ls):
         text(q[0], q[1] + 4 + 5.2 * i, t, 3.5, i == 0, "l", c)
-q = F(83, ZP); text(text(q[0], q[1] + 11.5, th(RAIN), 5.0, 1, "l", STORE) + 2, q[1] + 11.5, "rain harvested in a year", 3.5, 0, "l", INK)
+q = F(71.5, ZP); text(text(q[0], q[1] + 14.5, th(RAIN), 5.0, 1, "l", STORE) + 2, q[1] + 14.5, "rain harvested in a year", 3.5, 0, "l", INK)
 
 # ================================================================ below: the year, seasons over their months over one store
 SEA = {"winter": (11, 0, 1), "spring": (2, 3, 4), "summer": (5, 6, 7), "autumn": (8, 9, 10)}
 WORD = {"winter": "walk above, 40 cm", "spring": "sit by the water, 15 cm", "summer": "play in the bed, 15 cm", "autumn": "under the canopies, 15 cm"}
 X0, DX = 8.0, (W - 16) / 12
-A, SC, YB, HB = 302.0, 101 / 1464, 314.0, 15.0                     # foot of the season pictures, their scale, top and height of the store
-YI, YO = YB - 2, YB + HB + 6.5
+A, SC, YB, HB = 299.0, 101 / 1464, 314.0, 15.0                     # foot of the season pictures, their scale, top and height of the store
 for s, (k, n) in enumerate(zip(SEA, (90, 45, 0, 45))):
     x0 = X0 + 3 * DX * s
-    x = x0 + 129
+    x = x0 + 137
     for _ in range(n):
         dx = rnd.uniform(-48, 48)
         y = A - 92 + rnd.uniform(0, 12 + abs(dx) * .577)
         poly([(x + dx, y), (x + dx, y + rnd.uniform(3, 6))], None, STREAM, 0.3, False)
+    c_ = json.load(open(os.path.join(SEAS, k + "_cut.json")))
+    m_, H_, z_ = 101 / 1464 * 1920 / 44.6258, c_["H"], c_["floor"] - .8     # mm for 1 m; half width; foot of the block
+    I_ = lambda X, Y, Z: (x + (X + Y) / 2 ** .5 * m_, A - ((Y - X + 2 * (Z - z_)) / 6 ** .5 + 2 * H_ / 6 ** .5) * m_)
+    lines = []
+    for face, to in ((c_["side"], lambda u, z: I_(H_, u, z)), (c_["front"], lambda u, z: I_(u, -H_, z))):
+        face = [[-H_, face[0][1]]] + face[1:-1:6] + [[H_, face[-1][1]]]
+        plate(*UG.layer(face, z_ - 1.5, 15.5, planted=[(-H_, H_)]), to)
+        a, b = c_["room"]; a, b = (a, H_) if to(0, 0)[0] < x else (-H_, b)
+        f_, t_ = c_["floor"], c_["floor"] + c_["high"]
+        poly([to(a - .3 * (a > -H_), f_ - .3), to(b + .3 * (b < H_), f_ - .3), to(b + .3 * (b < H_), t_ + .3), to(a - .3 * (a > -H_), t_ + .3)], WALL_, LINE_C, .15)
+        poly([to(a, f_), to(b, f_), to(b, t_), to(a, t_)], WHITE, LINE_C, .15)
+        lines.append([to(u, z - .15) for u, z in face])
     q = Image.open(os.path.join(SEAS, k + ".png")).convert("RGBA")
-    b = q.getchannel("A").point(lambda v: 255 if v > 100 else 0).getbbox()
-    buf = io.BytesIO()
-    q.crop(b).save(buf, "PNG")
-    pg.insert_image(fitz.Rect((x + (b[0] - q.width / 2) * SC) * MM, (A - (b[3] - b[1]) * SC) * MM, (x + (b[2] - q.width / 2) * SC) * MM, A * MM), stream=buf.getvalue())
+    buf = io.BytesIO(); q.save(buf, "PNG")
+    w_, h_, y_ = 1560 * 101 / 1464, 1920 * 101 / 1464, I_(0, 0, 45.6)[1]
+    pg.insert_image(fitz.Rect((x - w_ / 2) * MM, (y_ - h_ / 2) * MM, (x + w_ / 2) * MM, (y_ + h_ / 2) * MM), stream=buf.getvalue())
+    for p in lines:                                                # cut line over the picture, whose ground edge would hide it
+        poly(p, None, (0, 0, 0), .3 * m_, False)
     a, c = A - 38.2, A - 23.8
     if k in ("summer", "autumn"):
         pipe([(x + 25.2, c + 3), (x + 25.2, a)], 1.5, STORE, WHITE)                                   # one direction in each season (Aras 25 Dec, 10:26 UTC)
     else:
         pipe([(x + 25.2, a - 3), (x + 25.2, c)], 1.5, STREAM, SLINE)
-    text(x0, 232, k.capitalize(), 8.1, 1); text(x0, 239.5, WORD[k])
-    season(x0, SEA[k], 274, 368)
-    if s:
-        poly([(x0 - 3, 273), (x0 - 3, YB - 1)], None, GREY, .2, False); poly([(x0 - 3, YB + HB + 1), (x0 - 3, 382)], None, GREY, .2, False)
+    text(x0, 232, k.capitalize(), 8.1, 1); text(x0, 239.5, WORD[k]); text(x0, 247, ("December to February", "March to May", "June to August", "September to November")[s], 3.5, 1)
 # one store for the whole year, with its level from month to month
 ORD = (11, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10)
 LV = [RIV["level_end_of_month"][i] / ALL for i in (10,) + ORD]
@@ -349,51 +474,20 @@ def yl(x):
 
 poly([(X0, YB), (W - 8, YB), (W - 8, YB + HB), (X0, YB + HB)], WHITE, None)
 poly([(x, yl(x)) for x in np.linspace(X0, W - 8, 400)] + [(W - 8, YB + HB), (X0, YB + HB)], STORE)
-for n in range(1, 12):
-    poly([(lx[n], YB), (lx[n], YB + HB)], None, GREY, .5 if n % 3 == 0 else .15, False)
+for n in (3, 6, 9):
+    poly([(lx[n], YB), (lx[n], YB + HB)], None, GREY, .3, False)
 poly([(X0, YB), (W - 8, YB), (W - 8, YB + HB), (X0, YB + HB)], None, INK, .6)
 for n, (m, i) in enumerate(zip(("Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov"), ORD)):
     x = lx[n]
-    # into the store: Selinos, and rain by surface
-    v = RIV["fill"][i] + RIV["f_stream"][i]
-    if v >= 50:
-        text(x + 16, cube(x + 16, YI, v) - 2, num(v), 3.5, 1, "c")
-    v = RIV["rain"][i]
-    text(x + 45, rainset(x + 45, YI, v) - 2, num(v), 3.5, 1, "c")
-    s, r = "%.0f %%" % (100 * LV[n + 1]), x + DX - 1.5
-    l = r - FT[1].text_length(s, 3.5 / CAP * MM) / MM
-    text(r, max(yl(l), yl(r)) + 5 if LV[n + 1] > .42 else min(yl(l), yl(r)) - 1.3, s, 3.5, 1, "r", WHITE if LV[n + 1] > .42 else INK)
-    text(x + (0 if n == 0 else 1.2), YB + HB + 6, m, 3.5, 1)
-    # out of the store by a pipe; town water and rain alone stand apart, without a pipe
-    own_ = RIV["f_stream"][i] + RIV["f_store"][i]
-    for cx, v, f in ((x + 17.5, RIV["r_store"][i], STREAM), (x + 33, own_, STORE), (x + 52, RIV["f_town"][i], WHITE)):
-        if v >= 50:
-            a = KC * v ** (1 / 3)
-            crops(cx, YO, v) if f == STORE else cube(cx, YO + 2 * a, v, ((1, f),))
-            if f != WHITE:
-                flow([(cx, YB + HB - .2), (cx, YO + a * .5)], 2, STORE, f0=1.5, head=True)
-            text(cx, YO + 2 * a + 5, num(v), 3.5, 1, "c")
-    if RIV["r_store"][i] < 50:                                     # November to May: the greenhouses drink from the stores
-        text(x + 19, glasshouse(x + 19, YO) + 5, ten(GHW[i]), 3.5, 1, "c")
-        flow([(x + 19, YB + HB - .2), (x + 19, YO + .4)], 2, STORE, f0=1.5, head=True)
-    if own_ < 50:
-        text(x + 35, rainfed(x + 35, YO + 1, RAINF[i]) + 5, num(RAINF[i]), 3.5, 1, "c")
-
-text(lx[5] + 3, YB + 9.5, "Stores " + th(ALL), 3.5, 1, "l", WHITE)
-
-# key and notes
-x, y = 8, 391.2
-for hd, items in (("Into the stores", ((STREAM, "Selinos"), (TOPS["Pavings and quays"], "pavings and quays"), (TOPS["Buildings"], "roofs"), (WHITE, "canopies"), (KEPT, "kept from before"))),
-                  ("Out", ((STREAM, "Selinos"), (STORE, "croplands"), (mixc(ENR, WHITE, .6), "greenhouses"), (KEPT, "kept for later"))), ("Apart", ((WHITE, "town water"), (ENR, "rain alone")))):
-    x = text(x, y, hd, 3.5, 1) + 3
-    for f, t in items:
-        poly([(x, y - 3.4), (x + 3.4, y - 3.4), (x + 3.4, y), (x, y)], f, GREY, .2)
-        x = text(x + 4.6, y, t) + 3.5
-    x += 5
-text(W - 8, y, "Large figures: whole season. Amounts in m³. Bed assumed watertight. Stores and pipes proposed, amounts provisional.", 3.5, 0, "r")
-print("key ends at %.0f mm" % x)
+    if n % 3 == 2:                                                 # level at the end of each season
+        hi = LV[n + 1] > .6
+        text(x + DX - 2, yl(x + DX - 8) + (6 if hi else -1.8), "%.0f %% full" % (100 * LV[n + 1]), 3.5, 1, "r", WHITE if hi else INK)
+text(lx[4] + 3, YB + 9.6, "Our stores, " + th(ALL), 3.5, 1, "l", WHITE)
+for k, mo in enumerate(SEA.values()):
+    season(X0 + 3 * DX * k, mo)
+text(8, 391.2, "Bed assumed watertight. Stores and pipes proposed, amounts provisional.", 3.5, 0)
 os.makedirs(OUT, exist_ok=True)
-doc.save(os.path.join(OUT, "water_one_v4.pdf"), deflate=True, garbage=4)
+doc.save(os.path.join(OUT, "water_one_v12.pdf"), deflate=True, garbage=4)
 px = pg.get_pixmap(dpi=130)
-Image.frombytes("RGB", (px.width, px.height), px.samples).save(os.path.join(OUT, "water_one_v4.jpg"), quality=90)
+Image.frombytes("RGB", (px.width, px.height), px.samples).save(os.path.join(OUT, "water_one_v12.jpg"), quality=90)
 print("RESULT ok")
