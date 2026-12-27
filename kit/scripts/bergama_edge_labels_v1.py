@@ -16,6 +16,14 @@ INK, LINE = "171614", "7B7C79"                          # black and line grey of
 MIN_M2 = 6.0                                            # smaller surfaces get no label
 NAME = {"quay": "Promenade", "pavers": "Concrete paving", "cycle": "Cycle path", "lawn": "Green strip", "terrace": "Stone terrace", "step": "Stair",
         "deck": "Timber seating", "bank": "River bank", "wall": "Quay wall", "asphalt": "Road", "path": "Path"}
+# titles above the pictures (Aras 27 Dec 08:04 UTC: "have title in each"), numbered down the river by the water level; form of the reference board: number - name
+TITLE = {k: "%d - %s" % (i + 1, t) for i, (k, t) in enumerate((
+    ("e2_natural_bank", "Natural Boulder Bank"), ("a_low_terrace", "Low Terrace at the Water"), ("i2_seat_reeds", "Timber Seating by the Old Walls"),
+    ("c1_quay_promenade", "Timber Deck above the River"), ("j_road_wall", "Road along the River Wall"), ("h_old_bridge", "Üç Kemer Bridge"),
+    ("i1_lawn_seats", "Lawn Seats and Meadow Bank"), ("d2_high_seating", "High Stone Seating"), ("b1_seating_steps", "Stone Steps to the Water"),
+    ("e1_reed_bank", "Planted Bank with Boulders"), ("f1_timber_deck", "Timber Deck with Canopy"), ("d1_gravel_promenade", "Promenade above the Meadow Bank"),
+    ("g_inlet", "Inlet with River Wall")))}
+TITLE_MM = 5.0
 # per block: other words (None = no label), extra points (text, x, y, level; x = land to water, y = along the bank, None = level of the model there) and moved points
 SPECIAL = {
     "a_low_terrace": dict(names={"terrace": "Low terrace", "lawn": "Lawn", "wall": None}, at={"pavers": (-6.4, -4.4), "terrace": (3.6, -9.0)}),
@@ -27,7 +35,7 @@ SPECIAL = {
     "e2_natural_bank": dict(names={"bank": "Natural bank", "wall": None}, at={"bank": (-8.7, 0.9), "water": (1.5, -9.5), "quay": (-11.2, -10.9)}, more=[("Reed bed", -5.0, 10.4, 69.7)]),
     "f1_timber_deck": dict(names={"deck": "Timber deck {z}", "bank": "Bank slope"}, at={"deck": (-1.5, -5.0), "bank": (2.4, -6.0)}, more=[("Canopy, white panels", -1.45, 2.55, 52.17), ("Canopy, glass panels", -4.4, -8.85, 52.0), ("Reed bed", 4.2, 3.4, None)]),
     "g_inlet": dict(names={"lawn": "Lawn", "bank": None, "wall": None}, at={"quay": (-10.4, -2.4), "lawn": (-7.6, 10.0)}, more=[("River wall", -3.2, 2.8, 43.5)]),
-    "h_old_bridge": dict(names={"pavers": None, "bank": None, "wall": None, "lawn": "Lawn"}, at={"quay": (6.0, 5.0), "cycle": (8.6, 7.0)}, more=[("Üç Kemer Bridge {z}", 3.6, -6.0, None), ("River wall", -10.6, 5.0, 57.3)]),
+    "h_old_bridge": dict(names={"pavers": None, "bank": None, "wall": None, "step": None, "terrace": None, "lawn": "Lawn"}, at={"quay": (7.5, 9.0), "water": (-1.5, -8.0)}, more=[("Bridge road {z}", 2.0, 0.6, None), ("Old stone arch", 3.0, -1.6, 58.3), ("Stair to the river", -7.2, -8.0, None)]),
     "i1_lawn_seats": dict(names={"lawn": "Lawn"}, at={"cycle": (-6.0, -0.8)}),
     "i2_seat_reeds": dict(bed_y=6.0, names={"quay": "Promenade", "lawn": "Lawn", "bank": None, "wall": None}, at={"water": (11.0, 8.0)}, more=[("Old walls", -10.3, -5.0, None), ("Exhibition ground", -7.0, -10.2, None)]),
     "j_road_wall": dict(names={"quay": "Paving along the road", "asphalt": "Road", "wall": None}, at={"quay": (-6.55, -0.4), "asphalt": (-9.5, -9.0)}, more=[("River wall", 4.05, -4.0, 66.5)]),
@@ -128,11 +136,13 @@ def label(name, folder):
             placed.append((x, v))
             done.append((t, x, y, v, w))
     y0, y1 = min([0] + [v - 1.3 * size for _, _, _, v, _ in done]), max([Hp] + [v + 0.8 * size for _, _, _, v, _ in done])
+    y0 -= 2.6 * TITLE_MM * px                            # room for the title
     x1 = max([W] + [x + w + size for _, x, _, _, w in done])
     buf = io.BytesIO(); im.save(buf, "PNG")
     s = ['<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="%.2fmm" height="%.2fmm" viewBox="0 %.1f %.1f %.1f">' % (x1 / px, (y1 - y0) / px, y0, x1, y1 - y0),
          '<rect x="0" y="%.1f" width="%.1f" height="%.1f" fill="#ffffff"/>' % (y0, x1, y1 - y0),
          '<image width="%d" height="%d" xlink:href="data:image/png;base64,%s"/>' % (W, Hp, base64.b64encode(buf.getvalue()).decode())]
+    s.append('<text x="%.1f" y="%.1f" font-family="%s, Arial, sans-serif" font-weight="600" font-size="%.1f" fill="#%s">%s</text>' % (size, y0 + 1.5 * TITLE_MM * px, FONT, TITLE_MM * px, INK, TITLE[name]))
     for t, x, y, v, w in done:
         s.append('<path d="M%.1f %.1fV%.1f" stroke="#%s" stroke-width="%.2f" stroke-dasharray="0 %.2f" stroke-linecap="round" fill="none"/><circle cx="%.1f" cy="%.1f" r="%.2f" fill="#ffffff" stroke="#%s" stroke-width="%.2f"/>'
                  % (x, y, v, INK, 0.25 * px, 0.75 * px, x, y, 0.55 * px, INK, 0.2 * px))
