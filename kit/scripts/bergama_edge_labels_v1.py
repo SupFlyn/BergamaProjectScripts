@@ -18,18 +18,18 @@ NAME = {"quay": "Promenade", "pavers": "Concrete paving", "cycle": "Cycle path",
         "deck": "Timber seating", "bank": "River bank", "wall": "Quay wall", "asphalt": "Road", "path": "Path"}
 # per block: other words (None = no label), extra points (text, x, y, level; x = land to water, y = along the bank, None = level of the model there) and moved points
 SPECIAL = {
-    "a_low_terrace": dict(names={"terrace": "Low terrace", "lawn": "Lawn", "pavers": "Promenade"}, at={"pavers": (-6.4, -4.4), "terrace": (3.6, -9.0)}),
-    "b1_seating_steps": dict(more=[("Lowest seat {z}", 2.7, -7.1, None)]),
+    "a_low_terrace": dict(names={"terrace": "Low terrace", "lawn": "Lawn", "wall": None}, at={"pavers": (-6.4, -4.4), "terrace": (3.6, -9.0)}),
+    "b1_seating_steps": dict(at={"quay": (-9.0, 0.5)}, more=[("Lowest seat {z}", 2.7, -7.1, None)]),
     "c1_quay_promenade": dict(names={"wall": None, "lawn": "Lawn", "deck": "Timber deck {z}"}, at={"quay": (-3.0, 7.0), "deck": (3.7, -0.3), "water": (9.8, 0.6)}, more=[("Timber seating", -3.9, -5.0, 72.6)]),
     "d1_gravel_promenade": dict(names={"bank": "Bank slope"}),
-    "d2_high_seating": dict(names={"terrace": "Stone seating, 7 rows"}, at={"water": (7.0, -4.0), "step": (-1.8, 8.1)}, more=[("Stone terrace", -5.4, 6.0, None)]),
+    "d2_high_seating": dict(names={"terrace": "Stone seating, 6 rows"}, at={"water": (7.0, -4.0), "step": (-1.8, 8.1)}, more=[("Stone terrace", -5.4, 6.0, None)]),
     "e1_reed_bank": dict(at={"quay": (-10.2,3.5)}, more=[("Reed bed", -0.7, 7.1, None)]),
-    "e2_natural_bank": dict(names={"bank": "Natural bank"}, at={"bank": (-8.7, 0.9), "water": (1.5, -9.5), "quay": (-11.2, -10.9)}, more=[("Reed bed", -5.0, 10.4, 69.7)]),
+    "e2_natural_bank": dict(names={"bank": "Natural bank", "wall": None}, at={"bank": (-8.7, 0.9), "water": (1.5, -9.5), "quay": (-11.2, -10.9)}, more=[("Reed bed", -5.0, 10.4, 69.7)]),
     "f1_timber_deck": dict(names={"deck": "Timber deck {z}", "bank": "Bank slope"}, at={"deck": (-1.5, -5.0), "bank": (2.4, -6.0)}, more=[("Canopy, white panels", -1.45, 2.55, 52.17), ("Canopy, glass panels", -4.4, -8.85, 52.0), ("Reed bed", 4.2, 3.4, None)]),
-    "g_inlet": dict(names={"lawn": "Lawn", "bank": "Bank slope"}, at={"quay": (-10.4, -2.4)}, more=[("Reed bed", -3.0, -2.0, 40.5)]),
+    "g_inlet": dict(names={"lawn": "Lawn", "bank": None, "wall": None}, at={"quay": (-10.4, -2.4), "lawn": (-7.6, 10.0)}, more=[("River wall", -3.2, 2.8, 43.5)]),
     "h_old_bridge": dict(names={"pavers": None, "cycle": None, "lawn": "Lawn"}, at={"quay": (7.5, 7.5), "bank": (-8.8, 3.0)}, more=[("Üç Kemer Bridge {z}", 3.6, -6.0, None)]),
     "i1_lawn_seats": dict(names={"lawn": "Lawn"}, at={"cycle": (-6.0, -0.8)}),
-    "i2_seat_reeds": dict(names={"quay": None, "lawn": "Lawn"}),
+    "i2_seat_reeds": dict(bed_y=6.0, names={"quay": "Promenade", "lawn": "Lawn", "bank": None, "wall": None}, at={"water": (11.0, 8.0)}, more=[("Old walls", -10.3, -5.0, None), ("Exhibition ground", -7.0, -10.2, None)]),
     "j_road_wall": dict(names={"quay": "Paving along the road", "asphalt": "Road", "wall": None}, at={"quay": (-6.55, -0.4), "asphalt": (-9.5, -9.0)}, more=[("River wall", 4.05, -4.0, 66.5)]),
 }
 
@@ -83,15 +83,18 @@ def points(b, J, special):
         out.append((names[role].replace("{z}", "%.2f" % ZG[i, k]), (x, y, float(ZG[i, k])), True))
     depth = np.where(wet, ZW - ZG, 0)
     front = [(depth[k, 1], k, 1, (xy(k, 0)[0], -H)) for k in range(n)] + [(depth[n - 2, k], n - 2, k, (H, xy(0, k)[1])) for k in range(n)]      # the two cut sides the camera sees
-    dp, i, k, (x, y) = max((q for q in front if min(abs(q[3][0]), abs(q[3][1])) < 8), key=lambda q: q[0])      # not in a corner
+    front = [q for q in front if min(abs(q[3][0]), abs(q[3][1])) < 11.5]                      # not in a corner
+    deep = float(np.percentile([q[0] for q in front if q[0] > 0.05], 80))
+    dp, i, k, (x, y) = min((q for q in front if abs(q[0] - deep) < 0.05), key=lambda q: min(abs(q[3][0] - 7), abs(q[3][1] - special.get("bed_y", -5))))      # full depth, away from the foot of the bank
     out.append(("River bed %.2f" % ZG[i, k], (x, y, float(ZG[i, k])), False))
+    level = float(ZW[i, k])                              # water level at the same place as the bed level: the difference is the depth there
     X, Y = xy(I, K)
     r = np.hypot(X - x, Y - y)                           # the water level is read close to the bed point: the river falls along the block
     d = np.minimum(ndimage.distance_transform_edt(np.pad(wet & seen, 1))[1:-1, 1:-1] * st, 1.5) - np.abs(r - 3.5)
     i, k = np.unravel_index(np.where(wet & seen, d, -99).argmax(), d.shape)
     x, y = special.get("at", {}).get("water", xy(i, k))
     i, k = int((x + H) / st), int((y + H) / st)
-    out.append(("%s water %.2f" % (b["season"].capitalize(), ZW[i, k]), (x, y, float(ZW[i, k])), False))
+    out.append(("%s water %.2f" % (b["season"].capitalize(), level), (x, y, float(ZW[i, k])), False))
     lev = lambda x, y: float(top[int((x + H) / st), int((y + H) / st)])
     return out + [(t.replace("{z}", "%.2f" % (lev(x, y) if z is None else z)), (x, y, lev(x, y) if z is None else z), True) for t, x, y, z in more]
 
