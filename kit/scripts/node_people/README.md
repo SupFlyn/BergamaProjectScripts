@@ -12,3 +12,7 @@ Run on a Linux machine with Blender (bpy) in one working folder; `sc/` is a copy
 7. `lab_n2.py`, `compose.py N2`: puts the sheet together as SVG and PNG. `save.sh N2` copies it to the project folder.
 
 One heavy render at a time on a 16 GB machine.
+
+Version 2 of N4 and N5 (27 Dec 2026), from site export 17: `mkprop17.py`, `mkprop17b.py`, `mk17.py` prepare the data.
+- N4: `ka_low.py` cuts the south court wall of Kızıl Avlu and the roofs behind it low, `can_open.py` opens the first canopy bays, `cut4.sh` cuts the block.
+- N5: `cut5.sh` + `tiles5.txt` cut the deeper block in ten tiles, `merge2.py` joins tiles of any size, `rmset.py do` removes two doubled table sets.
