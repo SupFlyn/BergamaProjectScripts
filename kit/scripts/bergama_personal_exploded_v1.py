@@ -417,7 +417,7 @@ def main():
     out = os.path.join(idir, "structure.pdf")
     draw(bs[:2], out)
     log("written %s (+ .png)" % out)
-    bf = os.path.join(ROOT, "output", "personal_boards", WHO, "%s_board_boxes.json" % WHO)
+    bf = os.path.join(ROOT, *(("Assets",) if os.path.isdir(os.path.join(ROOT, "Assets", "output", "personal_boards")) else ()), "output", "personal_boards", WHO, "%s_board_boxes.json" % WHO)
     if os.path.isfile(bf):
         bj = json.load(open(bf, encoding="utf-8"))
         hit = 0
@@ -429,7 +429,7 @@ def main():
         log("board box pointed at it: %d (now run: py -3 bergama_personal_board_compose_v1.py --who %s)" % (hit, WHO))
     else:
         log("FLAG %s not found: board box not set" % bf)
-    open(os.path.join(ROOT, "output", "personal_boards", WHO, "exploded_log.txt"), "w", encoding="utf-8").write("\n".join(LOG))
+    open(os.path.join(ROOT, *(("Assets",) if os.path.isdir(os.path.join(ROOT, "Assets", "output", "personal_boards")) else ()), "output", "personal_boards", WHO, "exploded_log.txt"), "w", encoding="utf-8").write("\n".join(LOG))
 
 
 if __name__ == "__main__":

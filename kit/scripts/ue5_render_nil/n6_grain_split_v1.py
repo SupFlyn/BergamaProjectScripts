@@ -2,7 +2,7 @@
 """Bergama N6: faces of rails (BEAM), timber door and window frames that run level go into own mesh groups GRAIN-<group>, so that the wood grain can follow the piece.  v1, 25 Dec 2026
 No point is moved, no triangle added or lost: only the index lists are split.  Reads and writes cached/bergama_ue5/ifc/n6v122.glb (the untouched file: n6v122_as_delivered.glb beside it)."""
 import json,struct,os,shutil,numpy as np
-I=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),"cached","bergama_ue5","ifc"); F=os.path.join(I,"n6v122.glb"); O=os.path.join(I,"n6v122_as_delivered.glb")
+I=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), *(("Assets",) if os.path.isdir(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Assets", "cached", "bergama_ue5")) else ()), "cached", "bergama_ue5","ifc"); F=os.path.join(I,"n6v122.glb"); O=os.path.join(I,"n6v122_as_delivered.glb")
 if not os.path.isfile(O): shutil.copy2(F,O)
 B=open(O,"rb").read(); n=struct.unpack("<I",B[12:16])[0]; g=json.loads(B[20:20+n]); p=20+n; m_=struct.unpack("<I",B[p:p+4])[0]; b=bytearray(B[p+8:p+8+m_])
 def arr(i):

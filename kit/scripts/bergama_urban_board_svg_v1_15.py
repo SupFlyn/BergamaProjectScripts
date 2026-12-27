@@ -96,7 +96,7 @@ import os, re, sys, json, time, glob, base64, shutil, subprocess, math
 VERSION = "v1.15"
 ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 CDIR = os.path.join(ROOT, "cached", "bergama_urban_board")
-OUT = os.path.join(ROOT, "output", "urban_board")
+OUT = os.path.join(ROOT, *(("Assets",) if os.path.isdir(os.path.join(ROOT, "Assets", "output", "urban_board")) else ()), "output", "urban_board")
 LOGD = os.path.join(ROOT, "logs")
 BROWSERS = (r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
             r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",

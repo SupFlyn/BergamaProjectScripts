@@ -3,7 +3,7 @@
 Adds the view "I4n" to hub_people.json (the other views stay; the file before is kept as hub_people_before_n12.json) and writes hub_books.json.
 Against view I4: the walking woman goes to the shelf and looks to the side of the picture; the standing woman stands before the shelf at its new place."""
 import json, math, os, shutil
-I = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cached", "bergama_ue5", "ifc")
+I = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), *(("Assets",) if os.path.isdir(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Assets", "cached", "bergama_ue5")) else ()), "cached", "bergama_ue5", "ifc")
 p = os.path.join(I, "hub_people.json")
 if not os.path.isfile(os.path.join(I, "hub_people_before_n12.json")):
     shutil.copy2(p, os.path.join(I, "hub_people_before_n12.json"))

@@ -6,7 +6,7 @@ import json, math, os, shutil, struct, sys
 import numpy as np
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-IFC = next(p for p in (os.path.join(HERE, "cached", "bergama_ue5", "ifc"), os.path.join(os.path.dirname(HERE), "cached", "bergama_ue5", "ifc")) if os.path.isdir(p))
+IFC = next(p for p in (os.path.join(HERE, *(("Assets",) if os.path.isdir(os.path.join(HERE, "Assets", "cached", "bergama_ue5")) else ()), "cached", "bergama_ue5", "ifc"), os.path.join(os.path.dirname(HERE), *(("Assets",) if os.path.isdir(os.path.join(os.path.dirname(HERE), "Assets", "cached", "bergama_ue5")) else ()), "cached", "bergama_ue5", "ifc")) if os.path.isdir(p))
 NAME = "Roof post timber"
 for key in sys.argv[1:]:
     src = os.path.join(IFC, key + ".glb")

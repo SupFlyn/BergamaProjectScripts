@@ -100,7 +100,7 @@ import os, re, sys, json, time, glob, base64, shutil, subprocess, math
 VERSION = "v1.17"  # v1.17 (Aras 14 Dec 03:53 UTC "node photos zoomed in from masterplan, 1:500"): each B2 node close-up also written alone, clean (his masterplan only, no frame, cut lines or names): output\\urban_board\\node_plans_1to500\\N?_plan_1to500.pdf + .png (300 dpi); v1.16
 ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 CDIR = os.path.join(ROOT, "cached", "bergama_urban_board")
-OUT = os.path.join(ROOT, "output", "urban_board")
+OUT = os.path.join(ROOT, *(("Assets",) if os.path.isdir(os.path.join(ROOT, "Assets", "output", "urban_board")) else ()), "output", "urban_board")
 LOGD = os.path.join(ROOT, "logs")
 BROWSERS = (r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
             r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",

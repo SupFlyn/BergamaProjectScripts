@@ -12,7 +12,7 @@ import io, json, math, os, shutil, struct
 import numpy as np
 from PIL import Image
 
-UEC = os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "cached", "bergama_ue5")
+UEC = os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), *(("Assets",) if os.path.isdir(os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "Assets", "cached", "bergama_ue5")) else ()), "cached", "bergama_ue5")
 IFC, REED = os.path.join(UEC, "ifc"), os.path.join(UEC, "plants_aras", "reed")
 
 

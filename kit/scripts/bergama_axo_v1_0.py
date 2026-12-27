@@ -31,7 +31,7 @@ TYPES_3D = ["Wall", "Column", "Beam", "Window", "Door", "Object", "Lamp", "Slab"
             "Morph", "Stair", "Railing", "CurtainWall", "Skylight"]
 
 _BG = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
-ROOT = os.path.join(_BG, "Project Files") if os.path.isdir(os.path.join(_BG, "Project Files")) else _BG
+ROOT = os.path.join(_BG, "Project Files") if os.path.isdir(os.path.join(_BG, "Project Files", "scripts")) else _BG
 LOG = os.path.join(ROOT, "logs", "bergama_axo_log.txt")
 LINES = []
 

@@ -19,7 +19,7 @@ DROP, C, H, MARGIN, SHORT = 0.5, 0.2, 0.1, 45.0, 0.6
 PLACE = {"hub": (29695.203, 32668.687, 81.915, 310.094), "begum_paved": (30523.937, 31516.079, 54.479, 321.588)}      # survey E, N, sea level, turn (render script)
 NOFLOOR = re.compile(r"^(FURN|OBJECT|ROOF|CEILING|RAILING|DOOR|WINDOW|WALL|COLUMN|BEAM|SITE-(Canopy|Plinth|Street|envelope|Buildings|Riverwater|structure|4autumn))|water|stonework - 13|grass - brown|-(WALL|ROOF|BEAM)__", re.I)
 OPEN = re.compile(r"^(FURN|OBJECT|DOOR|RAILING)|water", re.I)      # does not stop a person (doors) or is judged as barrier only
-OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(IFC))), "output", "bergama_ue5")
+OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(IFC))), *(("Assets",) if os.path.isdir(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(IFC))), "Assets", "output", "bergama_ue5")) else ()), "output", "bergama_ue5")
 
 
 def sample(T, step):

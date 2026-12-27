@@ -14,7 +14,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 B = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
-IFC, OUT = os.path.join(B, "cached", "bergama_ue5", "ifc"), os.path.join(B, "output", "bergama_ue5")
+IFC, OUT = os.path.join(B, *(("Assets",) if os.path.isdir(os.path.join(B, "Assets", "cached", "bergama_ue5")) else ()), "cached", "bergama_ue5", "ifc"), os.path.join(B, *(("Assets",) if os.path.isdir(os.path.join(B, "Assets", "output", "bergama_ue5")) else ()), "output", "bergama_ue5")
 OFF = (14.0, 1.0)                                            # file coordinates = coordinates here + OFF
 ROOM = (15.34, 16.7, 30.55, 23.65)                           # W01 Reading room + library
 # racks of the room (x0 y0 x1 y1), side that is open: S = towards smaller y, W, E, or SN = both

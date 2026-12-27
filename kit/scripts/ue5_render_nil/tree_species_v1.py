@@ -3,7 +3,7 @@
 python -I -X utf8 tree_species_v1.py <river number> <list csv> [site file names without _site.json ...]
 Archicad coordinates = survey - (30300, 31800); the cuts lie in the frame of their building (PLACE, ROT of the render script).  Pairs are made nearest first, every list tree once.  Fields added: species, species_by (list / step / nearest), species_m (distance).  Backup *_before_species.json."""
 import collections as C, csv, json, math, os, shutil, sys
-I = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cached", "bergama_ue5", "ifc")
+I = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), *(("Assets",) if os.path.isdir(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Assets", "cached", "bergama_ue5")) else ()), "cached", "bergama_ue5", "ifc")
 river, lst = sys.argv[1], sys.argv[2]
 names = sys.argv[3:] or ["siteair" + river, "hub_river" + river, "begum_river" + river]
 L = [(r["species"], float(r["E"]) - 30300.0, float(r["N"]) - 31800.0) for r in csv.DictReader(open(lst, encoding="utf-8")) if r["species"] != "shrub"]

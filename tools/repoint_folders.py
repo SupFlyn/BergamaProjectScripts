@@ -6,6 +6,7 @@ Root: D:\\Bergama when D:\\Bergama\\scripts exists, else Downloads\\Bergama. No 
 Data\\assets -> Assets\\plan_sources, Data\\cutouts + heritage_photos -> Assets, objects -> Assets\\objects,
 archicad -> Archicad\\01_master, output\\n6_building -> Archicad\\04_buildings\\N6\\n6_building,
 output\\linked_buildings -> cached\\linked_buildings.
+cached and output of bergama_ue5, edge_blocks, urban_board and personal_boards: in Assets when the folder is there.
 A Python file that would no longer compile is left as it was and printed. --backup keeps each old version.
 Not touched: folders octane_render, site_ground_up*, _before*, _archive*; bergama_site_rebuild* (they get their paths by
 hand); the *_data.py files (the scripts check their fingerprint).
@@ -63,6 +64,30 @@ LB_ROWS = [("n6_building/", "N6/n6_building/"), ("community_hub/", "hub/communit
            ("begum_community/", "Begum/begum_community/")]
 
 
+WORK = re.compile(r",\s*([\"'])(cached|output)\1\s*,\s*\1(bergama_ue5|edge_blocks|urban_board|personal_boards)\1")
+
+
+def in_assets(t):
+    """os.path.join(ROOT, "cached", "bergama_ue5" ...): takes ROOT\\Assets\\cached\\bergama_ue5 when that folder exists"""
+    out, last = [], 0
+    for m in WORK.finditer(t):
+        i, depth = m.start() - 1, 0
+        while i >= last and not (depth == 0 and t[i] == "("):          # back to the bracket this part stands in
+            if depth == 0 and t[i] in ",\n":
+                i = -1
+                break
+            depth += {")": 1, "(": -1}.get(t[i], 0)
+            i -= 1
+        if i < last or not t[:i].endswith("os.path.join"):
+            continue
+        a, q = t[i + 1:m.start()], m.group(1)
+        k, n = q + m.group(2) + q, q + m.group(3) + q
+        out += [t[last:m.start()], ", *((%sAssets%s,) if os.path.isdir(os.path.join(%s, %sAssets%s, %s, %s)) else ()), %s, %s"
+                % (q, q, a, q, q, k, n, k, n)]
+        last = m.end()
+    return "".join(out) + t[last:]
+
+
 def convert(t):
     for a, b in RULES:
         t = a.sub(b, t)
@@ -71,7 +96,7 @@ def convert(t):
     if 'LB_DIR = os.path.join(_BG, "Archicad", "04_buildings")' in t:
         for a, b in LB_ROWS:
             t = t.replace('("' + a, '("' + b)
-    return t
+    return in_assets(t)
 
 
 def compiles(t, path):

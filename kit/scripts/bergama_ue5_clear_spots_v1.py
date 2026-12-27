@@ -4,9 +4,9 @@ python bergama_ue5_clear_spots_v1.py hub begum_slim n6v115b     read by bergama_
 import json, os, re, struct, sys
 import numpy as np
 
-IFC = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "cached", "bergama_ue5", "ifc")
+IFC = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), *(("Assets",) if os.path.isdir(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "Assets", "cached", "bergama_ue5")) else ()), "cached", "bergama_ue5", "ifc")
 if not os.path.isdir(IFC):
-    IFC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cached", "bergama_ue5", "ifc")
+    IFC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), *(("Assets",) if os.path.isdir(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Assets", "cached", "bergama_ue5")) else ()), "cached", "bergama_ue5", "ifc")
 for key in sys.argv[1:]:
     B = open(os.path.join(IFC, key + "_site_clean.glb"), "rb").read()
     n = struct.unpack("<I", B[12:16])[0]

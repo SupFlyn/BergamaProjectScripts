@@ -555,9 +555,9 @@ def colx(a, b):
 def stage_layout():
     who = PROJ[1]
     views = json.load(open(sf("views")))
-    ddir = os.path.join(ROOT, "output", "personal_boards", who, "diagrams")
+    ddir = os.path.join(ROOT, *(("Assets",) if os.path.isdir(os.path.join(ROOT, "Assets", "output", "personal_boards")) else ()), "output", "personal_boards", who, "diagrams")
     idir = os.path.join(ROOT, "input", "personal_boards", who)
-    odir = os.path.join(ROOT, "output", "personal_boards", who)
+    odir = os.path.join(ROOT, *(("Assets",) if os.path.isdir(os.path.join(ROOT, "Assets", "output", "personal_boards")) else ()), "output", "personal_boards", who)
     os.makedirs(odir, exist_ok=True)
     LAYOUT = u"C-%s personal board" % who.upper()
     fp = sf("layout")
@@ -874,7 +874,7 @@ def axo_picture(views, odir):
 # ---------------- stage: pdf ----------------
 def stage_pdf():
     who = PROJ[1]
-    odir = os.path.join(ROOT, "output", "personal_boards", who)
+    odir = os.path.join(ROOT, *(("Assets",) if os.path.isdir(os.path.join(ROOT, "Assets", "output", "personal_boards")) else ()), "output", "personal_boards", who)
     LAYOUT = u"C-%s personal board" % who.upper()
     st = json.load(open(sf("layout")))
     sets = [s.get("name") for s in t("GetPublisherSets").get("publisherSets", [])]

@@ -67,8 +67,8 @@ from PIL import Image
 
 VERSION = "v1.6"
 ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
-SEC = sys.argv[sys.argv.index("--sec") + 1] if "--sec" in sys.argv else os.path.join(ROOT, "output", "urban_board", "sections")
-OUT = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else os.path.join(ROOT, "output", "urban_board", "sections_post")
+SEC = sys.argv[sys.argv.index("--sec") + 1] if "--sec" in sys.argv else os.path.join(ROOT, *(("Assets",) if os.path.isdir(os.path.join(ROOT, "Assets", "output", "urban_board")) else ()), "output", "urban_board", "sections")
+OUT = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else os.path.join(ROOT, *(("Assets",) if os.path.isdir(os.path.join(ROOT, "Assets", "output", "urban_board")) else ()), "output", "urban_board", "sections_post")
 KDATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Data")
 EL = dict((e["key"], e) for e in json.load(open(os.path.join(KDATA, "element_pens_v7.json"), encoding="utf-8"))["elements"])
 TXT = dict((e["key"], e["min_mm"]) for e in json.load(open(os.path.join(KDATA, "text_sizes_v1.json"), encoding="utf-8"))["sizes"])

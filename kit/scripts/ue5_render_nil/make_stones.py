@@ -2,7 +2,7 @@
 """Bergama: four rough river stones, about 1 m wide, for the water line of the renders (own shapes, additions, not in Archicad) -> cached/bergama_ue5/stones/stones.glb"""
 import json, math, os, struct
 import numpy as np
-OUT = os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "cached", "bergama_ue5", "stones")
+OUT = os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), *(("Assets",) if os.path.isdir(os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "Assets", "cached", "bergama_ue5")) else ()), "cached", "bergama_ue5", "stones")
 
 
 def ico(k):

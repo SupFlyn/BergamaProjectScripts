@@ -7,7 +7,7 @@ Only level faces 0.45 - 20 m long and 0.18 - 0.7 m deep, 0.05 - 2.1 m over the f
 import json, os, shutil, struct, sys
 import numpy as np
 B = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-IFC = os.path.join(B, "cached", "bergama_ue5", "ifc")
+IFC = os.path.join(B, *(("Assets",) if os.path.isdir(os.path.join(B, "Assets", "cached", "bergama_ue5")) else ()), "cached", "bergama_ue5", "ifc")
 key, (X0, Y0, X1, Y1, FZ) = sys.argv[1], map(float, sys.argv[2:7])
 b = open(os.path.join(IFC, key + ".glb"), "rb").read()
 n = struct.unpack("<I", b[12:16])[0]

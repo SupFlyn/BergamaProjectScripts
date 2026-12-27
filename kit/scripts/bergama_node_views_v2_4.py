@@ -34,7 +34,7 @@ Writes Downloads/Bergama/output/urban_board/views/N1_v2.png ... N6_v2.png; log l
 import json, math, os, re, sys, time, urllib.request
 
 ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
-OUT = os.path.join(ROOT, "output", "urban_board", "views")
+OUT = os.path.join(ROOT, *(("Assets",) if os.path.isdir(os.path.join(ROOT, "Assets", "output", "urban_board")) else ()), "output", "urban_board", "views")
 LOGD = os.path.join(ROOT, "logs")
 # key, camera (survey x, y), target (survey x, y), camera height over the ground under it (m), view cone (deg)
 SPEC = [("N1", (29658.48, 32587.57), (29756.40, 32623.40), 25.0, 60.0),

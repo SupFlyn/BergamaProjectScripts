@@ -9,7 +9,7 @@ from PIL import Image, ImageFont
 from scipy import ndimage
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CACHE, OUT = os.path.join(HERE, "cached", "edge_blocks"), os.path.join(HERE, "output", "edge_blocks", "labelled")
+CACHE, OUT = os.path.join(HERE, *(("Assets",) if os.path.isdir(os.path.join(HERE, "Assets", "cached", "edge_blocks")) else ()), "cached", "edge_blocks"), os.path.join(HERE, *(("Assets",) if os.path.isdir(os.path.join(HERE, "Assets", "output", "edge_blocks")) else ()), "output", "edge_blocks", "labelled")
 WIDTH_MM, TEXT_MM, FONT = 180.0, 2.6, "Inter"          # printed width of the picture, capital + ascender size of the text, font (drawing choices)
 FONT_FILE = next(iter(glob.glob("/usr/share/fonts/**/Inter-Regular.otf", recursive=True) + [r"C:\Windows\Fonts\arial.ttf"]))
 INK, LINE = "171614", "7B7C79"                          # black and line grey of the board pen table v7
@@ -199,6 +199,6 @@ def label(name, folder):
 
 
 if __name__ == "__main__":
-    folder = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "output", "edge_blocks")
+    folder = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, *(("Assets",) if os.path.isdir(os.path.join(HERE, "Assets", "output", "edge_blocks")) else ()), "output", "edge_blocks")
     for k in (sorted(os.path.basename(q)[6:-4] for q in glob.glob(os.path.join(CACHE, "block_*.pkl"))) if sys.argv[1] == "all" else sys.argv[1:2]):
         label(k, folder)

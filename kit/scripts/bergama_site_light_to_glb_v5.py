@@ -16,7 +16,7 @@ Season: autumn water only. Neighbouring houses: walls and slabs plain plaster, r
 import collections, json, os, pickle, re, struct, sys, time
 import numpy as np
 
-OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))), "cached", "bergama_ue5", "ifc")
+OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))), *(("Assets",) if os.path.isdir(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))), "Assets", "cached", "bergama_ue5")) else ()), "cached", "bergama_ue5", "ifc")
 HALF, CELL, MID = 1400.0, 2.0, (60.0, 110.0)      # m: ground grid, half its side, cell, middle
 SEASON = "autumn"
 CONTEXT = re.compile(r"^BGA (Terrain|Streets|Bridges|Stairs)")      # v4: layers of the site file that hold what exists; everything else in it = project

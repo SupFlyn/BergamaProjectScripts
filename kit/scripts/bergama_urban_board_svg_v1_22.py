@@ -21,10 +21,10 @@ VERSION = "v1.22"
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 CDIR = os.path.join(ROOT, "cached", "bergama_urban_board")
-OUT = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else os.path.join(ROOT, "output", "urban_board")
+OUT = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else os.path.join(ROOT, *(("Assets",) if os.path.isdir(os.path.join(ROOT, "Assets", "output", "urban_board")) else ()), "output", "urban_board")
 LOGD = os.path.join(ROOT, "logs")
-SEC_DIR = sys.argv[sys.argv.index("--sec-dir") + 1] if "--sec-dir" in sys.argv else os.path.join(ROOT, "output", "urban_board", "sections_post")
-VIEW_DIR = sys.argv[sys.argv.index("--views-dir") + 1] if "--views-dir" in sys.argv else os.path.join(ROOT, "output", "urban_board", "views")
+SEC_DIR = sys.argv[sys.argv.index("--sec-dir") + 1] if "--sec-dir" in sys.argv else os.path.join(ROOT, *(("Assets",) if os.path.isdir(os.path.join(ROOT, "Assets", "output", "urban_board")) else ()), "output", "urban_board", "sections_post")
+VIEW_DIR = sys.argv[sys.argv.index("--views-dir") + 1] if "--views-dir" in sys.argv else os.path.join(ROOT, *(("Assets",) if os.path.isdir(os.path.join(ROOT, "Assets", "output", "urban_board")) else ()), "output", "urban_board", "views")
 BROWSERS = (r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
             r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
             r"C:\Program Files\Google\Chrome\Application\chrome.exe",

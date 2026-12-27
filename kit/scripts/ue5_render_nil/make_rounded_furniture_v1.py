@@ -6,7 +6,7 @@ import os
 import numpy as np
 import trimesh
 from scipy.spatial import HalfspaceIntersection, ConvexHull
-D = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cached", "bergama_ue5", "study")
+D = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), *(("Assets",) if os.path.isdir(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Assets", "cached", "bergama_ue5")) else ()), "cached", "bergama_ue5", "study")
 R = 0.0025
 
 

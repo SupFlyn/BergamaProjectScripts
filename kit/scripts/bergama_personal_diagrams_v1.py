@@ -141,7 +141,7 @@ class Sheet(object):
 
 # ---------------- data ----------------
 def load_export(who):
-    p = os.path.join(ROOT, "cached", "personal_boards", "%s_export.json" % who)
+    p = os.path.join(ROOT, *(("Assets",) if os.path.isdir(os.path.join(ROOT, "Assets", "cached", "personal_boards")) else ()), "cached", "personal_boards", "%s_export.json" % who)
     if not os.path.isfile(p):
         raise SystemExit("STOP: %s missing: run bergama_personal_board_export_v1.py on the %s pln first" % (p, who))
     d = json.load(open(p, encoding="utf-8"))
@@ -779,7 +779,7 @@ def main():
         raise SystemExit("STOP: --who must be one of %s" % ", ".join(WHO))
     cfg = WHO[who]
     log("Bergama personal diagrams %s  %s  who %s  font %s" % (VERSION, time.strftime("%Y-%m-%d %H:%M:%S"), who, FONT or "FLAG none (Helvetica)"))
-    out = os.path.join(ROOT, "output", "personal_boards", who, "diagrams")
+    out = os.path.join(ROOT, *(("Assets",) if os.path.isdir(os.path.join(ROOT, "Assets", "output", "personal_boards")) else ()), "output", "personal_boards", who, "diagrams")
     ex = load_export(who)
     mst = master()
     for nm, fn in (("site", lambda: d_site(cfg, ex, mst, out)), ("corridor", lambda: d_corridor(cfg, ex, mst, out)),

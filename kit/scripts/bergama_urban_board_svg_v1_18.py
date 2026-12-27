@@ -100,10 +100,10 @@ import os, re, sys, json, time, glob, base64, shutil, subprocess, math
 VERSION = "v1.18"  # v1.18 (Aras 14 Dec 04:24-04:25 UTC, submission day: "for node 1-5-6 we will use the sections we have already", "create pdf board in that sense"): the B2 boxes are FILLED: the 12 post-produced node sections from output\\urban_board\\sections_post\\<cut>.pdf (post v1.4: N2-N4 black silhouettes, N1 / N5 / N6 the full-colour personal buildings; --sec-dir changes the folder) at true 1:500 where they fit the 80 mm box (else the band around the ground at 1:500, else scaled to fit with the real scale in the caption, FLAG), and the ONE node view per node (output\\urban_board\\views\\N?_v2.png, --views-dir) fitted whole in the view row, caption "VIEW FROM THE RIVER"; v1.17 = v1.17 (Aras 14 Dec 03:53 UTC "node photos zoomed in from masterplan, 1:500"): each B2 node close-up also written alone, clean (his masterplan only, no frame, cut lines or names): output\\urban_board\\node_plans_1to500\\N?_plan_1to500.pdf + .png (300 dpi); v1.16
 ROOT = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
 CDIR = os.path.join(ROOT, "cached", "bergama_urban_board")
-OUT = os.path.join(ROOT, "output", "urban_board")
+OUT = os.path.join(ROOT, *(("Assets",) if os.path.isdir(os.path.join(ROOT, "Assets", "output", "urban_board")) else ()), "output", "urban_board")
 LOGD = os.path.join(ROOT, "logs")
-SEC_DIR = sys.argv[sys.argv.index("--sec-dir") + 1] if "--sec-dir" in sys.argv else os.path.join(ROOT, "output", "urban_board", "sections_post")
-VIEW_DIR = sys.argv[sys.argv.index("--views-dir") + 1] if "--views-dir" in sys.argv else os.path.join(ROOT, "output", "urban_board", "views")
+SEC_DIR = sys.argv[sys.argv.index("--sec-dir") + 1] if "--sec-dir" in sys.argv else os.path.join(ROOT, *(("Assets",) if os.path.isdir(os.path.join(ROOT, "Assets", "output", "urban_board")) else ()), "output", "urban_board", "sections_post")
+VIEW_DIR = sys.argv[sys.argv.index("--views-dir") + 1] if "--views-dir" in sys.argv else os.path.join(ROOT, *(("Assets",) if os.path.isdir(os.path.join(ROOT, "Assets", "output", "urban_board")) else ()), "output", "urban_board", "views")
 BROWSERS = (r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
             r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
             r"C:\Program Files\Google\Chrome\Application\chrome.exe",

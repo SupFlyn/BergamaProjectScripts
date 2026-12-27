@@ -14,7 +14,7 @@ import shapely
 
 import bergama_ue5_begum_stools_v1 as STOOLS
 
-UEC = os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "cached", "bergama_ue5")
+UEC = os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), *(("Assets",) if os.path.isdir(os.path.join(("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")), "Assets", "cached", "bergama_ue5")) else ()), "cached", "bergama_ue5")
 IFC, PPL, FUR = os.path.join(UEC, "ifc"), os.path.join(UEC, "people"), os.path.join(UEC, "furniture_polyhaven")
 NEAR, TURN_M = 4.0, 6.5
 # picture: camera (x, y, z), target, lens, seats to fill, farthest seat m, figures by hand: (id, x, y, looks towards x, y, why)
@@ -365,7 +365,7 @@ def main(keys):
             print("%s %s: %d figures, %d cushions" % (key, view, len(P), sum("cushion" in q for q in P)))
         with open(os.path.join(IFC, key + "_people.json"), "w", encoding="utf-8") as f:
             json.dump({"credit": "Microsoft Rocketbox Avatar Library, (c) 2020 Microsoft, MIT License", "views": out, "checks": chk}, f, indent=1)
-        with open(os.path.join(os.path.dirname(os.path.dirname(UEC)), "output", "bergama_ue5", "people_check_%s.csv" % key), "w", encoding="utf-8-sig", newline="") as f:
+        with open(os.path.join(os.path.dirname(os.path.dirname(UEC)), *(("Assets",) if os.path.isdir(os.path.join(os.path.dirname(os.path.dirname(UEC)), "Assets", "output", "bergama_ue5")) else ()), "output", "bergama_ue5", "people_check_%s.csv" % key), "w", encoding="utf-8-sig", newline="") as f:
             w = csv.writer(f, delimiter=";")
             w.writerow(["building", "picture", "figure", "seat (library name, number in the list)", "looks to, deg from east", "backrest off straight behind, deg", "table off straight ahead, deg", "free view ahead at eye height, m", "seat height, m", "figure seat height, m", "cushion, mm", "points in table top", "points in armrests", "result"])
             w.writerows(q for q in ROWS if q[0] == key)

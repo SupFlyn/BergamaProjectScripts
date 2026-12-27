@@ -4,7 +4,7 @@ Writes cached/bergama_ue5/table_set/table_set.glb: shaker (glass, filling, cap),
 Sizes are drawing choices (usual tableware), additions of the renders, not in Archicad."""
 import json, math, os, struct
 import numpy as np
-OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cached", "bergama_ue5", "table_set")
+OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), *(("Assets",) if os.path.isdir(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Assets", "cached", "bergama_ue5")) else ()), "cached", "bergama_ue5", "table_set")
 
 
 def lathe(P, n=48, crease=50.0):

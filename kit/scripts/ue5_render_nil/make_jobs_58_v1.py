@@ -67,7 +67,7 @@ for n in ("wd_t1", "wd_t2"):
 for n, w, d in (("e2_test9", "own", "test9"), ("e2_test9_water", "shared", "test9_water")):
     wr(n, '''import os
 ROOT0 = ("D:\\Bergama" if os.path.isdir("D:\\Bergama\\scripts") else os.path.join(os.path.expanduser("~"), "Downloads", "Bergama"))
-os.environ.update({"BGE_ONLY": "e2_natural_bank", "BGE_PX": "1920", "BGE_PY": "1080", "BGE_SPP": "256", "BGE_WATER": "%s", "BGE_OUT": os.path.join(ROOT0, "output", "edge_blocks", "%s"), "BGE_NORUN": "1"})
+os.environ.update({"BGE_ONLY": "e2_natural_bank", "BGE_PX": "1920", "BGE_PY": "1080", "BGE_SPP": "256", "BGE_WATER": "%s", "BGE_OUT": os.path.join(ROOT0, *(("Assets",) if os.path.isdir(os.path.join(ROOT0, "Assets", "output", "edge_blocks")) else ()), "output", "edge_blocks", "%s"), "BGE_NORUN": "1"})
 SRC = os.path.join(ROOT0, "scripts", "bergama_ue5_edge_blocks_v1.py")
 T_ = open(SRC, encoding="utf-8").read()
 A_ = "exec(compile(f_.read(), LIB, \\"exec\\"), globals())"

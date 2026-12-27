@@ -9,7 +9,7 @@ import trimesh
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import bergama_ue5_library_shelves_v1 as L
-UEC = os.path.join(L.B, "cached", "bergama_ue5")
+UEC = os.path.join(L.B, *(("Assets",) if os.path.isdir(os.path.join(L.B, "Assets", "cached", "bergama_ue5")) else ()), "cached", "bergama_ue5")
 S, IFC = os.path.join(UEC, "study"), os.path.join(UEC, "ifc")
 src, keep = os.path.join(IFC, "begum_glass.glb"), os.path.join(IFC, "begum_glass_square_furniture.glb")
 if not os.path.isfile(keep):
