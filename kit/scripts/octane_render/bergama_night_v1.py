@@ -113,7 +113,8 @@ for q in ("spring", "summer", "autumn", "winter"):         # with the canopy of 
 step("long_even", [], "plain", plain("bergama_water_even_current_v1.py", "season_long"), os.path.join(ROOT, "cached", "bergama_octane", "liquid", "season_long_even.npz"), 20)
 step("long_waves", ["long_even"], "plain", plain("bergama_water_waves_v1.py", "season_long", "even", "10"), "water/season_long_V7_surface.npz", 90)
 step("long_test", ["long_waves"], "octane", octane("bergama_octane_season_v1.py", "long", "0.4", "200"), "water_diagram/long.png", 120, True)
-step("long", ["long_test"], "octane", octane("bergama_octane_season_v1.py", "long"), "water_diagram/long.png", 180, True)
+step("long_test2", ["long_waves"], "octane", octane("bergama_octane_season_v1.py", "long", "0.4", "200"), "water_diagram/long.png", 60, True)      # willow with its leaf shape, river colour of the season blocks
+step("long", ["long_test2"], "octane", octane("bergama_octane_season_v1.py", "long", "1.3"), "water_diagram/long.png", 180, True)      # 5460 x 1820
 
 
 # the other blocks on the site file "ground up 14" (27 Dec): natural banks and the bridge with the liquid simulation, straight walls with the even current
@@ -127,6 +128,10 @@ block("h_old_bridge", "h", "-13.035", x1="8.8")
 block("c1_quay_promenade", "c1", redo=True)
 block("j_road_wall", "j", redo=True)
 block("g_inlet", "g", redo=True)                           # wall, as in the masterplan; Aras has not chosen wall or bank yet
+
+for s_, b_ in (("c1", "c1_quay_promenade"), ("j", "j_road_wall")):      # ripples also in the mirror of the deck and the wall
+    step(s_ + "_open", [s_ + "_water2"], "octane", octane("bergama_octane_water_v3.py", b_, "V7-full", "open"), "water/%s_V7-full_open.npy" % b_, 60)
+    step(s_ + "_open_picture", [s_ + "_open", s_ + "_final_picture"], "plain", plain("bergama_water_tone_v2.py", b_, "V7-full", "0.6"), "water/%s_V7-full.png" % b_, 10, True)
 
 
 def prune(b, keep=46):

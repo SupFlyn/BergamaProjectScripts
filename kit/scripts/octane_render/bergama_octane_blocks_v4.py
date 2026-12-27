@@ -246,7 +246,7 @@ def block():
                     me.materials.append(G); me.materials.append(seen["scan_" + role])
                     nz = np.empty(len(me.polygons) * 3, np.float32)
                     me.polygons.foreach_get("normal", nz)
-                    me.polygons.foreach_set("material_index", ((np.abs(nz.reshape(-1, 3)[:, 2]) < 0.25) | role.startswith("rock")).astype(np.int32))
+                    me.polygons.foreach_set("material_index", ((np.abs(nz.reshape(-1, 3)[:, 2]) < 0.25) | role.startswith(("rock", "timber"))) | (role.startswith("bridge") & (nz.reshape(-1, 3)[:, 2] < -0.05)).astype(np.int32))
                 elif r.startswith("riverbed_back") and "riverbed" in B["side"]:
                     c = B["side"]["riverbed"]
                     me.materials.append(plain(name, c[:3], c[3]))

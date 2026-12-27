@@ -122,6 +122,8 @@ for name, T in site.items():
         continue
     ROLES.append(role)
     k = len(ROLES) - 1
+    if role.startswith("timber"):                           # beams, posts and handrails stand above the floor: not into the map, or they are painted on the deck below
+        continue
     n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
     n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
     n[n[:, 2] < 0] *= -1

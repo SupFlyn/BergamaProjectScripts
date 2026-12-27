@@ -12,6 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import bpy, bmesh
 ARG = sys.argv[sys.argv.index("--") + 1:][:2]
+OPEN = "open" in sys.argv               # third word "open": one more light pass, the sky mirrored in the water without deck and walls; the picture mixes half of it into dark mirrored places
 sys.argv = sys.argv[:sys.argv.index("--") + 1] + [ARG[0], "V6-full"]
 _t = open(os.path.join(HERE, "bergama_octane_water_v1.py"), encoding="utf-8").read()
 __file__ = os.path.join(HERE, "bergama_octane_water_v1.py")
@@ -28,6 +29,7 @@ WET = ((.03, .13), (.05, .13), (.075, .12))      # wet line in three layers: hei
 INDEX = 1.45                            # real water 1.333; a little more, so the bank mirrors as clearly as in photos from lower down (look choice)
 GLINT = (51.0, 53.0, 60.0)              # bright ring in the mirror sky, seen only by the steepest crests: few small sun glints (look choice)
 S = 24.0
+B_HARD = KEY.startswith(("c1_", "j_", "i2_", "g_", "b1_", "d2_"))      # straight walls and steps: no plants over the water
 
 
 _q = np.load(os.path.join(OUT, KEY + "_prep.npz"))
@@ -60,7 +62,7 @@ def body(h, Z, m, n=1360):
     i = lambda q: np.clip(((q + 12) * 50).astype(int), 0, 1199)
     rel = blur(Z.astype(np.float32), 1.0)[np.ix_(i(g), i(g))]
     wet = rel < .03
-    for _ in range(4):                                      # a little way into the bank
+    for _ in range(4 if B_HARD else 45):                    # 80 cm into the bank, hidden in the ground: the height map takes plants that hang over the water for land, so holes were left at the shore
         w = wet.copy(); w[1:] |= wet[:-1]; w[:-1] |= wet[1:]; w[:, 1:] |= wet[:, :-1]; w[:, :-1] |= wet[:, 1:]; wet = w
     c = wet[1:, 1:] & wet[:-1, 1:] & wet[1:, :-1] & wet[:-1, :-1]
     top = plane(X, Y) + pick(h, X, Y)
@@ -198,7 +200,9 @@ def main2():
         r = nt.nodes.new("OctaneRGBColor")
         r.a_value = tuple(x / top_ for x in c)
         nt.links.new(r.outputs[0], s.inputs[nm])
-    s.inputs["Density"].default_value, s.inputs["Invert absorption"].default_value = top_, False
+    deep = float(np.percentile(-REL[REL < -.02], 25))        # shallow rivers are cloudier by the ratio to the 40 cm of the first pictures, so the colour stays one
+    s.inputs["Density"].default_value, s.inputs["Invert absorption"].default_value = top_ * float(np.clip(.40 / deep, 1, 4)), False
+    log("water cloudier x %.2f (depth %.2f m)" % (np.clip(.40 / deep, 1, 4), deep))
     nt.links.new(s.outputs[0], u.inputs["Medium"])
     w = body(h, Z, m)
     top.hide_render = True
@@ -225,6 +229,16 @@ def main2():
     cam.data.shift_x, cam.data.shift_y = (cx - .5) / fw, (.5 - cy) * 9 / 16 / fw
     W, H = round(full * fw), round(full * 9 / 16 * fh)
     path = os.path.join(OUT, "%s_%s" % (KEY, MODE))
+    if OPEN:
+        for o in sc.objects:
+            if o.type in ("MESH", "CURVE", "EMPTY") and o not in side + [w] + afloat + wl:
+                o.hide_render = True
+        shutil.copy(os.path.join(BL, "_card_sky.npy"), os.path.join(OUT, "_card_open.npy"))
+        sun.default_value = sky.default_value = 0.0
+        a = R.raw(sc, path + "_open", W, H, spp, k, True, log)
+        np.save(path + "_open.npy", a)
+        log("open sky in the water: mean %.4f" % a[..., :3].mean())
+        return
     for q, f_ in (("sun", "sun"), ("sky", "sky"), ("mirror", "sky")):
         shutil.copy(os.path.join(BL, "_card_%s.npy" % f_), os.path.join(OUT, "_card_%s.npy" % q))
     warm = json.load(open(os.path.join(OUT, "sun_colour.json")))
@@ -249,4 +263,4 @@ except Exception:
     import traceback
     log("FLAG stopped: " + traceback.format_exc())
 finally:
-    open(os.path.join(OUT, "%s_%s.txt" % (KEY, MODE)), "w", encoding="utf-8").write("\n".join(LOG))
+    open(os.path.join(OUT, "%s_%s%s.txt" % (KEY, MODE, "_open" if OPEN else "")), "w", encoding="utf-8").write("\n".join(LOG))

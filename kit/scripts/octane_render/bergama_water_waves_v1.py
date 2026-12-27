@@ -61,6 +61,9 @@ dry = B > -.004
 MID = float(np.median(-B[~dry]))                                                      # shallow rivers (15 cm in the season blocks): deep part = more than 0.7 of the middle depth
 r = SPEED / max(np.median(np.hypot(U, V)[~dry & (B < -min(.25, .7 * MID))]), 1e-6)
 U, V = (soft(np.where(dry, 0, q * r), .06) for q in (U, V))
+q = np.minimum(1, .55 / np.maximum(np.abs(U) + np.abs(V), 1e-6))                      # jets between stones in very shallow water: faster than this the time step can't follow
+print("current held back in %.2f %% of the water, fastest was %.2f m/s" % (100 * (q[~dry] < 1).mean(), (np.abs(U) + np.abs(V)).max()))
+U, V = U * q, V * q
 sp = np.hypot(U, V)
 print("current: factor %.3f, middle %.3f m/s, 5-95 %% %s" % (r, np.median(sp[~dry]), np.percentile(sp[~dry], [5, 95]).round(3)))
 free = 1 - sst(.0, .9, soft(dry.astype(float), .03))                                  # 0 in stones, 1 in open water
@@ -162,6 +165,8 @@ for n in range(steps):
         xx, yy = x[i - o:i + o][None] - X, x[j - o:j + o][:, None] - Y
         al, ac = xx * tx + yy * ty, -xx * ty + yy * tx
         phi[j - o:j + o, i - o:i + o] -= dt * .055 * v / .33 * np.exp(-(al / .11) ** 2 - (ac / .07) ** 2)
+    if n % 25 == 0 and not np.abs(eta).max() < .5:
+        raise RuntimeError("FLAG stopped: the waves ran away after %.1f s, highest %.1f m" % (n * dt, np.abs(eta).max()))
     if n % 100 == 0:
         print("%.1f s of %.1f, waves %.2f mm, %.0f s" % (n * dt, T, 1000 * eta[~dry].std(), time.time() - T0), flush=True)
 
