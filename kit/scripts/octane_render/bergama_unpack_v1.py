@@ -5,6 +5,14 @@ Works when the last line is "ALL PACKS READY"."""
 import hashlib, json, os, sys, tarfile, zipfile
 D = sys.argv[1]
 ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+
+
+def place(p, above=False):
+    """folder of a pack, or the folder above it, as sorted on 27 Dec 2026"""
+    a = p.split("/")[0]
+    return os.path.join(ROOT, {"blender": "Blender_Octane", "incoming": "Blender_Octane", "Project Files": "Unreal"}.get(a, "Assets"), *([] if above else p.split("/")))
+
+
 bad = 0
 for p in json.load(open(os.path.join(D, "UNPACK_LIST.json"), encoding="utf-8")):
     mark = os.path.join(D, p["name"] + ".ready")
@@ -24,7 +32,7 @@ for p in json.load(open(os.path.join(D, "UNPACK_LIST.json"), encoding="utf-8")):
         print("FLAG %s: wrong checksum, download its parts again" % p["name"]); bad += 1
         continue
     os.replace(f + ".tmp", f)
-    t = os.path.join(ROOT, *p["into"].split("/")) if p["into"] else ROOT
+    t = place(p["into"])
     os.makedirs(t, exist_ok=True)
     if p["name"].endswith(".zip"):
         with zipfile.ZipFile(f) as z:
@@ -32,10 +40,11 @@ for p in json.load(open(os.path.join(D, "UNPACK_LIST.json"), encoding="utf-8")):
                 for a, b in p.get("move", {}).items():       # a folder of the pack that belongs somewhere else
                     if m.filename.startswith(a):
                         m.filename = b + m.filename[len(a):]
-                z.extract(m, t)
+                z.extract(m, t if p["into"] else place(m.filename, True))
     else:
         with tarfile.open(f) as z:
-            z.extractall(t, filter="data")
+            for m in z:
+                z.extract(m, t if p["into"] else place(m.name, True), filter="data")
     open(mark, "w").write("ok")
     print("ready: %s into %s" % (p["name"], t))
 print("ALL PACKS READY" if not bad else "FLAG %d packs not ready" % bad)

@@ -14,7 +14,7 @@ from octane.utils import consts
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bergama_octane_raw as R
 
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "Assets")
 KEY, MODE = (sys.argv[sys.argv.index("--") + 1:] + ["test"])[:2]
 SRC, MAPS = os.path.join(ROOT, "cached", "edge_blocks", KEY), os.path.join(ROOT, "cached", "bergama_octane", "blocks", KEY)
 OUT = os.path.join(ROOT, "output", "bergama_octane", "blocks")

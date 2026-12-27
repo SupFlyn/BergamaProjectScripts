@@ -7,7 +7,7 @@ import numpy as np
 from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bergama_octane_raw as R
-OUT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "output", "bergama_octane", "corner")
+OUT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "Assets", "output", "bergama_octane", "corner")
 MODE = sys.argv[sys.argv.index("--") + 1]
 LOG = []
 WANT = {"warm": 43.0, "graze": 4.3, "blue": 5.59}      # lux on the wall behind the plant; blue 13 % as in the log of the Unreal picture itself (s1c.run.txt 15:05), the script now says 9 %

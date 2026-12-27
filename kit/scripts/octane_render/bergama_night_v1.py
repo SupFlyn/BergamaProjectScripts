@@ -1,20 +1,20 @@
 # -*- coding: utf-8 -*-
 """Bergama: all river pictures of the night, one after another, on a laptop with Blender 5.3.1 and Octane.  v1, 26 Dec 2026.  Needs no person; start it again and it goes on where it stopped.
 Run     "<Blender folder>\\5.3\\python\\bin\\python.exe" bergama_night_v1.py "<Blender folder>\\blender.exe" [names of steps, only these]
-Needs   OctaneServer open and signed in (nothing here opens, closes or changes it); the packs of UNPACK (bergama_unpack_v1.py) in Downloads\\Bergama
+Needs   OctaneServer open and signed in (nothing here opens, closes or changes it); the packs of UNPACK (bergama_unpack_v1.py) in Downloads\\Bergama; folders as sorted on 27 Dec 2026 (Assets, Blender_Octane, Unreal, output)
 Order   seating steps (test, then full), high seating, spring block of the water diagram, reed bank, lawn seats (with their river simulation, about 1 h each)
-Writes  output/bergama_octane/night/ : NIGHT_LOG.txt, one log per step, done/<step>.txt, finished pictures in pictures/
+Writes  Assets/output/bergama_octane/night/ : NIGHT_LOG.txt, one log per step, done/<step>.txt;  finished pictures in output/PNG/
 Works when the last line of NIGHT_LOG.txt is "ALL DONE"; a failed step is a FLAG line, the steps that don't need it go on."""
 import ctypes, glob, os, shutil, socket, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama")
+ROOT = os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "Assets")
 O = os.path.join(ROOT, "output", "bergama_octane")
-N = os.path.join(O, "night")
-UE = os.path.join(ROOT, "Project Files", "scripts", "bergama_ue5_edge_blocks_v1.py")
+N, PNG = os.path.join(O, "night"), os.path.join(os.path.dirname(ROOT), "output", "PNG")
+UE = os.path.join(os.path.dirname(ROOT), "Unreal", "Project Files", "scripts", "bergama_ue5_edge_blocks_v1.py")
 BLENDER, ONLY = sys.argv[1], sys.argv[2:]
 WIN = os.name == "nt"
-for d in ("done", "logs", "pictures"):
-    os.makedirs(os.path.join(N, d), exist_ok=True)
+for d in (os.path.join(N, "done"), os.path.join(N, "logs"), PNG):
+    os.makedirs(d, exist_ok=True)
 
 
 def log(x):
@@ -213,7 +213,7 @@ def main():
             prune(s["args"][5], 0)                         # its result is saved, the frames only fill the disk
         open(os.path.join(N, "done", s["name"] + ".txt"), "w").write(time.ctime())
         if s["picture"]:
-            q = os.path.join(N, "pictures", os.path.basename(s["result"]))
+            q = os.path.join(PNG, os.path.basename(s["result"]))
             shutil.copyfile(s["result"], q)
             log("PICTURE " + q)
     log("ALL DONE" if not bad else "END, not done: " + ", ".join(bad))
