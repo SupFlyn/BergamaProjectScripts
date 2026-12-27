@@ -62,7 +62,7 @@ class Lib:
             m, nt, u = self.tree("lib_" + name + ("_moss" if moss else ""))
             new, link = nt.nodes.new, nt.links.new
             hexa, amt = next((T.TONE[k] for k in sorted(T.TONE, key=len, reverse=True) if name.startswith(k)), (None, 0))
-            if name.startswith("cgx_") and not M.get("alpha") or "Flower" in name.split("|")[-1]:      # bark and flower heads keep their colour
+            if name.startswith("cgx_") and not M.get("alpha") or any(q in name.split("|")[-1] for q in ("Flower", "Bark", "bark", "Branch", "Trunk")):      # bark and flower heads keep their colour
                 hexa = None
             c = self.pic(nt, self.toned(f("col"), hexa, amt, f("alpha") if M.get("alpha") and not stone else None) if hexa else f("col"), False).outputs["Texture out"]
             if moss:                                        # stone x (1 - share) + moss x share; the share lies in the second UV set, the moss picture in the third
