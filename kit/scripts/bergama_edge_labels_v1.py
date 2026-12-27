@@ -22,6 +22,8 @@ GROUPS = (("Planted banks", (("e2_natural_bank", "Natural Boulder Bank"), ("e1_r
           ("Timber decks and seating", (("f1_timber_deck", "Timber Deck with Canopy"), ("c1_quay_promenade", "Timber Deck above the River"), ("i2_seat_reeds", "Timber Seating by the Old Walls"))),
           ("Stone terraces and steps", (("a_low_terrace", "Low Terrace at the Water"), ("b1_seating_steps", "Stone Steps to the Water"), ("d2_high_seating", "High Stone Seating"))),
           ("Bridge and river walls", (("h_old_bridge", "Üç Kemer Bridge"), ("j_road_wall", "Road along the River Wall"), ("g_inlet", "Inlet with River Wall"))))
+TOPIC = ("C3E29B", "EBCB9B", "D9D9D6", "F4A79D")         # colour of the numbers by topic (Aras 27 Dec 08:50 UTC): planted light green, timber light tan, stone light grey, bridge light red
+COLOUR = {k: c for (_, L), c in zip(GROUPS, TOPIC) for k, _ in L}
 ORDER = [q for _, L in GROUPS for q in L]
 NUMBER = {k: i + 1 for i, (k, _) in enumerate(ORDER)}
 TITLE = {k: "%d - %s" % (NUMBER[k], t) for k, t in ORDER}
@@ -113,7 +115,7 @@ def points(b, J, special):
 
 
 def key_map(x0, y0, w, px, now=None, grow=1.0):
-    """svg of the masterplan strip, w pixels wide, with a numbered dot at every block; the block of the picture is black"""
+    """svg of the masterplan strip, w pixels wide, with a numbered dot in the colour of its topic at every block; the block of the picture is larger with a heavy ring"""
     import re
     im = Image.open(MAP)
     f, a, bx, by, d = w / im.size[0], *MAP_PX
@@ -124,21 +126,25 @@ def key_map(x0, y0, w, px, now=None, grow=1.0):
     for k in sorted(NUMBER, key=lambda k: k == now):
         q = M @ (np.array(at[k]) - (29777.7454, 32934.0166)) * a
         x, y, on = x0 + (q[0] - bx) / d * f, y0 + (q[1] - by) / d * f, k == now
-        r = (1.75 if on else 1.35) * grow * px
+        r = (2.0 if on else 1.35) * grow * px
         s.append('<circle cx="%.1f" cy="%.1f" r="%.2f" fill="#%s" stroke="#%s" stroke-width="%.2f"/><text x="%.1f" y="%.1f" text-anchor="middle" font-family="%s, Arial, sans-serif" font-weight="600" font-size="%.1f" fill="#%s">%d</text>'
-                 % (x, y, r, INK if on else "ffffff", "ffffff" if on else INK, 0.2 * grow * px, x, y + 0.36 * r * 1.25, FONT, 1.25 * r, "ffffff" if on else INK, NUMBER[k]))
+                 % (x, y, r, COLOUR[k], INK, (0.6 if on else 0.2) * grow * px, x, y + 0.36 * r * 1.25, FONT, 1.25 * r, INK, NUMBER[k]))
     # north arrow, flow and scale in the free corner at the lower right of the strip
     n = M @ (0, 1.0); n /= np.hypot(*n); g = grow * px
-    cx, cy, bar = x0 + w - 5 * g, y0 + im.size[1] * f + 2.2 * g, 500 / math.hypot(.294267, .349519) * a / d * f
+    cx, cy, bar = x0 + w - 5 * g, y0 + im.size[1] * f + 2.2 * g, 250 / math.hypot(.294267, .349519) * a / d * f
     s.append('<path d="M%.1f %.1fL%.1f %.1f" stroke="#%s" stroke-width="%.2f"/><path d="M%.1f %.1fL%.1f %.1fL%.1f %.1fZ" fill="#%s"/>' % (
         cx - n[0] * 1.8 * g, cy - n[1] * 1.8 * g, cx + n[0] * 1.0 * g, cy + n[1] * 1.0 * g, INK, 0.2 * g,
         cx + n[0] * 2.4 * g, cy + n[1] * 2.4 * g, cx + (n[0] * .8 - n[1] * .7) * g, cy + (n[1] * .8 + n[0] * .7) * g, cx + (n[0] * .8 + n[1] * .7) * g, cy + (n[1] * .8 - n[0] * .7) * g, INK))
     t = '<text x="%%.1f" y="%.1f" text-anchor="%%s" font-family="%s, Arial, sans-serif" font-size="%.1f" fill="#%s">%%s</text>' % (cy + 0.7 * g, FONT, 2.0 * g, INK)
     s.append(t % (cx + 2.6 * g, "start", "N"))
     x2 = cx - 6 * g
-    s.append('<path d="M%.1f %.1fH%.1f" stroke="#%s" stroke-width="%.2f"/>' % (x2 - bar, cy, x2, INK, 0.3 * g) + t % (x2 - bar - 1.2 * g, "end", "500 m"))
-    x3 = x2 - bar - 14 * g
+    s.append('<path d="M%.1f %.1fH%.1f" stroke="#%s" stroke-width="%.2f"/>' % (x2 - bar, cy, x2, INK, 0.3 * g) + t % (x2 - bar - 1.2 * g, "end", "250 m"))
+    x3 = x2 - bar - 13 * g
     s.append('<path d="M%.1f %.1fH%.1fM%.1f %.1fl%.1f %.1fl%.1f %.1f" stroke="#%s" stroke-width="%.2f" fill="none"/>' % (x3 - 9 * g, cy, x3, x3 - 1.2 * g, cy - 0.9 * g, 1.2 * g, 0.9 * g, -1.2 * g, 0.9 * g, INK, 0.25 * g) + t % (x3 - 10.2 * g, "end", "River flow"))
+    x4 = x0 + 1.2 * g                                        # key of the topics, from the left
+    for (name, _), c in zip(GROUPS, TOPIC):
+        s.append('<circle cx="%.1f" cy="%.1f" r="%.2f" fill="#%s" stroke="#%s" stroke-width="%.2f"/>' % (x4, cy, 1.0 * g, c, INK, 0.15 * g) + t % (x4 + 1.8 * g, "start", name))
+        x4 += (4.6 + ImageFont.truetype(FONT_FILE, 100).getlength(name) / 100 * 2.0) * g
     return s, im.size[1] * f + 5 * g
 
 

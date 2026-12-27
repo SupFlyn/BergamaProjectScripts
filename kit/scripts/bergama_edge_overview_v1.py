@@ -13,8 +13,8 @@ s = [text(M, 130, 92, "Stream Edge Typologies")]
 m, h = L.key_map(M, 190, W - 2 * M, px * 1.9)
 s += m
 y = 190 + h + 100
-for name, blocks in L.GROUPS:
-    s.append('<path d="M%d %.1fH%d" stroke="#%s" stroke-width="2.5"/>' % (M, y, W - M, L.LINE) + text(M, y + 78, 56, name))
+for (name, blocks), colour in zip(L.GROUPS, L.TOPIC):
+    s.append('<path d="M%d %.1fH%d" stroke="#%s" stroke-width="2.5"/>' % (M, y, W - M, L.LINE) + '<circle cx="%d" cy="%.1f" r="24" fill="#%s" stroke="#%s" stroke-width="3"/>' % (M + 26, y + 59, colour, L.INK) + text(M + 72, y + 78, 56, name))
     y += 120
     low = 0
     for i, (k, _) in enumerate(blocks):
