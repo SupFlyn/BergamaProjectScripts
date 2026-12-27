@@ -40,6 +40,8 @@ LOOK = {"V1": dict(body="33464E", bank="33453F", thin="46504A", murk=4.0, ripple
 FLOW = -1.0                                                 # all fields are made for a river towards low y; for the other blocks they are mirrored at the end
 DOWN = lambda: -1 if KEY[:2] in ("b1", "e2", "g_", "j_", "se") else 1      # true direction of the river along local y, from the fall of each block's water surface (26 Dec 2026)
 
+SIDEWAYS = lambda: KEY[:2] == "j_"                          # river along local -x (road wall with the Tabak bridge, 27 Dec 2026): x and y change places for the simulation, which always runs to low y
+
 
 def log(x):
     LOG.append(x)
@@ -183,6 +185,19 @@ def look(sc, top, n=1200):
         if o.type == "MESH" and o.name.startswith("site__"):
             V.append(points(o.data)); F_.append(tri(o) + k); k += len(V[-1])
     T = BVHTree.FromPolygons(np.concatenate(V).tolist(), np.concatenate(F_).tolist(), all_triangles=True)
+    V, F_, k = [], [], 0                                    # bridge piers standing in the water: sideways the nearest bridge faces look away on every side
+    for o in sc.objects:
+        if SIDEWAYS() and o.type == "MESH" and o.name.startswith("site__bridge"):
+            V.append(points(o.data)); F_.append(tri(o) + k); k += len(V[-1])
+    PIER = BVHTree.FromPolygons(np.concatenate(V).tolist(), np.concatenate(F_).tolist(), all_triangles=True) if V else None
+
+    def pier(x, y, z):
+        s = []
+        for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0)):
+            q, m = PIER.ray_cast(Vector((x, y, z + .03)), Vector(d), 12.0)[:2]
+            s.append(0 if q is None else 1 if m.dot(Vector(d)) > .05 else -1)
+        return min(s) >= 0 and sum(s) >= 3
+
     w = points(top.data)
     A = BVHTree.FromPolygons(w.tolist(), tri(top).tolist(), all_triangles=True)
     c, *_ = np.linalg.lstsq(np.c_[w[:, :2], np.ones(len(w))], w[:, 2], rcond=None)
@@ -203,6 +218,8 @@ def look(sc, top, n=1200):
                 over += q is not None
             else:                                           # ground, also where a stone is set into it
                 rel[j, i] = q.z - z if inside else .5
+            if PIER and rel[j, i] < 0 and pier(x, y, z):
+                rel[j, i] = .5
     # ducks: middle in metres from the corner of the block, direction they look to
     P = [points(o.data) for o in sc.objects if o.type == "MESH" and o.name.startswith(("hex__", "things__"))]
     P = np.concatenate(P) if P else np.zeros((0, 3), np.float32)
@@ -259,7 +276,7 @@ def leaves(sc, run, lev):
             else:                                           # ducks and whatever else is in the water: keep clear of them
                 v = v[abs(v[:, 2] - level(v)) < .5]
                 i, j = (((v[:, k] / SIZE + .5) * n).astype(int).clip(0, n - 1) for k in (0, 1))
-                full[n - 1 - j if turn else j, i] = True
+                full[(i, j) if SIDEWAYS() else (n - 1 - j if turn else j, i)] = True
     c = sum(len(v) for _, v in P)
     wide = max([float(np.ptp(v[..., :2], axis=1).max()) for _, v in P] + [0])
     if not c or wide > .3:
@@ -270,7 +287,7 @@ def leaves(sc, run, lev):
         log("FLAG places for %d of %d leaves" % (len(T), c))
     r = np.random.default_rng(3)
     T = [T[q] for q in r.permutation(len(T))]
-    T = [(x, -y, -t) for x, y, t in T] if turn else T
+    T = [(y, x, math.pi / 2 - t) for x, y, t in T] if SIDEWAYS() else [(x, -y, -t) for x, y, t in T] if turn else T
     q = 0
     for o, v in P:
         v = v.copy()

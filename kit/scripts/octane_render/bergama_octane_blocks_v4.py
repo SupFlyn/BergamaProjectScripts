@@ -259,7 +259,9 @@ def block():
                     me.polygons.foreach_get("normal", nz)
                     ix = (np.abs(nz.reshape(-1, 3)[:, 2]) < 0.25) | role.startswith(("rock", "timber")) | (role.startswith("bridge") & (nz.reshape(-1, 3)[:, 2] < -0.05))
                     if over and role in ("riverbed", "bank", "soil"):        # the map is seen from above: under the bridge it shows the road, so the ground there takes its own stone
-                        ix |= np.array([over(p_.center) for p_ in me.polygons])
+                        ix |= np.array([over(p_.center) or any(over(me.vertices[v_].co) for v_ in p_.vertices) for p_ in me.polygons])
+                    if over and role.startswith("bridge"):  # ledges of a pier below the road: the map shows the road there
+                        ix |= np.array([over(p_.center + Vector((0, 0, .02))) for p_ in me.polygons])
                     me.polygons.foreach_set("material_index", ix.astype(np.int32))
                 elif r.startswith("riverbed_back") and "riverbed" in B["side"]:
                     c = B["side"]["riverbed"]

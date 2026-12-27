@@ -94,6 +94,8 @@ dt, T = .02, SEC
 J = os.path.join(ROOT, "cached", "edge_blocks", KEY, "scene.json")                     # a river to high y is simulated mirrored: mirror the wind too, so the crests look the same in every picture
 if os.path.isfile(J) and json.load(open(J, encoding="utf-8")).get("river_flows_to_local_y") == 1:
     WIND = -WIND
+if KEY[:2] == "j_":                                      # river along local x: x and y change places
+    WIND = 90 + 65
 print("wind %.0f degrees" % WIND)
 an = np.arctan2(ky, kx) - math.radians(WIND)
 sp1 = np.exp(-.5 * (np.log(kk / (2 * np.pi / .42)) / .85) ** 2) / kk ** 1.6 * (.10 + np.clip(np.cos(an), 0, 1) ** 2)       # main waves 15 cm to 1 m

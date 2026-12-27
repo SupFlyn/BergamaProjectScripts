@@ -170,7 +170,9 @@ def main2():
     k = next(n for g in bpy.data.node_groups for n in g.nodes if n.bl_idname == "OctanePathTracingKernel")
     q = np.load(os.path.join(OUT, KEY + "_V7_surface.npz"))
     h, live = q["h"].astype(np.float64), q["live"]
-    if TURN:
+    if SIDEWAYS():
+        h, live = h.T, live.T
+    elif TURN:
         h, live = h[::-1], live[::-1]
     top = next(o for o in sc.objects if o.name.startswith("water__top"))
     side = [o for o in sc.objects if o.name.startswith("water__side")]
@@ -178,7 +180,7 @@ def main2():
     Z = REL
     X, Y = np.meshgrid(g, g)
     lev = LEVEL + pick(h, X, Y)
-    run = F.river(Z[::-1] if TURN else Z, 0.0, across=None)
+    run = F.river(Z.T if SIDEWAYS() else Z[::-1] if TURN else Z, 0.0, across=None)
     lv = F.leaves
     F.leaves = lambda a_, b_, c_: lv(a_, b_, c_, wide=.045, held=9)
     afloat = leaves(sc, run, lev)
