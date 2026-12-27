@@ -13,7 +13,7 @@ sys.argv = sys.argv[:sys.argv.index("--") + 1]
 W_ = {"__file__": os.path.join(HERE, "bergama_octane_water_v3.py"), "__name__": "water"}          # water body, sky for mirrors, wet line
 B_ = {"__file__": os.path.join(HERE, "bergama_octane_blocks_v4.py"), "__name__": "blocks"}        # materials, light, kernel
 head = sys.argv[:]
-for g, fn, a, end in ((B_, "bergama_octane_blocks_v4.py", ["b1_seating_steps", "test"], "\ntry:\n    main()"), (W_, "bergama_octane_water_v3.py", ["season_" + SEASON, "V7-full"], "\ntry:\n    main2()")):
+for g, fn, a, end in ((B_, "bergama_octane_blocks_v4.py", ["b1_seating_steps", "test"], "\ntry:\n    main()"), (W_, "bergama_octane_water_v3.py", ["season_" + SEASON.rstrip("4"), "V7-full"], "\ntry:\n    main2()")):
     sys.argv = head + a
     t = open(os.path.join(HERE, fn), encoding="utf-8").read()
     exec(compile(t[:t.index(end)], fn, "exec"), g)
@@ -25,6 +25,7 @@ ROOT = B_["ROOT"]
 DIR, OUT = os.path.join(ROOT, "cached", "water_diagram", SEASON), os.path.join(ROOT, "output", "bergama_octane", "water_diagram")
 os.makedirs(OUT, exist_ok=True)
 LOG = []
+CLEAR = .06                             # water of the store against the river water: about 0.35 per metre, so columns and back wall show softly
 
 
 def log(x):
@@ -33,7 +34,9 @@ def log(x):
 
 
 B_["log"] = W_["log"] = log
-GROUND = ("1", "2", "3", "4", "5", "6", "7", "8", "10", "12")
+BASE = SEASON.rstrip("4")               # spring4 = spring with the canopy of 27 Dec, same river
+LONG = SEASON == "long"                 # the long section: 153 x 28 m, river 35 m wide, no store
+GROUND = ("30", "31", "32", "33", "35", "36") if LONG else ("1", "2", "3", "4", "5", "6", "7", "8", "10", "12")
 
 
 def materials(sc):
@@ -94,8 +97,37 @@ def side(o, m):
     return q
 
 
+def wide_river(h, m, J):
+    """closed body of the long section's river: an open 24 m field of waves, 1.5 times as large, so it covers the whole width"""
+    x, y, z = np.arange(J["x"][0], J["x"][1], .035), np.arange(J["y"][0], J["y"][1] + .01, .035), J["bed_z"] + J["depth"]
+    X, Y = np.meshgrid(x, y)
+    c = (J["x"][0] + J["x"][1]) / 2, (J["y"][0] + J["y"][1]) / 2
+    q = 1.5
+    T = z + q * W_["pick"](h, (X - c[0]) / q, (Y - c[1]) / q)
+    a, b = len(y), len(x)
+    V = np.concatenate([np.stack([X, Y, T], -1).reshape(-1, 3), np.stack([X, Y, np.full_like(X, J["bed_z"] - .02)], -1).reshape(-1, 3)]).astype(np.float32)
+    i = (np.arange(a - 1)[:, None] * b + np.arange(b - 1)).ravel()
+    top = np.stack([i, i + 1, i + b + 1, i + b], 1)
+    e = np.concatenate([np.arange(b - 1), np.arange(a - 1) * b + b - 1, (a - 1) * b + np.arange(b - 1, 0, -1), np.arange(a - 1, 0, -1) * b])
+    e = np.stack([e, np.roll(e, -1)], 1)
+    n = a * b
+    F = np.concatenate([top, top[:, ::-1] + n, np.stack([e[:, 1], e[:, 0], e[:, 0] + n, e[:, 1] + n], 1)]).astype(np.int32)
+    me = bpy.data.meshes.new("water_real")
+    me.vertices.add(len(V)); me.vertices.foreach_set("co", V.ravel())
+    me.loops.add(F.size); me.loops.foreach_set("vertex_index", F.ravel())
+    me.polygons.add(len(F)); me.polygons.foreach_set("loop_start", np.arange(0, F.size, 4, dtype=np.int32))
+    me.polygons.foreach_set("use_smooth", np.arange(len(F)) < len(top))
+    uv = me.uv_layers.new(name="UVMap")
+    uv.data.foreach_set("uv", ((V[F.ravel(), :2] - c) / q / 24 + .5).astype(np.float32).ravel())
+    me.update(calc_edges=True)
+    log("river: %d points, %.1f m wide%s" % (len(V), x[-1] - x[0], ", FLAG mesh had faults" if me.validate() else ""))
+    o = bpy.data.objects.new("water_real", me)
+    bpy.context.scene.collection.objects.link(o)
+    me.materials.append(m)
+
+
 def water(sc):
-    q = np.load(os.path.join(ROOT, "output", "bergama_octane", "water", "season_%s_V7_surface.npz" % SEASON))
+    q = np.load(os.path.join(ROOT, "output", "bergama_octane", "water", "season_%s_V7_surface.npz" % BASE))
     h, live = q["h"].astype(np.float64), q["live"]
     g = (np.arange(1200) + .5) / 50 - 12
     X, Y = np.meshgrid(g, g)
@@ -105,11 +137,15 @@ def water(sc):
     nrm = np.stack([-gx, -gy, np.ones_like(f)], -1)
     nrm /= np.linalg.norm(nrm, axis=-1, keepdims=True)
     out = []
-    for name, fine in (("river", True), ("store", False)):
+    still = np.stack([-gx * .5, -gy * .5, np.ones_like(f)], -1)
+    still /= np.linalg.norm(still, axis=-1, keepdims=True)
+    for name, fine in (("river", True), ("store", False), ("store_top", False)):
         m, nt, u = W_["mat"]("water_real_" + name, "OctaneSpecularMaterial")
         if fine:
             nt.links.new(W_["tex"](nt, W_["picture"]("fine", nrm * .5 + .5)), u.inputs["Normal"])
-        u.inputs["Index of refraction"].default_value, u.inputs["Roughness"].default_value, u.inputs["Fake shadows"].default_value = W_["INDEX"], 0.0, True
+        if name == "store_top":
+            nt.links.new(W_["tex"](nt, W_["picture"]("still", still * .5 + .5)), u.inputs["Normal"])
+        u.inputs["Index of refraction"].default_value, u.inputs["Roughness"].default_value, u.inputs["Fake shadows"].default_value = W_["INDEX"] if fine else 1.33, 0.0, True
         u.inputs["Transmission"].default_value, u.inputs["Reflection"].default_value = (1.0, 1.0, 1.0), (1.0, 1.0, 1.0)
         s = nt.nodes.new("OctaneScattering")
         for nm, c in (("Absorption", W_["BODY"]["swallow"]), ("Scattering", W_["BODY"]["scatter"])):
@@ -118,23 +154,103 @@ def water(sc):
             nt.links.new(r.outputs[0], s.inputs[nm])
         # the river of the season block is 15 to 40 cm deep, block e2 40 cm: cloudier by that ratio, so its colour stays the one of the river pictures
         depth = float(-np.median(W_["REL"][W_["REL"] < -.02]))
-        s.inputs["Density"].default_value, s.inputs["Invert absorption"].default_value = 10.0 * (max(1.0, .40 / depth) if fine else 1.0), False
+        s.inputs["Density"].default_value, s.inputs["Invert absorption"].default_value = 10.0 * (max(1.0, .40 / depth) if fine else CLEAR), False
         nt.links.new(s.outputs[0], u.inputs["Medium"])
         out.append(m)
     cut = W_["mat"]("water_cut", "OctaneDiffuseMaterial")
     cut[2].inputs["Diffuse"].default_value = tuple(W_["lin"]("334546") * .9)
     river, store = sc.objects.get("water_river"), sc.objects.get("water_store")
-    W_["body"](h, W_["REL"], out[0])
+    if LONG:
+        wide_river(h, out[0], json.load(open(os.path.join(DIR, "water.json")))["water_river"])
+    else:
+        W_["body"](h, W_["REL"], out[0])
     side(river, cut[0])
     river.hide_render = True
     if store:                                               # still water: flat, no ripples; body a little inside its cut faces
         side(store, cut[0])
-        store.data.materials.clear(); store.data.materials.append(out[1])
+        store.data.materials.clear(); store.data.materials.append(out[1]); store.data.materials.append(out[2])
+        while store.data.uv_layers:
+            store.data.uv_layers.remove(store.data.uv_layers[0])
+        uv = store.data.uv_layers.new(name="xy")
+        for p in store.data.polygons:
+            p.material_index = int((store.matrix_world.to_3x3() @ p.normal).z > .5)
+            for i in p.loop_indices:
+                v = store.matrix_world @ store.data.vertices[store.data.loops[i].vertex_index].co
+                uv.data[i].uv = v.x / 24 + .5, v.y / 24 + .5
         c = sum((v.co for v in store.data.vertices), Vector()) / len(store.data.vertices)
         for v in store.data.vertices:
             v.co.x, v.co.y = c.x + (v.co.x - c.x) * .999, c.y + (v.co.y - c.y) * .999
-    for i, (a_, b_) in enumerate(W_["WET"]):
+    for i, (a_, b_) in enumerate(() if LONG else W_["WET"]):
         W_["wet_line"](sc, a_, b_, .0015 + .001 * i)
+
+
+def room(o, name=None):
+    """walls and columns of the store"""
+    return (name or (o.data.materials[0].name if o.data.materials else "")).split("_")[0] == "8" and max((o.matrix_world @ Vector(c)).z for c in o.bound_box) < 45.1
+
+
+def seam():
+    """closes the 2 cm open joint between terrace (o.003) and quay paving (o.006) of the season scenes, with the paving's own picture"""
+    from mathutils.geometry import barycentric_transform, intersect_point_tri
+    a, b = bpy.data.objects.get("o.003"), bpy.data.objects.get("o.006")
+    if LONG or not a or not b:
+        return
+    top = lambda o, x, y: (lambda q: q[1].z if q[0] else None)(o.ray_cast(Vector((x, y, 60)), Vector((0, 0, -1))))
+    V = []
+    for n in range(97):
+        y = -11.99 + n * 23.98 / 96
+        e = [i / 200 for i in range(-1700, -1200) if top(a, i / 200, y) is not None]
+        if not e:
+            log("FLAG seam: no edge of the terrace at y %.2f" % y)
+            return
+        x = max(e)                                          # river side edge of the terrace
+        z = top(a, x - .02, y)
+        V += [(x - .03, y, z + .003), (x + .05, y, (top(b, x + .06, y) or z) + .003)]
+    m = bpy.data.meshes.new("seam_fill")
+    m.from_pydata(V, [], [(2 * n, 2 * n + 1, 2 * n + 3, 2 * n + 2) for n in range(96)])
+    b.data.calc_loop_triangles()
+    src, uv, T = b.data.uv_layers.active.data, m.uv_layers.new(name="bake").data, {}
+    for t in b.data.loop_triangles:
+        T.setdefault(t.polygon_index, []).append(t)
+    for p in m.polygons:                                    # each piece takes the picture of the paving 6 to 14 cm beside it
+        q = b.closest_point_on_mesh(Vector(V[2 * p.index + 1]) + Vector((.06, .05, 0)))
+        t = T[q[3]][0]
+        co = [b.data.vertices[i].co for i in t.vertices]
+        to = [Vector((*src[i].uv, 0)) for i in t.loops]
+        c = sum(co, Vector()) / 3
+        for i in p.loop_indices:
+            v = barycentric_transform(c + (Vector(V[m.loops[i].vertex_index]) - Vector(V[2 * p.index])) * .2, *co, *to)
+            uv[i].uv = v.x, v.y
+    m.materials.append(b.data.materials[0])
+    o = bpy.data.objects.new("site__quay_seam", m)
+    bpy.context.scene.collection.objects.link(o)
+    log("seam filled, x %.2f to %.2f" % (V[0][0], V[-1][0]))
+
+
+def store_light(sc, path, w, h, k):
+    """the store alone, its ceiling off, so sun and sky come in from above: the light of real clear water with columns and back wall"""
+    import bmesh
+    hid, back = [], []
+    for o in sc.objects:
+        if o.type != "MESH":
+            continue
+        if room(o):
+            old, b = o.data, bmesh.new()
+            b.from_mesh(old)
+            m = o.matrix_world
+            bmesh.ops.delete(b, geom=[p for p in b.faces if min((m @ v.co).z for v in p.verts) > 44.3], context="FACES")
+            o.data = old.copy()
+            b.to_mesh(o.data); b.free()
+            back.append((o, old))
+        elif o.name != "water_store" and not o.hide_render:
+            o.hide_render = True
+            hid.append(o)
+    a = R.raw(sc, path + "_store", w, h, max(SPP, 256), k, True, log)
+    for o in hid:
+        o.hide_render = False
+    for o, old in back:
+        o.data = old
+    log("store alone: %d wall object, mean light %.4f" % (len(back), a[..., :3].mean()))
 
 
 def share(sc, path, w, h, k, lamps, name, pick):
@@ -184,10 +300,10 @@ def clean(p):
     grow = lambda m: np.max([np.roll(m, (y, x), (0, 1)) for y in range(-2, 3) for x in range(-2, 3)], 0)
     solid = al > .8
     seam = ~grow(~grow(solid)) & ~solid
-    seam[:int(p.shape[0] * .41)] = False                    # not between the leaves of the trees
+    seam[:p.shape[0] if LONG else int(p.shape[0] * .41)] = False                    # not between the leaves of the trees
     p[..., :3] = np.where(seam[..., None], around(p[..., :3].copy(), seam | (al < .8)), p[..., :3])
     inside = ~grow(grow(~grow(solid)))
-    inside[:int(p.shape[0] * .41)] = False
+    inside[:p.shape[0] if LONG else int(p.shape[0] * .41)] = False
     al[seam | inside] = 1
     al[~grow(al > .5)] = 0
     p[..., 3] = al
@@ -195,7 +311,7 @@ def clean(p):
     return p
 
 
-def tone(parts, B, paper, cut, top, room):
+def tone(parts, B, paper, cut, top, walls):
     import bergama_unreal_tone_v1 as U
     a = parts["sun"].astype(np.float64)
     a[..., :3] += parts["sky"][..., :3] + parts["mirror"][..., :3] * .6
@@ -208,18 +324,26 @@ def tone(parts, B, paper, cut, top, room):
     U.LE = .9
     p = U.picture(raw * 1.2, B["light"]["ev"], B["look"]["wb"] + B["white"], B["grade"], 1920, 0.0, 0.0)
     p = np.clip(p, 0, 1)
-    if cut.max() > 0:                                       # the store is a cut through water: one even colour (the river's own, median of the seating steps), right face a little darker, not the black of a closed room
-        x = np.nonzero(cut > .5)[1]
-        right = (np.arange(p.shape[1]) > (x.min() + x.max()) / 2)[None, :, None]
-        for m, c in ((top, "5D7F86"), (cut, "3D5A59")):
-            q = np.array([int(c[i:i + 2], 16) / 255 for i in (0, 2, 4)])
+    walls = np.clip(walls - cut - top, 0, 1)                # not the walls seen through the water
+    if cut.max() > 0:                                       # the store has its own light: water with the middle colour of the river pictures, dry walls pale concrete
+        t = parts["store"].astype(np.float64)
+        gone = t[..., 3] < .5                               # the ceiling, left out for the light: flat concrete
+        t = around(t[..., :3] / np.maximum(t[..., 3:], .02), t[..., 3] < .98)
+        c = np.array([int("3D5A59"[i:i + 2], 16) / 255 for i in (0, 2, 4)]) ** 2.2
+        for m, goal, a_, b_ in ((np.maximum(cut, top), c, .16, .16), (walls, np.array([.60, .585, .55]), .6, .3)):
+            if (m > .9).sum() < 20:
+                continue
+            k_ = (m > .9) & ~gone
+            q = t * goal / np.maximum(np.median(t[k_], axis=0), 1e-6) if k_.sum() > 500 else np.broadcast_to(goal, t.shape)
+            l_ = np.maximum(q @ (.2126, .7152, .0722), 1e-6)[..., None]          # bright spots roll off softly and keep the colour of the water
+            e_ = np.where(l_ > a_, a_ + b_ * np.tanh((l_ - a_) / b_), l_)
+            v = .6 * np.clip((l_ - a_) / a_, 0, 1)
+            q = e_ * (q / l_ * (1 - v) + goal / (goal @ (.2126, .7152, .0722)) * v)
+            if goal is not c:
+                q = np.where(gone[..., None], goal, q)
             v = np.clip(m[..., None] / np.maximum(al, .02), 0, 1)
-            p = p * (1 - v) + q * np.where(right, .9, 1.0) * v
-    if (room > .5).sum() > 20:                              # empty part of the store: pale concrete, its soft shading kept
-        g = p.mean(-1, keepdims=True)
-        g = np.clip((g / np.median(g[room > .5])) ** .35, .6, 1.15)
-        v = np.clip(room[..., None] / np.maximum(al, .02), 0, 1)
-        p = np.clip(p * (1 - v) + np.array([.80, .79, .765]) * g * v, 0, 1)
+            p = p * (1 - v) + np.clip(q, 0, 1) ** (1 / 2.2) * v
+            log("store: middle colour %s, darkest / lightest 5 %% %s" % ((np.median(p[m > .9], 0) * 255).round().tolist(), (np.percentile(p[m > .9].mean(-1), [5, 95]) * 255).round().tolist()))
     return clean(np.concatenate([p, al], -1))
 
 
@@ -229,6 +353,7 @@ def main():
     bpy.ops.wm.open_mainfile(filepath=os.path.join(DIR, "scene.blend"))
     if not addon_utils.check("octane")[1]:
         addon_utils.enable("octane")
+    seam()
     sc, B = bpy.context.scene, B_["B"]
     cam = sc.camera
     w, h = round(sc.render.resolution_x * SHARE), round(sc.render.resolution_y * SHARE)
@@ -244,6 +369,9 @@ def main():
     cam.data.octane.autofocus, cam.data.octane.aperture = False, 0.0
     c = Vector((0, 0, 47))                                  # the sun lamp stands 400 m from the middle of the block
     sun.location = c + d * 400
+    if LONG:                                                # ten times as far and as large: the same light, even over 153 m
+        sun.data.size *= 10
+        sun.location = Vector((76, 14, 0)) + d * 4000
     log("camera %s, %.3f m wide; sun %s" % (cam.data.type, cam.data.ortho_scale, [round(x, 3) for x in d]))
     materials(sc)
     water(sc)
@@ -262,9 +390,16 @@ def main():
         log("light of the last run kept")                   # only the picture steps again
     else:
         R.split(sc, path, w, h, SPP, k, {"sun": e.inputs["Power"], "sky": env.inputs["Power"], "mirror": vis.inputs["Power"]}, {"sun": B_["kelvin"](B["light"]["sun_k"]), "sky": None, "mirror": None}, OUT, log)
-    P = {n: np.load(path + "_%s.npy" % n) for n in ("sun", "sky", "mirror")}
+    store = bool(sc.objects.get("water_store"))
+    if store and ("keep" not in A or not os.path.isfile(path + "_store.npy")):
+        store_light(sc, path, w, h, k)
+    P = {n: np.load(path + "_%s.npy" % n) for n in ("sun", "sky", "mirror", "store")[:4 if store else 3]}
     q = lambda n, f: share(sc, path, w, h, k, (e.inputs["Power"], env.inputs["Power"], vis.inputs["Power"]), n, f)
-    p = tone(P, B, q("paper", lambda o, m: m.startswith("paper")), q("cut", lambda o, m: o.name == "water_store_side"), q("top", lambda o, m: o.name == "water_store"), q("room", lambda o, m: m.split("_")[0] == "8" and max((o.matrix_world @ Vector(c)).z for c in o.bound_box) < 45.1))
+    if store:
+        M = q("paper", lambda o, m: m.startswith("paper")), q("cut", lambda o, m: o.name == "water_store_side"), q("top", lambda o, m: o.name == "water_store"), q("room", room)
+    else:
+        M = [np.zeros((h, w))] * 4
+    p = tone(P, B, *M)
     log("covered %.3f of the picture" % (p[..., 3] > .5).mean())
     im = bpy.data.images.new("out", w, h, alpha=True)
     im.alpha_mode = "STRAIGHT"
