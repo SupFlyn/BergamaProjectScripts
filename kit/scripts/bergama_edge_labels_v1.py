@@ -45,7 +45,7 @@ SPECIAL = {
     "h_old_bridge": dict(names={"pavers": None, "bank": None, "wall": None, "step": None, "terrace": None, "lawn": "Lawn"}, at={"quay": (7.5, 9.0), "water": (-1.5, -8.0)}, more=[("Bridge road {z}", 2.0, 0.6, None), ("Old stone arch", 3.0, -1.6, 58.3), ("Stair to the river", -7.2, -8.0, None)]),
     "i1_lawn_seats": dict(names={"lawn": "Lawn"}, at={"cycle": (-6.0, -0.8)}),
     "i2_seat_reeds": dict(bed_y=6.0, names={"quay": "Promenade", "lawn": "Lawn", "bank": None, "wall": None}, at={"water": (11.0, 8.0)}, more=[("Old walls", -10.3, -5.0, None), ("Exhibition ground", -7.0, -10.2, None)]),
-    "j_road_wall": dict(names={"quay": "Paving along the road", "pavers": None, "terrace": None, "bank": None, "asphalt": None, "wall": None}, at={"cycle": (-10.9, 1.2), "lawn": (9.0, 3.6), "water": (4.0, -7.5)}, more=[("Tabak Bridge", -5.4, -8.2, 69.6), ("River wall", 5.0, -2.4, 66.0), ("Bridge road", -7.8, 1.5, None), ("Road", 7.0, 10.9, None)]),
+    "j_road_wall": dict(names={"quay": "Paving along the road", "pavers": None, "terrace": None, "bank": None, "asphalt": None, "wall": None}, at={"cycle": (-10.9, 6.5), "lawn": (9.0, 3.6), "water": (4.0, -7.5)}, more=[("Tabak Bridge", -5.4, -8.2, 69.6), ("River wall", 5.0, -2.4, 66.0), ("Bridge road", -7.8, 1.5, None), ("Road", 7.0, 10.9, None)]),
 }
 
 
