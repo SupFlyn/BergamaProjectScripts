@@ -17,3 +17,8 @@ Version 2 of N4 and N5 (27 Dec 2026), from site export 17: `mkprop17.py`, `mkpro
 - N4 (version 2 is NOT used, Aras keeps version 1; its people and label files are in the history of 27 Dec): `ka_low.py` cuts the south court wall of Kızıl Avlu and the roofs behind it low, `can_open.py` opens the first canopy bays, `cut4.sh` cuts the block.
 - N5: `cut5.sh` + `tiles5.txt` cut the deeper block in ten tiles, `merge2.py` joins tiles of any size, `rmset.py do` removes two doubled table sets.
 - N5 seat: `seat5.py` turns the timber seat by 180 degrees as on the masterplan and closes the lawn; `loc5.sh` + `paste5.py` render only that part again.
+
+## N4 version 3 and N6 version 2 (27 Dec 2026)
+- N4: `r4e.sh` = `clean4.py` (elements left out) + `cut4e.sh`, then `post4.py` on out/N4_a.png and N4_b.png, then `sh.sh N4`.
+- N6: `cut6.sh` with `tiles6.txt` (188 x 117.5 m), `ghglass.py`, `extras.py`, `n6.py`, `passes.sh`, `post6.py`, `cards.sh`, `sh.sh N6`.
+- `mk17b.py` = `mk17.py` with env `BLD` (building pickle) and `OUT` (json list of elements left out).

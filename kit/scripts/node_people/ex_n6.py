@@ -1,3 +1,7 @@
+# block 23.5 m deeper towards the river: its centre moved 11.75 m, old places below
+_p,_g=put,ground
+def put(col,m,x=0,y=0,z=0,h=0): _p(col,m,x-11.75,y,z,h)
+def ground(x,y): return _g(x-11.75,y)
 field(18.6,42.6,6,34,14,'hex_7F9A4A',None,1.1,.2)
 field(16,54.6,6,13.5,4.6,'hex_5F7F3C','hex_A8574A',1.0,.2,1.8); field(16.7,60.0,6,13.5,4.6,'hex_8FA65A',None,.9,.16)
 field(27.5,53.2,6,9.5,4.6,'hex_6E5A78',None,.9,.15); field(28.3,58.4,6,9.5,4.6,'hex_5F7F3C','hex_D3A24E',1.0,.2,1.6)
