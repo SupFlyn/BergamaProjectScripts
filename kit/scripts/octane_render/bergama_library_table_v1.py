@@ -23,8 +23,11 @@ ORBX = {
     "kerb": ("gsg_Concrete_Grey_Smooth_Concrete_01", 2.0), "asphalt": ("gsg_Everyday_Asphalt_01", 2.5), "cycle": ("gsg_ModernSurface_Concrete_Pastel_Pink", 2.0), "wall": ("gsg_Concrete_Ash_Worn_Concrete_01", 3.0), "concrete": ("gsg_Concrete_Ash_Worn_Concrete_01", 3.0),
     "riverbed": ("gsg_Everyday_Concrete_17", 3.4), "path": ("gsg_Gravel_White_Sandy_Gravel", 1.5), "timber": ("gsg_UnfinishedWood_White_Oak_Unfinished_01", 1.6),
     "bridge": ("gsg_StoneTile_Running_Bond_Tumbled_Travertine_Tile", 2.4), "mortar": ("gsg_Sand_Masonry_Sand", 1.5),      # mortar: the old wall face behind the 3D stones of bergama_stones_3d_v1.py
-    "stones__a": ("gsg_Everyday_Rock_01", 2.0), "stones__b": ("gsg_Everyday_Rock_02", 2.0), "stones__c": ("gsg_StoneTile_Tumbled_Travertine_Tile", 2.0), "stones__cap": ("gsg_Everyday_Rock_02", 2.0)}
-EDIT = {"cycle": (.72, .90, .61)}                            # changed inside the material: factor on its own colour picture (red, green, blue).  Cycle path: towards the pink of our boards (EBC8A8)
+    "stones__a": ("gsg_Everyday_Rock_01", 2.0), "stones__b": ("gsg_Everyday_Rock_02", 2.0), "stones__c": ("gsg_StoneTile_Tumbled_Travertine_Tile", 2.0), "stones__cap": ("gsg_Everyday_Rock_02", 2.0),
+    # ground, every piece a 3D block (Aras 28 Dec: "Make ground 3d on every piece"): the material of its surface; the old bridge road has setts of the grey bridge stone, boards are oak
+    "stones__bridge_road": ("gsg_Everyday_Rock_02", 2.0), "stones__deck": ("gsg_WhiteOakWood_Raw_White_Oak_01", 1.6)}
+ORBX.update({"stones__" + q: ORBX[q] for q in ("pavers", "paving", "step", "kerb", "cycle", "wall")})
+EDIT = {"cycle": (.72, .90, .61), "stones__cycle": (.72, .90, .61)}                            # changed inside the material: factor on its own colour picture (red, green, blue).  Cycle path: towards the pink of our boards (EBC8A8)
 _S, _A = "_spring-summer", "_spring-summer-autumn"
 _L, _P, _T = "btq_Grass_Lolium-perenne_", "btq_Grass_Poa-trivialis_", "btq_Weed_Taraxacum-officinale_"
 # plant kind of scene.json: models.  Aras 27 Dec: "you shouldnt be using any of the older assets" = library only.  Not in the library, so the nearest look stands in for the species of the plant list:
