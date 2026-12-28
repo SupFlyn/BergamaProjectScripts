@@ -294,7 +294,7 @@ def ripples(h, u, v, seed=20, calm_=1.0, quick_=1.0):
 def foam(h, u, v, seed=40):
     """share of white, 0 to 1: where quick water brakes behind stones, drawn out down the current"""
     sp = np.hypot(u, v)
-    brake = np.maximum(-(np.gradient(u, DX, axis=1) + np.gradient(v, DX, axis=0)), 0) * sst(.25, .6, sp) * sst(.7, 1.2, sp / np.sqrt(G * np.maximum(h, .004))) * (h > .006)
+    brake = np.maximum(-(np.gradient(u, DX, axis=1) + np.gradient(v, DX, axis=0)), 0) * sst(.25, .6, sp) * sst(.7, 1.2, sp / np.sqrt(G * np.maximum(h, .004))) * (h > .006) * sst(.12, .08, h)      # none in the deep level water
     a = soft(np.minimum(brake / 6, 1.5).astype(np.float32), 1.0)
     y, x = np.mgrid[0:NY, 0:NX].astype(np.float32)
     near = lambda A: A[np.clip(y, 0, NY - 1).astype(int), np.clip(x, 0, NX - 1).astype(int)]
@@ -383,9 +383,13 @@ def wet_picture(aged, n=1024, m=256, seed=9):
 # ---- the piece in an Octane scene: stones, bed, water, foam.  g = globals() of the calling script (bpy, LIB, LT, OX, BL, KIT_DIR, srgb_lin, log)
 # what each look adds.  swallow, scatter: light lost and thrown back per metre, red green blue; aged: silt and algae film on the wet stones and bed; foam: thin white threads behind stones.  All values are our choice
 LOOK = {"clear": dict(swallow=(.35, .09, .05), scatter=(.004, .006, .008), aged=False, foam=False),
-        "tone": dict(swallow=(2.4, 1.0, 1.05), scatter=(.10, .17, .19), aged=False, foam=False),
+        "tone": dict(swallow=(1.9, 1.15, 1.45), scatter=(.05, .075, .07), aged=False, foam=False),
         "bed": dict(swallow=(.35, .09, .05), scatter=(.004, .006, .008), aged=True, foam=True),
-        "all": dict(swallow=(2.4, 1.0, 1.05), scatter=(.10, .17, .19), aged=True, foam=True)}
+        "all": dict(swallow=(1.9, 1.15, 1.45), scatter=(.05, .075, .07), aged=True, foam=True)}
+
+
+# gain on the library colour: the sandstone rocks are yellow in the sun (first Octane test, 28 Dec), river stones are grey; the mortar gravel turned pink
+TINT = {"stone": (.62, .72, .92), "bed": (.70, .74, .70)}
 
 
 def picture(g, name, a):
@@ -410,7 +414,7 @@ def tex(g, nt, f, uv=1, grey=False):
     return n.outputs["Texture out"]
 
 
-def wetted(g, m, PIC, SWITCH, rough=None):
+def wetted(g, m, PIC, SWITCH, what, rough=None):
     """copy of a library material that is darker and smoother up to the water line; the picture is changed with the look"""
     m = m.copy()
     nt = m.node_tree
@@ -420,7 +424,7 @@ def wetted(g, m, PIC, SWITCH, rough=None):
         return m
     k = nt.nodes.new("OctaneMultiplyTexture")
     nt.links.new(s.links[0].from_socket, k.inputs["Texture 1"]); nt.links.new(k.outputs[0], s)
-    P = {q: tex(g, nt, PIC[q], 2) for q in ("clean", "aged")}
+    P = {q: tex(g, nt, PIC[what + q], 2) for q in ("clean", "aged")}
     SWITCH.append(lambda look: nt.links.new(P["aged" if look["aged"] else "clean"], k.inputs["Texture 2"]))
     if rough:
         for u in [u for u in nt.nodes if "Roughness" in u.inputs and "Specular" in u.inputs and not u.inputs["Roughness"].is_linked]:
@@ -455,7 +459,7 @@ def water_material(g, SWITCH):
     n = 1024                                                # ripples below the grid of the mesh, 2 to 5 cm long, picture of 2 m that repeats
     a = noise(77, .022, (n, n), 2 / n) + .8 * noise(78, .04, (n, n), 2 / n, 1.5)
     y, x = np.gradient(a, 2 / n)
-    q = .035 / math.sqrt((x * x + y * y).mean())
+    q = .012 / math.sqrt((x * x + y * y).mean())
     N = np.stack([-x * q, -y * q, np.ones_like(x)], -1)
     nt.links.new(tex(g, nt, picture(g, "fine", N / np.linalg.norm(N, axis=-1, keepdims=True) * .5 + .5), 2), s.inputs["Normal"])
     med, C, top = nt.nodes.new("OctaneScattering"), {}, 10.0      # colours stop at 1 in the add-on, so the size sits in the density
@@ -503,18 +507,19 @@ def river(g, pockets, cache, eye=(14.0, 1.0), look="all", near=6.0, faces=(3200,
     SWITCH, PIC = [], {}
     for k in ("clean", "aged"):
         c, r = wet_picture(k == "aged")
-        PIC[k] = picture(g, "wet_" + k, c)
+        for what, tint in TINT.items():
+            PIC[what + k] = picture(g, "wet_%s_%s" % (what, k), c * np.array(tint))
     PIC["rough"] = picture(g, "wet_rough", .85 * r)
     put, mats = lambda n, me: (o := bpy.data.objects.new(n, me), bpy.context.scene.collection.objects.link(o))[0], {}
     lev = soft(E0, 3)
     for n, (i, V, T, uv) in enumerate(S_):
         me = mesh(bpy, "river_stones_%d" % n, V, T, [uv.reshape(-1, 2), wet_uv(V, lev)[T.ravel()]])
         if i not in mats:
-            mats[i] = wetted(g, models[i].materials[0], PIC, SWITCH, True)
+            mats[i] = wetted(g, models[i].materials[0], PIC, SWITCH, "stone", True)
         me.materials.append(mats[i]); put("RIVER_stones_%d" % n, me)
     me = bed_sheet(bpy, B)
     me.uv_layers[0].data.foreach_set("uv", metres(me, LT.ORBX["riverbed"][1]).ravel())
-    me.materials.append(wetted(g, g["surf"]("riverbed"), PIC, SWITCH)); put("RIVER_bed", me)
+    me.materials.append(wetted(g, g["surf"]("riverbed"), PIC, SWITCH, "bed")); put("RIVER_bed", me)
     m, node = water_material(g, SWITCH)
     me = water_sheet(bpy, E, Z)
     me.uv_layers.new(name="UV2").data.foreach_set("uv", metres(me).ravel())
