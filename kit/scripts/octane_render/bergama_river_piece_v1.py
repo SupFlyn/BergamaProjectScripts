@@ -26,7 +26,7 @@ def deep_line(winter=False):
     if winter:
         LEVEL, OVER, SIM = .36, .16, (slice(0, 880), slice(480, 1680))
     for k in ("tone", "all"):
-        LOOK[k].update(swallow=(1.25, .62, .82), scatter=(.035, .055, .052))      # per metre; lighter than for 15 cm, so the floor of the deep line still shows
+        LOOK[k].update(swallow=(1.30, .86, 1.08), scatter=(.034, .044, .042))      # per metre; lighter than for 15 cm, so the floor of the deep line still shows
 
 
 def dig(x, y):
@@ -277,7 +277,7 @@ def flow_deep(Zall, log=print):
             break
         q *= (max(.03, lie - LEVEL + OVER) / OVER) ** -1.5
     out = flow(Zall, ((.10, 45.0), (.05, 14.0)), q, .035, log)
-    log("RESULT level water %.0f cm, %.0f cm over the stones: %.0f litres a second over %.0f m of width, %.0f l/s per metre; the sheet has %.0f" % (100 * LEVEL, 100 * OVER, 1000 * q, (SIM[0].stop - SIM[0].start) * DX, 1000 * q / ((SIM[0].stop - SIM[0].start) * DX), 1000 * Q))
+    log("RESULT level water %.0f cm, %.0f cm over the stones: %.0f litres a second over %.0f m of width, %.0f l/s per metre of width; the sheet has %.0f l/s for the whole river" % (100 * LEVEL, 100 * OVER, 1000 * q, (SIM[0].stop - SIM[0].start) * DX, 1000 * q / ((SIM[0].stop - SIM[0].start) * DX), 1000 * Q))
     return out
 
 
@@ -433,7 +433,7 @@ def foam(h, u, v, seed=40):
         p, q = near(v) / s, near(u) / s
         y -= p; x -= q
         f = np.maximum(f, near(a) * math.exp(-k * DX / .22))
-    lace = 1 - np.abs(noise(seed, .05, stretch=1.5)) * 1.2
+    lace = .5 * noise(seed, .12, stretch=2.0) + .4 * noise(seed + 1, .04)      # torn patches, no net
     return (soft(sst(.35, 1.1, f + .45 * lace * sst(.1, .5, f)), .6) * (h > .003)).astype(np.float32)
 
 
@@ -628,9 +628,9 @@ def foam_material(g, cover):
     m, nt, u = g["BL"]["tree"]("river_foam")
     u.inputs["Albedo"].default_value, u.inputs["Roughness"].default_value = (.78, .80, .80), .8
     n = 1024
-    lace = (1 - np.abs(noise(61, .03, (n, n), 2 / n)) * 1.1) * (.15 + .85 * sst(-.3, .9, noise(62, .008, (n, n), 2 / n)))      # small bubbles in loose rows
+    lace = sst(-1.1, 1.3, .8 * noise(61, .007, (n, n), 2 / n) + .7 * noise(62, .025, (n, n), 2 / n))      # froth: fine bubbles, thicker and thinner
     k = nt.nodes.new("OctaneMultiplyTexture")
-    nt.links.new(tex(g, nt, picture(g, "foam", cover)), k.inputs["Texture 1"]); nt.links.new(tex(g, nt, picture(g, "lace", np.clip(lace, .02, .85)), 2), k.inputs["Texture 2"])
+    nt.links.new(tex(g, nt, picture(g, "foam", cover)), k.inputs["Texture 1"]); nt.links.new(tex(g, nt, picture(g, "lace", np.clip(lace, .0, .8)), 2), k.inputs["Texture 2"])
     nt.links.new(k.outputs[0], u.inputs["Opacity"])
     return m
 

@@ -103,6 +103,7 @@ def main():
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, VIEW + ".blend"))
     if MODE == "build":
         return
+    k0 = k
     for look in LOOKS:
         change("all" if look in ("sun", "firm") else look)
         if look == "firm":
@@ -113,7 +114,7 @@ def main():
         elif "own" in locals():
             _w.data.materials[0] = own
         if look == "sun":
-            p = photon(k)
+            p = photon(k0)
             if p is None:
                 log("FLAG this Octane has no photon tracing kernel: look sun left out"); continue
             k = p
