@@ -663,6 +663,16 @@ def froth(g, r, f, E, sp, eye, P_, n=60000, far=9.0):
     g["log"]("froth: %d bubbles, %d drops in the air" % (len(L), up.sum()))
 
 
+def water_of(Z, cache, log=print):
+    """calculates the water over the ground Z and keeps it in the file cache"""
+    h, u, v = flow_deep(Z, log) if OVER else flow(Z, ((.05, 90.0 if LINE is None else 170.0), (.025, 5.0)), rough=.028 if LINE is None else .040, log=log)
+    if LINE is not None and not OVER:
+        r = h[SIM][:, 250:850].max(0)
+        log("RESULT low channel: %.0f cm of water in its deepest place, level water %.0f cm in the deep line" % (100 * np.median(r), 100 * h.max()))
+    np.savez_compressed(cache, h=h, u=u, v=v, mark=float(Z.sum()))
+    return h, u, v
+
+
 def river(g, pockets, cache, eye=(14.0, 1.0), look="all", near=6.0, faces=(3200, 700), pebbles=110.0):
     """puts the piece into the scene.  cache: .npz that keeps the simulation (about 5 minutes on the processor).  -> function that changes the look, water node, water object"""
     import os
@@ -677,11 +687,10 @@ def river(g, pockets, cache, eye=(14.0, 1.0), look="all", near=6.0, faces=(3200,
         h, u, v = q["h"], q["u"], q["v"]
         log("flow: simulation taken from " + os.path.basename(cache))
     else:
-        h, u, v = flow_deep(Z, log) if OVER else flow(Z, ((.05, 90.0 if LINE is None else 170.0), (.025, 5.0)), rough=.028 if LINE is None else .040, log=log)
-        if LINE is not None and not OVER:
-            r = h[SIM][:, 250:850].max(0)
-            log("RESULT low channel: %.0f cm of water in its deepest place, level water %.0f cm in the deep line" % (100 * np.median(r), 100 * h.max()))
-        np.savez_compressed(cache, h=h, u=u, v=v, mark=mark)
+        if os.environ.get("BGA_GROUND"):                    # only the ground: the water is then calculated without Blender, see the end of this file
+            np.savez_compressed(os.environ["BGA_GROUND"], Z=Z); log("ground saved: " + os.environ["BGA_GROUND"])
+            raise SystemExit
+        h, u, v = water_of(Z, cache, log)
     E0 = surface(h, Z)
     E = E0 + ripples(h, u, v)
     SWITCH, PIC = [], {}
@@ -764,3 +773,9 @@ def box(me):
     me.vertices.foreach_get("co", v)
     v = v.reshape(-1, 3)
     return v.min(0), v.max(0)
+
+
+if __name__ == "__main__":                                   # python bergama_river_piece_v1.py <ground.npz> <cache.npz> [winter]: only the water, no Blender, no card
+    import sys
+    deep_line("winter" in sys.argv)
+    water_of(np.load(sys.argv[1])["Z"], sys.argv[2], lambda *a: print(*a, flush=True))
