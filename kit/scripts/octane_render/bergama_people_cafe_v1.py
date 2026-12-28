@@ -19,9 +19,9 @@ P_ = {
     "job_caf_mid_m": (("male", "Theo", 31, 179, (), "Short Side Part", "dark", "Skinny_Look", "slate", "slate", "stone", G_M, "sand", "HG_sitting_straight", "sit", "table"), "cafe guest", "cup", ()),
     "job_caf_out_w": (("female", "Rose", 58, 164, ("overweight", .15), "Bob Short", "grey", "Summer_Lawyer", "blush", "blush", "char", DS_, "brown", "HG_sitting_straight", "sit", "table"), "cafe guest", "cup", ()),
     "job_caf_out_m": (("male", "Julius", 60, 177, ("overweight", .15), "Slicked Back", "grey", "Relaxed_Office", "sand", "sand", "dark", DS_, "brown", "HG_sitting_straight", "sit", "table"), "cafe guest", "speak", ()),
-    "job_caf_tray": (("female", "Asian 6", 24, 168, (), "Bun", "dark", "Stock_Exchange", "offwhite", "offwhite", "char", DS_, "brown", "HG_walking_3", "walk"), "cafe staff", "tray", ("apron", "tray")),
+    "job_caf_tray": (("female", "Asian 6", 24, 168, (), "Bob Short", "dark", "Stock_Exchange", "offwhite", "offwhite", "char", DS_, "brown", "HG_walking_3", "walk"), "cafe staff", "tray", ("apron", "tray")),
 }
-LOOK = {"job_caf_front_w": (45, 0, "R"), "job_caf_front_m": (-45, 2, "L"), "job_caf_mid_w": (0, 0, "R"), "job_caf_mid_m": (0, 3, "R"), "job_caf_out_w": (-45, 0, "L"), "job_caf_out_m": (45, 0, "R"), "job_caf_tray": (8, 9, "L")}
+LOOK = {"job_caf_front_w": (45, 0, "R"), "job_caf_front_m": (-45, 2, "L"), "job_caf_mid_w": (0, 0, "R"), "job_caf_mid_m": (0, 3, "R"), "job_caf_out_w": (-45, 0, "L"), "job_caf_out_m": (45, 0, "R"), "job_caf_tray": (10, 14, "L")}
 CAST = {k: v[0] for k, v in P_.items()}
 JOBS = {k: dict(job=v[1], act=v[2], gear=v[3], season=v[4] if len(v) > 4 else None) for k, v in P_.items()}
 SEAT = float(os.environ.get("BGA_SEAT", ".46"))             # height of the chair they sit on

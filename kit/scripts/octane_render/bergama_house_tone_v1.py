@@ -65,6 +65,10 @@ for g, (share, col) in SET["groups"].items():
 if SET.get("leaf"):                                          # leaves and grass: red at least this share of green, as real leaves have it; the plant models throw a poison green
     k = np.clip((s[..., 1] - s[..., 2]) / np.maximum(.3 * s[..., 1], 1e-9), 0, 1)
     s[..., 0] += k * np.maximum(SET["leaf"] * s[..., 1] - s[..., 0], 0)
+    q = s[..., 0] / np.maximum(s[..., 1], 1e-9)              # pale wood under trees turns olive: back to the warm tone the same wood has inside the room; lawn and leaves lie below 1.08
+    k = np.clip((q - 1.08) / .10, 0, 1) * np.clip((s[..., 1] - s[..., 2]) / np.maximum(.3 * s[..., 1], 1e-9), 0, 1)
+    a = np.sqrt(np.maximum(1.55 / np.maximum(q, 1e-9), 1)) ** k
+    s = s * np.stack([a, 1 / a, np.where(s[..., 2] < .46 * s[..., 1], (.46 * s[..., 1] / np.maximum(s[..., 2], 1e-9)) ** (.6 * k), 1)], -1)
 L = np.exp(np.log(np.maximum((s if ref is None else ref) @ Y, 1e-6)).mean())
 s *= float(opt.get("bright", SET["bright"])) / L
 h, w = s.shape[:2]

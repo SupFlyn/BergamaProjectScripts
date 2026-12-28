@@ -25,7 +25,7 @@ SUN = (201.0, 33.0)                                         # 25 September 16:00
 NEW = {"n6_cafe_lib": dict(DAY, sun=SUN, model="Guideline_N6_v18", offset=(7, -30), cam=(29.60, 12.40, 5.10, 16.00, 5.50), lens=20, shift=-0.0094, px=(2277, 1070), life="", hall="1.4", near=26.0, pack="n6_cafe",
        chair="cgx_99_07", shared=True,                      # one plate for the table, nothing below the hands
        sit=[(19.11, 41.70, "job_caf_front_w"), (19.11, 42.70, "job_caf_front_m"), (16.00, 35.60, "job_caf_mid_w"), (17.20, 35.60, "job_caf_mid_m"), (7.30, 42.70, "job_caf_out_w"), (6.40, 41.80, "job_caf_out_m")],      # each looks at the other of the pair
-       walk=[(18.75, 40.3, 66.0, "job_caf_tray")],           # x, y, direction: the waitress brings the tray to the front table and looks at it
+       walk=[(17.88, 38.44, 258.0), (18.75, 40.3, 66.0, "job_caf_tray")],           # x, y, direction: the waitress brings the tray to the front table and looks at it
        lamps=[(19.6, 42.2), (22.3, 42.2), (16.6, 33.6), (16.6, 35.6), (16.6, 41.6), (16.6, 43.4), (17.0, 31.6), (19.3, 31.6), (20.2, 34.6), (21.8, 34.6)],
        pots=[("cgx_60_12", 15.75, 30.75, 20), ("cgx_60_14", 15.72, 47.1, 200), ("cgx_60_12", 25.3, 30.75, 110), ("cgx_60_12", 21.43, 39.62, 75)], ceiling="F2C6B2", lighter=("models_99_07_01", .73)),      # the last pot stands at the edge of the picture; ceiling: takes back the green that the garden throws at it; lighter: the walnut of the chair was nearly black
        "n6_library_lib": dict(DAY, sun=SUN, model="Guideline_N6_v18", offset=(7, -30), cam=(50.30, 10.90, 5.10, 34.00, 14.00), lens=20, shift=0.0094, px=(2277, 1070), life="", hall="4.5", near=26.0, pack="n6_cafe",
