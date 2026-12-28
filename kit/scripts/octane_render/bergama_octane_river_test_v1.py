@@ -30,16 +30,20 @@ SPP = {"test": 220, "final": 900}.get(MODE, 16)
 def photon(k):
     """kernel that carries the sun through the waves onto the bed; None when this Octane has none"""
     nt = k.id_data
-    n = next((getattr(bpy.types, q).bl_rna.identifier for q in dir(bpy.types) if "Photon" in q and "Kernel" in q), None)
-    if n is None:
+    n = "OctanePhotonTracingKernel"                          # by name: the nodes of the add-on do not show up in dir(bpy.types)
+    try:
+        p = nt.nodes.new(n)
+    except Exception:
         return None
-    p = nt.nodes.new(n)
     for s in k.inputs:
         if s.name in p.inputs:
             try:
                 p.inputs[s.name].default_value = s.default_value
             except Exception:
                 pass
+    for q, w in (("Parallel samples", 8), ("Photon count multiplier", 2)):      # 8 GB card: 32 and 4 needed 7.8 GB (28 Dec)
+        if q in p.inputs:
+            p.inputs[q].default_value = w
     nt.links.new(p.outputs[0], next(q for q in nt.nodes if q.bl_idname == "OctaneKernelOutputNode").inputs[0])
     log("photon kernel %s: %s" % (n, [s.name for s in p.inputs if "hoton" in s.name.lower() or "caustic" in s.name.lower()]))
     return p
