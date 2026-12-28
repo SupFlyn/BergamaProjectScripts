@@ -78,7 +78,7 @@ def block(b, s, liquid=None, redo=False, x1="14"):
     W, B = "water/" + b, "blocks/" + b
     step(s + "_bake", [], "plain", plain("bergama_block_bake_v5.py", b, UE), os.path.join(ROOT, "cached", "bergama_octane", "blocks", b, "bake.json"), 30)
     slabs = os.path.join(ROOT, "cached", "edge_blocks", b)
-    step(s + "_stones", [], "plain", plain("bergama_stones_3d_v1.py", slabs), os.path.join(slabs, "stones.glb"), 10)      # masonry and slabs as 3D blocks
+    step(s + "_stones", [], "system", [os.path.join(HERE, "bergama_stones_3d_v1.py"), slabs], os.path.join(slabs, "stones.glb"), 10)      # masonry and slabs as 3D blocks; the Python of the computer, because shapely is missing in Blender's
     if s == "b1":
         step(s + "_test", [s + "_bake"], "octane", octane("bergama_octane_blocks_v5.py", b, "test"), B + "_test.npy", 40)
         step(s + "_test_picture", [s + "_test"], "plain", plain("bergama_block_tone_v4.py", b, "test"), B + "_test.png", 10, True)
@@ -131,7 +131,7 @@ def run(s):
     L = os.path.join(N, "logs", s["name"] + ".log")
     if s["kind"] == "octane" and not server():
         return "the Octane server does not answer (port 50051)"
-    need = {"octane": 9, "liquid": 10, "plain": 5, "direct": 5}[s["kind"]]
+    need = {"octane": 9, "liquid": 10, "plain": 5, "direct": 5, "system": 3}[s["kind"]]
     end = time.time() + 1800
     while free_gb() < need:                                # other programs are never closed: wait up to 30 minutes
         if time.time() > end:
@@ -141,7 +141,7 @@ def run(s):
         return "less than 19 GB free on the disk"
     t0, low = time.time(), 999
     with open(L, "w", encoding="utf-8", errors="replace") as f:
-        p = subprocess.Popen([BLENDER] + s["args"], stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env={**os.environ, "PYTHONIOENCODING": "utf-8", **s.get("env", {})}, creationflags=(0x4000 | 0x08000000) if WIN else 0)       # below normal priority, no window
+        p = subprocess.Popen(([os.environ.get("BGA_PYTHON") or shutil.which("python") or "py"] if s["kind"] == "system" else [BLENDER]) + s["args"], stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env={**os.environ, "PYTHONIOENCODING": "utf-8", **s.get("env", {})}, creationflags=(0x4000 | 0x08000000) if WIN else 0)       # below normal priority, no window
         alive, last, why = time.time(), 0.0, ""
         while p.poll() is None:
             time.sleep(5)

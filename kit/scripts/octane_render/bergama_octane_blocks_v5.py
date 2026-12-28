@@ -920,6 +920,7 @@ def main():
     if MODE not in ("build", "surfaces"):
         up = (0, 0, 1)
         R.measure(sc, cam, k, {"sun": (e.inputs["Power"], (0, 0, 0), up, B["light"]["sun_lux"] * sun.matrix_world.col[2].z), "sky": (sky.inputs["Power"], (0, 0, 0), up, B["light"]["sky_lux"])}, OUT, B["light"]["ev"], log)
+    k.inputs["GI clamp"].default_value = 1.0               # stray light sparks of glass and water, white dots on the walls; the picture gets 0.3 % darker
     aim(cam)
     block()
     plants()
