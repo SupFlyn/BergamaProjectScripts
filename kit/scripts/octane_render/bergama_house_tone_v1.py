@@ -24,6 +24,7 @@ SET = {  # group -> (share of the picture's light, colour in kelvin or linear co
     "n6_title": {"ref": "", "wb": 6000.0, "bright": 0.22, "groups": {"sun": (0.50, 4600.0), "sky": (0.36, (1.0, 1.0, 1.0)), "seen": (0.20, (1.0, 1.0, 1.0)), "rooms": (0.012, 3000.0)}},
 }
 SET["river_section"] = SET["river_section_near"] = {"ref": "", "wb": 6000.0, "bright": 0.24, "groups": {"sun": (0.55, 5000.0), "sky": (0.40, (1.0, 1.0, 1.0)), "seen": (0.05, (1.0, 1.0, 1.0))}}
+SET["river_test"] = SET["river_test_near"] = {"ref": "", "wb": 6000.0, "bright": 0.24, "groups": {"sun": (0.52, 5000.0), "sky": (0.34, (1.0, 1.0, 1.0)), "seen": (0.20, (1.0, 1.0, 1.0))}}      # river water test, look and mode in one word: all_test
 SET = SET[VIEW]
 Y = np.array([0.2126, 0.7152, 0.0722])
 
@@ -36,7 +37,7 @@ def kelvin(K):
 
 
 opt = dict(a.split("=") for a in sys.argv[3:])
-s = cover = None
+s = cover = ref = None
 for g, (share, col) in SET["groups"].items():
     f = os.path.join(D, "%s_%s_%s.npy" % (VIEW, MODE, g))
     if not os.path.isfile(f):
@@ -48,13 +49,19 @@ for g, (share, col) in SET["groups"].items():
         a[..., :3] = np.where(a[..., 3:] > .02, a[..., :3] / np.maximum(a[..., 3:], .02), a[..., :3][a[..., 3] > .98].mean(0))
     a = a[..., :3]
     m = float((a @ Y).mean())
+    if "like" in opt:                                       # light and exposure of another picture of the same view, so several waters can be compared
+        b = np.load(os.path.join(D, "%s_%s_%s.npy" % (VIEW, opt["like"], g)))[..., :3].astype(np.float64)
+        m = float((b @ Y).mean())
     c = np.array(kelvin(col) if np.isscalar(col) else col, float)
     share *= float(opt.get(g, 1))
     print("group %-8s mean light %.5g, share %.3f, colour %s" % (g, m, share, (c / (c @ Y)).round(2).tolist()))
     if m > 0:
         a = a / m * share * (c / (c @ Y))
         s = a if s is None else s + a
-L = np.exp(np.log(np.maximum(s @ Y, 1e-6)).mean())
+        if "like" in opt:
+            b = b / m * share * (c / (c @ Y))
+            ref = b if ref is None else ref + b
+L = np.exp(np.log(np.maximum((s if ref is None else ref) @ Y, 1e-6)).mean())
 s *= float(opt.get("bright", SET["bright"])) / L
 h, w = s.shape[:2]
 p = U.picture(s, 6.2, SET["wb"], (0.90, 1.05, 1.0, 1.0, 1.0), 1600, 0.3, 0.2)
