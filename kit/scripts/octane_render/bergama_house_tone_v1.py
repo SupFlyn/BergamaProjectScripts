@@ -19,13 +19,14 @@ SET = {  # group -> (share of the picture's light, colour in kelvin or linear co
     "hub_title": {"ref": "", "wb": 6000.0, "bright": 0.22, "groups": {"sun": (0.50, 4600.0), "sky": (0.36, (1.0, 1.0, 1.0)), "seen": (0.20, (1.0, 1.0, 1.0)), "rooms": (0.012, 3000.0)}},
     "begum_title": {"ref": "", "wb": 6000.0, "bright": 0.22, "groups": {"sun": (0.50, 4600.0), "sky": (0.36, (1.0, 1.0, 1.0)), "seen": (0.20, (1.0, 1.0, 1.0)), "rooms": (0.012, 3000.0), "lamps": (0.01, 2800.0), "glow": (0.004, 2800.0)}},
     "n6_cafe": {"ref": os.path.join(N, "n8_r4_58", "n6v122_I8.png"), "wb": 5900.0, "bright": 0.20, "groups": {"sun": (0.5, 4600.0), "sky": (0.4, (1.0, 1.0, 1.0)), "seen": (0.2, (1.0, 1.0, 1.0)), "rooms": (0.0, 3500.0)}},
-    "n6_cafe_lib": {"ref": "", "wb": 5900.0, "bright": 0.31, "contrast": 1.06, "leaf": 0.76, "groups": {"sun": (0.54, 4600.0), "sky": (0.38, (1.25, 1.0, 0.92)), "fill": (0.296, 5000.0), "seen": (0.336, (1.0, 1.0, 1.0))}},      # light of version 2, lamps off by day (Aras 28 Dec)
-    "n6_library_lib": {"ref": "", "wb": 5900.0, "bright": 0.27, "contrast": 1.08, "leaf": 0.76, "groups": {"sun": (0.45, 4600.0), "sky": (0.38, (1.25, 1.0, 0.92)), "fill": (0.216, 5000.0), "seen": (0.336, (1.0, 1.0, 1.0))}},
+    "n6_cafe_lib": {"ref": "", "sky_deep": (1.7, 1.3, 0.85), "wb": 5900.0, "bright": 0.31, "contrast": 1.06, "leaf": 0.76, "groups": {"sun": (0.54, 4600.0), "sky": (0.38, (1.25, 1.0, 0.92)), "fill": (0.296, 5000.0), "seen": (0.336, (1.0, 1.0, 1.0))}},      # light of version 2, lamps off by day (Aras 28 Dec)
+    "n6_library_lib": {"ref": "", "sky_deep": (1.7, 1.3, 0.85), "wb": 5900.0, "bright": 0.27, "contrast": 1.08, "leaf": 0.76, "groups": {"sun": (0.45, 4600.0), "sky": (0.38, (1.25, 1.0, 0.92)), "fill": (0.216, 5000.0), "seen": (0.336, (1.0, 1.0, 1.0))}},
     "n6_yard": {"ref": "", "wb": 6000.0, "bright": 0.24, "groups": {"sun": (0.52, 5000.0), "sky": (0.34, (1.0, 1.0, 1.0)), "seen": (0.20, (1.0, 1.0, 1.0)), "rooms": (0.012, 3200.0)}},
     "n6_title": {"ref": "", "wb": 6000.0, "bright": 0.22, "groups": {"sun": (0.50, 4600.0), "sky": (0.36, (1.0, 1.0, 1.0)), "seen": (0.20, (1.0, 1.0, 1.0)), "rooms": (0.012, 3000.0)}},
 }
 SET["river_section"] = SET["river_section_near"] = {"ref": "", "wb": 6000.0, "bright": 0.24, "groups": {"sun": (0.55, 5000.0), "sky": (0.40, (1.0, 1.0, 1.0)), "seen": (0.05, (1.0, 1.0, 1.0))}}
 SET["river_test"] = SET["river_test_near"] = {"ref": "", "wb": 6000.0, "bright": 0.24, "groups": {"sun": (0.50, 5000.0), "sky": (0.28, (1.0, 1.0, 1.0)), "seen": (0.36, (1.0, 1.0, 1.0))}}      # river water test, look and mode in one word: all_test
+SET["river_winter"] = SET["river_test"]
 SET = SET[VIEW]
 Y = np.array([0.2126, 0.7152, 0.0722])
 
@@ -54,6 +55,13 @@ for g, (share, col) in SET["groups"].items():
         b = np.load(os.path.join(D, "%s_%s_%s.npy" % (VIEW, opt["like"], g)))[..., :3].astype(np.float64)
         m = float((b @ Y).mean())
     c = np.array(kelvin(col) if np.isscalar(col) else col, float)
+    if g == "seen" and "sky_deep" in SET:                   # the sky one sees: more difference between blue and cloud, deeper blue (Aras 28 Dec: "sky is indistungishable still")
+        k, sat, dim = SET["sky_deep"]
+        l = np.maximum(a @ Y, 1e-9)
+        w = np.clip(l / l.max() * 25, 0, 1)                  # only where the sky itself is seen, not its weak light on things
+        ref_ = np.percentile(l[w > .9], 85) if (w > .9).any() else l.max()
+        new = np.maximum(l[..., None] + (a - l[..., None]) * sat, 0) * ((l / ref_) ** (k - 1) * dim)[..., None]
+        a = a * (1 - w[..., None]) + new * w[..., None]
     share *= float(opt.get(g, 1))
     print("group %-8s mean light %.5g, share %.3f, colour %s" % (g, m, share, (c / (c @ Y)).round(2).tolist()))
     if m > 0:
