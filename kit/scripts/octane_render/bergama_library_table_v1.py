@@ -37,7 +37,9 @@ ELEMENT = {
     "deck": ("gsg_WhiteOakWood_Raw_White_Oak_01", 1.6, "C39B69", ("deck",)), "timber": ("gsg_UnfinishedWood_White_Oak_Unfinished_01", 1.6, "6B4A33", ("timber",)), "bridge road": ("gsg_Everyday_Rock_04", 2.0, "7D6558", ("bridge_road",)),
     # inside the buildings
     "inside floor": ("gsg_Concrete_Ash_Light_Trowel_Concrete", 3.0, "B9A898", ("in_floor",)), "inside walls": ("gsg_TexturedPlaster_Plaster_Light_Stucco", 2.0, "F1EEE8", ("in_plaster",)),
-    "inside ceiling": ("gsg_WoodFlooring_Oak_Wood_Planks_Light_02", 2.4, "E3CBA3", ("in_ceiling",)), "inside timber": ("gsg_WhiteOakWood_Raw_White_Oak_02", 1.6, "9A6E45", ("in_timber",))}
+    "inside ceiling": ("gsg_WoodFlooring_Oak_Wood_Planks_Light_02", 2.4, "E3CBA3", ("in_ceiling",)), "inside timber": ("gsg_WhiteOakWood_Raw_White_Oak_02", 1.6, "9A6E45", ("in_timber",)),
+    # buildings and canopies from outside
+    "outside walls": ("gsg_TexturedPlaster_Plaster_Sand", 2.0, "EADFC8", ("out_plaster",)), "canopy timber": ("gsg_ColorwashPine_Natural_Pine_Wood_01", 1.6, "D9A866", ("canopy_wood",))}
 TONES = {"quay", "terrace", "paving", "pavers"}             # single slabs in three tones of the same material
 GOAL = {}                                                   # role -> (mean colour, brightness factor)
 for _m, _w, _h, _roles in ELEMENT.values():

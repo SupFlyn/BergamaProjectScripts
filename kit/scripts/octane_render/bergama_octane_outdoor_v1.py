@@ -1,0 +1,238 @@
+# -*- coding: utf-8 -*-
+"""Bergama: buildings from outside with the render library, in Octane.  v1, 28 Dec 2026
+Run     blender.exe --background --python bergama_octane_outdoor_v1.py -- n6_yard build|test|final        test = 1600 px wide
+Then    python bergama_house_tone_v1.py n6_yard <mode>
+Needs   cached/bergama_ue5/ifc/<model>.glb + .rooms.json, cached/render_outdoor/outdoor_<key>.npz + .json (bergama_outdoor_pack_v1.py), the library kit; bergama_octane_house_v1.py and _v2.py beside it
+Works when output/bergama_octane/house/<view>_<mode>.txt has no FLAG line.
+Building, ground, canopy, old town, trees and plants stand where the Archicad files have them; surfaces: one material per element (table ELEMENT).
+No river in the picture (Aras 28 Dec: the water waits for its tool).  Choices of this script: people, light of 25 September 16:00 (sun calculated for Bergama: 33 degrees high, compass 236), tufts of grass near the camera."""
+import os, sys
+_D = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, _D)
+_B = (sys.argv[sys.argv.index("--") + 1:] + ["n6_yard", "test"])[:2] if "--" in sys.argv else ["n6_yard", "test"]
+_O, sys.argv = sys.argv, sys.argv[:1] + ["--", "n6_cafe_lib", _B[1]]
+_T2 = open(os.path.join(_D, "bergama_octane_house_v2.py"), encoding="utf-8").read()
+exec(compile(_T2[:_T2.index("\ntry:\n    main()")], "bergama_octane_house_v2.py", "exec"), globals())
+sys.argv = _O
+
+# cam: x, y of the eye, x, y looked at, in metres of the .glb;  people: person, x, y, direction (0 = +x, 90 = +y), height of the floor (None = the ground there)
+OUTDOOR = {"n6_yard": {"model": "Guideline_N6_v18", "pack": "n6", "eye": 1.60, "cam": (58.0, 2.0, 72.0, 34.0), "lens": 20, "shift": 0.06, "px": (4096, 2048), "sun": (201.0, 33.0),
+                       "sky": ("kloofendal_calm2_puresky_4k.hdr", 0.0), "seen": ("kloofendal_48d_partly_cloudy_puresky", (0.90, 1.05, 1.0), None), "near": 70.0, "life": "", "hall": None, "floors": (0.0, 3.5), "rooms_at": ((96.0, 24.0), (26.0, 36.0)), "chair": "cgx_48_27", "pots": [],
+                       "people": [("hg_w02", 62.2, 11.2, 104, None), ("hg_m03", 63.0, 11.0, 104, None), ("job_talk_1", 69.6, 18.6, 20, None), ("job_talk_2", 70.7, 19.0, 200, None), ("job_talk_3", 70.0, 19.6, 290, None),
+                                  ("hg_w13", 67.4, 14.6, 172, None), ("hg_m14", 56.6, 21.5, 80, None), ("hg_w04", 54.6, 27.0, 250, None), ("job_researcher_talk", 80.4, 22.6, 160, None), ("job_lab_talk", 79.3, 23.0, 340, None),
+                                  ("hg_m01", 58.6, 33.0, 265, 0.0), ("hg_w05", 57.4, 40.5, 90, 0.0), ("hg_m13", 76.0, 24.5, 5, None), ("hg_w14", 54.0, 37.4, 0, 3.5), ("hg_m02", 88.6, 30.5, 250, 3.5)]}}
+if __name__ == "__main__":
+    VIEW, MODE = _B
+    V = OUTDOOR[VIEW]
+    SPP = {"test": 96, "final": 700}.get(MODE, 16)
+    W, HT = (1600, round(1600 * V["px"][1] / V["px"][0])) if MODE != "final" else V["px"]
+PACK = os.path.join(ROOT, "cached", "render_outdoor")
+LIBRARY = os.path.join(os.path.expanduser("~"), "Downloads", "Render Library", "GreyScale Gorilla - Octane Material Collection (12-03-2026) [.orbx]", "Greyscalegorilla")
+NEW_ORBX = {"out_plaster": "Textured Plaster Materials/Plaster Sand.orbx", "canopy_wood": "Colorwash Pine Materials/Natural Pine Wood 01.orbx"}      # not in the kit folder: opened from the library itself
+PLAIN.update({"canopy_steel": ("C9CBCB", .35, 1.0), "house_a": ("D8CDBB", .9, 0), "house_b": ("CFC6BC", .9, 0), "house_c": ("C4B49C", .95, 0), "house_red": ("8B2D2D", .9, 0), "rooftile": ("93503A", .9, 0), "gravelroof": ("A9A49A", .95, 0), "oldstone": ("9A8F80", .95, 0)})
+SAME = {"ground": "lawn"}                                   # roles of the pack that share an element
+
+_surf = surf
+
+
+def surf(role):
+    if role in NEW_ORBX and role not in MATS:
+        d = os.path.join(KIT_DIR, "gsg", LT.ORBX[role][0])
+        p = d if os.path.isdir(d) else os.path.join(LIBRARY, *NEW_ORBX[role].split("/"))
+        if os.path.exists(p):
+            MATS[role] = OX.orbx_load(p, None, 1, lift=0.0, edit=LT.GOAL[role], log=log)
+        else:
+            log("FLAG material %s not found: %s" % (role, p))
+            MATS[role] = BL["plain"]("out_" + role, srgb_lin(LT.GOAL[role][0]), .8, 0)
+    return _surf(role)
+
+
+def outer_walls(J):
+    """plaster faces that look outside get the material of the outer walls: the point 15 cm before the face lies in no room"""
+    R_ = [([p[:2] for p in r["poly"]], r["z0"] - .4, r["z1"] + 1.5, min(p[0] for p in r["poly"]), max(p[0] for p in r["poly"]), min(p[1] for p in r["poly"]), max(p[1] for p in r["poly"])) for r in J["rooms"]]
+    n = [0, 0]
+    for o in bpy.context.scene.objects:
+        if o.type != "MESH" or not o.name.startswith("WALL") or not o.data.materials or o.data.materials[0] != MATS.get("in_plaster"):
+            continue
+        me = o.data
+        me.materials.append(surf("out_plaster"))
+        out = []
+        for p in me.polygons:
+            x, y, z = p.center + p.normal * .15
+            out.append(int(not any(a <= x <= b and c <= y <= d and lo <= z <= hi and inside((x, y), q) for q, lo, hi, a, b, c, d in R_)))
+        me.polygons.foreach_set("material_index", out)
+        n[0] += len(out) - sum(out); n[1] += sum(out)
+    log(("" if min(n) else "FLAG ") + "wall faces inside %d, outside %d" % tuple(n))
+
+
+def around():
+    """ground, canopy, seats, old town of the pack; pavers near the camera are single blocks"""
+    Z, n = np.load(os.path.join(PACK, "outdoor_%s.npz" % V["pack"])), 0
+    for k in sorted(q[:-3] for q in Z.files if q.endswith("__v")):
+        v, t = Z[k + "__v"], Z[k + "__t"]
+        me = bpy.data.meshes.new("SITE_" + k)
+        me.vertices.add(len(v)); me.vertices.foreach_set("co", v.ravel())
+        me.loops.add(t.size); me.loops.foreach_set("vertex_index", t.ravel())
+        me.polygons.add(len(t)); me.polygons.foreach_set("loop_start", np.arange(0, t.size, 3, dtype=np.int32))
+        me.update(calc_edges=True)
+        if not re.search("lawn|ground", k):                  # flat faces; only the ground is smooth
+            me.attributes.new("sharp_face", "BOOLEAN", "FACE").data.foreach_set("value", np.ones(len(t), bool))
+        o = bpy.data.objects.new("SITE_" + k, me)
+        bpy.context.scene.collection.objects.link(o)
+        n += len(t)
+        role = k.replace("stones_", "").split("far_")[-1].replace("seat_", "")
+        if k.startswith("stones_"):
+            r = "stones__" + role
+            if r not in MATS:
+                MATS[r] = OX.orbx_load(os.path.join(KIT_DIR, "gsg", LT.ORBX[r][0]), None, 1, lift=0.0, edit=LT.GOAL[r], log=log)
+            me.materials.append(MATS[r])
+            me.uv_layers.new(name="lay").data.foreach_set("uv", Z[k + "__u"][t.ravel()].astype(np.float32).ravel())
+        else:
+            role = SAME.get(role, role)
+            dress(o, role)
+            if role in ("canopy_wood", "timber"):            # grain along every beam and board
+                lay(me, LT.ORBX[role][1], "piece")
+    log("surroundings: %d triangles in %d surfaces" % (n, len(Z.files) // 2))
+
+
+def ground_at(x, y, z=60.0, only="SITE_"):
+    """height of the ground at a place, through trees, canopy and roof"""
+    sc, dg = bpy.context.scene, bpy.context.evaluated_depsgraph_get()
+    for _ in range(40):
+        hit, p, nz, _i, o, _m = sc.ray_cast(dg, Vector((x, y, z)), Vector((0, 0, -1)), distance=200)
+        if not hit:
+            return None
+        if o.name.startswith(only) and not re.search("canopy|glass|seat|far_house|far_roof|far_grav", o.name) and nz.z > .3:
+            return p.z
+        z = p.z - .003
+    return None
+
+
+TREE_OF = {"plane": "plane", "ash": "ash", "willow": "willow", "tamarisk": "willow", "olive": "olive", "stone_pine": "ash"}
+SLIM = {"plane": 2, "ash": 1, "willow": 1, "olive": 1}      # models per kind: every plane, willow or tamarisk model has over a million faces and the card 8 GB; the small willow (131,000) stands in for tamarisk
+
+
+def green(eye):
+    """trees, shrubs, low plants at the places of the site file; tufts on the lawn before the camera"""
+    P, col, n, rnd = BL["PUT"], bpy.data.collections.new("plants"), {}, random.Random(11)
+    bpy.context.scene.collection.children.link(col)
+    fetch = lambda L: [(me, *box_of(me)) for me in (LIB.load(q) for q in L) if me]
+    T = {s: fetch(LT.TREES[s][:k]) for s, k in SLIM.items()}
+    S, M, D = fetch(LT.PLANTS["shrub"][:3]), fetch(LT.PLANTS["mound"]), fetch(LT.PLANTS["white"])
+    x, y, _z, tx, ty = V["cam"]
+    ux, uy = (tx - x) / math.hypot(tx - x, ty - y), (ty - y) / math.hypot(tx - x, ty - y)
+
+    def place(L, q, h):
+        me, lo, hi = min(L, key=lambda m: abs(math.log(float(m[2][2] - m[1][2]) / h)) + .35 * rnd.random())      # the model whose own height fits best
+        k = h / float(hi[2] - lo[2])
+        P.setdefault(me.name, []).append(Matrix.Translation((q[1], q[2], q[3] - .03 - float(lo[2]) * k)) @ Matrix.Rotation(rnd.uniform(0, 6.283), 4, "Z") @ Matrix.Scale(k, 4))
+    for q in json.load(open(os.path.join(PACK, "outdoor_%s.json" % V["pack"]), encoding="utf-8")):
+        lib, sp = (q[0].split("|") + [""])[:2]
+        a, b = q[1] - eye[0], q[2] - eye[1]
+        d, front = math.hypot(a, b), a * ux + b * uy
+        if front < -25 or d < 1.2 or front < 0 and "Tree" not in lib:
+            continue
+        if "Tree" in lib:
+            h = q[6]
+            s = TREE_OF.get(sp) or ("willow" if h < 4.2 else "plane")
+            place(T[s], q, h); w = sp or s + " by height"
+        elif d > 140:
+            continue
+        elif "Abelia" in lib:
+            place(S, q, q[6]); w = "shrub"
+        elif re.search("lavender|rosemary|rockrose", lib):
+            place(M, q, .75 * q[6]); w = "low mound"
+        elif "daisy" in lib:
+            place(D, q, .5); w = "white flowers"
+        else:
+            w = lib + " NOT DRAWN"
+        n[w] = n.get(w, 0) + 1
+    G_ = fetch(LT.PLANTS["short"])
+    a0, m = math.atan2(uy, ux), 0
+    bpy.context.view_layer.update()
+    sc, dg = bpy.context.scene, bpy.context.evaluated_depsgraph_get()
+    for _ in range(30000):                                   # lawn tufts, denser near the camera
+        d, a = 1.2 + 45 * rnd.random() ** 1.6, a0 + rnd.uniform(-.85, .85)
+        px, py = eye[0] + d * math.cos(a), eye[1] + d * math.sin(a)
+        hit, p, _nz, _i, o, _m = sc.ray_cast(dg, Vector((px, py, eye[2] + 1.2)), Vector((0, 0, -1)), distance=30)
+        if hit and o.name.startswith("SITE_lawn"):
+            place(G_, (0, px, py, p.z + .02), rnd.uniform(.07, .12)); m += 1
+    n["tufts"] = m
+    for nm, L in P.items():
+        BL["spread"](col, bpy.data.meshes[nm], L)
+    BL["check_places"]()
+    log("plants: %s" % n)
+
+
+def crowd():
+    """people of the cast; clothes and jobs come from people_cast.json"""
+    cast = json.load(open(os.path.join(KIT_DIR, "people_cast.json"), encoding="utf-8"))
+    cast = {c["key"]: c for c in (cast["people"] if isinstance(cast, dict) else cast)}
+    n = 0
+    for key, x, y, face, z in V["people"]:
+        me = LIB.load(key) if key in cast else None
+        g = ground_at(x, y) if z is None else z
+        if me is None or g is None:
+            log("FLAG person %s at %.1f, %.1f: %s" % (key, x, y, "not in the kit" if me is None else "no ground"))
+            continue
+        put(me, x, y, g, face - 90, name="person_" + key); n += 1
+    log("people: %d of %d" % (n, len(V["people"])))
+
+
+def main():
+    global Z0, BL, LIB
+    os.makedirs(OUT, exist_ok=True)
+    bpy.ops.wm.read_homefile(use_empty=True)
+    import addon_utils
+    if not addon_utils.check("octane")[1]:
+        addon_utils.enable("octane")
+    BL = borrow("bergama_octane_blocks_v5.py", "\ntry:\n", ("i1_lawn_seats", "build"))
+    LIB = LL.Lib(KIT_DIR, BL["tree"], BL["pic"], BL["plain"], log)
+    BL["LIB"] = LIB
+    V["offset"], c = (0, 0), V["cam"]
+    V["cam"] = (c[0], c[1], None, c[2], c[3])
+    sc = bpy.context.scene
+    k, eye = camera(sc)
+    J = json.load(open(os.path.join(IFC, V["model"] + ".rooms.json"), encoding="utf-8"))
+    building(J)
+    outer_walls(J)
+    around()
+    bpy.context.view_layer.update()
+    z = ground_at(*eye[:2])
+    if z is None:
+        raise RuntimeError("no ground under the camera")
+    z += V["eye"]
+    sc.camera.location.z, eye = z, (eye[0], eye[1], z)
+    log("camera %.2f m above floor 0, %.2f m above the ground there" % (z, V["eye"]))
+    left = J["furniture"]
+    for q in (eye, *V["rooms_at"]):                          # chairs and tables on both floors; furniture() takes what stands within 34 m of a point
+        now = [f for f in left if math.hypot(f["at"][0] - q[0], f["at"][1] - q[1]) <= 34]
+        left = [f for f in left if f not in now]
+        for Z0 in V["floors"]:
+            furniture(dict(J, furniture=now), q)
+    crowd()
+    green(eye)
+    lights(J, eye)
+    log("scene: %d objects, %.2f million faces" % (len(sc.objects), sum(len(o.data.polygons) for o in sc.objects if o.type == "MESH") / 1e6))
+    for L in SOCK.values():
+        for q, v in L:
+            q.default_value = v
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, VIEW + ".blend"))
+    if MODE == "build":
+        return
+    for g in SOCK:                                           # each light group alone; strength and colour are set in the tone step
+        for h, L in SOCK.items():
+            for q, v in L:
+                q.default_value = v if h == g else 0.0
+        R.raw(sc, os.path.join(OUT, "%s_%s_%s" % (VIEW, MODE, g)), W, HT, SPP, k, True, log)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception:
+        import traceback
+        log("FLAG stopped: " + traceback.format_exc())
+    finally:
+        os.makedirs(OUT, exist_ok=True)
+        open(os.path.join(OUT, "%s_%s.txt" % (VIEW, MODE)), "w", encoding="utf-8").write("\n".join(LOG))
