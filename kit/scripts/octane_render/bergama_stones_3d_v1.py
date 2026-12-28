@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Bergama: every stone of an old stone bridge and every slab of the quay and terrace paving as its own 3D block.  v1, 28 Dec 2026.  Aras: "each brick should be 3D and should be casting it's own shadow".
 Reads site.glb of a block, writes stones.glb beside it: stones__a, b, c (three groups for three tones), stones__cap, stones__quay, stones__terrace.
-Slabs follow the slope of the ground, 1.5 cm above it, sizes of the drawing: quay 100 x 50 cm, terrace 120 x 60 cm.  The old flat wall stays behind the stones as the mortar.
+Slabs follow the slope of the ground, 4 cm above it, sizes of the drawing: quay 100 x 50 cm, terrace 120 x 60 cm.  The old flat wall stays behind the stones as the mortar.
 The bridge keeps its form: stones stand 2.5 to 6.5 cm out of the wall face, the cap stones 4 cm over the old top.  Stone sizes are our choice, no survey: courses 20 to 34 cm, stones 28 to 75 cm, arch stones 30 x 48 cm, cap stones 75 cm.
 Run: python bergama_stones_3d_v1.py <folder with site.glb>      (needs numpy, shapely)"""
 import json, os, struct, sys
@@ -16,13 +16,14 @@ PAV = (.30, .15)                                            # gsg Running_Bond_T
 JOINT = (-10.4, 1, -10.4, -8, -7.4, -8, -5.4, -10, -2.4, -7)      # its joints lie this much (of 1024) beside the even grid, rows from below (read off the picture)
 # ground: length, width of a piece along the longest free edge of its surface, joint (m).  Boards as in the drawing (14 cm, 1 cm joint, 4.2 m); pavers = the pattern of their .orbx picture, so every block shows one paver of the original;
 # strip = pieces across a narrow band, cut square to it.  Sizes of slabs, kerbs, steps and path are our choice, no survey
-PAVE = {"quay": (1.0, .5, .016), "terrace": (1.2, .6, .016), "step": (1.5, 9.0, .010), "paving": (1.0, .5, .012), "deck": (4.2, .15, .010), "pavers": PAV + (.008,), "bridge_road": ("setts", .115, .014), "kerb": ("strip", 1.0, .010), "cycle": ("strip", 3.0, .012), "wall": ("strip", 1.5, .010)}
+PAVE = {"quay": (1.0, .5, .034), "terrace": (1.2, .6, .030), "step": (1.5, 9.0, .010), "paving": (1.0, .5, .030), "deck": (4.2, .15, .010), "pavers": PAV + (.016,), "bridge_road": ("setts", .115, .014), "kerb": ("strip", 1.0, .022), "cycle": ("strip", 3.0, .020), "wall": ("strip", 1.5, .010)}
 # Aras 28 Dec: "Make the indivual parts of the bridge more uneven like in reallife also apply to ground": height +- m, tilt +- (m per m), turn +- degrees, worn edge m.  The old bridge road most, new paving and boards less (our choice)
-UNEVEN = {"bridge_road": (.007, .045, 2.5, .012), "pavers": (.005, .028, 1.2, .003), "quay": (.010, .022, .8, .006), "terrace": (.007, .015, .5, .005), "paving": (.010, .022, .8, .006), "kerb": (.004, .006, .4, .005), "step": (.002, .002, 0, .003), "deck": (.0018, .004, .08, .0015), "cycle": (.002, .001, 0, .002), "wall": (.003, .002, 0, .003)}
-RAISE = .015                                                # all pieces alike, so that neighbours stay level
+UNEVEN = {"bridge_road": (.007, .045, 2.5, .012), "pavers": (.006, .030, 1.4, .004), "quay": (.007, .012, .8, .009), "terrace": (.006, .010, .6, .008), "paving": (.007, .012, .8, .009), "kerb": (.004, .006, .4, .005), "step": (.002, .002, 0, .003), "deck": (.0018, .004, .08, .0015), "cycle": (.002, .001, 0, .002), "wall": (.003, .002, 0, .003)}
+RAISE = .040                                                # all pieces alike, so that neighbours stay level.  Aras 28 Dec on the road paving: "every single unit should be casting its own shadow": 1.5 cm deep joints were thinner than a pixel, so 4 cm deep and 3 cm wide
+TONES = ("quay", "terrace", "paving", "pavers")             # three slightly different tones of the same stone (table EDIT), as from one quarry
 HALF, GAP, LOW = 12.0, .011, json.load(open(os.path.join(SRC, "scene.json"), encoding="utf-8"))["lowest_bed"] - .2                           # block edge, half a joint, nothing below the river bed
 R = np.random.default_rng(7)
-OUT = {k: [[], [], []] for k in ("stones__a", "stones__b", "stones__c", "stones__cap", *("stones__" + r for r in PAVE))}      # points, UVs, triangles
+OUT = {k: [[], [], []] for k in ("stones__a", "stones__b", "stones__c", "stones__cap", *("stones__" + r + q for r in PAVE for q in (("", "_2", "_3") if r in TONES else ("",))))}      # points, UVs, triangles
 
 
 def glb(path):
@@ -70,7 +71,7 @@ def small(p, frame, name, joint, ground, whole=None):
     t = np.roll(P, -1, 0) - np.roll(P, 1, 0)
     t /= np.maximum(np.linalg.norm(t, axis=1, keepdims=True), 1e-9)
     inn, k = np.stack([-t[:, 1], t[:, 0]], 1), len(P)
-    high, lean, deg, worn = UNEVEN[name[8:]]
+    high, lean, deg, worn = rough(name)
     P = turned(P + inn * R.random((k, 1)) * worn, P.mean(0), deg)
     e = inn * (.4 + .9 * R.random((k, 1))) * max(worn, .002)      # bevel, at every corner another one
     q = np.concatenate([P, P, P + e])
@@ -120,6 +121,15 @@ def band(area, step):
     return [c for q in V.geoms for c in polys(q.intersection(area)) if c.area > .3 * step * w or c.area > .01]
 
 
+def unit(role):
+    """name of one piece: its surface, and one of three tones"""
+    return "stones__" + role + (("", "", "_2", "_3")[R.integers(4)] if role in TONES else "")
+
+
+def rough(name):
+    return UNEVEN[name[8:].rsplit("_", 1)[0] if name[-2:] in ("_2", "_3") else name[8:]]
+
+
 def polys(g):
     return [g] if g.geom_type == "Polygon" else [q for q in getattr(g, "geoms", []) if q.geom_type == "Polygon"]
 
@@ -145,24 +155,24 @@ def turned(P, c, deg):
     return c + (P - c) @ np.array([[np.cos(a), np.sin(a)], [-np.sin(a), np.cos(a)]])
 
 
-def stone(p, frame, high, name, foot=-.01, ground=None):
+def stone(p, frame, high, name, foot=-.01, ground=None, joint=.016):
     """one block: outline p in the wall plane, high = how far it stands out; ground = heights below a paving slab, which stays flat and straight"""
     o, u, v, n = frame
-    P = ring(p) if ground is None else flat_ring(p)
+    P = ring(p) if ground is None else flat_ring(p, joint)
     if P is None:
         return
     t = np.roll(P, -1, 0) - np.roll(P, 1, 0)
     t /= np.maximum(np.linalg.norm(t, axis=1, keepdims=True), 1e-9)
     inn, c = np.stack([-t[:, 1], t[:, 0]], 1), P.mean(0)
-    a_, b_ = (.008, .024) if ground is None else (.007, .012)
+    a_, b_ = (.008, .024) if ground is None else (.008, .014)
     if ground is not None:
-        P = turned(P, c, UNEVEN[name[8:]][2]) + inn * np.sin(np.arange(len(P))[:, None] * 1.7 + 6 * R.random()) * .0015
+        P = turned(P, c, rough(name)[2]) + inn * np.sin(np.arange(len(P))[:, None] * 1.7 + 6 * R.random()) * .0015
     P = P + inn * (R.random((len(P), 1)) - .3) * a_         # chipped edges
     rows = [(P, foot), (P, high * .45), (P + inn * a_, high * .80), (P + inn * b_, high * .97)]
     Q = P + inn * b_
     rows += [(c + (Q - c) * s, high * a) for s, a in (() if ground is None else ((.6, 1), (.2, 1)))]
     f1, f2, k = R.random(4) * 6, 9 + 8 * R.random(4), len(P)
-    tilt = (R.random(2) - .5) * (.22 if ground is None else 2 * UNEVEN[name[8:]][1])
+    tilt = (R.random(2) - .5) * (.22 if ground is None else 2 * rough(name)[1])
     wave = lambda q: np.sin(q[:, 0] * f2[0] + f1[0]) * np.sin(q[:, 1] * f2[1] + f1[1]) * .011 + np.sin(q[:, 0] * 31 + f1[2]) * np.sin(q[:, 1] * 27 + f1[3]) * .005 + (q - c) @ tilt
     pts = []
     for i, (q, h) in enumerate(rows):
@@ -192,7 +202,7 @@ def stone(p, frame, high, name, foot=-.01, ground=None):
     j = (len(rows) - 1) * k
     tri = np.concatenate(tri + [T_ + j if ground is None else np.stack([a + j, b + j, np.full(k, len(rows) * k)], 1)])
     if ground is not None:
-        pts[:, 2] += ground(pts[:, :2]) + max(R.uniform(-1, 1) * UNEVEN[name[8:]][0], .005 - high - ((P - c) @ tilt).min())      # no two slabs quite level, none dips under the old surface
+        pts[:, 2] += ground(pts[:, :2]) + max(R.uniform(-1, 1) * rough(name)[0], .005 - high - ((P - c) @ tilt).min())      # no two slabs quite level, none dips under the old surface
     X = o + pts[:, :1] * u + pts[:, 1:2] * v + pts[:, 2:] * n
     X[:, :2] = np.clip(X[:, :2], -HALF + .002, HALF - .002)
     d = np.concatenate([np.full(k, -(high - foot)), np.full(k, -high * .55), np.full(k, -.01), np.zeros(len(pts) - 3 * k)])      # sides carry the picture on, without stretching
@@ -202,8 +212,8 @@ def stone(p, frame, high, name, foot=-.01, ground=None):
     g[2].append(tri + sum(len(q) for q in g[0])); g[0].append(X); g[1].append(uv)
 
 
-def flat_ring(p):
-    q = max(polys(p.buffer(-.008, join_style=2)), key=lambda a: a.area, default=None)
+def flat_ring(p, joint):
+    q = max(polys(p.buffer(-joint / 2, join_style=2)), key=lambda a: a.area, default=None)
     if q is None or q.area < .01:
         return None
     e = shapely.geometry.polygon.orient(q.simplify(.002), 1.0).segmentize(.2).exterior
@@ -355,7 +365,7 @@ for role, (lx, ly, joint) in PAVE.items():
         x0, y0, x1, y1 = area.bounds
         if lx == "strip":
             for c in band(area, ly):
-                count += small(c, frame, "stones__" + role, joint, ground)
+                count += small(c, frame, unit(role), joint, ground)
             continue
         if lx == "setts":                                   # old stone setts: courses and lengths change
             y = y0
@@ -367,7 +377,7 @@ for role, (lx, ly, joint) in PAVE.items():
                     if area.intersects(q):
                         for c in [q] if area.contains(q) else polys(q.intersection(area)):
                             if c.area > 1e-3:
-                                count += small(c, frame, "stones__" + role, joint, ground)
+                                count += small(c, frame, unit(role), joint, ground)
                     x += w
                 y += h
             continue
@@ -381,9 +391,9 @@ for role, (lx, ly, joint) in PAVE.items():
                 for c in [q] if area.contains(q) else polys(q.intersection(area)):
                     if c.area > (8e-4 if fine or role == "deck" else .015):
                         if role in ("quay", "terrace", "paving"):
-                            stone(c, frame, RAISE, "stones__" + role, 0, ground); count += 1
+                            stone(c, frame, RAISE, unit(role), 0, ground, joint); count += 1
                         else:
-                            count += small(c, frame, "stones__" + role, joint, ground, (((k + .5 + off) * lx, (r + .5) * ly), JOINT[r % 10] / 1024 * 1.5) if fine else None)
+                            count += small(c, frame, unit(role), joint, ground, (((k + .5 + off) * lx, (r + .5) * ly), JOINT[r % 10] / 1024 * 1.5) if fine else None)
 
 # ---- glb: y up, as the other parts
 B, views, accs, meshes, nodes = b"", [], [], [], []

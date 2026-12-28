@@ -27,7 +27,12 @@ ORBX = {
     # ground, every piece a 3D block (Aras 28 Dec: "Make ground 3d on every piece"): the material of its surface; the old bridge road has setts of a dark stone no wall uses (Aras 28 Dec), boards are oak
     "stones__bridge_road": ("gsg_Everyday_Rock_04", 2.0), "stones__deck": ("gsg_WhiteOakWood_Raw_White_Oak_01", 1.6)}
 ORBX.update({"stones__" + q: ORBX[q] for q in ("pavers", "paving", "step", "kerb", "cycle", "wall")})
+# single slabs and pavers: stone WITHOUT joints in its picture (the tile pictures drew a second, flat pattern over the 3D pieces, Aras 28 Dec); our choice, other than the bridge and its road
+ORBX.update({"stones__quay": ("gsg_Concrete_Greige_Variable_Surface_Concrete_01", 3.0), "stones__paving": ("gsg_Concrete_Greige_Variable_Surface_Concrete_01", 3.0), "stones__pavers": ("gsg_Concrete_Tan_Smooth_Concrete", 2.0)})
 EDIT = {"cycle": (.72, .90, .61), "stones__cycle": (.72, .90, .61), "stones__bridge_road": (.97, 1.08, .89)}                            # changed inside the material: factor on its own colour picture (red, green, blue).  Cycle path: towards the pink of our boards (EBC8A8)
+for _r in ("quay", "terrace", "paving", "pavers"):             # every slab one of three tones of the same stone (our choice)
+    for _q, _e in (("_2", (.86, .85, .83)), ("_3", (1.08, 1.06, 1.03))):
+        ORBX["stones__" + _r + _q], EDIT["stones__" + _r + _q] = ORBX["stones__" + _r], _e
 _S, _A = "_spring-summer", "_spring-summer-autumn"
 _L, _P, _T = "btq_Grass_Lolium-perenne_", "btq_Grass_Poa-trivialis_", "btq_Weed_Taraxacum-officinale_"
 # plant kind of scene.json: models.  Aras 27 Dec: "you shouldnt be using any of the older assets" = library only.  Not in the library, so the nearest look stands in for the species of the plant list:

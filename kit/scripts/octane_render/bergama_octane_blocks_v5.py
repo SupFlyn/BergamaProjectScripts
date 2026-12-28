@@ -269,8 +269,8 @@ def block():
                     if not orbx(name.split(".")[0], me, seen, True):
                         me.materials.append(plain(name, (.45, .42, .37), .85))
                 elif LIB and part == "site" and full in LT.ORBX and orbx(full, me, seen):
-                    if role == "deck" and cut3d:            # dark between the 3D boards
-                        me.materials.append(plain("deck_gap", srgb_lin("3A332C"), .9))
+                    if role in ("deck", "quay", "terrace", "paving", "pavers") and cut3d:      # dark between the 3D boards and slabs
+                        me.materials.append(plain("deck_gap", srgb_lin("3A332C" if role == "deck" else "5A5148"), .9))
                         me.polygons.foreach_set("material_index", [int(p_.normal.z > .9) for p_ in me.polygons])
                 elif gr:
                     seen["grain_" + gr] = seen.get("grain_" + gr) or grain(gr, B["grain"][gr])
@@ -334,7 +334,7 @@ def people():
     cast, D = (json.load(open(q, encoding="utf-8")) for q in f)
     cast, D = cast["people"] if isinstance(cast, dict) else cast, D["blocks"][S["block"]]
     used, count, left, tables = {}, {}, {}, {}
-    up_ = .015 if os.path.isfile(os.path.join(SRC, "stones.glb")) else 0      # the 3D slabs lie this much higher
+    up_ = .040 if os.path.isfile(os.path.join(SRC, "stones.glb")) else 0      # the 3D slabs lie this much higher
 
     def put(key, x, y, z, deg, lean=0.0):
         me = LIB.load(key)
