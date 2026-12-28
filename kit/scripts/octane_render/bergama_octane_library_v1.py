@@ -6,10 +6,18 @@ import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 import bergama_library_table_v1 as T
+import bergama_orbx_v1 as OX
+
+# width of one picture repeat in metres = threads counted in the picture (Fourier, 28 Dec) / threads per cm; the threads per cm are usual values for such cloth, our choice, not from the maker
+WEAVE = {"gsg_LinenFabric_Red_Washed_Linen_Fabric": 664 / 1900, "gsg_LinenFabric_White_Washed_Linen_Fabric": 664 / 1900, "gsg_DenimFabric_Black_Denim_Fabric": 576 / 2600, "gsg_DenimFabric_Dark_Indigo_Denim_Fabric": 620 / 2600,
+         "gsg_DenimFabric_Khaki_Denim_Fabric": 972 / 2800, "gsg_CottonFabric_Navy_Blue_Jersey_Knit_Cotton_Fabric": 848 / 1500}
 
 BIG = 0.6                                                   # metres: stones this long or longer get moss where they stand in the water
 MOSS_FULL, MOSS_END = 0.25, 0.70                            # share of the height at which the moss is full and gone
 WET = 0.30                                                  # metres above the water that stay wet by waves and splash (our choice).  Aras 28 Dec: "dry areas cant be covered with moss"
+
+
+WHITE = {"gsg_LinenFabric_White_Washed_Linen_Fabric": (1.0, .955, .86)}      # the only fabric drawn to another tone: under our blue sky its cool white looked grey blue (28 Dec)
 
 
 class Lib:
@@ -44,11 +52,93 @@ class Lib:
         i.save(quality=92); bpy.data.images.remove(i)
         return p
 
+    def slim(self, path):
+        """BGA_LEAN=1 (whole rooms): pictures of the detailed people at 2k for the head and 1k for the rest; a head is about 100 pixels high there, the card has 8 GB"""
+        n = os.path.basename(path)
+        if os.environ.get("BGA_LEAN") != "1" or not (n.startswith("job_caf") and "_d" in n or n.startswith("hg_nor_") and "_q" in n):
+            return path
+        px = 2048 if "body_6_d" in n and not n.endswith(("_r.jpg", "_s.jpg")) or "_q2_" in n else 1024
+        p = os.path.join(self.dir, "small", "lean_%d_%s" % (px, n))
+        if os.path.isfile(p) and os.path.getmtime(p) > os.path.getmtime(path):
+            return p
+        i = bpy.data.images.load(path)
+        if max(i.size) > px:
+            i.colorspace_settings.name = "Non-Color"        # the numbers of the file stay as they are
+            i.scale(px, px); os.makedirs(os.path.dirname(p), exist_ok=True)
+            i.filepath_raw, i.file_format = p, "JPEG"
+            i.save(quality=92); path = p
+        bpy.data.images.remove(i)
+        return path
+
+    def slim_all(self, nt, tag):
+        """BGA_LEAN=1: every picture of a finished material at 1k (clothes of the people, surfaces outside the windows)"""
+        for n in nt.nodes if os.environ.get("BGA_LEAN") == "1" else ():
+            i = getattr(n, "image", None)
+            if i is None or max(i.size) <= 1024 or not i.filepath:
+                continue
+            src = bpy.path.abspath(i.filepath)
+            p = os.path.join(self.dir, "small", "lean_1024_%s_%s" % (tag, os.path.basename(src)))
+            if not os.path.isfile(p) or os.path.getmtime(p) < os.path.getmtime(src):
+                os.makedirs(os.path.dirname(p), exist_ok=True)
+                c = i.copy(); c.scale(1024, 1024 * i.size[1] // i.size[0])
+                c.filepath_raw, c.file_format = p, "JPEG" if p.lower().endswith((".jpg", ".jpeg")) else "OPEN_EXR" if p.lower().endswith(".exr") else "PNG"
+                c.save(); bpy.data.images.remove(c)
+            q = bpy.data.images.load(p, check_existing=True)
+            q.colorspace_settings.name = i.colorspace_settings.name
+            n.image = q
+
+    def cloth(self, name, M):
+        """complete .orbx fabric on the second UV set, nothing of it changed; the garment's own folds and seams are added to its relief, buttons keep a colour of their own"""
+        d = os.path.join(self.dir, "gsg", M["fabric"])
+        if not os.path.isdir(d):
+            self.log("FLAG library: no fabric " + M["fabric"])
+            return None
+        m = OX.orbx_load(d, 1, 2, lift=0.0, log=self.log).copy()
+        m.name = "lib_" + name
+        nt = m.node_tree
+        self.slim_all(nt, M["fabric"])
+        u = next((n for n in nt.nodes if "Normal" in n.inputs and ("Base color" in n.inputs or "Albedo" in n.inputs)), None)
+        if u is None:
+            self.log("FLAG library: no surface node in " + M["fabric"])
+            return m
+        new, link, f = nt.nodes.new, nt.links.new, lambda q: self.slim(os.path.join(self.dir, M[q]))
+        if M.get("nor") and u.inputs["Normal"].is_linked:   # sum of both slopes: folds + weave - flat
+            a, b, c = new("OctaneAddTexture"), new("OctaneSubtractTexture"), new("OctaneRGBColor")
+            c.a_value = (.5, .5, 1.0)
+            link(u.inputs["Normal"].links[0].from_socket, a.inputs["Texture 1"]); link(self.pic(nt, f("nor"), True).outputs["Texture out"], a.inputs["Texture 2"])
+            link(a.outputs["Texture out"], b.inputs["Texture 1"]); link(c.outputs[0], b.inputs["Texture 2"]); link(b.outputs["Texture out"], u.inputs["Normal"])
+        s = u.inputs["Base color" if "Base color" in u.inputs else "Albedo"]
+        if M["fabric"] in WHITE and s.is_linked:
+            a, c = new("OctaneMultiplyTexture"), new("OctaneRGBColor")
+            c.a_value = WHITE[M["fabric"]]
+            link(s.links[0].from_socket, a.inputs["Texture 1"]); link(c.outputs[0], a.inputs["Texture 2"]); link(a.outputs["Texture out"], s)
+        if M.get("button") and s.is_linked:
+            a, b = new("OctaneMultiplyTexture"), new("OctaneAddTexture")
+            link(s.links[0].from_socket, a.inputs["Texture 1"]); link(self.pic(nt, f("no_button"), True, True).outputs["Texture out"], a.inputs["Texture 2"])
+            link(a.outputs["Texture out"], b.inputs["Texture 1"]); link(self.pic(nt, f("button"), False).outputs["Texture out"], b.inputs["Texture 2"]); link(b.outputs["Texture out"], s)
+        return m
+
+    def weave(self, me, rows):
+        """second UV set from metres to repeats of the fabric on each part"""
+        w = me.uv_layers.get("Weave")
+        T_ = np.array([WEAVE.get(M.get("fabric"), 1.0) for _, M in rows])
+        if w is None or (T_ == 1).all():
+            return
+        n, k = len(me.loops), len(me.polygons)
+        uv, i, t = np.empty(n * 2, np.float32), np.empty(k, np.int32), np.empty(k, np.int32)
+        w.data.foreach_get("uv", uv); me.polygons.foreach_get("material_index", i); me.polygons.foreach_get("loop_total", t)
+        w.data.foreach_set("uv", (uv.reshape(-1, 2) / np.repeat(T_[i], t)[:, None]).astype(np.float32).ravel())
+
     def material(self, name, M, moss=False):
         key = (name, moss)
         if key in self.mats:
             return self.mats[key]
-        f = lambda q: os.path.join(self.dir, M[q])
+        if M.get("fabric"):
+            m = self.cloth(name, M)
+            if m:
+                self.mats[key] = m
+                return m
+        f = lambda q: self.slim(os.path.join(self.dir, M[q]))
         stone = name.startswith(("btq_Rock", "rd_ROCK"))                 # the alpha of a scanned rock is its roughness, not a hole
         if M.get("clear") and M.get("color") and not M.get("col") and M["rough"] < .1:      # CGAxis models come in as "clear" throughout, bark and pots too: only smooth ones without a picture are glass
             m, nt, u = self.tree("lib_" + name)
@@ -83,6 +173,31 @@ class Lib:
             link(c, u.inputs["Albedo"])
             u.inputs["Roughness"].default_value = .85 if stone else min(max(M["rough"], .3), .9)
             u.inputs["Specular"].default_value = .35 if stone or M["rough"] > .7 else 1.0
+            if M.get("skin"):                               # people close to the camera: own roughness picture, light goes some millimetres into the skin (BGA_SSS = share, 0 = off)
+                u.inputs["Specular"].default_value, u.inputs["Dielectric IOR"].default_value = .7, 1.42
+                if M.get("rough_map"):
+                    link(self.pic(nt, f("rough_map"), True, True).outputs["Texture out"], u.inputs["Roughness"])
+                if M.get("spec_map"):
+                    link(self.pic(nt, f("spec_map"), True, True).outputs["Texture out"], u.inputs["Specular"])
+                deep = float(os.environ.get("BGA_SSS", ".35"))
+                if deep > 0:
+                    w, g = new("OctaneRandomWalk"), new("OctaneRGBColor")
+                    g.a_value = (deep, deep, deep)
+                    link(c, w.inputs["Albedo"]); link(g.outputs[0], u.inputs["Transmission"]); link(w.outputs[0], u.inputs["Medium"])
+                    w.inputs["Radius"].default_value, w.inputs["Density"].default_value = (1.0, .37, .22), 300.0      # red light about 3 mm deep, blue under 1 mm (our choice, not measured)
+                    u.inputs["Transmission type"].default_value = "Diffuse"
+            hair = name.startswith("job_") and M.get("alpha")      # hair, brows, lashes of the job people: a soft shine, no leaf
+            if hair:
+                fine = any(q in name for q in ("brow", "lash", "beard"))
+                u.inputs["Roughness"].default_value, u.inputs["Specular"].default_value = (.6, .25) if fine else (.55, .35)      # smoother gave a white spot on the crown
+            if M.get("strand"):                             # modelled hairs: shine along the hair, a little light through
+                u.inputs["Roughness"].default_value, u.inputs["Specular"].default_value = .35, .6
+                k = new("OctaneMultiplyTexture")
+                link(c, k.inputs["Texture 1"]); k.inputs["Texture 2"].default_value = .3
+                link(k.outputs["Texture out"], u.inputs["Transmission"])
+                u.inputs["Transmission type"].default_value = "Thin wall (diffuse)"
+            if M.get("eye"):
+                u.inputs["Coating"].default_value, u.inputs["Coating roughness"].default_value, u.inputs["Specular"].default_value = ((.45,) * 3 if M.get("eye") and "_d.jpg" in str(M.get("col")) else (1.0, 1.0, 1.0)), .03, .2      # full shine laid grey over a brown iris
             if M.get("nor"):
                 link(self.pic(nt, f("nor"), True).outputs["Texture out"], u.inputs["Normal"])
             elif M.get("bump") and not M.get("alpha"):
@@ -90,7 +205,7 @@ class Lib:
                 u.inputs["Bump height"].default_value = .004
             if M.get("alpha") and not stone:
                 link(self.pic(nt, f("alpha"), True, True).outputs["Texture out"], u.inputs["Opacity"])
-            if (M.get("alpha") or "|bq_Grass" in name) and not stone and not name.startswith("hg_"):      # the grass blades are modelled, without a mask, but thin all the same
+            if (M.get("alpha") or "|bq_Grass" in name) and not stone and not hair and not name.startswith("hg_"):      # the grass blades are modelled, without a mask, but thin all the same
                 k = new("OctaneMultiplyTexture")            # light through the leaf
                 link(c, k.inputs["Texture 1"]); k.inputs["Texture 2"].default_value = .5
                 link(k.outputs["Texture out"], u.inputs["Transmission"])
@@ -113,6 +228,7 @@ class Lib:
                 self.log("FLAG library: %s has %d slots, the table %d" % (k, len(me.materials), len(rows)))
             for i, (n, M) in enumerate(rows[:len(me.materials)]):
                 me.materials[i] = self.material(n, M)
+            self.weave(me, rows)
             for o in b.objects:
                 bpy.data.objects.remove(o)
             me.name = "lib_" + k

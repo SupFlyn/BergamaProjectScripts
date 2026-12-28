@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Bergama: ground, houses, canopy, trees and furniture around one building -> one small file for the outdoor renders.  v1, 28 Dec 2026.  Plain Python with numpy and shapely, runs beside the project files.
-Run     python bergama_outdoor_pack_v1.py n6 <out folder>
+Run     python bergama_outdoor_pack_v1.py n6|n6_cafe <out folder>        n6_cafe = what the windows of the cafe show: both banks, the river as in autumn
 Writes  <out>/outdoor_n6.npz (per surface: v = corner points, t = triangles) and outdoor_n6.json (places of trees, plants, furniture)
 Pavers near the camera are single blocks of 30 x 15 cm in running bond (Aras 28 Dec: "every single unit should be casting its own shadow"), 3 cm deep joints; the flat paving below them lies 3 cm lower.
 Works when it prints no FLAG line.
@@ -13,13 +13,16 @@ P = "/mnt/project-files/"
 F = P + "final_review_2026-12-23/master_fix/"
 # survey E, N, turn, height of floor 0; model -> .glb shift; surroundings with the paving cut to the building; its frame in model metres
 B = {"n6": ((30887.153, 31207.937, 325.1244, 50.20), (-7, 30), P + "building_context_2026-12-27/lists_n6_v20/CTX_N6.json", (4.9, -33.2, 123.7, 23.5))}
+B["n6_cafe"] = B["n6"]
 KEY, OUT = sys.argv[1:3]
 (E, N, TURN, Z0), (SX, SY), CTX, WIN = B[KEY]
 C, S = math.cos(math.radians(TURN)), math.sin(math.radians(TURN))
-CAM = {"n6": (58.0, 2.0, 72.0, 34.0, 50.0, 62.0)}[KEY]                  # eye, point looked at, half angle of the block field, how far it goes (m)
-NEAR, FAR = 170.0, 430.0                                    # metres round the middle of the building: site, old town
-MID = np.array([50.0, 24.0])
-ROLE = [("cycle path", "cycle"), ("park green", "lawn"), ("kerb granite", "kerb"), ("concrete pavers", "pavers"), ("quay paving", "quay"), ("stepped terrace", "step"), ("timber deck", "timber"), ("ground", "ground"), ("retaining wall", "wall"),
+CAM = {"n6": (58.0, 2.0, 72.0, 34.0, 50.0, 62.0), "n6_cafe": (22.6, 42.4, 9.0, 35.5, 48.0, 50.0)}[KEY]                  # eye, point looked at, half angle of the block field, how far it goes (m)
+NEAR, FAR = (170.0, 430.0) if KEY == "n6" else (330.0, 700.0)      # metres round the middle of the building: site, old town
+MID = np.array([50.0, 24.0] if KEY == "n6" else CAM[:2])
+SOUTH = -18.0 if KEY == "n6" else -1e9                      # the yard looks away from the river; the cafe sees over it
+ROOM = KEY != "n6"
+ROLE = [("Bergama water", "river"), ("river bed", "riverbed"), ("rubble", "oldstone"), ("roadway", "asphalt"), ("cycle path", "cycle"), ("park green", "lawn"), ("kerb granite", "kerb"), ("concrete pavers", "pavers"), ("quay paving", "quay"), ("stepped terrace", "step"), ("timber deck", "timber"), ("ground", "ground"), ("retaining wall", "wall"),
         ("road surface", "asphalt"), ("bridge stone", "oldstone"), ("clay tile", "rooftile"), ("gravel", "gravelroof"), ("stair", "step"), ("historic red", "house_red"), ("traditional", "house_c"), ("apartment", "house_a"), ("large / public", "house_b"),
         ("planned low-rise", "house_a"), ("gecekondu", "house_b"), ("floor|Concrete - Structural", "concrete"), ("CLT", "canopy_wood"), ("Steel", "canopy_steel"), ("Glass", "glass")]
 V, T, NV = collections.defaultdict(list), collections.defaultdict(list), collections.Counter()
@@ -154,11 +157,11 @@ def out_of(v, t):
 
 X0, Y0, X1, Y1 = frame.bounds
 n = collections.Counter()
-for e in pickle.load(lzma.open(F + "site_ground_up26/geo_site_ground_up26.pkl.xz"))["el"]:
-    if re.search("Water|River|hidden|filled outside", e["layer"]) or e["type"] == "Railing" or not e["mat"] or e["mat"] == "Glass":
+for e in pickle.load(lzma.open(F + "site_ground_up27/geo_site_ground_up27.pkl.xz"))["el"]:
+    if re.search("Water - [123]|hidden|filled outside" if ROOM else "Water|River|hidden|filled outside", e["layer"]) or e["type"] == "Railing" or not e["mat"] or e["mat"] == "Glass" or re.search("GENERIC|marking|play|sport", e["mat"]):
         continue
     for v, t in bodies(e):
-        if np.hypot(*(v[:, :2] - MID).T).min() < NEAR and v[:, 1].max() > -18:
+        if np.hypot(*(v[:, :2] - MID).T).min() < NEAR and v[:, 1].max() > SOUTH:
             t = [(q, []) for p in t for q in tri(v, *p)] if e["type"] == "Mesh" else t
             add(e["mat"], *out_of(v, t)); n["site"] += 1
 
@@ -218,7 +221,7 @@ for e in pickle.load(lzma.open(F + "full_export/geo_context_ka_full_2026-12-26_r
         continue
     if e["layer"].startswith("BGA Buildings") or e["layer"] in ("BGA Terrain", "BGA Streets"):
         for v, t in bodies(e):
-            if np.hypot(*(v[:, :2] - MID).T).min() < FAR and v[:, 1].max() > -18:
+            if np.hypot(*(v[:, :2] - MID).T).min() < FAR and v[:, 1].max() > SOUTH:
                 add(e["mat"], v, t, "far_"); n["old town"] += 1
 os.makedirs(OUT, exist_ok=True)
 A = {}
@@ -239,7 +242,7 @@ KD = cKDTree([[float(r["E"]) - 30300, float(r["N"]) - 31800] for r in SP])
 L = []
 for o in json.load(open(F + "rebuild_guide_2026-12-25/smooth24/SITE_objects24b.json"))["objects"]:
     p = world([(o["x"], o["y"], o["z"])])[0]
-    if np.hypot(*(p[:2] - MID)) < 260 and p[1] > -18:
+    if np.hypot(*(p[:2] - MID)) < (260 if KEY == "n6" else 420) and p[1] > SOUTH:
         d, j = KD.query((o["x"], o["y"]))
         L.append([o["part"] + ("|" + SP[j]["species"] if "Tree" in o["part"] and d < .6 else ""), *(round(float(q), 3) for q in p), *o["dim"], round(math.degrees(o["angle"]) - TURN, 1)])
 json.dump(L, open(os.path.join(OUT, "outdoor_%s.json" % KEY), "w"), separators=(",", ":"))

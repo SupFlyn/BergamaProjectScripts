@@ -19,7 +19,8 @@ SET = {  # group -> (share of the picture's light, colour in kelvin or linear co
     "hub_title": {"ref": "", "wb": 6000.0, "bright": 0.22, "groups": {"sun": (0.50, 4600.0), "sky": (0.36, (1.0, 1.0, 1.0)), "seen": (0.20, (1.0, 1.0, 1.0)), "rooms": (0.012, 3000.0)}},
     "begum_title": {"ref": "", "wb": 6000.0, "bright": 0.22, "groups": {"sun": (0.50, 4600.0), "sky": (0.36, (1.0, 1.0, 1.0)), "seen": (0.20, (1.0, 1.0, 1.0)), "rooms": (0.012, 3000.0), "lamps": (0.01, 2800.0), "glow": (0.004, 2800.0)}},
     "n6_cafe": {"ref": os.path.join(N, "n8_r4_58", "n6v122_I8.png"), "wb": 5900.0, "bright": 0.20, "groups": {"sun": (0.5, 4600.0), "sky": (0.4, (1.0, 1.0, 1.0)), "seen": (0.2, (1.0, 1.0, 1.0)), "rooms": (0.0, 3500.0)}},
-    "n6_cafe_lib": {"ref": "", "wb": 5900.0, "bright": 0.29, "groups": {"sun": (0.45, 4600.0), "sky": (0.38, (1.40, 1.0, 0.95)), "fill": (0.216, 5000.0), "seen": (0.336, (1.0, 1.0, 1.0)), "lamps": (0.06, 3000.0)}},
+    "n6_cafe_lib": {"ref": "", "sky_deep": (1.7, 1.3, 0.85), "wb": 5900.0, "bright": 0.31, "contrast": 1.06, "leaf": 0.76, "groups": {"sun": (0.54, 4600.0), "sky": (0.38, (1.25, 1.0, 0.92)), "fill": (0.296, 5000.0), "seen": (0.336, (1.0, 1.0, 1.0))}},      # light of version 2, lamps off by day (Aras 28 Dec)
+    "n6_library_lib": {"ref": "", "sky_deep": (1.7, 1.3, 0.85), "wb": 5900.0, "bright": 0.27, "contrast": 1.08, "leaf": 0.76, "groups": {"sun": (0.45, 4600.0), "sky": (0.38, (1.25, 1.0, 0.92)), "fill": (0.216, 5000.0), "seen": (0.336, (1.0, 1.0, 1.0))}},
     "n6_yard": {"ref": "", "wb": 6000.0, "bright": 0.24, "groups": {"sun": (0.52, 5000.0), "sky": (0.34, (1.0, 1.0, 1.0)), "seen": (0.20, (1.0, 1.0, 1.0)), "rooms": (0.012, 3200.0)}},
     "n6_title": {"ref": "", "wb": 6000.0, "bright": 0.22, "groups": {"sun": (0.50, 4600.0), "sky": (0.36, (1.0, 1.0, 1.0)), "seen": (0.20, (1.0, 1.0, 1.0)), "rooms": (0.012, 3000.0)}},
 }
@@ -54,6 +55,13 @@ for g, (share, col) in SET["groups"].items():
         b = np.load(os.path.join(D, "%s_%s_%s.npy" % (VIEW, opt["like"], g)))[..., :3].astype(np.float64)
         m = float((b @ Y).mean())
     c = np.array(kelvin(col) if np.isscalar(col) else col, float)
+    if g == "seen" and "sky_deep" in SET:                   # the sky one sees: more difference between blue and cloud, deeper blue (Aras 28 Dec: "sky is indistungishable still")
+        k, sat, dim = SET["sky_deep"]
+        l = np.maximum(a @ Y, 1e-9)
+        w = np.clip(l / l.max() * 25, 0, 1)                  # only where the sky itself is seen, not its weak light on things
+        ref_ = np.percentile(l[w > .9], 85) if (w > .9).any() else l.max()
+        new = np.maximum(l[..., None] + (a - l[..., None]) * sat, 0) * ((l / ref_) ** (k - 1) * dim)[..., None]
+        a = a * (1 - w[..., None]) + new * w[..., None]
     share *= float(opt.get(g, 1))
     print("group %-8s mean light %.5g, share %.3f, colour %s" % (g, m, share, (c / (c @ Y)).round(2).tolist()))
     if m > 0:
@@ -62,10 +70,18 @@ for g, (share, col) in SET["groups"].items():
         if "like" in opt:
             b = b / m * share * (c / (c @ Y))
             ref = b if ref is None else ref + b
+if SET.get("leaf"):                                          # leaves and grass: red at least this share of green, as real leaves have it; the plant models throw a poison green
+    k = np.clip((s[..., 1] - s[..., 2]) / np.maximum(.3 * s[..., 1], 1e-9), 0, 1)
+    s[..., 0] += k * np.maximum(SET["leaf"] * s[..., 1] - s[..., 0], 0)
+    s[..., 2] += k * np.maximum(.36 * s[..., 1] - s[..., 2], 0) * (s[..., 0] < 1.08 * s[..., 1])      # sunlit lawn was a harsh yellow-green
+    q = s[..., 0] / np.maximum(s[..., 1], 1e-9)              # pale wood under trees turns olive: back to the warm tone the same wood has inside the room; lawn and leaves lie below 1.08
+    k = np.clip((q - 1.08) / .10, 0, 1) * np.clip((s[..., 1] - s[..., 2]) / np.maximum(.3 * s[..., 1], 1e-9), 0, 1)
+    a = np.sqrt(np.maximum(1.55 / np.maximum(q, 1e-9), 1)) ** k
+    s = s * np.stack([a, 1 / a, np.where(s[..., 2] < .46 * s[..., 1], (.46 * s[..., 1] / np.maximum(s[..., 2], 1e-9)) ** (.6 * k), 1)], -1)
 L = np.exp(np.log(np.maximum((s if ref is None else ref) @ Y, 1e-6)).mean())
 s *= float(opt.get("bright", SET["bright"])) / L
 h, w = s.shape[:2]
-p = U.picture(s, 6.2, SET["wb"], (0.90, 1.05, 1.0, 1.0, 1.0), 1600, 0.3, 0.2)
+p = U.picture(s, 6.2, SET["wb"], (0.90, float(opt.get("contrast", SET.get("contrast", 1.05))), 1.0, 1.0, 1.0), 1600, 0.3, float(opt.get("vignette", SET.get("vignette", 0.2))))
 im = Image.fromarray((np.clip(p, 0, 1) * 255 + 0.5).astype(np.uint8))
 if cover is not None:
     im.putalpha(Image.fromarray((np.clip(cover[..., 0], 0, 1) * 255 + .5).astype(np.uint8)))
