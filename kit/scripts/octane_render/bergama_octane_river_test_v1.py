@@ -20,7 +20,7 @@ import bergama_river_piece_v1 as RP
 
 NEW_ORBX["river_sand"] = "Sand Materials/Riverbed Sand.orbx"
 LT.ORBX["river_sand"], LT.GOAL["river_sand"], BED_ROLE = ("gsg_Sand_Riverbed_Sand", 1.1), ("8A8272", 1.0), "river_sand"
-RP.TINT["bed"] = (.40, .78, .53)                             # the sand came out purple-brown in the first pictures: back to grey-beige
+RP.TINT["bed"] = (.52, .98, .74)                             # the sand came out purple-brown in the first pictures: back to grey-beige
 FIRM = os.path.join(LIBRARY, "Everyday Materials", "Water.orbx")      # the water material of the library, look "firm": same surface, only the material changes
 VIEW, MODE = _G[:2]
 LOOKS = _G[2].split(",")
@@ -46,7 +46,7 @@ def photon(k):
                 p.inputs[s.name].default_value = s.default_value
             except Exception:
                 pass
-    for q, w in (("Parallel samples", 8), ("Photon count multiplier", 14), ("Photon gathering radius", .022)):      # 2 and .01 gave hard white dots, 8 and .035 a soft light net (28 Dec)
+    for q, w in (("Parallel samples", 8), ("Photon count multiplier", 14), ("Photon gathering radius", .035)):      # 2 and .01 gave hard white dots, 14 and .022 pale spots; more radius = softer net (28 Dec)
         if q in p.inputs:
             p.inputs[q].default_value = w
     nt.links.new(p.outputs[0], next(q for q in nt.nodes if q.bl_idname == "OctaneKernelOutputNode").inputs[0])
