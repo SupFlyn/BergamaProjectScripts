@@ -18,7 +18,7 @@ JOINT = (-10.4, 1, -10.4, -8, -7.4, -8, -5.4, -10, -2.4, -7)      # its joints l
 # strip = pieces across a narrow band, cut square to it.  Sizes of slabs, kerbs, steps and path are our choice, no survey
 PAVE = {"quay": (1.0, .5, .016), "terrace": (1.2, .6, .016), "step": (1.5, 9.0, .010), "paving": (1.0, .5, .012), "deck": (4.2, .15, .010), "pavers": PAV + (.008,), "bridge_road": ("setts", .115, .014), "kerb": ("strip", 1.0, .010), "cycle": ("strip", 3.0, .012), "wall": ("strip", 1.5, .010)}
 # Aras 28 Dec: "Make the indivual parts of the bridge more uneven like in reallife also apply to ground": height +- m, tilt +- (m per m), turn +- degrees, worn edge m.  The old bridge road most, new paving and boards less (our choice)
-UNEVEN = {"bridge_road": (.007, .045, 2.5, .012), "pavers": (.0035, .018, .9, .003), "quay": (.006, .012, .5, .006), "terrace": (.004, .008, .3, .005), "paving": (.006, .012, .5, .006), "kerb": (.004, .006, .4, .005), "step": (.002, .002, 0, .003), "deck": (.0018, .004, .08, .0015), "cycle": (.002, .001, 0, .002), "wall": (.003, .002, 0, .003)}
+UNEVEN = {"bridge_road": (.007, .045, 2.5, .012), "pavers": (.005, .028, 1.2, .003), "quay": (.010, .022, .8, .006), "terrace": (.007, .015, .5, .005), "paving": (.010, .022, .8, .006), "kerb": (.004, .006, .4, .005), "step": (.002, .002, 0, .003), "deck": (.0018, .004, .08, .0015), "cycle": (.002, .001, 0, .002), "wall": (.003, .002, 0, .003)}
 RAISE = .015                                                # all pieces alike, so that neighbours stay level
 HALF, GAP, LOW = 12.0, .011, json.load(open(os.path.join(SRC, "scene.json"), encoding="utf-8"))["lowest_bed"] - .2                           # block edge, half a joint, nothing below the river bed
 R = np.random.default_rng(7)
@@ -75,8 +75,9 @@ def small(p, frame, name, joint, ground, whole=None):
     e = inn * (.4 + .9 * R.random((k, 1))) * max(worn, .002)      # bevel, at every corner another one
     q = np.concatenate([P, P, P + e])
     c = P.mean(0)
-    z = np.concatenate([np.full(k, -.012), RAISE - (.4 + .8 * R.random(k)) * max(worn, .002), np.full(k, RAISE)]) + R.uniform(-1, 1) * high
+    z = np.concatenate([np.full(k, -.012), RAISE - (.4 + .8 * R.random(k)) * max(worn, .002), np.full(k, RAISE)])
     tilt = (R.random(2) - .5) * 2 * lean
+    z = z + max(R.uniform(-1, 1) * high, .004 - RAISE - ((q - c) @ tilt).min())
     pts = np.column_stack([q, z + ground(q) + (q - c) @ tilt])
     a = np.arange(k); b = (a + 1) % k
     tri = [np.concatenate([np.stack([a + i * k, b + i * k, b + (i + 1) * k], 1), np.stack([a + i * k, b + (i + 1) * k, a + (i + 1) * k], 1)]) for i in range(2)]
@@ -153,7 +154,7 @@ def stone(p, frame, high, name, foot=-.01, ground=None):
     t = np.roll(P, -1, 0) - np.roll(P, 1, 0)
     t /= np.maximum(np.linalg.norm(t, axis=1, keepdims=True), 1e-9)
     inn, c = np.stack([-t[:, 1], t[:, 0]], 1), P.mean(0)
-    a_, b_ = (.008, .024) if ground is None else (.002, .006)
+    a_, b_ = (.008, .024) if ground is None else (.007, .012)
     if ground is not None:
         P = turned(P, c, UNEVEN[name[8:]][2]) + inn * np.sin(np.arange(len(P))[:, None] * 1.7 + 6 * R.random()) * .0015
     P = P + inn * (R.random((len(P), 1)) - .3) * a_         # chipped edges
@@ -191,7 +192,7 @@ def stone(p, frame, high, name, foot=-.01, ground=None):
     j = (len(rows) - 1) * k
     tri = np.concatenate(tri + [T_ + j if ground is None else np.stack([a + j, b + j, np.full(k, len(rows) * k)], 1)])
     if ground is not None:
-        pts[:, 2] += ground(pts[:, :2]) + R.uniform(-1, 1) * UNEVEN[name[8:]][0]      # no two slabs quite level
+        pts[:, 2] += ground(pts[:, :2]) + max(R.uniform(-1, 1) * UNEVEN[name[8:]][0], .005 - high - ((P - c) @ tilt).min())      # no two slabs quite level, none dips under the old surface
     X = o + pts[:, :1] * u + pts[:, 1:2] * v + pts[:, 2:] * n
     X[:, :2] = np.clip(X[:, :2], -HALF + .002, HALF - .002)
     d = np.concatenate([np.full(k, -(high - foot)), np.full(k, -high * .55), np.full(k, -.01), np.zeros(len(pts) - 3 * k)])      # sides carry the picture on, without stretching
