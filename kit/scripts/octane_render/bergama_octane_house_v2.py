@@ -57,7 +57,7 @@ def surf(role):
         elif role == "lawn":
             m, nt, u = BL["tree"]("in_lawn")
             k, c = nt.nodes.new("OctaneMultiplyTexture"), nt.nodes.new("OctaneRGBColor")      # darker than the picture; its light on the ceiling is made neutral below
-            c.a_value = (.36, .42, .30)
+            c.a_value = (.19, .35, .22)
             nt.links.new(BL["pic"](nt, LT.pictures(KIT_DIR, LIB.kit, LT.ROLES["lawn"][0])["col"], False).outputs["Texture out"], k.inputs["Texture 1"]); nt.links.new(c.outputs[0], k.inputs["Texture 2"])
             green = k.outputs[0]
             try:                                            # the eye sees green grass; the light it throws up at the ceiling is neutral (v2 test of 28 Dec: olive ceiling)
