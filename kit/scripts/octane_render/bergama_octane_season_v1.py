@@ -175,6 +175,16 @@ def water(sc):
         W_["body"](h, W_["REL"], out[0])
     side(river, cut[0])
     river.hide_render = True
+    if store:                                               # as full as the accepted water figures say at the end of the season (Aras 28 Dec); room of bergama_water_seasonblocks_scene_v8.py: floor 37.6, 7.4 m high
+        q = json.load(open(os.path.join(HERE, "water_river15_v15_97ha_real_mix.json"), encoding="utf-8"))
+        full = q["level_end_of_month"][{"winter": 2, "spring": 5, "summer": 8, "autumn": 11}[BASE] - 1] / q["all_tanks_m3"]
+        T, old = store.matrix_world.copy(), max((store.matrix_world @ v.co).z for v in store.data.vertices)
+        for v in store.data.vertices:
+            c = T @ v.co
+            if c.z > old - .01:
+                c.z = 37.6 + 7.4 * full
+                v.co = T.inverted() @ c
+        log("store: %.0f %% full (was %.0f %%), water at %.2f" % (100 * full, 100 * (old - 37.6) / 7.4, 37.6 + 7.4 * full))
     if store:                                               # still water: flat, no ripples; body a little inside its cut faces
         side(store, cut[0])
         store.data.materials.clear(); store.data.materials.append(out[1]); store.data.materials.append(out[2])
