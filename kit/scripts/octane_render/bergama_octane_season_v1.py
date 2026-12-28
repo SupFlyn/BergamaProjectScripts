@@ -50,10 +50,16 @@ def materials(sc):
             m, nt, u = B_["tree"](n + "_oct")
             pic = B_["pic"](nt, os.path.join(DIR, r["picture"]), False)
             if "leafs platano" in n.lower() and BASE != "winter":      # the picture exists in green and in orange under one name: a wrong one stops the run here
-                q = np.empty(len(pic.image.pixels), np.float32)
-                pic.image.pixels.foreach_get(q)
-                q = q.reshape(-1, pic.image.channels)[::17, :3]
-                q = np.median(q[(q.max(1) > .12) & (np.ptp(q, 1) > .08)], axis=0)
+                def px(i):
+                    a = np.empty(len(i.pixels), np.float32)
+                    i.pixels.foreach_get(a)
+                    return a.reshape(i.size[1], i.size[0], i.channels)
+                q = px(pic.image)[::4, ::4, :3]
+                if r.get("mask"):                            # only the leaf itself counts: around it the pictures are yellowish in every season
+                    a = px(bpy.data.images.load(os.path.join(DIR, r["mask"]), check_existing=True))[..., 0]
+                    j, i = np.arange(q.shape[0]) * a.shape[0] // q.shape[0], np.arange(q.shape[1]) * a.shape[1] // q.shape[1]
+                    q = q[a[j][:, i] > .5]
+                q = np.median(q.reshape(-1, 3), axis=0)
                 log("plane leaves: %s, red %.2f green %.2f" % (r["picture"], q[0], q[1]))
                 if (q[1] > q[0]) == (BASE == "autumn"):
                     raise RuntimeError("plane leaves have the colour of another season: " + os.path.join(DIR, r["picture"]))
