@@ -48,7 +48,16 @@ def materials(sc):
             return B_["plain"](n + "_oct", (.5, .5, .5), .8)
         if r.get("tree"):
             m, nt, u = B_["tree"](n + "_oct")
-            c = B_["pic"](nt, os.path.join(DIR, r["picture"]), False).outputs["Texture out"]
+            pic = B_["pic"](nt, os.path.join(DIR, r["picture"]), False)
+            if "leafs platano" in n.lower() and BASE != "winter":      # the picture exists in green and in orange under one name: a wrong one stops the run here
+                q = np.empty(len(pic.image.pixels), np.float32)
+                pic.image.pixels.foreach_get(q)
+                q = q.reshape(-1, pic.image.channels)[::17, :3]
+                q = np.median(q[(q.max(1) > .12) & (np.ptp(q, 1) > .08)], axis=0)
+                log("plane leaves: %s, red %.2f green %.2f" % (r["picture"], q[0], q[1]))
+                if (q[1] > q[0]) == (BASE == "autumn"):
+                    raise RuntimeError("plane leaves have the colour of another season: " + os.path.join(DIR, r["picture"]))
+            c = pic.outputs["Texture out"]
             nt.links.new(c, u.inputs["Albedo"])
             u.inputs["Roughness"].default_value = r["rough"]
             if r.get("mask"):
@@ -379,7 +388,7 @@ def people(sc, lib):
     bpy.context.view_layer.update()
     dg, used, no = bpy.context.evaluated_depsgraph_get(), {}, []
     ground = lambda x, y, z, up: next(iter([h[1].z] if (h := sc.ray_cast(dg, Vector((x, y, z + up)), Vector((0, 0, -1)), distance=up + .4))[0] else []), None)
-    todo = []
+    todo, moved = [], []
     for i, r in enumerate(D):
         if r["action"] == "remove":
             continue
@@ -415,6 +424,12 @@ def people(sc, lib):
                     break
                 q = h[1].z - .002
             z = h[1].z if h[0] else z
+        else:                                               # feet on the paving: the listed heights are up to 0.19 m off in the four seasons
+            h = ground(x, y, z, .35)
+            if h is None:
+                log("FLAG no ground below %s" % r["id"])
+            else:
+                moved.append(abs(h - z)); z = h
         todo.append((c["key"], "person_" + r["id"], x, y, z, r["facing"]))
         if r["act"] == "push":                              # the bicycle at the right hand
             todo.append(("veh_Bicycle", "bicycle_" + r["id"], x + .5 * math.sin(a) + .25 * math.cos(a), y - .5 * math.cos(a) + .25 * math.sin(a), z, r["facing"]))
@@ -425,6 +440,7 @@ def people(sc, lib):
             sc.collection.objects.link(o)
             o.matrix_world = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(deg - 90), 4, "Z")
     log("people: %d of %d placed, %d models, the same one twice: %d" % (sum(used.values()), sum(r["action"] != "remove" for r in D), len(used), sum(q - 1 for q in used.values())))
+    log("feet set on the ground: %d people, farthest %.2f m" % (len(moved), max(moved, default=0)))
     if no:
         log("FLAG no model for: " + ", ".join(no))
 
