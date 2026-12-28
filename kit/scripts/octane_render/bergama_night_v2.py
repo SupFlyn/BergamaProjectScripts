@@ -77,10 +77,12 @@ def step(name, needs, kind, args, result, minutes, picture=False):
 def block(b, s, liquid=None, redo=False, x1="14"):
     W, B = "water/" + b, "blocks/" + b
     step(s + "_bake", [], "plain", plain("bergama_block_bake_v5.py", b, UE), os.path.join(ROOT, "cached", "bergama_octane", "blocks", b, "bake.json"), 30)
+    slabs = os.path.join(ROOT, "cached", "edge_blocks", b)
+    step(s + "_stones", [], "plain", plain("bergama_stones_3d_v1.py", slabs), os.path.join(slabs, "stones.glb"), 10)      # masonry and slabs as 3D blocks
     if s == "b1":
         step(s + "_test", [s + "_bake"], "octane", octane("bergama_octane_blocks_v5.py", b, "test"), B + "_test.npy", 40)
         step(s + "_test_picture", [s + "_test"], "plain", plain("bergama_block_tone_v4.py", b, "test"), B + "_test.png", 10, True)
-    step(s + "_final", [s + "_bake"], "octane", octane("bergama_octane_blocks_v5.py", b, "final"), B + "_final.npy", 90)
+    step(s + "_final", [s + "_bake", s + "_stones"], "octane", octane("bergama_octane_blocks_v5.py", b, "final"), B + "_final.npy", 90)
     step(s + "_final_picture", [s + "_final"], "plain", plain("bergama_block_tone_v4.py", b, "final"), B + "_final.png", 10)
     w = "_water"
     if redo or liquid:                                     # corrected ground data, 27 Dec
