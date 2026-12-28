@@ -26,13 +26,42 @@ ORBX = {
     "stones__a": ("gsg_Everyday_Rock_01", 2.0), "stones__b": ("gsg_Everyday_Rock_02", 2.0), "stones__c": ("gsg_StoneTile_Tumbled_Travertine_Tile", 2.0), "stones__cap": ("gsg_Everyday_Rock_02", 2.0),
     # ground, every piece a 3D block (Aras 28 Dec: "Make ground 3d on every piece"): the material of its surface; the old bridge road has setts of a dark stone no wall uses (Aras 28 Dec), boards are oak
     "stones__bridge_road": ("gsg_Everyday_Rock_04", 2.0), "stones__deck": ("gsg_WhiteOakWood_Raw_White_Oak_01", 1.6)}
-ORBX.update({"stones__" + q: ORBX[q] for q in ("pavers", "paving", "step", "kerb", "cycle", "wall")})
-# single slabs and pavers: stone WITHOUT joints in its picture (the tile pictures drew a second, flat pattern over the 3D pieces, Aras 28 Dec); our choice, other than the bridge and its road
-ORBX.update({"stones__quay": ("gsg_Concrete_Greige_Variable_Surface_Concrete_01", 3.0), "stones__paving": ("gsg_Concrete_Greige_Variable_Surface_Concrete_01", 3.0), "stones__pavers": ("gsg_Concrete_Tan_Smooth_Concrete", 2.0)})
-EDIT = {"cycle": (.72, .90, .61), "stones__cycle": (.72, .90, .61), "stones__bridge_road": (.97, 1.08, .89)}                            # changed inside the material: factor on its own colour picture (red, green, blue).  Cycle path: towards the pink of our boards (EBC8A8)
-for _r in ("quay", "terrace", "paving", "pavers"):             # every slab one of three tones of the same stone (our choice)
-    for _q, _e in (("_2", (.86, .85, .83)), ("_3", (1.08, 1.06, 1.03))):
-        ORBX["stones__" + _r + _q], EDIT["stones__" + _r + _q] = ORBX["stones__" + _r], _e
+# ONE MATERIAL PER ELEMENT, in every picture.  Aras 28 Dec: "if a material is linked to a paving that material is gonna be in the just paving nothing else", "every single material shouldn't be too close they need to be distunguishable"
+# element: (material, picture width in metres, mean colour it is brought to inside the .orbx or None = the maker's own, roles of the scenes).  Colours are our choice; check() measures how far apart they are
+ELEMENT = {
+    "road paving": ("gsg_Concrete_Greige_Variable_Surface_Concrete_01", 3.0, "DDD0B6", ("quay", "paving")), "small pavers": ("gsg_Concrete_Tan_Smooth_Concrete", 2.0, "A46A4A", ("pavers",)),
+    "terrace": ("gsg_Concrete_Greige_Smooth_Concrete", 3.0, "7E8B70", ("terrace",)), "steps": ("gsg_Concrete_Grey_Patina_Smooth_Concrete_01", 3.0, "CCD6DE", ("step",)),
+    "kerb": ("gsg_Concrete_Grey_Smooth_Concrete_01", 2.0, "54585E", ("kerb",)), "cycle path": ("gsg_ModernSurface_Concrete_Pastel_Pink", 2.0, "D9997B", ("cycle",)),
+    "car road": ("gsg_Everyday_Asphalt_01", 2.5, "3A3C3F", ("asphalt",)), "river wall": ("gsg_PatternedConcrete_Boardform_Concrete_01", 3.0, "8C837E", ("wall",)),
+    "gravel path": ("gsg_Gravel_White_Sandy_Gravel", 1.5, "BFA25F", ("path",)), "concrete": ("gsg_Concrete_Ash_Worn_Concrete_01", 3.0, "A7ACA8", ("concrete",)), "river bed": ("gsg_Everyday_Concrete_17", 3.4, "52523A", ("riverbed",)),
+    "deck": ("gsg_WhiteOakWood_Raw_White_Oak_01", 1.6, "C08C50", ("deck",)), "timber": ("gsg_UnfinishedWood_White_Oak_Unfinished_01", 1.6, "6B4A33", ("timber",)), "bridge road": ("gsg_Everyday_Rock_04", 2.0, "7D6558", ("bridge_road",)),
+    # inside the buildings
+    "inside floor": ("gsg_Concrete_Ash_Light_Trowel_Concrete", 3.0, "B9A898", ("in_floor",)), "inside walls": ("gsg_TexturedPlaster_Plaster_Light_Stucco", 2.0, "F1EEE8", ("in_plaster",)),
+    "inside ceiling": ("gsg_WoodFlooring_Oak_Wood_Planks_Light_02", 2.4, "E3CBA3", ("in_ceiling",)), "inside timber": ("gsg_WhiteOakWood_Raw_White_Oak_02", 1.6, "A5683A", ("in_timber",))}
+TONES = {"quay", "terrace", "paving", "pavers"}             # single slabs in three tones of the same material
+GOAL = {}                                                   # role -> (mean colour, brightness factor)
+for _m, _w, _h, _roles in ELEMENT.values():
+    for _r in _roles:
+        ORBX.pop(_r, None) if _r == "deck" else ORBX.__setitem__(_r, (_m, _w))      # the deck has its dark gaps from the bake, its boards are stones__deck
+        ORBX["stones__" + _r], GOAL[_r] = (_m, _w), (_h, 1.0)
+        for _q, _k in (("", 1.0),) + ((("_2", .84), ("_3", 1.08)) if _r in TONES else ()):
+            ORBX["stones__" + _r + _q], GOAL["stones__" + _r + _q] = (_m, _w), (_h, _k)
+EDIT = GOAL                                                 # orbx_load brings the material's own colour picture to this mean
+
+
+def check():
+    """no material on two elements; colour distance (CIE76) between elements, the closest pairs first"""
+    m = [v[0] for v in ELEMENT.values()] + [ORBX[q][0] for q in ("stones__a", "stones__b", "stones__c", "mortar")]
+    print("FLAG one material on two elements" if len(m) != len(set(m)) else "%d elements, each with its own material" % len(ELEMENT))
+    def lab(h):
+        r, g, b = [(q / 12.92 if q <= .04045 else ((q + .055) / 1.055) ** 2.4) for q in (int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))]
+        x, y, z = [q ** (1 / 3) if q > .008856 else 7.787 * q + 16 / 116 for q in ((.4124 * r + .3576 * g + .1805 * b) / .9505, .2126 * r + .7152 * g + .0722 * b, (.0193 * r + .1192 * g + .9505 * b) / 1.089)]
+        return 116 * y - 16, 500 * (x - y), 200 * (y - z)
+    L = {k: lab(v[2]) for k, v in ELEMENT.items()}
+    P = sorted((round(sum((a - b) ** 2 for a, b in zip(L[p], L[q])) ** .5, 1), p, q) for p in L for q in L if p < q)
+    print("\n".join("%5.1f  %s / %s" % q for q in P[:14]))
+
+
 _S, _A = "_spring-summer", "_spring-summer-autumn"
 _L, _P, _T = "btq_Grass_Lolium-perenne_", "btq_Grass_Poa-trivialis_", "btq_Weed_Taraxacum-officinale_"
 # plant kind of scene.json: models.  Aras 27 Dec: "you shouldnt be using any of the older assets" = library only.  Not in the library, so the nearest look stands in for the species of the plant list:
@@ -75,3 +104,7 @@ def pictures(folder, kit, key):
         return {a: b[0] if b else None for a, b in p.items()}
     e = kit.get(key) or {q: "tex/%s__%s.jpg" % (key, q) for q in ("col", "nor", "rough")}      # ROCK-23 was added after the packing and is not in kit.json
     return {q: os.path.join(folder, e[q]) if e.get(q) and os.path.isfile(os.path.join(folder, e[q])) else None for q in ("col", "nor", "rough")}
+
+
+if __name__ == "__main__":
+    check()

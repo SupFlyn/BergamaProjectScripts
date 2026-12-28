@@ -138,13 +138,29 @@ def small(im, px=2048):
     return n
 
 
+def towards(nt, hexa, k, path, log):
+    """factor per channel that brings the mean of the colour picture to a wanted colour; grain, stains and roughness stay the maker's"""
+    lin = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
+    i = next((n.image for n in nt.nodes if n.bl_idname in IMAGES and n.image and re.search("basecolor|albedo|diffuse|color", n.image.filepath + n.image.name, re.I)), None)
+    if i is None:
+        log("FLAG orbx %s: no colour picture found, colour not changed" % os.path.basename(path))
+        return None
+    a = np.empty(i.size[0] * i.size[1] * 4, np.float32)
+    i.pixels.foreach_get(a)
+    a = a.reshape(-1, 4)[::37, :3]
+    mean = (a if i.is_float else lin(a)).mean(0)
+    f = lin(np.array([int(hexa[q:q + 2], 16) / 255 for q in (0, 2, 4)])) * k / np.maximum(mean, .002)
+    log("orbx %s: brought to %s x %.2f, factor %s" % (os.path.basename(path), hexa, k, np.round(f, 2).tolist()))
+    return tuple(float(q) for q in np.clip(f, .15, 4))
+
+
 def orbx_load(path, tile_m=None, uv_set=1, server=False, lift=1.0, lod=1024, edit=None, log=print):
     """-> material.  path: the .orbx (or a folder with project.ocs).  tile_m: width of the picture in metres on UVs in metres (box_uv).
     tile_m None: nothing touched, the size comes from the UVs of the mesh (use this one: with a number, colour and relief sat in different places on a wall, 28 Dec).
     uv_set: 1 = first UV layer.  lift: factor on the maker's displacement height (1 = untouched, 0 = no displacement: for bodies that are modelled).
     edit: (r, g, b) factor on the material's own colour picture
     lod: steps of the relief across the picture; the maker's 4096 for 14 materials filled an 8 GB card and the render stood still (28 Dec)"""
-    key = "orbx|%s|%.2f|%d|%.3f|%s" % ("".join("%02d" % (q * 99) for q in edit or ()), lift, uv_set, tile_m or 0, os.path.splitext(os.path.basename(path))[0])
+    key = "orbx|%s|%.2f|%d|%.3f|%s" % (("%s%02d" % (edit[0], edit[1] * 50) if edit and isinstance(edit[0], str) else "".join("%02d" % (q * 99) for q in edit or ())), lift, uv_set, tile_m or 0, os.path.splitext(os.path.basename(path))[0])
     if key[:63] in bpy.data.materials:
         return bpy.data.materials[key[:63]]
     if server:
@@ -177,6 +193,8 @@ def orbx_load(path, tile_m=None, uv_set=1, server=False, lift=1.0, lod=1024, edi
             continue
         d.inputs["Height"].default_value *= lift          # metres
         d.inputs["Level of detail"].default_value = "%dx%d" % (lod, lod)
+    if edit and isinstance(edit[0], str):                   # (mean colour, factor): measured on the material's own colour picture
+        edit = towards(nt, *edit, path, log)
     if edit:                                                # colour picture x factor, inside the maker's tree: grain, roughness and relief stay
         s = next((s for n in nt.nodes for s in n.inputs if s.is_linked and s.name.lower() in ("base color", "albedo", "albedo color", "diffuse")), None)
         if s is None:
