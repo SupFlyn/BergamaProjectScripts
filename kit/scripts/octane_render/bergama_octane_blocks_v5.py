@@ -265,7 +265,7 @@ def block():
                 if LIB and r.startswith("rock"):
                     rocks.append(o)
                 elif LIB and part == "stones":
-                    if not orbx(name[:11] if "cap" in name else name[:9], me, seen, True):
+                    if not orbx(name.split(".")[0], me, seen, True):
                         me.materials.append(plain(name, (.45, .42, .37), .85))
                 elif LIB and part == "site" and full in LT.ORBX and orbx(full, me, seen):
                     pass
@@ -322,11 +322,12 @@ def block():
 def orbx(role, me, seen, metres=False):
     """complete .orbx material on a mesh, nothing taken out or repainted: its size comes from the UVs alone, so colour and relief stay together"""
     aid, tile = LT.ORBX[role]
-    if aid not in seen:
+    key = (aid, metres)                                     # the 3D stones take the same material without its relief picture
+    if key not in seen:
         d = os.path.join(ROOT, "cached", "render_library_kit", "gsg", aid)
-        seen[aid] = OX.orbx_load(d, None, 1) if os.path.isdir(d) else None
-        log(("orbx %s: complete material" if seen[aid] else "FLAG orbx %s missing in the kit: baked picture used") % aid)
-    if not seen[aid]:
+        seen[key] = OX.orbx_load(d, None, 1, lift=0.0 if metres else 1.0) if os.path.isdir(d) else None
+        log(("orbx %s: complete material" if seen[key] else "FLAG orbx %s missing in the kit: baked picture used") % aid)
+    if not seen[key]:
         return False
     if metres:                                              # the 3D stones bring UVs in metres, each stone its own part of the picture
         uv = np.empty(len(me.loops) * 2, np.float32)
@@ -336,7 +337,7 @@ def orbx(role, me, seen, metres=False):
         while me.uv_layers:
             me.uv_layers.remove(me.uv_layers[0])
         box_uv(me, tile, along(me) if role == "bridge_road" else 0)
-    me.materials.append(seen[aid])
+    me.materials.append(seen[key])
     return True
 
 

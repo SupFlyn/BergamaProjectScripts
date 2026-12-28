@@ -130,7 +130,7 @@ def wet_line(sc, top_, cover, lift):
     V, F, k = [], [], 0
     r = np.random.default_rng(5)
     for o in sc.objects:
-        if o.type != "MESH" or not o.name.startswith(("site__bank", "site__soil", "site__ground", "site__riverbed", "site__quay", "site__step", "site__terrace", "site__kerb", "site__rock", "site__lawn", "site__meadow")):
+        if o.type != "MESH" or not o.name.startswith(("site__bank", "site__soil", "site__ground", "site__riverbed", "site__quay", "site__step", "site__terrace", "site__kerb", "site__rock", "site__lawn", "site__meadow", "site__wall", "stones__a", "stones__b", "stones__c")):
             continue
         b = bmesh.new()                                     # big faces of walls and steps are cut along the two edges of the wet line
         b.from_mesh(o.data)
