@@ -29,23 +29,29 @@ ORBX = {
 # ONE MATERIAL PER ELEMENT, in every picture.  Aras 28 Dec: "if a material is linked to a paving that material is gonna be in the just paving nothing else", "every single material shouldn't be too close they need to be distunguishable"
 # element: (material, picture width in metres, mean colour it is brought to inside the .orbx or None = the maker's own, roles of the scenes).  Colours are our choice; check() measures how far apart they are
 ELEMENT = {
-    "road paving": ("gsg_Concrete_Greige_Variable_Surface_Concrete_01", 3.0, "CFC9BF", ("quay", "paving")), "small pavers": ("gsg_Concrete_Tan_Smooth_Concrete", 2.0, "A46A4A", ("pavers",)),
+    "road paving": ("gsg_Concrete_Greige_Variable_Surface_Concrete_01", 3.0, "CFC9BF", ("quay", "paving")), "small pavers": ("gsg_Concrete_Tan_Smooth_Concrete", 2.0, "9A7A5C", ("pavers",)),
     "terrace": ("gsg_Concrete_Greige_Smooth_Concrete", 3.0, "6F6A64", ("terrace",)), "steps": ("gsg_Concrete_Grey_Patina_Smooth_Concrete_01", 3.0, "CCD6DE", ("step",)),
-    "kerb": ("gsg_Concrete_Grey_Smooth_Concrete_01", 2.0, "54585E", ("kerb",)), "cycle path": ("gsg_ModernSurface_Concrete_Pastel_Pink", 2.0, "D9997B", ("cycle",)),
+    "kerb": ("gsg_Concrete_Grey_Smooth_Concrete_01", 2.0, "54585E", ("kerb",)), "cycle path": ("gsg_ModernSurface_Concrete_Pastel_Pink", 2.0, "C98F78", ("cycle",)),
     "car road": ("gsg_Everyday_Asphalt_01", 2.5, "3A3C3F", ("asphalt",)), "river wall": ("gsg_PatternedConcrete_Boardform_Concrete_01", 3.0, "8C837E", ("wall",)),
-    "gravel path": ("gsg_Gravel_White_Sandy_Gravel", 1.5, "BFA25F", ("path",)), "concrete": ("gsg_Concrete_Ash_Worn_Concrete_01", 3.0, "A7ACA8", ("concrete",)), "river bed": ("gsg_Everyday_Concrete_17", 3.4, "52523A", ("riverbed",)),
-    "deck": ("gsg_WhiteOakWood_Raw_White_Oak_01", 1.6, "C08C50", ("deck",)), "timber": ("gsg_UnfinishedWood_White_Oak_Unfinished_01", 1.6, "6B4A33", ("timber",)), "bridge road": ("gsg_Everyday_Rock_04", 2.0, "7D6558", ("bridge_road",)),
+    "gravel path": ("gsg_Gravel_White_Sandy_Gravel", 1.5, "B9A965", ("path",)), "concrete": ("gsg_Concrete_Ash_Worn_Concrete_01", 3.0, "A7ACA8", ("concrete",)), "river bed": ("gsg_Gravel_Sandy_Limestone_Pebbles", 3.0, "5E5246", ("riverbed",)),
+    "deck": ("gsg_WhiteOakWood_Raw_White_Oak_01", 1.6, "C39B69", ("deck",)), "timber": ("gsg_UnfinishedWood_White_Oak_Unfinished_01", 1.6, "6B4A33", ("timber",)), "bridge road": ("gsg_Everyday_Rock_04", 2.0, "7D6558", ("bridge_road",)),
     # inside the buildings
     "inside floor": ("gsg_Concrete_Ash_Light_Trowel_Concrete", 3.0, "B9A898", ("in_floor",)), "inside walls": ("gsg_TexturedPlaster_Plaster_Light_Stucco", 2.0, "F1EEE8", ("in_plaster",)),
-    "inside ceiling": ("gsg_WoodFlooring_Oak_Wood_Planks_Light_02", 2.4, "E3CBA3", ("in_ceiling",)), "inside timber": ("gsg_WhiteOakWood_Raw_White_Oak_02", 1.6, "A5683A", ("in_timber",))}
+    "inside ceiling": ("gsg_WoodFlooring_Oak_Wood_Planks_Light_02", 2.4, "E3CBA3", ("in_ceiling",)), "inside timber": ("gsg_WhiteOakWood_Raw_White_Oak_02", 1.6, "9A6E45", ("in_timber",))}
 TONES = {"quay", "terrace", "paving", "pavers"}             # single slabs in three tones of the same material
 GOAL = {}                                                   # role -> (mean colour, brightness factor)
 for _m, _w, _h, _roles in ELEMENT.values():
     for _r in _roles:
         ORBX.pop(_r, None) if _r == "deck" else ORBX.__setitem__(_r, (_m, _w))      # the deck has its dark gaps from the bake, its boards are stones__deck
         ORBX["stones__" + _r], GOAL[_r] = (_m, _w), (_h, 1.0)
-        for _q, _k in (("", 1.0),) + ((("_2", .90), ("_3", 1.05)) if _r in TONES else ()):
+        for _q, _k in (("", 1.0),) + ((("_2", .79), ("_3", 1.11)) if _r in ("quay", "paving") else (("_2", .76), ("_3", 1.13)) if _r in TONES else ()):
             ORBX["stones__" + _r + _q], GOAL["stones__" + _r + _q] = (_m, _w), (_h, _k)
+# the light of the river pictures lightens and greys every colour (measured on lawn seats version 1, 28 Dec): these means inside the .orbx give the colour of the table IN THE PICTURE
+SEEN = {"quay": "DCC8AF", "paving": "DCC8AF", "cycle": "9A6450", "pavers": "74583B", "deck": "AA8048"}
+for _k, (_h, _f) in list(GOAL.items()):
+    _r = _k.replace("stones__", "").rsplit("_", 1)[0] if _k[-2:] in ("_2", "_3") else _k.replace("stones__", "")
+    GOAL[_k] = (SEEN.get(_r, _h), _f)
+TREE_AS = {"i1_lawn_seats": {"tree_willow": "plane"}}      # the library's willow looks like a conifer from above; on the lawn a plane tree
 EDIT = GOAL                                                 # orbx_load brings the material's own colour picture to this mean
 
 
@@ -84,7 +90,7 @@ BOULDER = ("rd_ROCKGROUND-04", 2.3)                        # surface of the big 
 MOSS = ("4F5A2B", .9)                                      # as dark as the moss in the rock picture
 RUSH = ["btq_Grass_Juncus-acutus_%s%s" % (q, _A) for q in "BCE"]
 TREES = {"plane": ["cgx_54_31", "cgx_54_32"], "willow": ["cgx_67_37", "cgx_67_39", "cgx_67_40"], "ash": ["cgx_72_29"], "tamarisk": ["cgx_54_41"], "olive": ["btq_Tree_Olea-europaea_%s_summer" % q for q in "ABCDE"]}
-STONES = ["btq_Rock_Sandstone-Photoscan_%s%s" % (q, _A) for q in "ABCDEF"] + ["btq_Rock_Granite-Photoscan_%s%s" % (q, _A) for q in "ACDF"]
+STONES = ["btq_Rock_Sandstone-Photoscan_%s%s" % (q, _A) for q in "ACDEF"] + ["btq_Rock_Granite-Photoscan_%s%s" % (q, _A) for q in "D"]      # left out, moss or green in their own picture: Sandstone B, Granite A C F (Aras 28 Dec: "dry areas cant be covered with moss")
 PEBBLES = ["btq_Rock_Pebble_%s%s" % (q, _A) for q in "ABCDE"]
 
 

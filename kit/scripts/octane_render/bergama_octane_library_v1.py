@@ -129,7 +129,7 @@ class Lib:
             edge += np.sin(f * t + r.rand() * 6.28 + 5 * np.sin(np.arange(h) / h * f * .8 + r.rand() * 6.28)[:, None]) / f ** .7
         edge *= .11 / edge.std()
         q = np.clip((MOSS_END - v - edge) / (MOSS_END - MOSS_FULL) + .15, 0, 1)
-        q = q * q * (3 - 2 * q)
+        q = q * q * (3 - 2 * q) * np.clip((1 - v) / .2, 0, 1)      # nothing at the dry top, also where the edge runs high
         q = 1 - q if stone else q
         i = bpy.data.images.new("share", n, h, alpha=False, is_data=True)
         i.pixels.foreach_set(np.repeat(q[..., None], 4, 2).astype(np.float32).ravel())

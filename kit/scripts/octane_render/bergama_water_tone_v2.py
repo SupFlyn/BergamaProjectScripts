@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bergama_unreal_tone_v1 as U
 import bergama_block_tone_v1 as T
 KEY, MODE = sys.argv[1:3]
-SHADE = .28
+SHADE = float(sys.argv[4]) if len(sys.argv) > 4 else .28      # clear water (v5): about .05, its shadows are real
 MIR = float(sys.argv[3]) if len(sys.argv) > 3 else 2.0
 W = os.path.join(T.ROOT, "output", "bergama_octane", "water")
 f = lambda n: np.load(os.path.join(W, "%s_%s_%s.npy" % (KEY, MODE, n))).astype(np.float64)

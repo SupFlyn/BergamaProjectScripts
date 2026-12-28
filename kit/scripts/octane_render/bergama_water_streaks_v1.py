@@ -65,6 +65,6 @@ def marks(dry, u, v, n=2048, reach=1.3, tail=1.1):
     streak = line / np.sqrt((gx * gx + gy * gy)[~dry & (sp < 5 * mid)].mean())
     lace = 1 - np.abs(grain(8, .05, n)) * 1.3                                                    # thin threads, open between them
     foam = soft(foam, 1.0)
-    cover = sst(.35, .85, foam * .95 + .28 * lace + .08 * line) * sst(.05, .30, foam) * .55
+    cover = soft(sst(.42, 1.05, foam * .95 + .28 * lace + .08 * line) * sst(.05, .40, foam), 1.2) * .34      # fewer and softer than before (28 Dec)
     edge = np.minimum(np.minimum(X, n - 1 - X), np.minimum(Y, n - 1 - Y)) / px                   # the cut faces of the block are no stones: no foam within half a metre
     return streak.astype(np.float32), (cover * sst(.4, .8, edge) * ~dry).astype(np.float32)

@@ -22,13 +22,13 @@ import bergama_orbx_v1 as OX
 DAY = {"sky": ("kloofendal_calm2_puresky_4k.hdr", 0.0), "sun": (183.0, 13.0), "seen": ("kloofendal_48d_partly_cloudy_puresky", (0.90, 1.05, 1.0), None)}
 NEW = {"n6_cafe_lib": dict(DAY, model="Guideline_N6_v18", offset=(7, -30), cam=(29.60, 12.40, 5.10, 16.00, 5.50), lens=20, shift=-0.0094, px=(2277, 1070), life="", hall="1.4", near=26.0, fill=1.0, own_trees="cafe",
        chair="cgx_48_27",
-       sit=[(19.11, 41.70), (19.11, 42.70), (16.00, 35.60), (17.20, 35.60), (16.68, 32.17), (17.32, 31.02), (19.62, 32.17), (16.00, 43.40), (6.40, 41.80), (7.30, 42.70), (7.30, 35.00)],      # chairs with a guest
-       walk=[(18.3, 38.9, 5.0), (9.6, 38.3, 180.0)],         # x, y, direction
+       sit=[(19.11, 41.70), (19.11, 42.70), (16.00, 35.60), (17.20, 35.60), (16.68, 32.17), (17.32, 31.02), (19.62, 32.17), (6.40, 41.80), (7.30, 42.70), (7.30, 35.00)],      # chairs with a guest
+       walk=[(18.3, 38.9, 5.0, "job_cafe_tray"), (9.6, 38.3, 180.0)],         # x, y, direction
        lamps=[(19.6, 42.2), (22.3, 42.2), (16.6, 33.6), (16.6, 35.6), (16.6, 41.6), (16.6, 43.4), (17.0, 31.6), (19.3, 31.6), (20.2, 34.6), (21.8, 34.6)],
        pots=[("cgx_60_12", 15.75, 30.75, 20), ("cgx_60_14", 15.72, 47.1, 200), ("cgx_60_12", 25.3, 30.75, 110)])}
 VIEW, MODE = _A
 V = NEW[VIEW]
-SPP = {"test": 160, "final": 900}.get(MODE, 16)
+SPP = {"test": 64, "final": 900}.get(MODE, 16)
 W, HT = (1600, round(1600 * V["px"][1] / V["px"][0])) if MODE != "final" else V["px"]
 KIT_DIR = os.path.join(ROOT, "cached", "render_library_kit")
 Z0 = 0.0
@@ -56,13 +56,20 @@ def surf(role):
             MATS[role] = BL["plain"]("in_" + role, srgb_lin(h), r, m)
         elif role == "lawn":
             m, nt, u = BL["tree"]("in_lawn")
-            nt.links.new(BL["pic"](nt, LT.pictures(KIT_DIR, LIB.kit, LT.ROLES["lawn"][0])["col"], False).outputs["Texture out"], u.inputs["Albedo"])
+            k, c = nt.nodes.new("OctaneMultiplyTexture"), nt.nodes.new("OctaneRGBColor")      # darker and less green than the picture: its reflection coloured the whole ceiling
+            c.a_value = (.50, .46, .48)
+            nt.links.new(BL["pic"](nt, LT.pictures(KIT_DIR, LIB.kit, LT.ROLES["lawn"][0])["col"], False).outputs["Texture out"], k.inputs["Texture 1"]); nt.links.new(c.outputs[0], k.inputs["Texture 2"])
+            nt.links.new(k.outputs[0], u.inputs["Albedo"])
             u.inputs["Specular"].default_value = 0.05
             MATS[role] = m
         else:
             d = os.path.join(KIT_DIR, "gsg", LT.ORBX[role][0])
             if os.path.isdir(d):
                 MATS[role] = OX.orbx_load(d, None, 1, lift=0.0, edit=LT.GOAL.get(role), log=log)
+                if role == "in_floor":                      # worn smooth: the relief of the trowel looked like broken plaster in the low sun
+                    nt = MATS[role].node_tree
+                    for l in [l for l in nt.links if l.to_socket.name in ("Normal", "Bump")]:
+                        nt.links.remove(l)
             else:
                 log("FLAG material %s missing in the kit" % LT.ORBX[role][0])
                 MATS[role] = BL["plain"]("in_" + role, srgb_lin(LT.GOAL[role][0]), .7, 0)
@@ -92,8 +99,10 @@ def put(me, x, y, z, deg=0.0, scale=(1, 1, 1), name="in"):
     return o
 
 
-def building():
-    gone, used = {}, {}
+def building(J):
+    import bmesh
+    gone, used, split = {}, {}, [0, 0]
+    halls = [r["poly"] for r in J["rooms"] if abs(r["z0"] - Z0) < .4]
     for o in C1["load"](os.path.join(IFC, V["model"] + ".glb")):
         cls, _, sf = o.name.partition("__")
         cls, sl = cls.split("@")[0], sf.lower().replace("_", " ")
@@ -107,7 +116,27 @@ def building():
             log("FLAG no surface for %s" % o.name)
             role = "in_plaster"
         used.setdefault(role, set()).add(cls + " " + sf)
+        if role == "in_floor":                              # cut along the walls of the rooms, so that the terrace ends where the glass stands
+            me = o.data
+            me.transform(o.matrix_world); o.matrix_world = Matrix()
+            zz = [v.co.z for v in me.vertices]
+            if min(zz) < Z0 + .4 and max(zz) > Z0 - .4:
+                b = bmesh.new(); b.from_mesh(me)
+                for q in halls:
+                    for i in range(len(q)):
+                        (ax, ay), (bx, by) = q[i][:2], q[i - 1][:2]
+                        if math.hypot(bx - ax, by - ay) > .5:
+                            f = [f for f in b.faces if f.normal.z > .5]
+                            bmesh.ops.bisect_plane(b, geom=f + list({e for g in f for e in g.edges}) + list({v for g in f for v in g.verts}), plane_co=(ax, ay, 0), plane_no=(by - ay, ax - bx, 0))
+                b.to_mesh(me); b.free()
         dress(o, role)
+        if role == "in_floor":                              # the same tile outside the rooms is the terrace: a material of its own
+            me = o.data
+            me.materials.append(surf("terrace"))
+            out = [int(abs(p.center.z - Z0) < .4 and not any(inside(p.center[:2], q) for q in halls)) for p in me.polygons]
+            me.polygons.foreach_set("material_index", out)
+            split[0] += len(out) - sum(out); split[1] += sum(out)
+    log("floor faces inside %d, on the terrace %d" % tuple(split))
     log("building %s; replaced by library models: %s" % (V["model"], ", ".join(sorted(gone))))
     for r, q in sorted(used.items()):
         log("  %s <- %s" % (r, "; ".join(sorted(q))[:260]))
@@ -155,8 +184,8 @@ def guests(chairs):
     cast = cast["people"] if isinstance(cast, dict) else cast
     used, out = {}, []
 
-    def one(role, want, x, y, z, face, table=False):
-        L = [c for c in cast if c["role"] == role]
+    def one(role, want, x, y, z, face, table=False, key=None):
+        L = [c for c in cast if c["key"] == key] if key else [c for c in cast if c["role"] == role and c.get("job") in (None, "student") and c.get("act") != "wade"]
         if not L:
             log("FLAG no person for " + role)
             return
@@ -173,8 +202,8 @@ def guests(chairs):
         turn, h, z = chairs[k]
         one("sit", "FM"[i % 2], x, y, z + h, turn - 90, True)
         out.append((x, y))
-    for i, (x, y, a) in enumerate(V["walk"]):
-        one("walk", "MF"[i % 2], x, y, Z0, a)
+    for i, (x, y, a, *key) in enumerate(V["walk"]):
+        one("walk", "MF"[i % 2], x, y, Z0, a, key=key[0] if key else None)
     log("people: %d seated, %d walking, %d of them twice" % (len(out), len(V["walk"]), sum(q - 1 for q in used.values())))
     return out
 
@@ -238,6 +267,14 @@ def hanging():
     if not me:
         return
     lo, hi = box_of(me)
+    import bmesh
+    b = bmesh.new(); b.from_mesh(me)                        # only the wooden shade stays: ceiling plate, cable and the bulb holder, which looked like a hook, go
+    wood = {i for i, m in enumerate(me.materials) if re.search(r"_0[12]$", m.name.split(".")[0])} if any(re.search(r"35_49_0[12]", m.name) for m in me.materials) else set(range(len(me.materials)))
+    if len(wood) == len(me.materials):
+        log("FLAG lamp: parts not told apart, materials %s" % [m.name for m in me.materials])
+    bmesh.ops.delete(b, geom=[f for f in b.faces if f.material_index not in wood or min(v.co.z for v in f.verts) > hi[2] - .03], context="FACES")
+    top = max((v.co.z for f in b.faces for v in f.verts), default=hi[2])
+    b.to_mesh(me); b.free()
     bpy.context.view_layer.update()
     dg = bpy.context.evaluated_depsgraph_get()
     for x, y in V["lamps"]:
@@ -247,11 +284,11 @@ def hanging():
             log("FLAG no ceiling above the lamp at %.1f, %.1f" % (x, y))
             continue
         put(me, x, y, z - lo[2], 0, name="lamp")
-        end = z + float(hi[2] - lo[2]) - .01
+        end = z + float(top - lo[2]) - .01
         if p.z > end:
             bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=.003, depth=p.z - end, location=(x, y, (p.z + end) / 2))
             bpy.context.object.data.materials.append(surf("dark"))
-        lamp("lamps", (x, y, z - .05), 700.0, .05)
+        lamp("lamps", (x, y, z + .10), 700.0, .03)          # inside the shade: below it the panes mirrored a white ball
         n += 1
     log("hanging lamps: %d" % n)
 
@@ -280,12 +317,12 @@ def outside(J, eye):
         n[q["lib"]] = n.get(q["lib"], 0) + 1
     x, y, _z, tx, ty = V["cam"]
     a0, (x0, y0), (x1, y1) = math.atan2(ty - y, tx - x), J["lo"][:2], J["hi"][:2]
-    for _ in range(9000):                                   # meadow before the terrace
-        d, a = 14 + 50 * rnd.random() ** 1.3, a0 + rnd.uniform(-.95, .95)
+    for _ in range(34000):                                   # meadow before the terrace
+        d, a = 12 + 58 * rnd.random() ** 1.1, a0 + rnd.uniform(-.95, .95)
         px, py = eye[0] + d * math.cos(a), eye[1] + d * math.sin(a)
         if x0 - .3 < px < x1 + .3 and y0 - .3 < py < y1 + .3:
             continue
-        place(G_, px, py, rnd.uniform(.18, .5))
+        place(G_, px, py, rnd.uniform(.25, .6))
         n["grass"] = n.get("grass", 0) + 1
     for nm, L in P.items():
         BL["spread"](col, bpy.data.meshes[nm], L)
@@ -307,7 +344,7 @@ def main():
     k, eye = camera(sc)
     J = json.load(open(os.path.join(IFC, V["model"] + ".rooms.json"), encoding="utf-8"))
     Z0 = next(r["z0"] for r in J["rooms"] if r["name"] == V["hall"])
-    building()
+    building(J)
     outside(J, eye)
     tables, chairs = furniture(J, eye)
     things(tables, guests(chairs))
@@ -320,7 +357,7 @@ def main():
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, VIEW + ".blend"))
     if MODE == "build":
         return
-    for g in SOCK:                                          # each lamp group alone; strength and colour are set in the tone step
+    for g in [q for q in SOCK if q != "rooms"]:             # each lamp group alone; strength and colour are set in the tone step
         for h, L in SOCK.items():
             for q, v in L:
                 q.default_value = v if h == g else 0.0
