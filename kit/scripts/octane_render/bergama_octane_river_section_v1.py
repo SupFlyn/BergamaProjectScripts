@@ -6,7 +6,7 @@ Then    python bergama_house_tone_v1.py river_section <mode>        -> transpare
 Needs   cached/render_outdoor/outdoor_river_section.npz + .json (bergama_river_section_pack_v1.py), the library kit; bergama_octane_outdoor_v1.py and what it needs beside it
 Works when output/bergama_octane/house/<view>_<mode>.txt has no FLAG line.
 True scale, no height stretched.  River, bank, steps, paving, trees, plants of the park stand where site file 27b has them.  Choices of this script: people, plants in the soil pockets, tufts of grass, light of 25 September 16:00 (sun 33 degrees high, compass 236).
-Water here is only a STAND-IN and the ramp has no stones yet: both come from the river piece of the outdoor renders once Aras has chosen the water; a final stops until then."""
+Stones, water, foam: bergama_river_piece_v1.py (shallow water simulation, about 3 minutes the first time, kept in cached/render_outdoor).  A final stops until WATER is True = Aras has chosen the look."""
 import os, sys
 _D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _D)
@@ -16,7 +16,10 @@ _T3 = open(os.path.join(_D, "bergama_octane_outdoor_v1.py"), encoding="utf-8").r
 exec(compile(_T3[:_T3.index('\nif __name__ == "__main__":\n    try:')], "bergama_octane_outdoor_v1.py", "exec"), globals())
 sys.argv = _P
 
+import bergama_river_piece_v1 as RP
+
 VIEW, MODE = _Q
+LOOK, WATER = "all", False                                  # look of the water in bergama_river_piece_v1.py; WATER True once Aras has chosen it
 FAR = 900.0                                                 # a long lens from far away: practically no perspective, as in the other blocks
 SEC = {"river_section": {"mid": (-1.0, 0.0, 11.9), "wide": 58.0, "high": 18.0, "px": (5460, 2680)},      # mid = the point of the cut plane in the middle of the picture, wide = metres across
        "river_section_near": {"mid": (-9.0, 0.0, 1.5), "wide": 9.0, "high": 14.0, "px": (3600, 1800)}}[VIEW]
@@ -105,21 +108,6 @@ def bed(x):
     return float(np.interp(x, BED[0], BED[1]))
 
 
-def stand_in():
-    """flat water 15 cm over the concrete with its cut face; replaced by the river piece"""
-    X, q = np.linspace(-26, 26, 209), []
-    for a, b in zip(X[:-1], X[1:]):
-        for y0, y1 in zip(np.arange(0, 32, 1.0), np.arange(1, 33, 1.0)):
-            if any("riverbed" in top_at(x, min(y, 45))[1] for x in (a + .1, b - .1) for y in (y0 + .05, y1 - .05)):      # runs on under the steps
-                q += [[(a, y0, bed(a) + .15), (b, y0, bed(b) + .15), (b, y1, bed(b) + .15), (a, y1, bed(a) + .15)]]
-        q += [[(a, -.012, bed(a)), (b, -.012, bed(b)), (b, -.012, bed(b) + .15), (a, -.012, bed(a) + .15)]]
-    me = bpy.data.meshes.new("WATER")
-    me.from_pydata([p for f in q for p in f], [], [tuple(range(4 * i, 4 * i + 4)) for i in range(len(q))])
-    o = bpy.data.objects.new("WATER", me)
-    bpy.context.scene.collection.objects.link(o)
-    return o
-
-
 # ---- scene
 def green():
     P, col, n, rnd = BL["PUT"], bpy.data.collections.new("plants"), {}, random.Random(11)
@@ -163,6 +151,8 @@ def green():
 def main():
     global BL, LIB, F_, BED
     os.makedirs(OUT, exist_ok=True)
+    if MODE == "final" and not WATER:
+        raise RuntimeError("the final waits: the water look is not chosen yet")
     F_ = json.load(open(os.path.join(PACK, "outdoor_river_section.json"), encoding="utf-8"))
     Z = np.load(os.path.join(PACK, "outdoor_river_section.npz"))
     BED = Z["bed_x"], Z["bed_z"]
@@ -182,11 +172,8 @@ def main():
     around()
     bpy.context.view_layer.update()
     P = places()
-    water = stand_in()
-    log(("FLAG " if MODE == "final" else "") + "water: flat stand-in, ramp without stones")
-    if MODE == "final":
-        raise RuntimeError("the final waits for the river piece")
-    water.data.materials.append(BL["plain"]("water_stand_in", srgb_lin("334546"), .03, 0))
+    near = {"eye": (-9.0, .5)} if VIEW.endswith("near") else {"eye": (0.0, 0.0), "faces": (700, 700), "pebbles": 0}
+    RP.river(globals(), F_["pockets"], os.path.join(PACK, VIEW + "_flow.npz"), look=LOOK, **near)
     n = 0
     for key, x, y, z, t in P:
         me = LIB.load(key)
