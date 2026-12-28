@@ -12,9 +12,16 @@ from shapely.affinity import affine_transform
 from shapely.ops import unary_union
 
 SRC = sys.argv[1]
-HALF, GAP, LOW = 12.0, .011, 54.6                           # block edge, half a joint, nothing below the river bed
+PAV = (.20, .10)
+# ground: length, width of a piece along the longest free edge of its surface, joint (m).  Boards as in the drawing (14 cm, 1 cm joint, 4.2 m); pavers = the pattern of their .orbx picture, so every block shows one paver of the original;
+# strip = pieces across a narrow band, cut square to it.  Sizes of slabs, kerbs, steps and path are our choice, no survey
+PAVE = {"quay": (1.0, .5, .016), "terrace": (1.2, .6, .016), "step": (1.5, 9.0, .010), "paving": (1.0, .5, .012), "deck": (4.2, .15, .010), "pavers": PAV + (.008,), "bridge_road": ("setts", .115, .014), "kerb": ("strip", 1.0, .010), "cycle": ("strip", 3.0, .012), "wall": ("strip", 1.5, .010)}
+# Aras 28 Dec: "Make the indivual parts of the bridge more uneven like in reallife also apply to ground": height +- m, tilt +- (m per m), turn +- degrees, worn edge m.  The old bridge road most, new paving and boards less (our choice)
+UNEVEN = {"bridge_road": (.007, .045, 2.5, .012), "pavers": (.0035, .018, .9, .003), "quay": (.0035, .006, .25, .004), "terrace": (.003, .005, .2, .004), "paving": (.0035, .006, .25, .004), "kerb": (.004, .006, .4, .005), "step": (.002, .002, 0, .003), "deck": (.0018, .004, .08, .0015), "cycle": (.002, .001, 0, .002), "wall": (.003, .002, 0, .003)}
+RAISE = .015                                                # all pieces alike, so that neighbours stay level
+HALF, GAP, LOW = 12.0, .011, json.load(open(os.path.join(SRC, "scene.json"), encoding="utf-8"))["lowest_bed"] - .2                           # block edge, half a joint, nothing below the river bed
 R = np.random.default_rng(7)
-OUT = {k: [[], [], []] for k in ("stones__a", "stones__b", "stones__c", "stones__cap", "stones__quay", "stones__terrace")}      # points, UVs, triangles
+OUT = {k: [[], [], []] for k in ("stones__a", "stones__b", "stones__c", "stones__cap", *("stones__" + r for r in PAVE))}      # points, UVs, triangles
 
 
 def glb(path):
@@ -34,6 +41,81 @@ def glb(path):
     return out
 
 
+def ears(P):
+    """triangles of an outline by cutting ears"""
+    I, out = list(range(len(P))), []
+    x = lambda a, b, c: (P[b, 0] - P[a, 0]) * (P[c, 1] - P[a, 1]) - (P[b, 1] - P[a, 1]) * (P[c, 0] - P[a, 0])
+    while len(I) > 3:
+        n = len(I)
+        for m in range(n):
+            a, b, c = I[m - 1], I[m], I[(m + 1) % n]
+            if x(a, b, c) > 1e-12 and not any(x(a, b, d) >= 0 and x(b, c, d) >= 0 and x(c, a, d) >= 0 for d in I if d not in (a, b, c)):
+                break
+        else:
+            m = 0
+        out.append((I[m - 1], I[m], I[(m + 1) % n])); I.pop(m)
+    return np.array(out + [tuple(I)])
+
+
+def small(p, frame, name, joint, ground, whole):
+    """paver or board: flat block with a fine bevel, few faces; whole = shows its own place of the picture"""
+    o, u, v, n = frame
+    q = max(polys(p.buffer(-joint / 2, join_style=2)), key=lambda a: a.area, default=None)
+    if q is None or q.area < 4e-4:
+        return 0
+    P = np.array(shapely.geometry.polygon.orient(q.simplify(.001), 1.0).exterior.coords[:-1])
+    if len(P) < 3:
+        return 0
+    t = np.roll(P, -1, 0) - np.roll(P, 1, 0)
+    t /= np.maximum(np.linalg.norm(t, axis=1, keepdims=True), 1e-9)
+    inn, k = np.stack([-t[:, 1], t[:, 0]], 1), len(P)
+    high, lean, deg, worn = UNEVEN[name[8:]]
+    P = turned(P + inn * R.random((k, 1)) * worn, P.mean(0), deg)
+    e = inn * (.4 + .9 * R.random((k, 1))) * max(worn, .002)      # bevel, at every corner another one
+    q = np.concatenate([P, P, P + e])
+    c = P.mean(0)
+    z = np.concatenate([np.full(k, -.012), RAISE - (.4 + .8 * R.random(k)) * max(worn, .002), np.full(k, RAISE)]) + R.uniform(-1, 1) * high
+    tilt = (R.random(2) - .5) * 2 * lean
+    pts = np.column_stack([q, z + ground(q) + (q - c) @ tilt])
+    a = np.arange(k); b = (a + 1) % k
+    tri = [np.concatenate([np.stack([a + i * k, b + i * k, b + (i + 1) * k], 1), np.stack([a + i * k, b + (i + 1) * k, a + (i + 1) * k], 1)]) for i in range(2)]
+    tri.append(ears(q[2 * k:]) + 2 * k)
+    tri = np.concatenate(tri)
+    X = o + pts[:, :1] * u + pts[:, 1:2] * v + pts[:, 2:] * n
+    X[:, :2] = np.clip(X[:, :2], -HALF + .002, HALF - .002)
+    uv = q + np.concatenate([inn * .012, inn * .002, inn * 0])
+    if not whole:
+        uv = (uv if R.random() < .5 else -uv) + R.random(2) * 10
+    g = OUT[name]
+    g[2].append(tri + sum(len(w) for w in g[0])); g[0].append(X); g[1].append(uv)
+    return 1
+
+
+def band(area, step):
+    """a narrow band cut every step metres, square to its direction"""
+    w = 2 * area.area / area.length
+    x0, y0, x1, y1 = area.bounds
+    d = max(w / 6, .03)
+    for back in (.40, .30, .15, 0):
+        g = np.stack(np.meshgrid(np.arange(x0, x1, d), np.arange(y0, y1, d)), -1).reshape(-1, 2)
+        g = g[shapely.contains_xy(area.buffer(-back * w), g)]
+        if len(g) > area.length / step:
+            break
+    if len(g) < 2:
+        return [area]
+    P = [g[((g - g.mean(0)) ** 2).sum(1).argmax()]]          # one end; from there always the nearest place that is a step away from all others
+    while True:
+        e = np.linalg.norm(g[:, None] - np.array(P)[None], axis=2)
+        ok = e.min(1) >= step
+        if not ok.any():
+            break
+        P.append(g[ok][e[ok].min(1).argmin()])
+    if len(P) < 2:
+        return [area]
+    V = shapely.voronoi_polygons(shapely.MultiPoint(P), extend_to=area)
+    return [c for q in V.geoms for c in polys(q.intersection(area)) if c.area > .3 * step * w or c.area > .01]
+
+
 def polys(g):
     return [g] if g.geom_type == "Polygon" else [q for q in getattr(g, "geoms", []) if q.geom_type == "Polygon"]
 
@@ -41,13 +123,22 @@ def polys(g):
 def ring(p, step=.05):
     """outline with worn corners, evenly spaced, anticlockwise"""
     q = p.buffer(-GAP, join_style=2)
-    r = .022 + .02 * R.random()
+    r = .015 + .05 * R.random() ** 1.5
     q = max(polys(q.buffer(-r).buffer(r)), key=lambda a: a.area, default=None)
     if q is None or q.area < .008:
         return None
+    if R.random() < .35:                                    # a corner broken off
+        c = np.array(q.exterior.coords)[R.integers(len(q.exterior.coords))]
+        w = max(polys(q.difference(shapely.Point(c).buffer(R.uniform(.03, .07), quad_segs=2))), key=lambda a: a.area, default=q)
+        q = w if w.area > .7 * q.area else q
     e = shapely.geometry.polygon.orient(q, 1.0).exterior
     n = max(8, int(e.length / step))
     return np.array([e.interpolate(i / n, normalized=True).coords[0] for i in range(n)])
+
+
+def turned(P, c, deg):
+    a = np.radians(R.uniform(-1, 1) * deg)
+    return c + (P - c) @ np.array([[np.cos(a), np.sin(a)], [-np.sin(a), np.cos(a)]])
 
 
 def stone(p, frame, high, name, foot=-.01, ground=None):
@@ -60,24 +151,44 @@ def stone(p, frame, high, name, foot=-.01, ground=None):
     t /= np.maximum(np.linalg.norm(t, axis=1, keepdims=True), 1e-9)
     inn, c = np.stack([-t[:, 1], t[:, 0]], 1), P.mean(0)
     a_, b_ = (.008, .024) if ground is None else (.002, .006)
+    if ground is not None:
+        P = turned(P, c, UNEVEN[name[8:]][2]) + inn * np.sin(np.arange(len(P))[:, None] * 1.7 + 6 * R.random()) * .0015
     P = P + inn * (R.random((len(P), 1)) - .3) * a_         # chipped edges
     rows = [(P, foot), (P, high * .45), (P + inn * a_, high * .80), (P + inn * b_, high * .97)]
     Q = P + inn * b_
-    rows += [(c + (Q - c) * s, high * a) for s, a in (((.72, 1.05), (.42, 1.08), (.15, 1.08)) if ground is None else ((.6, 1), (.2, 1)))]
+    rows += [(c + (Q - c) * s, high * a) for s, a in (() if ground is None else ((.6, 1), (.2, 1)))]
     f1, f2, k = R.random(4) * 6, 9 + 8 * R.random(4), len(P)
-    tilt = (R.random(2) - .5) * .10
+    tilt = (R.random(2) - .5) * (.22 if ground is None else 2 * UNEVEN[name[8:]][1])
+    wave = lambda q: np.sin(q[:, 0] * f2[0] + f1[0]) * np.sin(q[:, 1] * f2[1] + f1[1]) * .011 + np.sin(q[:, 0] * 31 + f1[2]) * np.sin(q[:, 1] * 27 + f1[3]) * .005 + (q - c) @ tilt
     pts = []
     for i, (q, h) in enumerate(rows):
-        w = 0 if i == 0 or ground is not None else (np.sin(q[:, 0] * f2[0] + f1[0]) * np.sin(q[:, 1] * f2[1] + f1[1]) * .006 + np.sin(q[:, 0] * 31 + f1[2]) * np.sin(q[:, 1] * 27 + f1[3]) * .003 + (q - c) @ tilt) * (1 if i > 2 else .6)
+        w = (q - c) @ tilt if ground is not None else 0 if i == 0 else wave(q) * (1 if i > 2 else .6)
         pts.append(np.column_stack([q, h + w * np.ones(k)]))
-    pts = np.concatenate(pts + [np.array([[*c, high * (1.08 if ground is None else 1)]])])
+    if ground is None:                                      # rough face: a net of points inside the rim, about 6 cm apart
+        g = np.stack(np.meshgrid(np.arange(Q[:, 0].min(), Q[:, 0].max(), .06), np.arange(Q[:, 1].min(), Q[:, 1].max(), .06)), -1).reshape(-1, 2)
+        g = g + (R.random(g.shape) - .5) * .03
+        face = Polygon(Q).buffer(0)
+        g = g[shapely.contains_xy(face.buffer(-.022), g)]
+        rim = np.minimum(shapely.distance(shapely.points(g), face.boundary) / .08, 1) if len(g) else np.zeros(0)
+        pts.append(np.column_stack([g, high * (.97 + .10 * rim) + wave(g) + R.uniform(-.004, .004, len(g))]))
+        net = np.concatenate([Q, g])
+        at = {tuple(q): n_ for n_, q in enumerate(net.round(9).tolist())}
+        T_ = np.array([[at.get((round(x, 9), round(y, 9)), -1) for x, y in e.exterior.coords[:3]] for e in shapely.delaunay_triangles(shapely.MultiPoint(net)).geoms])
+        T_ = T_[(T_ >= 0).all(1)]
+        T_ = T_[shapely.contains_xy(face, net[T_].mean(1))]
+        q = net[T_]
+        turn_ = (q[:, 1, 0] - q[:, 0, 0]) * (q[:, 2, 1] - q[:, 0, 1]) - (q[:, 1, 1] - q[:, 0, 1]) * (q[:, 2, 0] - q[:, 0, 0]) < 0
+        T_[turn_] = T_[turn_][:, ::-1]
+        pts = np.concatenate(pts)
+    else:
+        pts = np.concatenate(pts + [np.array([[*c, high]])])
     a = np.arange(k)
     b = (a + 1) % k
     tri = [np.concatenate([np.stack([a + i * k, b + i * k, b + (i + 1) * k], 1), np.stack([a + i * k, b + (i + 1) * k, a + (i + 1) * k], 1)]) for i in range(len(rows) - 1)]
     j = (len(rows) - 1) * k
-    tri = np.concatenate(tri + [np.stack([a + j, b + j, np.full(k, len(rows) * k)], 1)])
+    tri = np.concatenate(tri + [T_ + j if ground is None else np.stack([a + j, b + j, np.full(k, len(rows) * k)], 1)])
     if ground is not None:
-        pts[:, 2] += ground(pts[:, :2]) + R.uniform(-.0015, .0015)      # no two slabs quite level
+        pts[:, 2] += ground(pts[:, :2]) + R.uniform(-1, 1) * UNEVEN[name[8:]][0]      # no two slabs quite level
     X = o + pts[:, :1] * u + pts[:, 1:2] * v + pts[:, 2:] * n
     X[:, :2] = np.clip(X[:, :2], -HALF + .002, HALF - .002)
     d = np.concatenate([np.full(k, -(high - foot)), np.full(k, -high * .55), np.full(k, -.01), np.zeros(len(pts) - 3 * k)])      # sides carry the picture on, without stretching
@@ -101,7 +212,7 @@ def tone():
 
 def warp(p):
     """courses that are not drawn with a ruler"""
-    f = lambda a: np.column_stack([a[:, 0] + .012 * np.sin(a[:, 1] * 9 + a[:, 0] * 2), a[:, 1] + .014 * np.sin(a[:, 0] * 1.9) + .008 * np.sin(a[:, 0] * 5.3 + a[:, 1] * 4)])
+    f = lambda a: np.column_stack([a[:, 0] + .018 * np.sin(a[:, 1] * 9 + a[:, 0] * 2), a[:, 1] + .024 * np.sin(a[:, 0] * 1.9) + .012 * np.sin(a[:, 0] * 5.3 + a[:, 1] * 4)])
     return shapely.transform(p.segmentize(.12), f)
 
 
@@ -112,11 +223,11 @@ def courses(area, frame):
     shapely.prepare(area)
     z, n = z0, 0
     while z < z1 - .02:
-        h = R.uniform(.20, .34)
+        h = R.uniform(.17, .38)
         h = z1 - z if z1 - z - h < .16 else h
         x = x0 - R.random() * .5
         while x < x1:
-            w = R.uniform(.28, .75)
+            w = R.uniform(.24, .85)
             parts = [box(x, z, x + w, z + h)]
             if h > .28 and w > .4 and R.random() < .18:     # now and then two flat stones instead of one
                 m = h * R.uniform(.4, .6)
@@ -124,7 +235,7 @@ def courses(area, frame):
             for q in parts:
                 for c in polys(warp(q).intersection(area)):
                     if c.area > .012:
-                        stone(c, frame, R.uniform(.025, .065), tone()); n += 1
+                        stone(c, frame, R.uniform(.02, .09), tone()); n += 1
             x += w
         z += h
     return n
@@ -212,7 +323,7 @@ def solve(T, P):
 
 
 HALF = max(np.abs(t[..., :2]).max() for t in SITE.values())
-for role, (lx, ly) in {"quay": (1.0, .5), "terrace": (1.2, .6)}.items():
+for role, (lx, ly, joint) in PAVE.items():
     T = SITE.get("site__" + role)
     if T is None:
         continue
@@ -238,12 +349,37 @@ for role, (lx, ly) in {"quay": (1.0, .5), "terrace": (1.2, .6)}.items():
         print("%s piece %.1f m2: slabs along an edge of %.1f m at %.0f deg" % (role, area.area, np.linalg.norm(b - a), np.degrees(np.arctan2(u[1], u[0])) % 180))
         shapely.prepare(area)
         x0, y0, x1, y1 = area.bounds
+        if lx == "strip":
+            for c in band(area, ly):
+                count += small(c, frame, "stones__" + role, joint, ground, False)
+            continue
+        if lx == "setts":                                   # old stone setts: courses and lengths change
+            y = y0
+            while y < y1:
+                h, x = ly * R.uniform(.8, 1.25), x0 - .2 * R.random()
+                while x < x1:
+                    w = R.uniform(.11, .25)
+                    q = box(x, y, x + w, y + h)
+                    if area.intersects(q):
+                        for c in [q] if area.contains(q) else polys(q.intersection(area)):
+                            if c.area > 1e-3:
+                                count += small(c, frame, "stones__" + role, joint, ground, False)
+                    x += w
+                y += h
+            continue
+        fine = role == "pavers"
         for r in range(int(np.floor(y0 / ly)), int(np.ceil(y1 / ly))):
+            off = R.random() if role == "deck" else .5 * (r % 2)
             for k in range(int(np.floor(x0 / lx)) - 1, int(np.ceil(x1 / lx)) + 1):
-                q = box((k + .5 * (r % 2)) * lx, r * ly, (k + 1 + .5 * (r % 2)) * lx, (r + 1) * ly)
-                for c in polys(q.intersection(area)):
-                    if c.area > .015:
-                        stone(c, frame, .015, "stones__" + role, 0, ground); count += 1
+                q = box((k + off) * lx, r * ly, (k + 1 + off) * lx, (r + 1) * ly)
+                if not area.intersects(q):
+                    continue
+                for c in [q] if area.contains(q) else polys(q.intersection(area)):
+                    if c.area > (8e-4 if fine or role == "deck" else .015):
+                        if role in ("quay", "terrace", "paving"):
+                            stone(c, frame, RAISE, "stones__" + role, 0, ground); count += 1
+                        else:
+                            count += small(c, frame, "stones__" + role, joint, ground, fine)
 
 # ---- glb: y up, as the other parts
 B, views, accs, meshes, nodes = b"", [], [], [], []

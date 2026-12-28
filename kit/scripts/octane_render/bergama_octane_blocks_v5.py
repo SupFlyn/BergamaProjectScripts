@@ -261,14 +261,17 @@ def block():
             else:
                 role = next((q for q in sorted(list(B["plain"]) + list(B["side"]), key=len, reverse=True) if r.startswith(q)), None)
                 gr = None if LIB else next((q for q in sorted(B["grain"], key=len, reverse=True) if r.startswith(q)), None)
-                full = "mortar" if role == "bridge" and os.path.isfile(os.path.join(SRC, "stones.glb")) else role or ("timber" if r.startswith("timber") else None)
+                cut3d = LIB and os.path.isfile(os.path.join(SRC, "stones.glb"))
+                full = "mortar" if role in ("bridge", "bridge_road", "pavers") and cut3d else "timber" if role == "deck" and cut3d else role or ("timber" if r.startswith("timber") else None)
                 if LIB and r.startswith("rock"):
                     rocks.append(o)
                 elif LIB and part == "stones":
                     if not orbx(name.split(".")[0], me, seen, True):
                         me.materials.append(plain(name, (.45, .42, .37), .85))
                 elif LIB and part == "site" and full in LT.ORBX and orbx(full, me, seen):
-                    pass
+                    if role == "deck" and cut3d:            # dark between the 3D boards
+                        me.materials.append(plain("deck_gap", srgb_lin("3A332C"), .9))
+                        me.polygons.foreach_set("material_index", [int(p_.normal.z > .9) for p_ in me.polygons])
                 elif gr:
                     seen["grain_" + gr] = seen.get("grain_" + gr) or grain(gr, B["grain"][gr])
                     me.materials.append(seen["grain_" + gr])
@@ -331,6 +334,7 @@ def people():
     cast, D = (json.load(open(q, encoding="utf-8")) for q in f)
     cast, D = cast["people"] if isinstance(cast, dict) else cast, D["blocks"][S["block"]]
     used, count, left, tables = {}, {}, {}, {}
+    up_ = .015 if os.path.isfile(os.path.join(SRC, "stones.glb")) else 0      # the 3D slabs lie this much higher
 
     def put(key, x, y, z, deg, lean=0.0):
         me = LIB.load(key)
@@ -349,16 +353,16 @@ def people():
         table = p["role"] == "sit_table"
         c = min(L, key=lambda c: (used.get(c["key"], 0), r == "sit" and bool(c.get("table")) != table, c["sex"][0].upper() not in (p["sex"], {"W": "F"}.get(p["sex"])), (L.index(c) * 7 + i * 5 + len(S["block"])) % 11))
         used[c["key"]] = used.get(c["key"], 0) + 1
-        put(c["key"], p["x"], p["y"], p["z"], p["facing_deg"])
+        put(c["key"], p["x"], p["y"], p["z"] + up_, p["facing_deg"])
         if table:
-            a, z = math.radians(p["facing_deg"]), p["z"] - (p["seat_height_above_feet_m"] or .46)
+            a, z = math.radians(p["facing_deg"]), p["z"] - (p["seat_height_above_feet_m"] or .46) + up_
             put("cgx_99_17", p["x"], p["y"], z, p["facing_deg"])
             tables.setdefault((p["group"], p["group"] is None and i), []).append((p["x"] + .8 * math.cos(a), p["y"] + .8 * math.sin(a), z))
     for L in tables.values():
         put("cgx_99_15", *np.mean(L, 0), 0)
     for b in D["bicycles"]:
         if b.get("rider_id") is None:
-            put("veh_Bicycle", b["x"], b["y"], b["z"], b["facing_deg"], b.get("lean_deg") or 0)
+            put("veh_Bicycle", b["x"], b["y"], b["z"] + up_, b["facing_deg"], b.get("lean_deg") or 0)
     log("people: %s; the same one twice: %d; left out: %s, %d animals" % (count, sum(q - 1 for q in used.values()), left, len(D["animals"])))
 
 
