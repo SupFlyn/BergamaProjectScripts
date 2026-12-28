@@ -30,7 +30,7 @@ NEW = {"n6_cafe_lib": dict(DAY, sun=SUN, model="Guideline_N6_v18", offset=(7, -3
        lamps=[(19.6, 42.2), (22.3, 42.2), (16.6, 33.6), (16.6, 35.6), (16.6, 41.6), (16.6, 43.4), (17.0, 31.6), (19.3, 31.6), (20.2, 34.6), (21.8, 34.6)],
        pots=[("cgx_60_12", 15.75, 30.75, 20), ("cgx_60_14", 15.72, 47.1, 200), ("cgx_60_12", 25.3, 30.75, 110)], ceiling="F2C6B2", lighter=("models_99_07_01", "C9A273")),      # ceiling: takes back the green that the garden throws at it; lighter: the walnut chair becomes light oak; the lamps hang there switched off (Aras 28 Dec: "these lamps would be off in a daylight situation")
        "n6_library_lib": dict(DAY, sun=SUN, model="Guideline_N6_v18", offset=(7, -30), cam=(50.30, 10.90, 5.10, 34.00, 14.00), lens=20, shift=0.0094, px=(2277, 1070), life="", hall="4.5", near=26.0, fill=1.0, pack="n6_cafe",
-       chair="cgx_48_38", study=True,
+       chair="cgx_99_04", study=True,
        sit=[(40.47, 42.70), (37.60, 42.70), (36.67, 41.10), (28.20, 46.40), (31.60, 44.80), (32.53, 46.40), (39.10, 46.78)],      # the last one sits at a desk with a screen
        walk=[(33.6, 43.4, 180.0)],
        lamps=[(40.7, 41.9), (38.3, 41.9), (36.9, 41.9), (32.3, 45.6), (30.9, 45.6), (28.9, 45.6), (27.5, 45.6)],
