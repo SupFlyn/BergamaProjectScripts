@@ -19,7 +19,8 @@ sys.argv = _K4
 import bergama_river_piece_v1 as RP
 
 NEW_ORBX["river_sand"] = "Sand Materials/Riverbed Sand.orbx"
-LT.ORBX["river_sand"], LT.GOAL["river_sand"], BED_ROLE = ("gsg_Sand_Riverbed_Sand", 2.0), ("8A8272", 1.0), "river_sand"
+LT.ORBX["river_sand"], LT.GOAL["river_sand"], BED_ROLE = ("gsg_Sand_Riverbed_Sand", 1.1), ("8A8272", 1.0), "river_sand"
+RP.TINT["bed"] = (.40, .78, .53)                             # the sand came out purple-brown in the first pictures: back to grey-beige
 FIRM = os.path.join(LIBRARY, "Everyday Materials", "Water.orbx")      # the water material of the library, look "firm": same surface, only the material changes
 VIEW, MODE = _G[:2]
 LOOKS = _G[2].split(",")
