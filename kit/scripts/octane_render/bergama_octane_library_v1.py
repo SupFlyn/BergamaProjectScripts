@@ -1,14 +1,15 @@
 # -*- coding: utf-8 -*-
 """Bergama: models of the render library with Octane materials.  v1, 28 Dec 2026.  Used by bergama_octane_blocks_v5.py, no run of its own.
-Lib(folder, tree, pic, plain, log): .load(key) = mesh in metres with its materials;  .stones(...) = scanned rocks in the places of our own stones, moss on the foot of the big ones"""
+Lib(folder, tree, pic, plain, log): .load(key) = mesh in metres with its materials;  .stones(...) = scanned rocks in the places of our own stones, moss only at the water line of the big ones"""
 import bpy, json, math, os, random
 import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 import bergama_library_table_v1 as T
 
-BIG = 0.6                                                   # metres: stones this long or longer get moss
-MOSS_TILE, MOSS_FULL, MOSS_END = 0.5, 0.25, 0.70            # picture width in m; moss full up to this share of the height above ground and water, gone at that one
+BIG = 0.6                                                   # metres: stones this long or longer get moss where they stand in the water
+MOSS_FULL, MOSS_END = 0.25, 0.70                            # share of the height at which the moss is full and gone
+WET = 0.30                                                  # metres above the water that stay wet by waves and splash (our choice).  Aras 28 Dec: "dry areas cant be covered with moss"
 
 
 class Lib:
@@ -72,7 +73,7 @@ class Lib:
                     p.inputs["UV set"].default_value = uv
                     link(p.outputs[0], n.inputs["Projection"])
                     if base is None:
-                        g, r = self.pic(nt, self.toned(os.path.join(self.dir, "tex", "bq_Moss_Diffuse.jpg"), *T.MOSS), False), new("OctaneMeshUVProjection")
+                        g, r = self.pic(nt, T.pictures(self.dir, self.kit, T.BOULDER[0])["col"] or self.toned(os.path.join(self.dir, "tex", "bq_Moss_Diffuse.jpg"), *T.MOSS), False), new("OctaneMeshUVProjection")
                         r.inputs["UV set"].default_value = 3
                         link(r.outputs[0], g.inputs["Projection"]); base = g.outputs["Texture out"]
                     link(base, k.inputs["Texture 1"]); link(n.outputs["Texture out"], k.inputs["Texture 2"]); parts.append(k)
@@ -170,14 +171,13 @@ class Lib:
                     moved += 1
                     M = Matrix.Translation((go[0], go[1], 0)) @ M
                 n += 1
-                if L < BIG:
+                if L < BIG or not self.mossy(me, M, level, "boulder_%d" % (big + 1), col):
                     put(me, M)
-                    continue
-                big += 1
-                self.mossy(me, M, level, "boulder_%d" % big, col)
+                else:
+                    big += 1
         for o in obs:
             bpy.data.objects.remove(o)
-        self.log("stones: %d of the library in our places, %d of them 1 m or longer with moss, %d pulled in at the outline" % (n, big, moved))
+        self.log("stones: %d of the library in our places, %d of them stand in the water and have moss at the water line, %d pulled in at the outline" % (n, big, moved))
 
     def mossy(self, src, M, level, name, col):
         me = src.copy()
@@ -186,35 +186,29 @@ class Lib:
         co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
         ix = np.empty(len(me.loops), np.int32); me.loops.foreach_get("vertex_index", ix)
         lo, hi = co.min(0), co.max(0)
-        g = np.linspace(0, 1, 9)                            # ground under the rock on a 9 x 9 grid
-        Z = np.array([[level(float(lo[0] + (hi[0] - lo[0]) * i), float(lo[1] + (hi[1] - lo[1]) * j)) or np.nan for i in g] for j in g])
-        Z = np.where(np.isnan(Z), np.nanmin(Z) if np.isfinite(Z).any() else lo[2], Z)
-        c = (lo + hi) / 2                                   # a stone in the water: the moss begins at the water line
-        w = [q[0].z for q in (t.ray_cast(Vector((float(c[0]), float(c[1]), 100)), Vector((0, 0, -1))) for t in self.water) if q[0] is not None]
-        if w and max(w) < hi[2] - .05:
-            Z = np.maximum(Z, max(w))
-        x, y = ((co[:, k] - lo[k]) / max(hi[k] - lo[k], 1e-6) * 8 for k in (0, 1))
-        i, j = np.minimum(x.astype(int), 7), np.minimum(y.astype(int), 7)
-        fx, fy = x - i, y - j
-        z = (Z[j, i] * (1 - fx) + Z[j, i + 1] * fx) * (1 - fy) + (Z[j + 1, i] * (1 - fx) + Z[j + 1, i + 1] * fx) * fy
-        up = np.clip((co[:, 2] - z) / max(float((co[:, 2] - z).max()), .1), .002, .998)
+        wet = []                                            # water that lies above the ground under the stone, on a 9 x 9 grid
+        for i in np.linspace(0, 1, 9):
+            for j in np.linspace(0, 1, 9):
+                x, y = float(lo[0] + (hi[0] - lo[0]) * i), float(lo[1] + (hi[1] - lo[1]) * j)
+                w = [q[0].z for q in (t.ray_cast(Vector((x, y, 100)), Vector((0, 0, -1))) for t in self.water) if q[0] is not None]
+                g = level(x, y)
+                if w and (g is None or max(w) > g + .01):
+                    wet.append(max(w))
+        if not wet or max(wet) < lo[2] or max(wet) > hi[2]:
+            bpy.data.meshes.remove(me)                      # dry stone, or all under water: no moss
+            return False
+        up = np.clip((co[:, 2] - max(wet)) / WET * MOSS_END, .002, .998)
         a = np.arctan2(co[:, 1] - (lo[1] + hi[1]) / 2, co[:, 0] - (lo[0] + hi[0]) / 2) / (2 * np.pi)
         u = a[ix].reshape(-1, 3)                            # all faces are triangles
         u = np.where(u.max(1, keepdims=True) - u < .5, u, u + 1).ravel()
         me.uv_layers.new(name="up").data.foreach_set("uv", np.stack([u, up[ix]], 1).astype(np.float32).ravel())
         nz = np.empty(len(me.polygons) * 3, np.float32); me.polygons.foreach_get("normal", nz)
-        ax, c = np.repeat(np.abs(nz.reshape(-1, 3)).argmax(1), 3), co[ix] / MOSS_TILE
+        ax, c = np.repeat(np.abs(nz.reshape(-1, 3)).argmax(1), 3), co[ix] / T.BOULDER[1] + np.array([random.Random(name + q).random() for q in "xyz"], np.float32)      # the mossy rock at its real size, on every stone another part
         me.uv_layers.new(name="moss").data.foreach_set("uv", np.stack([np.where(ax == 0, c[:, 1], c[:, 0]), np.where(ax == 2, c[:, 1], c[:, 2])], 1).astype(np.float32).ravel())
-        p = T.pictures(self.dir, self.kit, T.BOULDER[0])
-        if p["col"]:                                        # the mossy rock at its real size, laid on from three sides, every stone shows another part
-            r = random.Random(name)
-            t = c * MOSS_TILE / T.BOULDER[1] + np.array([r.random(), r.random(), r.random()], np.float32)
-            me.uv_layers[0].data.foreach_set("uv", np.stack([np.where(ax == 0, t[:, 1], t[:, 0]), np.where(ax == 2, t[:, 1], t[:, 2])], 1).astype(np.float32).ravel())
         for i, (n, q) in enumerate(self.kit[src.name[4:]]["materials"].items()):
-            me.materials[i] = self.material(T.BOULDER[0], dict(col=p["col"], nor=p["nor"], rough=.85, metal=0), True) if p["col"] else self.material(n, q, True)
-        if not p["col"]:
-            self.log("FLAG library: no picture of " + T.BOULDER[0])
+            me.materials[i] = self.material(n, q, True)
         col.objects.link(bpy.data.objects.new(name, me))
+        return True
 
 
 def box(me):

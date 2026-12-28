@@ -27,7 +27,7 @@ ORBX = {
     # ground, every piece a 3D block (Aras 28 Dec: "Make ground 3d on every piece"): the material of its surface; the old bridge road has setts of a dark stone no wall uses (Aras 28 Dec), boards are oak
     "stones__bridge_road": ("gsg_Everyday_Rock_04", 2.0), "stones__deck": ("gsg_WhiteOakWood_Raw_White_Oak_01", 1.6)}
 ORBX.update({"stones__" + q: ORBX[q] for q in ("pavers", "paving", "step", "kerb", "cycle", "wall")})
-EDIT = {"cycle": (.72, .90, .61), "stones__cycle": (.72, .90, .61)}                            # changed inside the material: factor on its own colour picture (red, green, blue).  Cycle path: towards the pink of our boards (EBC8A8)
+EDIT = {"cycle": (.72, .90, .61), "stones__cycle": (.72, .90, .61), "stones__bridge_road": (.97, 1.08, .89)}                            # changed inside the material: factor on its own colour picture (red, green, blue).  Cycle path: towards the pink of our boards (EBC8A8)
 _S, _A = "_spring-summer", "_spring-summer-autumn"
 _L, _P, _T = "btq_Grass_Lolium-perenne_", "btq_Grass_Poa-trivialis_", "btq_Weed_Taraxacum-officinale_"
 # plant kind of scene.json: models.  Aras 27 Dec: "you shouldnt be using any of the older assets" = library only.  Not in the library, so the nearest look stands in for the species of the plant list:
@@ -45,7 +45,7 @@ PLANTS = {
 # ground one plant of the older scenes covers at height 1 (measured on those models): the scene lists were laid out for these widths, so fewer of the wider library clumps are needed
 WIDTH = {"short": 13.03, "mid": 4.15, "tall": 4.18, "dry": 2.49, "herb": 3.36, "white": .88, "yellow": .86, "blue": .67, "purple": .17}
 # start of a material name (with a mask or not): mean colour the picture is drawn to, how far.  Without it the CGAxis crowns are poison green, the grass black-olive and the sandstone orange (first picture, 28 Dec)
-TONE = {"cgx_54_41": ("87967A", .9), "cgx_54": ("71874A", .85), "cgx_67": ("8A9A6C", .85), "cgx_72": ("6F8748", .85), "btq_Grass-Dry": (None, 0), "btq_Grass_Bromus-erectus_A_autumn": (None, 0), "btq_Grass-Cut": ("7F9A45", .9), "btq_Grass": ("8A9A4E", .8), "btq_Rock_Sandstone": ("A3988A", .65), "btq_Shrub_Artemisia": ("8A9678", .85)}      # sagebrush came out almost black
+TONE = {"cgx_54_41": ("6C7D57", .9), "cgx_54": ("71874A", .85), "cgx_67": ("75885A", .85), "cgx_72": ("6F8748", .85), "btq_Grass-Dry": (None, 0), "btq_Grass_Bromus-erectus_A_autumn": (None, 0), "btq_Grass-Cut": ("7F9A45", .9), "btq_Grass": ("8A9A4E", .8), "btq_Rock_Sandstone": ("A3988A", .65), "btq_Shrub_Artemisia": ("8A9678", .85)}      # sagebrush came out almost black
 BOULDER = ("rd_ROCKGROUND-04", 2.3)                        # surface of the big stones: ROCKS-N-MOSS-01 of World Creator RockPack3, 230 cm by its file name (Aras 28 Dec: "a direct boulder material ... mixed with moss", "you can use that")
 MOSS = ("4F5A2B", .9)                                      # as dark as the moss in the rock picture
 RUSH = ["btq_Grass_Juncus-acutus_%s%s" % (q, _A) for q in "BCE"]
