@@ -244,12 +244,14 @@ def block():
             if LIB and not OLD and name.startswith("hex__"):   # the older bicycles, animals, bags, leaves
                 bpy.data.objects.remove(o)
                 continue
-            if LIB and not OLD and part == "things" and name.startswith("site__timber") and BE.put(o, LIB.load, LIB.kit, lambda m_, M_: PUT.setdefault(m_.name, []).append(M_), log):
+            if LIB and not OLD and part == "things" and name.startswith("site__timber") and BE.put(o, LIB.load, LIB.kit, lambda m_, M_: (PUT.setdefault(m_.name, []).append(M_), SEATS.append((m_, M_))), log):
                 continue                                       # library benches instead of our boards
             me.transform(o.matrix_world); o.matrix_world = Matrix(); o.parent = None
             me.materials.clear()
             n += 1
             kind, _, r = name.partition("__")
+            if LIB and part == "things" and r.startswith("timber") and os.path.isfile(os.path.join(SRC, "stones.glb")):      # short bench seats stand on the slabs
+                me.transform(Matrix.Translation((0, 0, RAISE)))
             if kind == "hex":
                 q = re.match(r"hex__([0-9A-Fa-f]{6})_(\d+)", name)
                 if q.group(0) not in seen:
@@ -337,7 +339,33 @@ def people():
     cast, D = (json.load(open(q, encoding="utf-8")) for q in f)
     cast, D = cast["people"] if isinstance(cast, dict) else cast, D["blocks"][S["block"]]
     used, count, left, tables = {}, {}, {}, {}
-    up_ = .040 if os.path.isfile(os.path.join(SRC, "stones.glb")) else 0      # the 3D slabs lie this much higher
+    from mathutils.bvhtree import BVHTree
+    floor = [(o.name, BVHTree.FromPolygons([v.co for v in o.data.vertices], [p.vertices[:] for p in o.data.polygons])) for o in bpy.data.objects if o.type == "MESH" and o.name.startswith(("site__", "stones__")) and "glass" not in o.name] if os.path.isfile(os.path.join(SRC, "stones.glb")) else []
+    raised, trees_ = [0, 0], {}
+
+    def on_bench(x, y, z):
+        """place on the real seat of the library bench below; a little forward where the bench has a back"""
+        for me, M in SEATS:
+            if math.hypot(M.translation.x - x, M.translation.y - y) < 1.2:
+                back = max(v.co.z for v in me.vertices) > .6
+                x += .07 if back else 0
+                t = trees_.setdefault(me.name, BVHTree.FromPolygons([v.co for v in me.vertices], [p.vertices[:] for p in me.polygons]))
+                h = [q.z for i in (0, -.05, .05) for j in (0, -.05, .05) for q in [t.ray_cast(M.inverted() @ Vector((x + i, y + j, M.translation.z + .56)), Vector((0, 0, -1)), .4)[0]] if q is not None]
+                if h:
+                    log("sits on %s, %.3f m higher than on the old board" % (me.name, M.translation.z + max(h) - z))
+                    return x, y, M.translation.z + max(h)
+        return None
+
+    def lift(x, y, z, seat=False):
+        """the 3D slabs lie 4 cm higher: only what stands on one goes up, not people on grass or on a long bench; nine points, so that an open joint counts as slab"""
+        up = 0.0
+        for i in (0, -.05, .05):
+            for j in (0, -.05, .05):
+                h = [(q.z, n) for n, t in floor for q in [t.ray_cast(Vector((x + i, y + j, z + .12)), Vector((0, 0, -1)), .8)[0]] if q is not None]
+                if h and (max(h)[1].startswith("stones__") or seat and "timber" in max(h)[1]):
+                    up = RAISE
+        raised[up == 0] += 1
+        return up
 
     def put(key, x, y, z, deg, lean=0.0):
         me = LIB.load(key)
@@ -348,6 +376,7 @@ def people():
     ROLE = {"sit_edge": "sit", "sit_chair": "sit", "sit_table": "sit", "sit_lawn": "lawn"}
     for i, p in enumerate(D["people"]):
         r = ROLE.get(p["role"], p["role"])
+        cast = [c for c in cast if c.get("job") in (None, "visitor", "student") and c.get("act") != "wade"]      # people in work clothes only where a picture asks for the job
         L = [c for c in cast if c["role"] == r and c.get("season") in (None, "", "all")] or [c for c in cast if c["role"] == r]
         if p["age"] != "adult" or not L:
             k = p["role"] + (" child" if p["age"] != "adult" else "")
@@ -356,7 +385,10 @@ def people():
         table = p["role"] == "sit_table"
         c = min(L, key=lambda c: (used.get(c["key"], 0), r == "sit" and bool(c.get("table")) != table, c["sex"][0].upper() not in (p["sex"], {"W": "F"}.get(p["sex"])), (L.index(c) * 7 + i * 5 + len(S["block"])) % 11))
         used[c["key"]] = used.get(c["key"], 0) + 1
-        put(c["key"], p["x"], p["y"], p["z"] + up_, p["facing_deg"])
+        q = on_bench(p["x"], p["y"], p["z"]) if p["role"] == "sit_chair" else None
+        up_ = 0.0 if q else lift(p["x"], p["y"], p["z"], p["role"] == "sit_chair")
+        x, y, z = q or (p["x"], p["y"], p["z"] + up_)
+        put(c["key"], x, y, z, p["facing_deg"])
         if table:
             a, z = math.radians(p["facing_deg"]), p["z"] - (p["seat_height_above_feet_m"] or .46) + up_
             put("cgx_99_17", p["x"], p["y"], z, p["facing_deg"])
@@ -365,8 +397,9 @@ def people():
         put("cgx_99_15", *np.mean(L, 0), 0)
     for b in D["bicycles"]:
         if b.get("rider_id") is None:
-            put("veh_Bicycle", b["x"], b["y"], b["z"] + up_, b["facing_deg"], b.get("lean_deg") or 0)
+            put("veh_Bicycle", b["x"], b["y"], b["z"] + lift(b["x"], b["y"], b["z"]), b["facing_deg"], b.get("lean_deg") or 0)
     log("people: %s; the same one twice: %d; left out: %s, %d animals" % (count, sum(q - 1 for q in used.values()), left, len(D["animals"])))
+    log("on the 3D slabs, 4 cm higher: %d, on other ground: %d" % tuple(raised))
 
 
 
@@ -566,6 +599,8 @@ def real_kit(want):
     return out
 
 
+RAISE = .050                                                # as in bergama_stones_3d_v1.py
+SEATS = []                                                  # library benches: (mesh, place)
 PUT = {}                                                    # plant model -> its places (matrices)
 
 
@@ -693,7 +728,7 @@ def library_plants(kit, tr):
         if new and k in LT.WIDTH:
             keep["kit_" + k] = min(1.0, max(.25, LT.WIDTH[k] / float(np.mean([area(q) for q in new]))))
     for s, names in LT.TREES.items():
-        if s in B["trees"]:
+        if s in B["trees"] or s in LT.TREE_AS.get(S["block"], {}).values():
             tr[s] = [([(me, np.eye(4))], float(bounds(me)[2][2])) for me in (LIB.load(n) for n in names) if me]
     for s in B["trees"]:
         if not tr.get(s):
@@ -751,13 +786,54 @@ def plants():
 
     def put(me, M):
         PUT.setdefault(me.name, []).append(M)
+    from mathutils.bvhtree import BVHTree
+    paved = [np.array([v.co[:] for v in o.data.vertices])[:, :2] for o in bpy.data.objects if o.type == "MESH" and re.match("stones__(cycle|quay|paving|pavers|kerb|deck|terrace|bridge_road|step|wall)", o.name)] if LIB else []
+    paved = np.concatenate(paved) if paved else np.zeros((0, 2))
+    ground = [BVHTree.FromPolygons([v.co for v in o.data.vertices], [p.vertices[:] for p in o.data.polygons]) for o in bpy.data.objects if o.type == "MESH" and re.match("site__(lawn|bank|soil)", o.name)] if len(paved) else []
+
+    def coords(me):
+        co = np.empty(len(me.vertices) * 3, np.float32)
+        me.vertices.foreach_get("co", co)
+        return co.reshape(-1, 3)
+
+    def beside(k, x, y, z, r):
+        """a low crown stays 0.3 m clear of everything paved: the plant moves away from it, onto the ground there"""
+        x0, y0 = x, y
+        for _ in range(60):
+            d = np.array([x, y]) - paved
+            n = np.hypot(d[:, 0], d[:, 1]); i = int(n.argmin())
+            if n[i] >= r + .3:
+                break
+            q = d[i] / max(n[i], 1e-3)
+            x, y = x + q[0] * .05, y + q[1] * .05
+        h = [q.z for t in ground for q in [t.ray_cast(Vector((x, y, z + 3)), Vector((0, 0, -1)), 8)[0]] if q is not None]
+        if (x, y) == (x0, y0):
+            return x, y, z, 1.0
+        if not h or max(abs(x), abs(y)) > 11.6:
+            m = float(np.hypot(*(np.array([x0, y0]) - paved).T).min())
+            f = min(1.0, (m - .3) / r)
+            if f < .35:                                     # Aras's lawn seats version 2: a bush on the kerb hung over the cycle path
+                log("%s: no room beside the path, left out" % k)
+                return x0, y0, z, 0.0
+            log("%s: no room beside the path, it stays and becomes %.2f times as large (%.2f m from the paving)" % (k, f, m))
+            return x0, y0, z, f
+        log("%s moved %.2f m off the paving (crown %.2f m wide), clear by %.2f m" % (k, math.hypot(x - x0, y - y0), 2 * r, n[i] - r))
+        return x, y, max(h), 1.0
     for k, x, y, z, h, yaw, w in S["plants"]:
         if k.startswith("tree_"):                           # roots under the ground, every second one mirrored
+            k = "tree_" + LT.TREE_AS.get(S["block"], {}).get(k, k[5:]) if LIB else k
             V = tr.get(k[5:])
             if V:
                 i = count.get(k, 0)
                 parts, hm = min(V, key=lambda q: abs(math.log(q[1] / h))) if LIB and k[5:] in LT.TREES else V[i % len(V)]      # library trees: the one nearest in height
                 s = h / hm
+                if len(paved) and h < 5:
+                    co = np.concatenate([coords(me) * [M_[0][0], M_[1][1], M_[2][2]] for me, M_ in parts]) * s
+                    x, y, z, f = beside(k, x, y, z, float(np.percentile(np.hypot(co[:, 0], co[:, 1]), 98)))
+                    if not f:
+                        count[k] = count.get(k, 0) + 1
+                        continue
+                    s *= f
                 A = Matrix.Translation((x, y, z)) @ Matrix.Rotation(-math.radians(yaw), 4, "Z") @ Matrix.Diagonal((s, -s if i % 2 else s, s, 1))
                 for me, M in parts:
                     put(me, A @ Matrix(M.tolist()))

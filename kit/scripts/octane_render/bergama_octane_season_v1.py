@@ -386,7 +386,9 @@ def people(sc, lib):
         work, role = r["job"] not in ("visitor", "student", "cyclist"), "sit" if r["act"] == "sit" else FAR.get(r["act"], "stand")
         job = lambda c: c.get("job") or "visitor"
         L = [c for c in cast if (job(c) == r["job"] if work else job(c) in ("visitor", "student", "cyclist"))]
-        L = [c for c in L if c.get("act") == r["act"]] or [c for c in L if c["role"] == role] or ([c for c in cast if c["role"] == "walk" and job(c) == "visitor"] if role == "wade" else [])
+        if not work and r["job"] != "student" and r["act"] in ("sit", "walk", "talk"):      # visitors: everybody of that pose, nobody barefoot on the square, coats only in winter
+            L = [c for c in L if c["role"] == role and c.get("act") not in ("wade", "push") and (BASE == "winter" or c.get("season") != "winter")]
+        L = [c for c in L if c.get("act") == r["act"] and (work or r["act"] in ("wade", "push"))] or [c for c in L if c["role"] == role] or ([c for c in cast if c["role"] == "walk" and job(c) == "visitor"] if role == "wade" else [])
         if not L:
             no.append("%s (%s, %s)" % (r["id"], r["job"], r["act"]))
             continue

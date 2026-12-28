@@ -1,0 +1,584 @@
+# -*- coding: utf-8 -*-
+"""ROUND 4, NEVER RENDERED TO THE END: with gravel (110, 230) the card (8 GB) ran full and hung; lighter now, not run since.
+Bergama: river water V7 for the Octane blocks, clear and shallow.  v5, 28 Dec 2026
+v5: Aras "water is still our weakspot": clear water in place of the dark sheet, gravel bed with loose pebbles, cobbles and rocks, wet stony edge, calm waves, the cut faces open.  RECIPE holds every number.
+v4: streaks and foam;  v3: any block, level from the block itself, river to high y mirrored back
+Run     blender.exe --background --python bergama_octane_water_v5.py -- <block> V7-<view>        views as in v1 (shore2 = close up at double size, full, stones ...)
+Before  bergama_water_v7_prep_v1.py (ground, level, ducks), bergama_water_liquid_v1.py (current), bergama_water_waves_v1.py (waves)
+What    The painted layer of V1 to V6 is gone.  Closed water body, bent light 1.333, real loss and scatter of light with depth (table BODY); surface = the simulated waves as true shape;
+        dark wet line on stones and bank; mirrors the real bank, plants and people and the soft sky of V6.  Leaves lie on the waves.
+Writes  output/bergama_octane/water/<block>_V7-<view>_{sun,sky,mirror,mask}.npy;  picture: bergama_water_tone_v2.py
+Works when the .txt has no FLAG line."""
+import ast, os, sys
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import bpy, bmesh, random, re
+from mathutils import Matrix
+import bergama_water_streaks_v1 as MARK
+import bergama_library_table_v1 as LT
+import bergama_octane_library_v1 as LL
+import bergama_orbx_v1 as OX
+ARG = sys.argv[sys.argv.index("--") + 1:][:2]
+OPEN = "open" in sys.argv               # third word "open": one more light pass, the sky mirrored in the water without deck and walls; the picture mixes half of it into dark mirrored places
+sys.argv = sys.argv[:sys.argv.index("--") + 1] + [ARG[0], "V6-full"]
+_t = open(os.path.join(HERE, "bergama_octane_water_v1.py"), encoding="utf-8").read()
+__file__ = os.path.join(HERE, "bergama_octane_water_v1.py")
+exec(compile(_t[:_t.index("\nfor KEY in KEYS:")], "water_v1", "exec"), globals())
+MODE = ARG[1]
+VER, VN = MODE.split("-")
+VIEW["shore2"] = (.43, .62, .36, .36, 3840, 500)
+VIEW["edge2"] = (.36, .64, .20, .20, 5760, 500)
+VIEW["close"] = (.62, .70, .36, .36, 3840, 300)         # lawn seats: grass, edge, open water, a piece of the cut
+RECIPE = dict(
+    swallow=(2.1, .80, .78), scatter=(.018, .028, .030),       # light in the water per metre (red, green, blue): swallowed, scattered back; the same at every depth
+    bed="78685A", bed_m=5.0,                                           # mean colour of the gravel inside the .orbx and width of its picture in metres (stones of about 25 mm); the water makes it darker and greener
+    net=.24,                                                # light net of the sun on the bed: darkest share taken off
+    strip=(.40, 1.10),                                      # stony strip between water and grass, metres
+    gravel=(40, 100), pebbles=(30, 120), cobbles=(4.0, 22.0), rocks=44, groups=3,           # stones per square metre far from and at the edge: 2 to 6 cm, 5 to 10 cm, 10 to 25 cm;  groups: of rocks out in the stream;  rocks 26 to 68 cm long, partly buried, that break the surface, whole block
+    sim=.75, calm=.035,                                      # share of the simulated waves, their short ripples blurred over this many metres
+    broad=.030, mid=.030, tail=.055, fine=.032,                       # mean steepness: broad pattern along the current, hand-wide ripples in patches, short tails behind rocks, ripples below 5 cm in the tails
+    foam=.45,                                               # cover of the thin broken lines behind rocks
+    wet=((.04, .20), (.08, .20), (.14, .18)))               # wet line in three layers: height above the water, cover
+RECIPE.update(json.loads(os.environ.get("BGA_WATER", "{}")))
+WET = RECIPE["wet"]
+INDEX = 1.36                            # real water 1.333; a little more, so the bank mirrors as clearly as in photos from lower down (look choice)
+GLINT = (51.0, 53.0, 60.0)              # bright ring in the mirror sky, seen only by the steepest crests: few small sun glints (look choice)
+S = 24.0
+B_HARD = KEY.startswith(("c1_", "j_", "i2_", "g_", "b1_", "d2_"))      # straight walls and steps: no plants over the water
+
+
+_q = np.load(os.path.join(OUT, KEY + "_prep.npz"))
+REL, LEVEL = _q["rel"].astype(np.float32), _q["level"].astype(np.float32)        # ground above the water and level of the water, 1200 x 1200, true directions
+TURN = DOWN() > 0                       # the simulation runs to low y; this block's river runs to high y: mirrored
+FIT = np.linalg.lstsq(np.stack([a.ravel()[::97] for a in (*np.meshgrid((np.arange(1200) + .5) / 50 - 12, (np.arange(1200) + .5) / 50 - 12), np.ones((1200, 1200)))], 1), LEVEL.ravel()[::97], rcond=None)[0]
+
+
+def plane(x, y):
+    """level of the still water at x, y"""
+    q, p = np.clip((np.asarray(x) + 12) * 50 - .5, 0, 1198.99), np.clip((np.asarray(y) + 12) * 50 - .5, 0, 1198.99)
+    i, j = q.astype(int), p.astype(int)
+    s, t = q - i, p - j
+    return (LEVEL[j, i] * (1 - s) + LEVEL[j, i + 1] * s) * (1 - t) + (LEVEL[j + 1, i] * (1 - s) + LEVEL[j + 1, i + 1] * s) * t
+
+
+def pick(a, x, y):
+    """value of a wave grid (28 x 28 m) at x, y"""
+    n = a.shape[0]
+    q, p = np.clip((x + 14) / 28 * n - .5, 0, n - 1.001), np.clip((y + 14) / 28 * n - .5, 0, n - 1.001)
+    i, j = q.astype(int), p.astype(int)
+    s, t = q - i, p - j
+    return (a[j, i] * (1 - s) + a[j, i + 1] * s) * (1 - t) + (a[j + 1, i] * (1 - s) + a[j + 1, i + 1] * s) * t
+
+
+def at(a, x, y):
+    """value of a 1200 x 1200 map of the block at x, y"""
+    q, p = np.clip((np.asarray(x) + 12) * 50 - .5, 0, 1198.99), np.clip((np.asarray(y) + 12) * 50 - .5, 0, 1198.99)
+    i, j = q.astype(int), p.astype(int)
+    s, t = q - i, p - j
+    return (a[j, i] * (1 - s) + a[j, i + 1] * s) * (1 - t) + (a[j + 1, i] * (1 - s) + a[j + 1, i + 1] * s) * t
+
+
+# ---- helpers of the blocks script (materials, instances), taken from its file so there is one version of them
+_H = dict(bpy=bpy, os=os, np=np, math=math, log=log, SHEEN=.35, PUT={})
+_p = os.path.join(HERE, "bergama_octane_blocks_v5.py")
+exec(compile(ast.Module([n for n in ast.parse(open(_p, encoding="utf-8").read()).body if isinstance(n, ast.FunctionDef) and n.name in ("tree", "pic", "plain", "spread")], []), _p, "exec"), _H)
+
+
+def true_ground(sc):
+    """height of the solid ground above the water from the meshes themselves: the older map has gaps along the shore"""
+    V, F_, k = [], [], 0
+    for o in sc.objects:
+        if o.type == "MESH" and re.match("site__(bank|soil|riverbed|lawn|ground|meadow|rock|path)", o.name):
+            o.data.calc_loop_triangles()
+            t = np.empty(len(o.data.loop_triangles) * 3, np.int32); o.data.loop_triangles.foreach_get("vertices", t)
+            V.append(points(o.data)); F_.append(t.reshape(-1, 3) + k); k += len(V[-1])
+    T = BVHTree.FromPolygons(np.concatenate(V).tolist(), np.concatenate(F_).tolist(), all_triangles=True)
+    Z, d, g = REL + LEVEL, Vector((0, 0, -1)), (np.arange(1200) + .5) / 50 - 12
+    for j in range(1200):
+        for i in range(1200):
+            p = T.ray_cast(Vector((g[i], g[j], 200.0)), d)[0]
+            if p:
+                Z[j, i] = p.z
+    return (Z - LEVEL).astype(np.float32)
+
+
+def shore(rel):
+    """distance to the water line in metres: + on land, - in the water"""
+    from mathutils.kdtree import KDTree
+    g = (np.arange(1200) + .5) / 50 - 12
+    w = blur(rel, 1.5) < 0
+    e = np.zeros_like(w); e[1:] |= w[1:] != w[:-1]; e[:, 1:] |= w[:, 1:] != w[:, :-1]
+    J, I = np.nonzero(e)
+    T = KDTree(len(J))
+    for n, (j, i) in enumerate(zip(J, I)):
+        T.insert((g[i], g[j], 0), n)
+    T.balance()
+    D = np.full(rel.shape, 9.0, np.float32)
+    for j, i in zip(*np.nonzero((rel < .9)[::2, ::2])):
+        D[2 * j:2 * j + 2, 2 * i:2 * i + 2] = T.find((g[2 * i], g[2 * j], 0))[2]
+    return np.where(w, -D, D)
+
+
+def bed_skin(sc, D, w):
+    """gravel over bed, bank below the water and the stony strip beside it"""
+    g = np.linspace(-12, 12, 601)
+    X, Y = np.meshgrid(g, g)
+    d, w_ = at(D, X, Y), at(w, X, Y)
+    use = (d < w_) & (np.abs(at(REL, X, Y)) < 3)
+    z = at(LEVEL + REL, X, Y) - .004 + .016 * sst(0, .15, w_ - d)
+    c = use[1:, 1:] & use[:-1, 1:] & use[1:, :-1] & use[:-1, :-1]
+    if B_HARD:                                              # not over steps and walls
+        c &= np.ptp(np.stack([z[1:, 1:], z[:-1, 1:], z[1:, :-1], z[:-1, :-1]]), 0) < .05
+    j, k = np.nonzero(c)
+    q = j * 601 + k
+    F_ = np.stack([q, q + 1, q + 602, q + 601], 1)
+    us, inv = np.unique(F_, return_inverse=True)
+    v = np.stack([X.ravel()[us], Y.ravel()[us], z.ravel()[us]], 1)
+    me = bpy.data.meshes.new("site__bank_skin")
+    me.from_pydata(v.tolist(), [], inv.reshape(-1, 4).tolist())
+    me.polygons.foreach_set("use_smooth", np.ones(len(F_), bool))
+    ix = np.empty(len(me.loops), np.int32); me.loops.foreach_get("vertex_index", ix)
+    aid, tile = LT.ORBX["riverbed"][0], RECIPE["bed_m"]
+    me.uv_layers.new(name="UVMap").data.foreach_set("uv", (v[ix, :2] / tile).astype(np.float32).ravel())
+    me.uv_layers.new(name="map").data.foreach_set("uv", ((v[ix, :2] + 12) / S).astype(np.float32).ravel())
+    m = OX.orbx_load(os.path.join(ROOT, "cached", "render_library_kit", "gsg", aid), None, 1, lift=0.0, edit=(RECIPE["bed"], 1.0), log=log)
+    nt = m.node_tree
+    s = next((s for n in nt.nodes for s in n.inputs if s.is_linked and s.name.lower() in ("base color", "albedo", "albedo color", "diffuse")), None)
+    if s is None:
+        log("FLAG gravel: no colour picture found")
+    else:                                                   # light net and large soft patches, laid over the maker's colour
+        net = np.exp(-(MARK.grain(41, .16, 2048) / .28) ** 2) * .6 + np.exp(-(MARK.grain(42, .30, 2048) / .22) ** 2) * .4
+        p_ = up(patches(43, .8, 3.5, .5 if SIDEWAYS() else 2.5), 2048)[..., None]
+        a = (1 - RECIPE["net"] * (1 - net))[..., None] * (np.array([.50, .54, .48]) * p_ + (1 - p_))
+        t = tex(nt, picture("bed_light", a.astype(np.float32)))
+        u2 = nt.nodes.new("OctaneMeshUVProjection"); u2.inputs["UV set"].default_value = 2
+        nt.links.new(u2.outputs[0], t.node.inputs["Projection"])
+        k_ = nt.nodes.new("OctaneMultiplyTexture")
+        nt.links.new(s.links[0].from_socket, k_.inputs["Texture 1"]); nt.links.new(t, k_.inputs["Texture 2"]); nt.links.new(k_.outputs[0], s)
+    me.materials.append(m)
+    o = bpy.data.objects.new("site__bank_skin", me)
+    sc.collection.objects.link(o)
+    log("gravel: %d faces" % len(F_))
+    V, G_ = [], []                                          # dark skirt at the cut faces up to the ramp
+    e_ = np.linspace(-12, 12, 601)
+    for ax, c_ in ((0, 12.003), (0, -12.003), (1, -12.003), (1, 12.003)):
+        x_, y_ = (np.full(601, c_), e_) if ax == 0 else (e_, np.full(601, c_))
+        on, z_ = at(D, x_, y_) < -.6, at(LEVEL + REL, x_, y_) + .012
+        for i in np.flatnonzero(on[1:] & on[:-1]):
+            k = len(V)
+            V += [(x_[i], y_[i], z_[i]), (x_[i + 1], y_[i + 1], z_[i + 1]), (x_[i + 1], y_[i + 1], z_[i + 1] - .16), (x_[i], y_[i], z_[i] - .16)]
+            G_.append((k, k + 1, k + 2, k + 3))
+    cut = next((q for q in sc.objects if q.name.startswith("site__cut")), None)
+    if G_ and cut and not B_HARD:
+        ms = bpy.data.meshes.new("cut_skirt"); ms.from_pydata(V, [], G_); ms.materials.append(cut.data.materials[0])
+        sc.collection.objects.link(bpy.data.objects.new("cut_skirt", ms))
+    return o
+
+
+def wet_copy(me, f=(.8, .8, .8), rough=.28):
+    """the same scanned stone, wet: darker and smoother"""
+    n = me.copy(); n.name = me.name + "_wet"
+    for i, m in enumerate(me.materials):
+        m = m.copy(); nt = m.node_tree
+        for u in [u for u in nt.nodes if u.bl_idname == "OctaneUniversalMaterial"]:
+            u.inputs["Roughness"].default_value, u.inputs["Specular"].default_value = rough, .8
+            s = u.inputs["Albedo"]
+            if s.is_linked:
+                k, c = nt.nodes.new("OctaneMultiplyTexture"), nt.nodes.new("OctaneRGBColor")
+                c.a_value = f
+                nt.links.new(s.links[0].from_socket, k.inputs["Texture 1"]); nt.links.new(c.outputs[0], k.inputs["Texture 2"]); nt.links.new(k.outputs[0], s)
+        n.materials[i] = m
+    return n
+
+
+def scatter(sc, D, w):
+    """pebbles and cobbles as instances on the bed and the strip, rocks at the edge as objects of their own -> objects, meshes, places of the rocks (x, y, length)"""
+    LIB = LL.Lib(os.path.join(ROOT, "cached", "render_library_kit"), _H["tree"], _H["pic"], _H["plain"], log)
+    big, small = ([me for me in (LIB.load(k) for k in q) if me] for q in (LT.STONES, LT.PEBBLES))
+    r, col = np.random.default_rng(17), bpy.data.collections.new("river_stones")
+    sc.collection.children.link(col)
+    lump = up(patches(35, .5, 2.2, 1.0), 1200)
+    isle = sst(.62, .86, up(patches(36, 1.2, 3.2, 1.8), 1200))      # loose groups out in the stream
+    wetm, PUT, n = {}, {}, [0, 0, 0]
+    old = set(sc.objects)
+
+    def matrix(me, L, x, y, top=None, sink=.3):
+        a, b = LL.box(me)
+        s = L / float(max(b[0] - a[0], b[1] - a[1]))
+        q = Matrix.Rotation(r.uniform(0, 2 * math.pi), 4, "Z") @ Matrix.Diagonal((s, s * r.uniform(.8, 1.1), s * r.uniform(.8, 1.1), 1))
+        c, hz = q @ Vector((*((a + b) / 2)[:2], 0)), q[2][2]
+        g_ = float(at(LEVEL + REL, x, y))
+        z = g_ - float(a[2]) * hz - sink * float(b[2] - a[2]) * hz
+        if top is not None:                                 # stands on the ground and breaks the surface: taller where the water is deeper
+            q[2][2] = hz = float(np.clip((top - g_ + .03) / float(b[2] - a[2]), hz * .8, hz * 2.2))
+            z = g_ - .03 - float(a[2]) * hz
+        return Matrix.Translation((x - c.x, y - c.y, z)) @ q
+
+    for kind, (far, near), lo, hi, L_ in ((2, RECIPE["gravel"], .02, .06, small), (0, RECIPE["pebbles"], .05, .10, small * 2 + big), (1, RECIPE["cobbles"], .10, .25, small * 2 + big)):
+        P = r.uniform(-11.85, 11.85, (int(576 * near * 1.8), 2))
+        d, w_, q = at(D, P[:, 0], P[:, 1]), at(w, P[:, 0], P[:, 1]), at(lump, P[:, 0], P[:, 1])
+        dens = np.where(d < 0, far + (near - far) * np.exp(d / .7), near * np.clip(1 - d / np.maximum(w_, .01), 0, 1)) * (.2 + 1.6 * q if kind == 2 else .10 + 1.7 * np.maximum(q ** 1.5 * (d > -1.0), at(isle, P[:, 0], P[:, 1]) * 2.2))
+        if B_HARD:
+            dens = np.where((d < -.12) & (at(REL, P[:, 0], P[:, 1]) < -.05), dens, 0)
+        P = P[(r.uniform(0, near * 1.8, len(P)) < dens)]
+        for x_, y_ in P:
+            me = L_[r.integers(len(L_))]
+            if at(REL, x_, y_) < .10:
+                k_ = me.name, int(r.choice(4, p=(.4, .3, .15, .15))) if me in small else 0
+                if k_ not in wetm:
+                    wetm[k_] = wet_copy(me, ((.80, .79, .80), (.62, .64, .68), (.95, .92, .88), (.40, .40, .42))[k_[1]])      # grey, blue-grey, pale, dark: river gravel of several stones
+                me = wetm[k_]
+            PUT.setdefault(me.name, []).append(matrix(me, lo * (hi / lo) ** (r.uniform() ** 1.5), x_, y_))
+            n[kind] += 1
+    for nm, Q in PUT.items():
+        _H["spread"](col, bpy.data.meshes[nm], Q)
+    R_ = []
+    if not B_HARD:
+        mids = []                                           # middle of each group in the stream
+        for _ in range(4000):
+            c_ = r.uniform(-10.5, 10.8, 2)
+            if len(mids) < RECIPE["groups"] and -2.8 < at(D, *c_) < -1.3 and all(math.hypot(*(c_ - q_)) > 5 for q_ in mids):
+                mids.append(c_)
+        for i_ in range(9000):
+            if len(R_) >= RECIPE["rocks"] + 5 * len(mids):
+                break
+            x_, y_ = r.uniform(-11.6, 11.6, 2)
+            if len(R_) < 5 * len(mids):
+                x_, y_ = mids[i_ % len(mids)] + r.normal(0, .45, 2)
+                if at(D, x_, y_) > -.8:
+                    continue
+            elif not (-.70 < at(D, x_, y_) < .25 and at(lump, x_, y_) > .25 and -.22 < at(REL, x_, y_)):
+                continue
+            L = .26 + .42 * r.uniform() ** 1.4
+            if any(math.hypot(x_ - a, y_ - b) < .55 * (L + c) for a, b, c in R_):
+                continue
+            me = big[r.integers(len(big))]
+            o = bpy.data.objects.new("stones__a_edge_%d" % len(R_), me.copy())
+            o.data.transform(matrix(me, L, x_, y_, float(at(LEVEL, x_, y_)) + r.uniform(.02, .13)))
+            col.objects.link(o)
+            R_.append((x_, y_, L))
+    log("river stones: %d pebbles, %d cobbles, %d rocks at the edge" % (n[0] + n[2], n[1], len(R_)))
+    return [o for o in col.objects], R_
+
+
+def thin_grass(sc, D, w):
+    """the strip is stony: most low grass goes there and all of it in the water; reeds stay, a few blades hang over"""
+    r, n = np.random.default_rng(23), 0
+    for o in sc.objects:
+        if not o.name.startswith("places_lib_btq_") or not re.search("Grass|Weed|Flower", o.name):
+            continue
+        p = points(o.data)
+        d, w_ = at(D, p[:, 0], p[:, 1]), at(w, p[:, 0], p[:, 1])
+        keep = np.where(d > w_ + .30, 1.0, np.where(d > w_, .6, np.where(d > 0, .08, .0)))
+        if re.search("Phalaris|Calamagrostis|Juncus", o.name):
+            keep = np.where(d > -.8, 1.0, 0.0)
+        out = np.flatnonzero(r.uniform(size=len(p)) > keep)
+        if len(out):
+            b = bmesh.new(); b.from_mesh(o.data); b.verts.ensure_lookup_table()
+            bmesh.ops.delete(b, geom=[b.verts[int(i)] for i in out], context="VERTS")
+            b.to_mesh(o.data); b.free(); n += len(out)
+    log("low plants taken out of the strip and the water: %d" % n)
+
+
+def tails(R_, fx, fy):
+    """1 just behind a rock that breaks the surface, fading out down the current; 1200 x 1200"""
+    g = (np.arange(1200) + .5) / 50 - 12
+    X, Y = np.meshgrid(g, g)
+    T = np.zeros((1200, 1200), np.float32)
+    for x_, y_, L in R_:
+        a, b = (X - x_) * fx + (Y - y_) * fy, (X - x_) * -fy + (Y - y_) * fx
+        T = np.maximum(T, np.exp(-(b / (.45 * L + .10 * np.maximum(a, 0))) ** 2) * sst(-.3 * L, .2 * L, a) * np.exp(-np.maximum(a, 0) / (1.6 * L + .15)))
+    return (T * (REL < 0)).astype(np.float32)
+
+
+def edge_line(sc):
+    """thin bright line where the surface meets the cut faces"""
+    V, F_ = [], []
+    g = np.linspace(-11.99, 11.99, 1200)
+    for ax, c in ((0, 11.996), (0, -11.996), (1, -11.996), (1, 11.996)):
+        x_, y_ = (np.full(1200, c), g) if ax == 0 else (g, np.full(1200, c))
+        on, z = at(REL, x_, y_) < -.01, plane(x_, y_)
+        for i in np.flatnonzero(on[1:] & on[:-1]):
+            k = len(V)
+            V += [(x_[i], y_[i], z[i] + .003), (x_[i + 1], y_[i + 1], z[i + 1] + .003), (x_[i + 1], y_[i + 1], z[i + 1] - .009), (x_[i], y_[i], z[i] - .009)]
+            F_.append((k, k + 1, k + 2, k + 3))
+    me = bpy.data.meshes.new("water_line"); me.from_pydata(V, [], F_)
+    m, nt, u = mat("water_line", "OctaneDiffuseMaterial")
+    u.inputs["Diffuse"].default_value, u.inputs["Opacity"].default_value = (.55, .66, .68), .35
+    me.materials.append(m)
+    o = bpy.data.objects.new("water_line", me); sc.collection.objects.link(o)
+    return o
+
+
+def body(h, Z, m, n=1360):
+    """closed body: waves on top, walls and floor hidden in the ground and behind the cut faces"""
+    g = np.linspace(-11.988, 11.988, n)
+    X, Y = np.meshgrid(g, g)
+    i = lambda q: np.clip(((q + 12) * 50).astype(int), 0, 1199)
+    rel = blur(Z.astype(np.float32), 1.0)[np.ix_(i(g), i(g))]
+    wet = rel < .03
+    for _ in range(4 if B_HARD else 45):                    # 80 cm into the bank, hidden in the ground: the height map takes plants that hang over the water for land, so holes were left at the shore
+        w = wet.copy(); w[1:] |= wet[:-1]; w[:-1] |= wet[1:]; w[:, 1:] |= wet[:, :-1]; w[:, :-1] |= wet[:, 1:]; wet = w
+    c = wet[1:, 1:] & wet[:-1, 1:] & wet[1:, :-1] & wet[:-1, :-1]
+    top = plane(X, Y) + pick(h, X, Y)
+    lab = np.full(n * n, -1)
+    j, k = np.nonzero(c)
+    q = j * n + k
+    F = np.stack([q, q + 1, q + n + 1, q + n], 1)
+    use = np.unique(F)
+    lab[use] = np.arange(len(use))
+    V = np.stack([X.ravel()[use], Y.ravel()[use], top.ravel()[use]], 1)
+    low = V.copy(); low[:, 2] = float((LEVEL + REL).min()) - .05
+    F = lab[F]
+    m_ = len(use)
+    E = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 3]], F[:, [3, 0]]])
+    key = np.minimum(E[:, 0], E[:, 1]).astype(np.int64) * m_ + np.maximum(E[:, 0], E[:, 1])
+    _, first, cnt = np.unique(key, return_index=True, return_counts=True)
+    R_ = E[first[cnt == 1]]                                 # outline
+    A = np.concatenate([F, F[:, ::-1] + m_, np.stack([R_[:, 1], R_[:, 0], R_[:, 0] + m_, R_[:, 1] + m_], 1)]).astype(np.int32)
+    V = np.concatenate([V, low]).astype(np.float32)
+    me = bpy.data.meshes.new("water_real")
+    me.vertices.add(len(V)); me.vertices.foreach_set("co", V.ravel())
+    me.loops.add(A.size); me.loops.foreach_set("vertex_index", A.ravel())
+    me.polygons.add(len(A)); me.polygons.foreach_set("loop_start", np.arange(0, A.size, 4, dtype=np.int32))
+    me.polygons.foreach_set("use_smooth", np.arange(len(A)) < len(F))
+    uv = me.uv_layers.new(name="UVMap")
+    uv.data.foreach_set("uv", ((V[A.ravel(), :2] + 12) / S).astype(np.float32).ravel())
+    me.update(calc_edges=True)
+    bad = me.validate()
+    o = bpy.data.objects.new("water_real", me)
+    bpy.context.scene.collection.objects.link(o)
+    me.materials.append(m)
+    log("water body: %d points, grid %.1f mm, %d wall faces%s" % (len(V), 24000 / n, len(R_), ", FLAG mesh had faults" if bad else ""))
+    return o
+
+
+def film(w, foam):
+    """thin foam lying on the waves"""
+    o = w.copy()
+    o.data = me = w.data.copy()
+    o.name = "water_foam"
+    bpy.context.scene.collection.objects.link(o)
+    b = bmesh.new()
+    b.from_mesh(me)
+    n, big = foam.shape[0], foam
+    for _ in range(3):                                      # faces next to foam stay too
+        big = np.maximum.reduce([big, np.roll(big, 2, 0), np.roll(big, -2, 0), np.roll(big, 2, 1), np.roll(big, -2, 1)])
+    at = lambda c: big[int(np.clip((c.y + 12) / S * n, 0, n - 1)), int(np.clip((c.x + 12) / S * n, 0, n - 1))]
+    bmesh.ops.delete(b, geom=[f for f in b.faces if not f.smooth or at(f.calc_center_median()) < .02], context="FACES")
+    for v in b.verts:
+        v.co.z += .0015
+    b.to_mesh(me); b.free()
+    m, nt, u = mat("water_foam", "OctaneDiffuseMaterial")
+    u.inputs["Diffuse"].default_value = (.72, .74, .72)
+    nt.links.new(tex(nt, picture("foam", foam)), u.inputs["Opacity"])
+    me.materials.clear(); me.materials.append(m)
+    log("foam: %d faces" % len(me.polygons))
+    return o
+
+
+def wet_line(sc, top_, cover, lift):
+    """thin dark film on stones, soil and bed around the waterline, a little above the ground itself"""
+    V, F, k = [], [], 0
+    r = np.random.default_rng(5)
+    for o in sc.objects:
+        if o.type != "MESH" or not o.name.startswith(("site__bank", "site__soil", "site__ground", "site__riverbed", "site__quay", "site__step", "site__terrace", "site__kerb", "site__rock", "site__lawn", "site__meadow", "site__wall", "stones__a", "stones__b", "stones__c")):
+            continue
+        b = bmesh.new()                                     # big faces of walls and steps are cut along the two edges of the wet line
+        b.from_mesh(o.data)
+        up_ = {q: q.co.z - (FIT[0] * q.co.x + FIT[1] * q.co.y + FIT[2]) for q in b.verts}
+        far = [f for f in b.faces if min(up_[q] for q in f.verts) > .4 or max(up_[q] for q in f.verts) < -.4]
+        bmesh.ops.delete(b, geom=far, context="FACES")
+        for z in (-.05, top_):
+            bmesh.ops.bisect_plane(b, geom=b.verts[:] + b.edges[:] + b.faces[:], plane_co=(0, 0, FIT[2] + z), plane_no=(-FIT[0], -FIT[1], 1.0))
+        bmesh.ops.triangulate(b, faces=b.faces[:])
+        b.verts.index_update()
+        v = np.array([q.co[:] for q in b.verts], np.float32).reshape(-1, 3)
+        t = np.array([[q.index for q in f.verts] for f in b.faces], np.int32).reshape(-1, 3)
+        b.free()
+        if not len(t):
+            continue
+        a_ = np.linalg.norm(np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]), axis=1) / 2
+        up_ = v[:, 2] - plane(v[:, 0], v[:, 1])
+        c = up_[t].mean(1)
+        e = top_ * np.where(a_ < .004, 1 + .5 * np.sin(v[t[:, 0], 0] * 2.1 + 3 * np.sin(v[t[:, 0], 1] * 1.3)) * .8, 1.0)      # wavy edge on earth, straight on walls
+        q = (c > -.05) & (c < e) & (np.abs(v[t, :2]) < 12.001).all((1, 2))
+        t = t[q]
+        if not len(t):
+            continue
+        nm = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]])
+        N_ = np.zeros_like(v)
+        for a in (0, 1, 2):
+            np.add.at(N_, t[:, a], nm)
+        N_ /= np.linalg.norm(N_, axis=1, keepdims=True) + 1e-12
+        us, inv = np.unique(t, return_inverse=True)
+        V.append(v[us] + N_[us] * lift); F.append(inv.reshape(-1, 3) + k); k += len(us)
+    if not F:
+        log("FLAG no wet line")
+        return None
+    V, F = np.concatenate(V), np.concatenate(F)
+    me = bpy.data.meshes.new("wet_line")
+    me.from_pydata(V.tolist(), [], F.tolist())
+    me.polygons.foreach_set("use_smooth", np.ones(len(F), bool))
+    o = bpy.data.objects.new("wet_line", me)
+    sc.collection.objects.link(o)
+    m, nt, u = mat("wet_line", "OctaneGlossyMaterial")
+    u.inputs["Diffuse"].default_value, u.inputs["Roughness"].default_value, u.inputs["Opacity"].default_value = (.030, .026, .020), .18, cover
+    me.materials.append(m)
+    log("wet line: %d faces" % len(F))
+    return o
+
+
+def sky2():
+    """mirror sky of V6 with broader, stronger clouds and the thin bright ring for glints"""
+    h, w = 512, 1024
+    el = (np.arange(h) + .5) / h * 180 - 90
+    s = sst(.46, .80, np.sin(np.radians(el))[:, None, None])
+    c = np.array([.26, .33, .37]) * (1 - s) + np.array([1.1, 1.65, 2.3]) * s
+    q = waves(21, 1.5, 9.0, stretch=1.6, n=1024)[:h, :w]
+    q = (q - q.mean()) / q.std()
+    c = c * np.clip(1 + .25 * q, .4, 1.6)[..., None] + (sst(.7, 1.5, q)[..., None] * s) * np.array([5.0, 5.2, 5.3])
+    c = np.where(el[:, None, None] < 0, np.array([.30, .33, .33]), c)
+    az = (np.arange(w) + .5) / w * 360.0
+    c = np.where((((el > GLINT[0]) & (el < GLINT[1]))[:, None] & ((az % 45.0) < 7.0)[None, :])[..., None], np.array([1.0, .93, .82]) * GLINT[2], c)      # short pieces of the ring: single points, not closed loops round a crest
+    return picture("sky", c)
+
+
+def main2():
+    bpy.ops.wm.open_mainfile(filepath=os.path.join(BL, KEY + ".blend"))
+    sc = bpy.context.scene
+    k = next(n for g in bpy.data.node_groups for n in g.nodes if n.bl_idname == "OctanePathTracingKernel")
+    q = np.load(os.path.join(OUT, KEY + "_V7_surface.npz"))
+    h, live = q["h"].astype(np.float64), q["live"]
+    if SIDEWAYS():
+        h, live = h.T, live.T
+    elif TURN:
+        h, live = h[::-1], live[::-1]
+    top = next(o for o in sc.objects if o.name.startswith("water__top"))
+    side = [o for o in sc.objects if o.name.startswith("water__side")]
+    g = (np.arange(1200) + .5) / 50 - 12
+    global REL
+    if not B_HARD:
+        REL = true_ground(sc)
+        deep = shore(REL) < -1.2                            # a step across the bed becomes a ramp of 3 cm per metre, nothing is lowered
+        q_ = np.where(deep, REL, -9).astype(np.float32)
+        for s_ in (1, 2, 4, 8, 16, 32, 64, 128, 256):
+            for ax in (0, 1):
+                for sg in (s_, -s_):
+                    m_ = np.roll(q_, sg, ax); m_[tuple([slice(None)] * ax + [slice(0, sg) if sg > 0 else slice(sg, None)])] = -9
+                    q_ = np.maximum(q_, m_ - .03 * s_ * .02)
+        RAISED = np.where(deep, q_ - REL, 0)
+        log("bed: ramp over the step, raised by %.2f m at most" % RAISED.max())
+        REL = np.where(deep, q_, REL).astype(np.float32)
+    Z = REL
+    log("water: %.1f %% of the field, middle depth %.2f m" % (100 * (Z < 0).mean(), -np.median(Z[Z < 0])))
+    X, Y = np.meshgrid(g, g)
+    D = shore(Z)
+    lo_, hi_ = RECIPE["strip"]
+    w_ = np.zeros((1200, 1200), np.float32) if B_HARD else (lo_ + (hi_ - lo_) * up(patches(31, .7, 2.4, 1.0), 1200)).astype(np.float32)
+    thin_grass(sc, D, w_)
+    skin = bed_skin(sc, D, w_)
+    loose, rocks = scatter(sc, D, w_)
+    lev = LEVEL + pick(h, X, Y)
+    run = F.river(Z.T if SIDEWAYS() else Z[::-1] if TURN else Z, 0.0, across=None)
+    lv = F.leaves
+    F.leaves = lambda a_, b_, c_: lv(a_, b_, c_, wide=.045, held=9)
+    afloat = leaves(sc, run, lev) if os.environ.get("BGA_OLD") == "1" else []      # our simple leaves are out: library only
+
+    us, vs = q["u"], q["v"]                                 # current in the true directions of the block
+    if SIDEWAYS():
+        us, vs = vs.T, us.T
+    elif TURN:
+        us, vs = us[::-1], -vs[::-1]
+    fx, fy = float(us.mean()), float(vs.mean())
+    fx, fy = fx / math.hypot(fx, fy), fy / math.hypot(fx, fy)
+    T = tails(rocks, fx, fy)
+    # calm surface: the simulation weaker and without its short ripples, a broad pattern drawn out along the current, lively only behind rocks
+    gw = (np.arange(1600) + .5) / 1600 * 28 - 14
+    XW, YW = np.meshgrid(gw, gw)
+    wide = waves(51, .7, 2.6, stretch=2.5, n=1600)
+    wide = (wide.T if SIDEWAYS() else wide) * (.35 + .65 * up(patches(52, 2.0, 6.0, 1.0), 1600))
+    h = RECIPE["sim"] * (.25 + .95 * up(patches(56, 1.6, 5.0, .5 if SIDEWAYS() else 2.0), 1600)) * blur(h.astype(np.float32), RECIPE["calm"] / .0175) + RECIPE["broad"] * wide + RECIPE["mid"] * waves(54, .12, .45, 66, 1, n=1600) * up(patches(55, 1.0, 4.0, .6), 1600) ** 1.5 + RECIPE["tail"] * waves(53, .06, .22, n=1600) * at(T, XW, YW)
+    f = RECIPE["fine"] * waves(3, .022, .05, -65, 1, 1.0) * up(T)
+    lace = 1 - np.abs(MARK.grain(8, .05, 2048)) * 1.3
+    foam = (RECIPE["foam"] * sst(.80, .98, lace) * sst(.25, .60, up(T, 2048))).astype(np.float32)
+    log("foam covers %.2f %% of the water, current %.2f %.2f" % (100 * (foam > .2).sum() / foam.size / max((REL < 0).mean(), 1e-6), fx, fy))
+    gy, gx = np.gradient(f, SIZE / PX)
+    nrm = np.stack([-gx, -gy, np.ones_like(f)], -1)
+    nrm /= np.linalg.norm(nrm, axis=-1, keepdims=True)
+
+    m, nt, u = mat("water_real", "OctaneSpecularMaterial")
+    nt.links.new(tex(nt, picture("fine", nrm * .5 + .5)), u.inputs["Normal"])
+    u.inputs["Index of refraction"].default_value, u.inputs["Roughness"].default_value, u.inputs["Fake shadows"].default_value = INDEX, 0.0, True
+    u.inputs["Transmission"].default_value, u.inputs["Reflection"].default_value = (1.0, 1.0, 1.0), (1.0, 1.0, 1.0)
+    s = nt.nodes.new("OctaneScattering")
+    for nm, c in (("Absorption", RECIPE["swallow"]), ("Scattering", RECIPE["scatter"])):
+        top_ = 10.0
+        r = nt.nodes.new("OctaneRGBColor")
+        r.a_value = tuple(x / top_ for x in c)
+        nt.links.new(r.outputs[0], s.inputs[nm])
+    s.inputs["Density"].default_value, s.inputs["Invert absorption"].default_value = top_, False
+    log("recipe: " + json.dumps(RECIPE))
+    nt.links.new(s.outputs[0], u.inputs["Medium"])
+    w = body(h, Z, m)
+    fo = film(w, foam)
+    top.hide_render = True
+    wl = [q for q in (wet_line(sc, a_, b_, .0015 + .001 * i_) for i_, (a_, b_) in enumerate(WET)) if q]
+    wl.append(fo)
+    for o in side:                                          # the closed body ends here as real clear water
+        o.hide_render = True
+    side = []
+    wl += [skin, edge_line(sc), *[o for o in loose if o.type == "MESH" and not o.name.startswith("places_")]]
+
+    # the sky for mirror rays only: the soft sky of V6
+    wt = sc.world.node_tree
+    out, env = (next(n for n in wt.nodes if n.bl_idname == q) for q in ("OctaneEditorWorldOutputNode", "OctaneTextureEnvironment"))
+    vis, j = wt.nodes.new("OctaneTextureEnvironment"), wt.nodes.new("OctaneSpherical")
+    im = tex(wt, sky2())
+    wt.links.new(j.outputs[0], im.node.inputs["Projection"]); wt.links.new(im, vis.inputs["Texture"]); wt.links.new(vis.outputs[0], out.inputs["Visible Environment"])
+    vis.inputs["Reflections"].default_value, vis.inputs["Backplate"].default_value, vis.inputs["Refractions"].default_value = True, False, False
+    sun = next(n for n in bpy.data.objects["sun"].data.node_tree.nodes if n.bl_idname == "OctaneTextureEmission").inputs["Power"]
+    sky, mir = env.inputs["Power"], vis.inputs["Power"]
+    mir.default_value = sky.default_value
+
+    cx, cy, fw, fh, full, spp = VIEW[VN]
+    cam = sc.camera
+    cam.data.lens /= fw
+    cam.data.shift_x, cam.data.shift_y = (cx - .5) / fw, (.5 - cy) * 9 / 16 / fw
+    W, H = round(full * fw), round(full * 9 / 16 * fh)
+    path = os.path.join(OUT, "%s_%s" % (KEY, MODE))
+    if OPEN:
+        for o in sc.objects:
+            if o.type in ("MESH", "CURVE", "EMPTY") and o not in side + [w] + afloat + wl:
+                o.hide_render = True
+        shutil.copy(os.path.join(BL, "_card_sky.npy"), os.path.join(OUT, "_card_open.npy"))
+        sun.default_value = sky.default_value = 0.0
+        a = R.raw(sc, path + "_open", W, H, spp, k, True, log)
+        np.save(path + "_open.npy", a)
+        log("open sky in the water: mean %.4f" % a[..., :3].mean())
+        return
+    for q, f_ in (("sun", "sun"), ("sky", "sky"), ("mirror", "sky")):
+        shutil.copy(os.path.join(BL, "_card_%s.npy" % f_), os.path.join(OUT, "_card_%s.npy" % q))
+    warm = json.load(open(next(q for q in (os.path.join(d_, "sun_colour.json") for d_ in (BL, OUT)) if os.path.isfile(q))))      # written by the blocks script
+    R.split(sc, path, W, H, spp, k, {"sun": sun, "sky": sky, "mirror": mir}, {"sun": warm, "sky": None, "mirror": None}, OUT, log)
+    sun.default_value = sky.default_value = mir.default_value = 0.0
+    g_, nt, u = mat("glow", "OctaneDiffuseMaterial")
+    e_ = nt.nodes.new("OctaneTextureEmission")
+    e_.inputs["Texture"].default_value, e_.inputs["Power"].default_value, e_.inputs["Surface brightness"].default_value = (1, 1, 1), 1.0, True
+    for q in e_.inputs:
+        if any(x in q.name.lower() for x in ("illum", "visible on diffuse", "visible on specular", "visible on scatter")):
+            q.default_value = False
+    nt.links.new(e_.outputs[0], u.inputs["Emission"]); u.inputs["Diffuse"].default_value = (0, 0, 0)
+    for o in side + [w] + afloat + wl:
+        o.data.materials.clear(); o.data.materials.append(g_)
+    a = R.raw(sc, path + "_mask", W, H, 64, k, False, log)
+    log("mask: water covers %.3f of the picture" % (a[..., 1] > .5 * a[..., 1].max()).mean())
+
+
+try:
+    main2()
+except Exception:
+    import traceback
+    log("FLAG stopped: " + traceback.format_exc())
+finally:
+    open(os.path.join(OUT, "%s_%s%s.txt" % (KEY, MODE, "_open" if OPEN else "")), "w", encoding="utf-8").write("\n".join(LOG))

@@ -1,13 +1,13 @@
 """Bergama: people whose place lies inside a tree crown step out of it, at most 2.5 m, on the same paving.  v1, 28 Dec 2026
-Run: blender.exe -b --factory-startup --python bergama_people_clear_crowns_v1.py -- <Assets folder> look|write"""
+Run: blender.exe -b --factory-startup --python bergama_people_clear_crowns_v1.py -- <Assets folder> look|write [places]"""
 import bpy, json, math, os, re, sys, shutil, time
 import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) if os.path.isfile(os.path.join(os.path.dirname(os.path.abspath(__file__)), "bergama_library_table_v1.py")) else sys.argv[-1])
 import bergama_library_table_v1 as T
-A, MODE = sys.argv[sys.argv.index("--") + 1:][:2]
-KIT, REACH = os.path.join(A, "cached", "render_library_kit"), 2.5
+A, MODE, *ONLY = sys.argv[sys.argv.index("--") + 1:]
+KIT, REACH = os.path.join(A, "cached", "render_library_kit"), float(os.environ.get("BGA_REACH") or 2.5)
 K, F = json.load(open(os.path.join(KIT, "kit.json"), encoding="utf-8")), os.path.join(KIT, "PEOPLE_PLACES.json")
 P, CROWN, moved = json.load(open(F, encoding="utf-8")), {}, 0
 
@@ -46,6 +46,8 @@ def under(R, x, y, z, up=.5):
 
 
 for name, B in P["blocks"].items():
+    if ONLY and name not in ONLY:
+        continue
     E = os.path.join(A, "cached", "edge_blocks", name)
     S = json.load(open(os.path.join(E, "scene.json"), encoding="utf-8"))
     leaves, n = [], {}
@@ -69,7 +71,7 @@ for name, B in P["blocks"].items():
         """leaves between the person and the camera"""
         d = C - (x, y, z + 1.1); t = d @ cam
         return int(((t > .3) & (((d - t[:, None] * cam) ** 2).sum(1) < .35 ** 2)).sum())
-    bad = [i for i, p in enumerate(W) if inside(p["x"], p["y"], p["z"]) > 3 or (veil(p["x"], p["y"], p["z"]) > 60 and not p["role"].startswith("sit"))]
+    bad = [i for i, p in enumerate(W) if inside(p["x"], p["y"], p["z"]) > 3 or (veil(p["x"], p["y"], p["z"]) > 60 and (p["role"] == "sit_lawn" or not p["role"].startswith("sit")))]
     if not bad:
         print("PC %s: %d people, none in a crown" % (name, len(W)), flush=True)
         continue
@@ -81,14 +83,15 @@ for name, B in P["blocks"].items():
         if i in done:
             continue
         was = [inside(p["x"], p["y"], p["z"]), veil(p["x"], p["y"], p["z"])]
-        if p["role"].startswith("sit"):
+        lawn = p["role"] == "sit_lawn"
+        if p["role"].startswith("sit") and not lawn:
             print("PC FLAG %s: %d %s sits in a crown %s, stays" % (name, i, p["role"], was)); continue
-        G = [i] if p["group"] is None else [j for j, q in enumerate(W) if q["group"] == p["group"] and not q["role"].startswith("sit")]
+        G = [i] if p["group"] is None else [j for j, q in enumerate(W) if q["group"] == p["group"] and (q["role"] == "sit_lawn" if lawn else not q["role"].startswith("sit"))]
         done.update(G)
         a, best = math.radians(p["facing_deg"]), None
         base = {j: under(ground, W[j]["x"], W[j]["y"], W[j]["z"]) for j in G}
         for u in np.arange(-REACH, REACH + .01, .25):      # along the way it looks
-            for v in np.arange(-1.5, 1.51, .25):
+            for v in np.arange(-REACH, REACH + .01, .25) if lawn else np.arange(-1.5, 1.51, .25):
                 far = math.hypot(u, v)
                 if far > REACH or not far:
                     continue
@@ -100,11 +103,13 @@ for name, B in P["blocks"].items():
                     r = .8 if q["role"] == "cycle" else .3
                     f = math.radians(q["facing_deg"])
                     ring = [(r * math.cos(f), r * math.sin(f)), (-r * math.cos(f), -r * math.sin(f)), (.3 * math.sin(f), -.3 * math.cos(f)), (-.3 * math.sin(f), .3 * math.cos(f))]
-                    if any((lambda g: g[1] != role or abs(g[0] - z) > .12)(under(ground, x + e, y + g_, z)) for e, g_ in ring):
+                    if any((lambda g: g[1] != role or abs(g[0] - z) > (.2 if lawn else .12))(under(ground, x + e, y + g_, z)) for e, g_ in ring):
                         break
                     if any((under(things, x + e, y + g_, z, 1.8)[0] or -99) > z + .05 for e, g_ in ring + [(0, 0)]) and j != i:
                         break
                     if any(math.hypot(x - o["x"], y - o["y"]) < (1.3 if "cycle" in (o["role"], q["role"]) else .6) for m, o in enumerate(W) if m not in G):
+                        break
+                    if lawn and any(math.hypot(x - g[1], y - g[2]) < (.35 + .9 * g[4] if re.search("shrub|mound|reed", g[0]) else .3 + .3 * g[4]) for g in S["plants"] if not re.search("tree|kit_(short|mid|herb)", g[0])):      # not on a flower or shrub
                         break
                     if inside(x, y, z) > 0:
                         break
