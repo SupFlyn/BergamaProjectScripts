@@ -630,7 +630,7 @@ def foam_material(g, cover):
     n = 1024
     lace = sst(-1.1, 1.3, .8 * noise(61, .007, (n, n), 2 / n) + .7 * noise(62, .025, (n, n), 2 / n))      # froth: fine bubbles, thicker and thinner
     k = nt.nodes.new("OctaneMultiplyTexture")
-    nt.links.new(tex(g, nt, picture(g, "foam", cover)), k.inputs["Texture 1"]); nt.links.new(tex(g, nt, picture(g, "lace", np.clip(lace, .0, .8)), 2), k.inputs["Texture 2"])
+    nt.links.new(tex(g, nt, picture(g, "foam", cover)), k.inputs["Texture 1"]); nt.links.new(tex(g, nt, picture(g, "lace", np.clip(lace, .0, .55)), 2), k.inputs["Texture 2"])
     nt.links.new(k.outputs[0], u.inputs["Opacity"])
     return m
 
@@ -646,7 +646,9 @@ def froth(g, r, f, E, sp, eye, P_, n=60000, far=9.0):
     me.materials.append(g["BL"]["plain"]("river_bubble", (.80, .83, .84), .12, 0))
     X, Y = np.meshgrid(gx, gy)
     d = np.hypot(X - eye[0], Y - eye[1])
-    w = np.where((d > .7) & (d < far), np.maximum(f, 0) ** 1.5 * sst(far, .4 * far, d), 0).ravel().astype(float)
+    thin = sst(-.9, 1.1, noise(51, .05, stretch=1.6) + .6 * noise(52, .16, stretch=1.6))      # thick and thin places; 28 Dec, version 10: one even white looked like snow
+    f = np.maximum(f, 0) ** 1.5 * (.12 + .88 * thin) + .05 * np.maximum(soft(f, 5), 0) * thin      # and a loose rim of single bubbles
+    w = np.where((d > .7) & (d < far), f * sst(far, .4 * far, d), 0).ravel().astype(float)
     if w.sum() < 1:
         return
     k = r.choice(w.size, min(n, int(60 * w.sum())), p=w / w.sum())
