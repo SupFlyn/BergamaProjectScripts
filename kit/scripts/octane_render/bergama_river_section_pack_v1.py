@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
-"""Bergama: the river cut lengthwise at one real stone ramp -> one small file for the render.  v1, 28 Dec 2026.  Plain Python with numpy, scipy and shapely, runs beside the project files.
+"""Bergama: the river cut lengthwise along the deep line, through one real stone ramp -> one small file for the render.  v1, 28 Dec 2026.  Plain Python with numpy, scipy and shapely, runs beside the project files.
 Run     python bergama_river_section_pack_v1.py <out folder>
 Writes  <out>/outdoor_river_section.npz (per surface: v = corner points, t = triangles) and outdoor_river_section.json (figures, places of trees and plants, soil pockets on the ramp)
 Works when it prints no FLAG line.
-Place   RIVER-RAMP-308E311N-01 of site file 27b, below the seating steps of the left bank: a real ramp with the figures of the river bed sheet (24 m, 0.59 m).  The levels are read from the file.
-Frame   metres; x = downstream, 0 = middle of the ramp; y = from the cut to the left bank; z = 0 at the concrete of the lower level part.
+Place   RIVER-RAMP-308E311N-01 of site file 28c, below the seating steps of the left bank: 24 m, 0.59 m.  The levels are read from the file.
+Unrolled  the deep line (4 m wide, 45 cm lower) and the low channel run slightly oblique in the bed.  The cut follows their middle and is drawn straight: only the flat river bed is shifted sideways for that, up to 2 m; steps and bank stand exactly.  Lengths downstream and all heights are the real ones.
+Frame   metres; x = downstream, 0 = middle of the ramp; y = from the middle of the deep line (0 = the cut) to the left bank; z = 0 at the concrete of the lower level part beside the deep line.
 Layers  stones 15 to 20 cm out of the concrete, concrete 25 cm, membrane 2 mm, gravel drain 15 cm (research water_1, Q6; README of river_ramps_v1).  The membrane is drawn 3 cm thick, or it could not be seen."""
 import collections, json, lzma, math, os, pickle, re, sys
 import numpy as np
@@ -12,8 +13,9 @@ import shapely
 from shapely.geometry import Polygon
 F = "/mnt/project-files/final_review_2026-12-23/master_fix/"
 OUT = sys.argv[1]
-RAMP, AT, TURN, CUT = "RIVER-RAMP-308E311N-01", (512.0, -645.0), -27.0, 3.0        # middle and flow direction measured on the ramp; the cut lies 3 m from the middle line, towards the steps
-HALF, DEEP, LOW = 26.0, 46.0, -2.2                          # metres shown each side of the middle, behind the cut, below the lower level part
+RAMP, AT, TURN, CUT = "RIVER-RAMP-308E311N-01", (512.0, -645.0), -27.0, 9.0        # middle and flow direction measured on the ramp; the bank keeps its distance to a line 9 m from the middle
+AXIS = [(-37.3, 8.03), (-11.0, 6.97), (-10.35, 7.15), (13.85, 11.07), (49.9, 11.85)]      # middle of the deep line and of the low channel, read from RIVER-DEEP-307E311N-03, RIVER-DEEP-308E311N-02, RIVER-RAMP-STONE-308E311N-01
+HALF, DEEP, LOW = 26.0, 42.0, -2.2                          # metres shown each side of the middle, behind the cut, below the lower level part
 CONCRETE, MEMBRANE, GRAVEL = .25, .03, .15
 C, S = math.cos(math.radians(TURN)), math.sin(math.radians(TURN))
 ROLE = [("river bed", "riverbed"), ("rubble", None), ("cycle path", "cycle"), ("park green", "lawn"), ("kerb granite", "kerb"), ("concrete pavers", "pavers"), ("quay paving", "quay"), ("stepped terrace", "step"), ("ground", "ground"), ("retaining wall", "wall"), ("road surface", "asphalt")]
@@ -24,7 +26,10 @@ Z0 = 0.0
 def world(p):
     p = np.asarray(p, float)
     x, y = p[:, 0] - AT[0], p[:, 1] - AT[1]
-    return np.stack([x * C + y * S, -x * S + y * C - CUT, p[:, 2] - Z0], 1)
+    X_, Y_ = x * C + y * S, -x * S + y * C
+    mid = np.interp(X_, *np.array(AXIS).T)
+    k = np.clip((Y_ - mid - 3) / (21 - mid - 3), 0, 1)      # up to 3 m from the deep line all of the shift, none from the foot of the steps on
+    return np.stack([X_, Y_ - mid * (1 - k) - CUT * k, p[:, 2] - Z0], 1)
 
 
 def tri(v, ring, holes):
@@ -80,7 +85,7 @@ def bodies(e):
             yield v, [(q["vertexIds"], [h.get("vertexIds") if isinstance(h, dict) else h for h in q.get("holes", [])]) for q in b["polygons"]]
 
 
-G = pickle.load(lzma.open(F + "site_ground_up27/geo_site_ground_up27.pkl.xz"))["el"]
+G = pickle.load(lzma.open(F + "site_ground_up28c/geo_site_ground_up28c.pkl.xz"))["el"]
 # 1 the figures of this ramp, read from its concrete along the cut
 BED = [t for e in G if e["mat"] == "Bergama river bed concrete" for v, P in bodies(e) if np.abs(v[:, 0]).min() < HALF + 40 and np.abs(v[:, 1]).min() < 40 for p in P for t in tri(v, *p) if np.cross(t[1] - t[0], t[2] - t[0])[2] > 1e-6]
 
@@ -99,10 +104,14 @@ X = np.arange(-HALF, HALF + .01, .1)
 Z = np.array([np.nan if (q := bed(x)) is None else q for x in X])
 if np.isnan(Z).any():
     print("FLAG no bed at x", X[np.isnan(Z)][:9]); Z = np.interp(X, X[~np.isnan(Z)], Z[~np.isnan(Z)])
+cutz = Z.copy()                                             # the concrete in the cut: with the deep line
+Z = np.array([bed(x, 2.6) for x in X], float)               # and beside it, where the ramp has its plain figures
+if np.isnan(Z).any():
+    print("FLAG no bed beside the deep line")
 up, dn = Z[0], Z[-1]
 g = (up - dn) / 24                                          # the first and last centimetre of the slope are found by its steepness
 a, b = X[np.argmax(Z < up - .012)] - .012 / g, X[len(Z) - 1 - np.argmax(Z[::-1] > dn + .012)] + .012 / g
-Z0 = dn; Z -= dn; BED = [t - (0, 0, dn) for t in BED]
+Z0 = dn; Z -= dn; cutz -= dn; BED = [t - (0, 0, dn) for t in BED]
 f = {"ramp": RAMP, "from": round(float(a), 1), "to": round(float(b), 1), "drop": round(float(up - dn), 2), "level": round(float(dn), 2), "water": .15, "cut": CUT, "at": AT, "turn": TURN, "half": HALF, "concrete": CONCRETE, "gravel": GRAVEL}
 print("ramp from x %.1f to %.1f = %.1f m, drop %.2f m, 1:%.0f; level parts at %.2f and %.2f" % (a, b, b - a, up - dn, (b - a) / (up - dn), up, dn))
 if abs(b - a - 24) > 1 or abs(up - dn - .59) > .03:
@@ -119,8 +128,6 @@ for e in G:
         if r == "?":
             print("FLAG no surface for", e["mat"], e["id"])
         elif r:
-            if r == "step":                                 # the terrace ends flat, up to 0.25 m above the lower bed: its foot goes down into the bed
-                v[v[:, 2] < .3, 2] = -.2
             add(r, [c for p in P for t in tri(v, *p) for c in clip(t)])
 
 # 2b every paver (30 x 15 cm) and every slab of the quay (100 x 50 cm) as its own block with a worn, slightly tilted top; the flat paving stays below as the joint
@@ -180,7 +187,7 @@ def band(role, top, low, y=-.01):
     add(role, q)
 
 
-z = Z.copy()
+z = cutz.copy()
 for role, d in (("cut_concrete", CONCRETE), ("cut_membrane", MEMBRANE), ("cut_gravel", GRAVEL)):
     band(role, z, z - d); z = z - d
 band("cut_soil", z, np.full(len(X), LOW))
@@ -198,9 +205,11 @@ for o in json.load(open(F + "rebuild_guide_2026-12-25/smooth24/SITE_objects24b.j
         L.append([o["part"] + ("|" + SP[j]["species"] if "Tree" in o["part"] and d < .6 else ""), *(round(float(q), 3) for q in p), *o["dim"]])
 R, pockets = np.random.default_rng(5), []
 while len(pockets) < 13:
-    x, y, r = R.uniform(a + 1.6, b - 1.6), R.uniform(.5, 13.5), R.uniform(.55, .95)
-    if not 4.4 < y < 8.2 and bed(x, y + r + .4) is not None and all(math.hypot(x - q[0], y - q[1]) > r + q[2] + 1.1 for q in pockets):      # y 4.4 to 8.2 stays free for the running line
+    x, y, r = R.uniform(a + 1.6, b - 1.6), R.uniform(1.6, 11.5), R.uniform(.55, .95)
+    if y - r > .75 and bed(x, y + r + .4) is not None and all(math.hypot(x - q[0], y - q[1]) > r + q[2] + 1.1 for q in pockets):      # the low channel at y 0 stays free
         pockets.append([round(x, 2), round(y, 2), round(r, 2)])
+f["deep"] = [round(float((Z - cutz)[k].max()), 2) for k in (X < a, X > b)]
+print("deep line in the cut: %.2f m lower above the ramp, %.2f m below it" % tuple(f["deep"]))
 f["pockets"], f["objects"] = pockets, L
 os.makedirs(OUT, exist_ok=True)
 A = {}
@@ -209,7 +218,7 @@ for r in V:
     print("%-14s %7d triangles, z %.2f to %.2f" % (r, len(A[r + "__t"]), A[r + "__v"][:, 2].min(), A[r + "__v"][:, 2].max()))
 for r in U:
     A[r + "__u"] = np.concatenate(U[r]).astype(np.float32)
-A["bed_x"], A["bed_z"] = X, Z
+A["bed_x"], A["bed_z"], A["cut_z"] = X, Z, cutz            # concrete beside the deep line, and in the cut
 np.savez_compressed(os.path.join(OUT, "outdoor_river_section.npz"), **A)
 json.dump(f, open(os.path.join(OUT, "outdoor_river_section.json"), "w"), separators=(",", ":"))
 print("%d pockets, %d plants and trees, %d polygons not cut into triangles" % (len(pockets), len(L), BAD[0]))

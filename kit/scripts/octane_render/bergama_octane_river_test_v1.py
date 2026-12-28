@@ -19,7 +19,8 @@ sys.argv = _K4
 import bergama_river_piece_v1 as RP
 
 NEW_ORBX["river_sand"] = "Sand Materials/Riverbed Sand.orbx"
-LT.ORBX["river_sand"], LT.GOAL["river_sand"], BED_ROLE = ("gsg_Sand_Riverbed_Sand", 2.0), ("8A8272", 1.0), "river_sand"
+LT.ORBX["river_sand"], LT.GOAL["river_sand"], BED_ROLE = ("gsg_Sand_Riverbed_Sand", 1.1), ("8A8272", 1.0), "river_sand"
+RP.TINT["bed"] = (.52, .98, .74)                             # the sand came out purple-brown in the first pictures: back to grey-beige
 FIRM = os.path.join(LIBRARY, "Everyday Materials", "Water.orbx")      # the water material of the library, look "firm": same surface, only the material changes
 VIEW, MODE = _G[:2]
 LOOKS = _G[2].split(",")
@@ -45,7 +46,7 @@ def photon(k):
                 p.inputs[s.name].default_value = s.default_value
             except Exception:
                 pass
-    for q, w in (("Parallel samples", 8), ("Photon count multiplier", 14), ("Photon gathering radius", .022)):      # 2 and .01 gave hard white dots, 8 and .035 a soft light net (28 Dec)
+    for q, w in (("Parallel samples", 8), ("Photon count multiplier", 14), ("Photon gathering radius", .035)):      # 2 and .01 gave hard white dots, 14 and .022 pale spots; more radius = softer net (28 Dec)
         if q in p.inputs:
             p.inputs[q].default_value = w
     nt.links.new(p.outputs[0], next(q for q in nt.nodes if q.bl_idname == "OctaneKernelOutputNode").inputs[0])
@@ -68,6 +69,37 @@ def behind():
         BL["PUT"].setdefault(q.name, []).append(Matrix.Translation((-29 - 22 * r.random(), -34 + 3.1 * i + r.uniform(-1, 1), .7 - float(lo[2]) * k)) @ Matrix.Rotation(r.uniform(0, 6.28), 4, "Z") @ Matrix.Scale(k, 4))
 
 
+def worn(f=.60):
+    """concrete of the seating steps: f darker (it came out almost white, 28 Dec), clouds and run marks, a damp dark band just above the water"""
+    o = bpy.data.objects.get("SITE_step")
+    if o is None:
+        log("FLAG no seating steps"); return
+    me, n = o.data, (512, 2048)
+    a = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", a)
+    i = np.empty(len(me.loops), np.int32); me.loops.foreach_get("vertex_index", i)
+    x, y, z = a.reshape(-1, 3)[i].T
+    d = 52 / n[1]
+    cloud = .10 * RP.noise(301, 1.1, n, d) + .07 * RP.noise(302, .28, n, d) + .05 * RP.noise(303, .06, n, d)
+    run = np.repeat(RP.noise(304, .07, (8, n[1]), d)[:1], n[0], 0) * RP.sst(-.3, 1.4, RP.noise(305, 1.6, n, d))      # thin marks where rain runs down
+    A = np.clip(f * (1 + cloud - .10 * np.maximum(run, 0)), .15, 1)
+    h = np.linspace(-.5, 1.5, 256)[:, None]                   # height above the water, metres; the band ends unevenly
+    B = .52 + .48 * RP.sst(-.02, .40, h - .10 * RP.noise(306, .35, (256, n[1]), d) - .02 * RP.noise(307, .08, (256, n[1]), d))
+    lev = RP.LEVEL + (RP.concrete(x) if RP.OVER else 0)       # normal day: the still water below the ramp
+    m = me.materials[0] = me.materials[0].copy()
+    nt = m.node_tree
+    s = next((s for q in nt.nodes for s in q.inputs if s.is_linked and s.name.lower() in ("base color", "albedo", "albedo color", "diffuse")), None)
+    if s is None:
+        log("FLAG no colour picture in " + m.name); return
+    out = s.links[0].from_socket
+    for j, (name, pic, uv) in enumerate((("steps_worn", A, (x / 52 + .5, (y + z - 19) / 13)), ("steps_damp", B, (x / 52 + .5, np.clip((z - lev + .5) / 2, .002, .998))))):
+        me.uv_layers.new(name="worn%d" % j).data.foreach_set("uv", np.stack(uv, -1).astype(np.float32).ravel())
+        k = nt.nodes.new("OctaneMultiplyTexture")
+        nt.links.new(out, k.inputs["Texture 1"]); nt.links.new(RP.tex(globals(), nt, RP.picture(globals(), name, pic), 2 + j), k.inputs["Texture 2"])
+        out = k.outputs[0]
+    nt.links.new(out, s)
+    log("seating steps: worn concrete, %d UV sets, middle factor %.2f" % (len(me.uv_layers), A.mean()))
+
+
 def main():
     global BL, LIB, F_, BED
     os.makedirs(OUT, exist_ok=True)
@@ -87,6 +119,7 @@ def main():
     c.location.z = RP.LEVEL + UP
     c.rotation_euler.x = math.radians(90 - DOWN)
     around()
+    worn()
     bpy.context.view_layer.update()
     for key, x, y, z, t in sorted((q for q in places() if q[3] > (RP.DROP if q[1] < RP.TOP else float(RP.concrete(q[1]))) + RP.LEVEL + .1), key=lambda q: math.hypot(q[1] - AIM[0], q[2] - AIM[1]))[:8]:      # only eight people: the card has 8 GB
         me = LIB.load(key) if math.hypot(x - EYE[0], y - EYE[1]) > 2.5 else None
@@ -103,6 +136,7 @@ def main():
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, VIEW + ".blend"))
     if MODE == "build":
         return
+    k0 = k
     for look in LOOKS:
         change("all" if look in ("sun", "firm") else look)
         if look == "firm":
@@ -113,7 +147,7 @@ def main():
         elif "own" in locals():
             _w.data.materials[0] = own
         if look == "sun":
-            p = photon(k)
+            p = photon(k0)
             if p is None:
                 log("FLAG this Octane has no photon tracing kernel: look sun left out"); continue
             k = p

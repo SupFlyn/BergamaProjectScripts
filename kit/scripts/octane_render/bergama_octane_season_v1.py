@@ -50,10 +50,16 @@ def materials(sc):
             m, nt, u = B_["tree"](n + "_oct")
             pic = B_["pic"](nt, os.path.join(DIR, r["picture"]), False)
             if "leafs platano" in n.lower() and BASE != "winter":      # the picture exists in green and in orange under one name: a wrong one stops the run here
-                q = np.empty(len(pic.image.pixels), np.float32)
-                pic.image.pixels.foreach_get(q)
-                q = q.reshape(-1, pic.image.channels)[::17, :3]
-                q = np.median(q[(q.max(1) > .12) & (np.ptp(q, 1) > .08)], axis=0)
+                def px(i):
+                    a = np.empty(len(i.pixels), np.float32)
+                    i.pixels.foreach_get(a)
+                    return a.reshape(i.size[1], i.size[0], i.channels)
+                q = px(pic.image)[::4, ::4, :3]
+                if r.get("mask"):                            # only the leaf itself counts: around it the pictures are yellowish in every season
+                    a = px(bpy.data.images.load(os.path.join(DIR, r["mask"]), check_existing=True))[..., 0]
+                    j, i = np.arange(q.shape[0]) * a.shape[0] // q.shape[0], np.arange(q.shape[1]) * a.shape[1] // q.shape[1]
+                    q = q[a[j][:, i] > .5]
+                q = np.median(q.reshape(-1, 3), axis=0)
                 log("plane leaves: %s, red %.2f green %.2f" % (r["picture"], q[0], q[1]))
                 if (q[1] > q[0]) == (BASE == "autumn"):
                     raise RuntimeError("plane leaves have the colour of another season: " + os.path.join(DIR, r["picture"]))
@@ -175,6 +181,16 @@ def water(sc):
         W_["body"](h, W_["REL"], out[0])
     side(river, cut[0])
     river.hide_render = True
+    if store:                                               # as full as the accepted water figures say at the end of the season (Aras 28 Dec); room of bergama_water_seasonblocks_scene_v8.py: floor 37.6, 7.4 m high
+        q = json.load(open(os.path.join(HERE, "water_river15_v15_97ha_real_mix.json"), encoding="utf-8"))
+        full = q["level_end_of_month"][{"winter": 2, "spring": 5, "summer": 8, "autumn": 11}[BASE] - 1] / q["all_tanks_m3"]
+        T, old = store.matrix_world.copy(), max((store.matrix_world @ v.co).z for v in store.data.vertices)
+        for v in store.data.vertices:
+            c = T @ v.co
+            if c.z > old - .01:
+                c.z = 37.6 + 7.4 * full
+                v.co = T.inverted() @ c
+        log("store: %.0f %% full (was %.0f %%), water at %.2f" % (100 * full, 100 * (old - 37.6) / 7.4, 37.6 + 7.4 * full))
     if store:                                               # still water: flat, no ripples; body a little inside its cut faces
         side(store, cut[0])
         store.data.materials.clear(); store.data.materials.append(out[1]); store.data.materials.append(out[2])

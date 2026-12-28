@@ -1,0 +1,18 @@
+{
+ "what": "Crop water of the 97 ha served that the rain gives, m3 per month, January to December",
+ "method": "min(ETc, 0.8 x rain) per 10 days, same crops, table (TAGEM/DSI 2017, Bergama 17742) and rain as farmland_real_mix_2026-12-28.json; the same run gives its need_month_m3 exactly. Script rain97.py beside the kit's script.",
+ "rain_used": [
+  13310,
+  18108,
+  24030,
+  27274,
+  23766,
+  8722,
+  3621,
+  2406,
+  8611,
+  22925,
+  16376,
+  11118
+ ]
+}
