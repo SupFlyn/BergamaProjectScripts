@@ -37,6 +37,7 @@ def bust(M, prefix, x, look, turn=-70):
     bpy.context.scene.collection.objects.link(o)
     for i, (n, m) in enumerate(M["materials"].items()):
         o.data.materials[i] = LIB.material(prefix + n, m)
+    LIB.weave(o.data, list(M["materials"].items()))
     co = np.array([v.co[:] for v in o.data.vertices])
     top = co[:, 2].max(); c = co[co[:, 2] > top - .12].mean(0)      # middle of the skull
     import bmesh
@@ -69,14 +70,14 @@ def face_main():
     if VEIL:
         c.location = (0, -5.0, 1.44)
         o = bpy.context.scene.objects["Plane"]; o.location.y, o.scale = 3.0, (2, 2, 2)
-    LOOK_ = {"job_caf_front_w": 45, "job_caf_front_m": -45, "job_caf_tray": 10}
+    LOOK_ = {"job_caf_front_w": 45, "job_caf_front_m": -45, "job_caf_tray": 10, "job_caf_guest": 0}
     for key in KEYS:
         new = json.load(open(os.path.join(FOLDER, key + ".json"), encoding="utf-8"))["kit"]
         if VEIL:                                            # old | new from the side, old | new from behind
             old = json.load(open(os.path.join(VEIL, key + ".json"), encoding="utf-8"))["kit"]
             O = [bust(M, p, x, LOOK_[key], t) for M, p, x, t in ((old, "job_old_", -.78, 0), (new, "", -.26, 0), (old, "job_old_", .26, 125), (new, "", .78, 125))]
         else:
-            O = [bust(LIB.kit[key], "old_", -.23, LOOK_[key]), bust(new, "", .23, LOOK_[key])]
+            O = [bust(LIB.kit[key], "old_", -.23, LOOK_[key]) if key in LIB.kit else bust(new, "", -.23, LOOK_[key], 0), bust(new, "", .23, LOOK_[key])]      # nobody old: the new one from the side
         for g in ("sun", "sky"):
             for h, L in SOCK.items():
                 for q, v in L:

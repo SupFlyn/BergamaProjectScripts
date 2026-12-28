@@ -7,9 +7,8 @@ Works when no line has FLAG: every finger reaches the cup (gap under 1.5 cm) and
 import os, sys
 _D2 = os.path.dirname(os.path.abspath(__file__))
 _J = open(os.path.join(_D2, "bergama_people_jobs_v1.py"), encoding="utf-8").read()
-# people close to the camera (Aras 28 Dec: "faces and hairs and etc. can be much more realistic"): skin colour and normal picture at 4k with its own roughness picture, clear coat on the eyes, denser hair, clothes at 1k.  Their files end in _h, the plain ones stay
+# people close to the camera (Aras 28 Dec: "faces and hairs and etc. can be much more realistic"): skin colour and normal picture at 4k with its own roughness picture, clear coat on the eyes, denser hair, clothes from the .orbx library, hair as strands, skin from the 8K pictures (bergama_people_detail_v1.py).  Their files end in _d, the plain ones stay
 HERO = {"job_caf_front_w": 4096, "job_caf_front_m": 4096, "job_caf_tray": 2048, "job_caf_guest": 2048}
-IRIS = {"job_caf_front_m": "4A2F1E"}                       # brown; the preset draws a colour of its own each time
 HERO_LIMIT = {"skin": 60000, "shoes": 12000, "hair": 60000, "eye": 12000}
 
 
@@ -19,78 +18,30 @@ def hero_size(key, kind, name, size):
     return HERO[key] if kind == "skin" else 2048 if kind == "hair" else 1024      # clothes at 1k: at 2k the cafe picture needed 7.65 of 8 GB
 
 
-def hero_normal(m, key, kind):
-    """the source's own normal picture, up to the size of the colour picture, once per source and size"""
-    c = [n.image for n in m.node_tree.nodes if n.bl_idname == "ShaderNodeTexImage" and n.image and re.search(r"norm|_N(_|\.|$)", n.image.name, re.I) and "aged" not in n.image.name]
-    if not c:
-        return None
-    n = min(hero_size(key, kind, "", 1024), max(c[0].size))
-    name = "hg_nor_" + re.sub(r"\W+", "_", re.sub(r"\.\d{3}$", "", c[0].name)).strip("_").lower() + "_%d" % n
-    rel = "tex/%s.jpg" % name
-    if not os.path.isfile(os.path.join(KIT, rel)):
-        q = c[0].copy(); q.scale(n, n)
-        a = np.empty(n * n * 4, np.float32); q.pixels.foreach_get(a)
-        bpy.data.images.remove(q)
-        tmp = save(a.reshape(n, n, 4)[..., :3], name + "_part%d" % PART, True)
-        os.replace(os.path.join(KIT, tmp), os.path.join(KIT, rel))
-    return rel
-
-
-def hero_streaks(n):
-    """light and dark strands: the strands of the hair picture run upright, every one gets its own brightness"""
-    r = np.random.RandomState(7)
-    v = sum(np.interp(np.arange(n) / n * k, np.arange(k + 1), r.normal(0, s, k + 1)) for k, s in ((90, .16), (400, .22)))
-    return np.clip(1.5 + 1.5 * v, .7, 2.6)[None, :, None]      # lighter as a whole too: against the window the hair was one black mass
-
-
-def comb(key, o, c):
-    """loose hairs that stand off the head go: thinner than a pixel, they end as a smoky veil round the hair (Aras 28 Dec: "her hair has some kind of artifact around it")"""
-    import bmesh
-    b = bmesh.new(); b.from_mesh(o.data)
-    F = list(b.faces)
-    q = np.array([f.calc_center_median()[:] for f in F]) - np.array(c[:])
-    r = np.linalg.norm(q, axis=1)
-    i = ((np.arctan2(q[:, 1], q[:, 0]) / (2 * np.pi) + .5) * 18).astype(int) % 18
-    j = np.clip((np.arcsin(np.clip(q[:, 2] / np.maximum(r, 1e-6), -1, 1)) / np.pi + .5) * 10, 0, 9).astype(int)
-    far = np.zeros(len(F), bool)
-    for k in set(zip(i, j)):
-        m = (i == k[0]) & (j == k[1])
-        if m.sum() > 20:
-            far |= m & (r > np.percentile(r[m], 75) + .008)
-    bmesh.ops.delete(b, geom=[f for f, x in zip(F, far) if x], context="FACES")
-    b.to_mesh(o.data); b.free()
-    log("  %s: %d of %d faces of loose hair away" % (key, far.sum(), len(F)))
-
-
-def hero_row(M, key, kind, m, rmap, file):
-    if kind == "skin":
-        M["skin"] = True
-        if rmap is not None:
-            M["rough_map"] = save(np.repeat(rmap[..., :1], 3, 2), file + "_r", True)
-            log("  %s: skin roughness %.2f to %.2f" % (key, *np.percentile(rmap[..., 0][rmap[..., 0] > .002], (5, 95))))
-        else:
-            log("FLAG", key, "no roughness picture of the skin")
-    elif kind == "eye":                                     # wet: a clear coat on the ball (the outer shell of the library as glass made the white of the eye black in Octane)
-        M["eye"] = True
-
-
 _K = "exec(compile(_T[:_T.index('\\nif MODE"
 assert _J.count(_K) == 1
 _J = _J.replace(_K, """for _a, _b in HERO_EDITS:
     _r(_a, _b)
 """ + _K)
 HERO_EDITS = [
-    ('quality="high" if q == "regular_hair" else "medium"', 'quality=("ultra" if q == "regular_hair" else "high") if key in HERO else "high" if q == "regular_hair" else "medium"'),
+    ('        if len(list(s.modifiers)):\n', '        if len(list(s.modifiers)) and not (key in HERO and q != "regular_hair"):\n'),      # these become strands
+    ('quality="high" if q == "regular_hair" else "medium"', 'quality="haircap_only" if key in HERO else "high" if q == "regular_hair" else "medium"'),
+    ('    h.age.set(age)\n', '    h.age.set(age)\n    if key in HERO:\n        hero_face(key, h, ctx)\n'),
+    ('    cloth, shoe = list(f.objects), list(w.objects)\n', '    if key in HERO:\n        HAIR[key] = hero_hair(key, h, ctx)\n    cloth, shoe = list(f.objects), list(w.objects)\n'),
     ('thin(o, LIMIT[kind] if kind != "cloth"', 'thin(o, HERO_LIMIT[kind] if key in HERO and kind != "cloth" else LIMIT[kind] if kind != "cloth"'),
+    ('    gone += sum(cut(', '    if key in HERO:\n        for _, _, o in parts:\n            o["who"] = key\n        quarters(key, parts)\n    gone += sum(cut('),
     ('or "lash" in name else 1024\n', 'or "lash" in name else 1024\n        size = hero_size(key, kind, name, size)\n'),
-    ('rou = bake(o, "Roughness", 128, True) if kind != "hair" else {}\n', 'rou = bake(o, "Roughness", 128, True) if kind != "hair" else {}\n        rmap = bake(o, "Roughness", 2048, True) if key in HERO and kind == "skin" else {}\n'),
-    ('bpy.data.images.new("bake", size, size,', 'bpy.data.images.new("bake", size if i in used else 8, size if i in used else 8,'),
-    ('file = tag.replace("|", "__")', 'file = tag.replace("|", "__") + ("_h" if key in HERO else "")'),
-    ('else normal_map(me.materials[i])', 'else hero_normal(me.materials[i], key, kind) if key in HERO else normal_map(me.materials[i])'),
-    ('            slots[i] = bpy.data.materials.new(tag)\n', '            if key in HERO:\n                hero_row(mats[tag], key, kind, me.materials[i], rmap.get(i), file)\n            slots[i] = bpy.data.materials.new(tag)\n'),
-    ('path = "models/%s.blend" % key', 'path = "models/%s%s.blend" % (key, "_h" if key in HERO else "")'),
-    ('g = np.clip((g - .06) / .3, 0, 1)', 'a = a * hero_streaks(size) if key in HERO and "haircards" in name else a\n                g = np.clip((g - .30) / .30, 0, 1) if key in HERO and "haircards" in name else .75 * np.clip((g - .15) / .8, 0, 1) if key in HERO and "beard" in name else np.clip((g - .06) / (.75 if key in HERO and "brow" in name else .3), 0, 1)'),
-    ('    h.age.set(age)\n', '    h.age.set(age)\n    if key in IRIS:\n        h.eyes.iris_color.value = (*lin(IRIS[key]), 1)\n'),
+    ('rou = bake(o, "Roughness", 128, True) if kind != "hair" else {}\n', 'rou = bake(o, "Roughness", 128, True) if kind != "hair" else {}\n        rmap = bake(o, "Roughness", 2048, True) if key in HERO and kind == "skin" else {}\n        smap = bake(o, "Specular IOR Level", 2048, True) if key in HERO and kind == "skin" else {}\n'),
+    ('bpy.data.images.new("bake", size, size,', 'bpy.data.images.new("bake", *[slot_size(o, i, size) if i in used else 8] * 2,'),
+    ('            a = np.empty(size * size * 4, np.float32); im.pixels.foreach_get(a)\n            res[i] = a.reshape(size, size, 4)', '            z = im.size[0]; a = np.empty(z * z * 4, np.float32); im.pixels.foreach_get(a)\n            res[i] = a.reshape(z, z, 4)'),
+    ('file = tag.replace("|", "__")', 'file = tag.replace("|", "__") + ("_d" if key in HERO else "")'),
+    ('else normal_map(me.materials[i])', 'else hero_normal(me.materials[i], key, kind, o, i) if key in HERO else normal_map(me.materials[i])'),
+    ('            slots[i] = bpy.data.materials.new(tag)\n', '            if key in HERO:\n                hero_row(mats[tag], key, kind, o, i, rmap.get(i), smap.get(i), next((q for k, _, q in parts if k == "eye"), None), file)\n            slots[i] = bpy.data.materials.new(tag)\n'),
+    ('        order = sorted(slots)\n', '        order = sorted(slots)\n        if "crop" in me.uv_layers:\n            me.uv_layers["crop"].active_render = True\n'),
+    ('metal=o["metal"], clear=0.0)\n', 'metal=o["metal"], clear=0.0)\n            if "row" in o:\n                mats[tag].update(json.loads(o["row"]))\n'),
+    ('    trouser = np.concatenate(', '    if key in HERO:\n        weave(key, objs, mats)\n    trouser = np.concatenate('),
+    ('path = "models/%s.blend" % key', 'path = "models/%s%s.blend" % (key, "_d" if key in HERO else "")'),
+    ('g = np.clip((g - .06) / .3, 0, 1)', 'g = np.clip((g - .06) / (.6 if key in HERO else .3), 0, 1)'),
 ]
 exec(compile(_J[:_J.index('\nif MODE == "make":\n    begin()')], "bergama_people_jobs_v1.py", "exec"), globals())
 _TAIL = _J[_J.index('\nif MODE == "make":\n    begin()'):]
@@ -156,14 +107,14 @@ def stroll(P):
     """a calm short step (Aras 28 Dec on the library's walk: "this guys animation is weird"): left foot in front on its heel, right foot behind on its ball, the right arm swings forward"""
     o, zf = standing(P)
     c = (P.at("thigh.L") + P.at("thigh.R")) / 2
-    P.move(Vector((0, 0, -.045)))                           # the legs stand apart: the hips come down
+    P.move(Vector((0, -.03, -.020)))                        # upright with nearly straight knees: with 45 mm both knees were bent and the man leaned back
     L = (P.at("toe.R") - P.at("foot.R")).length
     flat, ball = math.atan(.42), math.radians(44)           # slope of the foot bone: standing, and with the heel up
     up = L * (math.sin(ball) - math.sin(flat))
-    miss = [P.leg("L", (c.x + .05, c.y - .23, zf + .006), (.08, -1, 0), (.12, -1, -.24)),
-            P.leg("R", (c.x - .05, c.y + .22 - L * (math.cos(flat) - math.cos(ball)), zf + up), (-.08, -1, 0), (-.12, -1, -math.tan(ball)))]
+    miss = [P.leg("L", (c.x + .05, c.y - .19, zf + .006), (.08, -1, 0), (.12, -1, -.24)),
+            P.leg("R", (c.x - .05, c.y + .17 - L * (math.cos(flat) - math.cos(ball)), zf + up), (-.08, -1, 0), (-.12, -1, -math.tan(ball)))]
     P.turn("toe.R", Matrix.Rotation(flat - ball, 3, "X"))   # the toes stay on the floor
-    P.bend(2)
+    P.bend(5)
     P.turn("spine.003", Matrix.Rotation(math.radians(4), 3, "Z"))      # the shoulders turn against the step
     for s, k, a in (("L", 1, -15), ("R", -1, 17)):          # degrees forwards
         a, b = math.radians(a), math.radians(a + 17)
@@ -324,10 +275,7 @@ def soft(key, parts, BN):
 
 def gear(key, parts, BN, skin, legs):
     soft(key, parts, BN)
-    if key in HERO:
-        for o in [o for k, n, o in parts if k == "hair" and "haircards" in n]:
-            comb(key, o, BN["head"][0].lerp(BN["head"][1], .5))
-    out = _gear(key, parts, BN, skin, legs)
+    out = _gear(key, parts, BN, skin, legs) + hang(key)
     if "tray" in JOBS[key]["gear"]:                         # three cups like those of the guests
         out = [q for q in out if q[1] != "cups"]
         c, M = BN["hand.L"][0].lerp(BN["f_middle.01.L"][0], .85) + Vector((-.02, -.04, .058 + .095 * .55)), {}
@@ -341,4 +289,14 @@ def gear(key, parts, BN, skin, legs):
     return out + (cup(*CUP[key]) if key in CUP else [])
 
 
+_before_tidy = before_tidy
+
+
+def before_tidy(key, parts, BN):
+    _before_tidy(key, parts, BN)
+    if key in HERO:
+        deflate(key, parts, BN)
+
+
+exec(compile(open(os.path.join(_D2, "bergama_people_detail_v1.py"), encoding="utf-8-sig").read(), "bergama_people_detail_v1.py", "exec"), globals())
 exec(compile(_TAIL, "bergama_people_jobs_v1.py", "exec"), globals())
