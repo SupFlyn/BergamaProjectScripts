@@ -19,8 +19,8 @@ SET = {  # group -> (share of the picture's light, colour in kelvin or linear co
     "hub_title": {"ref": "", "wb": 6000.0, "bright": 0.22, "groups": {"sun": (0.50, 4600.0), "sky": (0.36, (1.0, 1.0, 1.0)), "seen": (0.20, (1.0, 1.0, 1.0)), "rooms": (0.012, 3000.0)}},
     "begum_title": {"ref": "", "wb": 6000.0, "bright": 0.22, "groups": {"sun": (0.50, 4600.0), "sky": (0.36, (1.0, 1.0, 1.0)), "seen": (0.20, (1.0, 1.0, 1.0)), "rooms": (0.012, 3000.0), "lamps": (0.01, 2800.0), "glow": (0.004, 2800.0)}},
     "n6_cafe": {"ref": os.path.join(N, "n8_r4_58", "n6v122_I8.png"), "wb": 5900.0, "bright": 0.20, "groups": {"sun": (0.5, 4600.0), "sky": (0.4, (1.0, 1.0, 1.0)), "seen": (0.2, (1.0, 1.0, 1.0)), "rooms": (0.0, 3500.0)}},
-    "n6_cafe_lib": {"ref": "", "wb": 5900.0, "bright": 0.29, "groups": {"sun": (0.45, 4600.0), "sky": (0.38, (1.40, 1.0, 0.95)), "fill": (0.216, 5000.0), "seen": (0.336, (1.0, 1.0, 1.0)), "lamps": (0.06, 3000.0)}},
-    "n6_library_lib": {"ref": "", "wb": 5900.0, "bright": 0.29, "groups": {"sun": (0.45, 4600.0), "sky": (0.38, (1.40, 1.0, 0.95)), "fill": (0.216, 5000.0), "seen": (0.336, (1.0, 1.0, 1.0)), "lamps": (0.06, 3000.0)}},
+    "n6_cafe_lib": {"ref": "", "wb": 5900.0, "bright": 0.17, "vignette": 0.42, "contrast": 1.14, "groups": {"sun": (0.45, 4900.0), "sky": (0.42, (1.25, 1.0, 0.92)), "seen": (0.40, (1.0, 1.0, 1.0)), "lamps": (0.05, 3000.0)}},      # the invisible ceiling light is gone: daylight and lamps only (Aras's pictures of 28 Dec: bright window, dark room)
+    "n6_library_lib": {"ref": "", "wb": 5900.0, "bright": 0.14, "vignette": 0.45, "contrast": 1.16, "groups": {"sun": (0.45, 4900.0), "sky": (0.42, (1.25, 1.0, 0.92)), "seen": (0.36, (1.0, 1.0, 1.0)), "lamps": (0.06, 3000.0)}},
     "n6_yard": {"ref": "", "wb": 6000.0, "bright": 0.24, "groups": {"sun": (0.52, 5000.0), "sky": (0.34, (1.0, 1.0, 1.0)), "seen": (0.20, (1.0, 1.0, 1.0)), "rooms": (0.012, 3200.0)}},
     "n6_title": {"ref": "", "wb": 6000.0, "bright": 0.22, "groups": {"sun": (0.50, 4600.0), "sky": (0.36, (1.0, 1.0, 1.0)), "seen": (0.20, (1.0, 1.0, 1.0)), "rooms": (0.012, 3000.0)}},
 }
@@ -65,7 +65,7 @@ for g, (share, col) in SET["groups"].items():
 L = np.exp(np.log(np.maximum((s if ref is None else ref) @ Y, 1e-6)).mean())
 s *= float(opt.get("bright", SET["bright"])) / L
 h, w = s.shape[:2]
-p = U.picture(s, 6.2, SET["wb"], (0.90, 1.05, 1.0, 1.0, 1.0), 1600, 0.3, 0.2)
+p = U.picture(s, 6.2, SET["wb"], (0.90, float(opt.get("contrast", SET.get("contrast", 1.05))), 1.0, 1.0, 1.0), 1600, 0.3, float(opt.get("vignette", SET.get("vignette", 0.2))))
 im = Image.fromarray((np.clip(p, 0, 1) * 255 + 0.5).astype(np.uint8))
 if cover is not None:
     im.putalpha(Image.fromarray((np.clip(cover[..., 0], 0, 1) * 255 + .5).astype(np.uint8)))

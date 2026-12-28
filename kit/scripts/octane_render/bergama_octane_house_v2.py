@@ -2,10 +2,11 @@
 """Bergama: rooms of the buildings with the render library, in Octane.  v2, 28 Dec 2026 (Aras: "Take few interior renders aswell with new asset library")
 Run     blender.exe --background --python bergama_octane_house_v2.py -- n6_cafe_lib|n6_library_lib build|test|final        test = 1600 px wide
 Then    python bergama_house_tone_v1.py n6_cafe_lib <mode>
+Views with "pack" show the real surroundings of the site file (cached/render_outdoor/outdoor_<pack>.npz + .json of bergama_outdoor_pack_v1.py, functions of bergama_octane_outdoor_v1.py beside this script).
 Needs   the newest building export as cached/bergama_ue5/ifc/<model>.glb + .rooms.json, the library kit, people_cast.json, hdri, table_set; bergama_octane_house_v1.py beside it (camera, light, sky come from there)
 Works when output/bergama_octane/house/<view>_<mode>.txt has no FLAG line.
 Furniture stands where the Archicad file has it (chairs, tables, sofas: library models in their size); surfaces: one material per element, table ELEMENT of bergama_library_table_v1.py.
-Additions of this script, not in Archicad: people, table things, hanging lamps, pot plants, trees and meadow outside."""
+Additions of this script, not in Archicad: people, table things, hanging lamps, pot plants, grass tufts; without a pack also trees and meadow outside."""
 import os, sys
 _D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _D)
@@ -20,13 +21,14 @@ import bergama_octane_library_v1 as LL
 import bergama_orbx_v1 as OX
 
 DAY = {"sky": ("kloofendal_calm2_puresky_4k.hdr", 0.0), "sun": (183.0, 13.0), "seen": ("kloofendal_48d_partly_cloudy_puresky", (0.90, 1.05, 1.0), None)}
-NEW = {"n6_cafe_lib": dict(DAY, model="Guideline_N6_v18", offset=(7, -30), cam=(29.60, 12.40, 5.10, 16.00, 5.50), lens=20, shift=-0.0094, px=(2277, 1070), life="", hall="1.4", near=26.0, fill=1.0, own_trees="cafe",
-       chair="cgx_48_27",
-       sit=[(19.11, 41.70), (19.11, 42.70), (16.00, 35.60), (17.20, 35.60), (16.68, 32.17), (17.32, 31.02), (19.62, 32.17), (6.40, 41.80), (7.30, 42.70), (7.30, 35.00)],      # chairs with a guest
-       walk=[(18.3, 38.9, 5.0, "job_cafe_tray"), (9.6, 38.3, 180.0)],         # x, y, direction
+SUN = (201.0, 33.0)                                         # 25 September 16:00 as in the outdoor pictures; 13 degrees before gave shadows of four times the height (Aras 28 Dec: "the shadows are so long")
+NEW = {"n6_cafe_lib": dict(DAY, sun=SUN, model="Guideline_N6_v18", offset=(7, -30), cam=(29.60, 12.40, 5.10, 16.00, 5.50), lens=20, shift=-0.0094, px=(2277, 1070), life="", hall="1.4", near=26.0, pack="n6_cafe",
+       chair="cgx_99_07", shared=True,                      # one plate for the table, nothing below the hands
+       sit=[(19.11, 41.70, "job_caf_front_w"), (19.11, 42.70, "job_caf_front_m"), (16.00, 35.60, "job_caf_mid_w"), (17.20, 35.60, "job_caf_mid_m"), (7.30, 42.70, "job_caf_out_w"), (6.40, 41.80, "job_caf_out_m")],      # each looks at the other of the pair
+       walk=[(18.3, 38.9, 66.0, "job_caf_tray")],           # x, y, direction: the waitress brings the tray to the front table and looks at it
        lamps=[(19.6, 42.2), (22.3, 42.2), (16.6, 33.6), (16.6, 35.6), (16.6, 41.6), (16.6, 43.4), (17.0, 31.6), (19.3, 31.6), (20.2, 34.6), (21.8, 34.6)],
-       pots=[("cgx_60_12", 15.75, 30.75, 20), ("cgx_60_14", 15.72, 47.1, 200), ("cgx_60_12", 25.3, 30.75, 110)]),
-       "n6_library_lib": dict(DAY, model="Guideline_N6_v18", offset=(7, -30), cam=(50.30, 10.90, 5.10, 34.00, 14.00), lens=20, shift=0.0094, px=(2277, 1070), life="", hall="4.5", near=26.0, fill=1.0, own_trees="library",
+       pots=[("cgx_60_12", 15.75, 30.75, 20), ("cgx_60_14", 15.72, 47.1, 200), ("cgx_60_12", 25.3, 30.75, 110), ("cgx_60_12", 21.05, 40.05, 75)]),      # the last one stands close to the camera and frames the picture
+       "n6_library_lib": dict(DAY, sun=SUN, model="Guideline_N6_v18", offset=(7, -30), cam=(50.30, 10.90, 5.10, 34.00, 14.00), lens=20, shift=0.0094, px=(2277, 1070), life="", hall="4.5", near=26.0, pack="n6_cafe",
        chair="cgx_48_38", study=True,
        sit=[(40.47, 42.70), (37.60, 42.70), (36.67, 41.10), (28.20, 46.40), (31.60, 44.80), (32.53, 46.40), (39.10, 46.78)],      # the last one sits at a desk with a screen
        walk=[(33.6, 43.4, 180.0)],
@@ -57,7 +59,11 @@ SWAP = {"Dining Chair 01": "chair", "Chair 05": "chair", "Metal Garden Chair": "
 def surf(role):
     """material of an element"""
     if role not in MATS:
-        if role == "glass":
+        if role == "river":                                 # far away, seen flat: dark, slightly green, mirrors sky and trees
+            m, nt, u = BL["tree"]("river")
+            u.inputs["Albedo"].default_value, u.inputs["Roughness"].default_value, u.inputs["Dielectric IOR"].default_value = srgb_lin("4A5648"), .06, 1.333
+            MATS[role] = m
+        elif role == "glass":
             MATS[role] = pane("glass", (0.95, 0.955, 0.95))
         elif role in PLAIN:
             h, r, m = PLAIN[role]
@@ -65,7 +71,7 @@ def surf(role):
         elif role == "lawn":
             m, nt, u = BL["tree"]("in_lawn")
             k, c = nt.nodes.new("OctaneMultiplyTexture"), nt.nodes.new("OctaneRGBColor")      # darker than the picture; its light on the ceiling is made neutral below
-            c.a_value = (.19, .35, .22)
+            c.a_value = (.25, .33, .15)                     # olive green like real grass in September; (.19, .35, .22) was a poison green field (Aras 28 Dec: "not looking realistic")
             nt.links.new(BL["pic"](nt, LT.pictures(KIT_DIR, LIB.kit, LT.ROLES["lawn"][0])["col"], False).outputs["Texture out"], k.inputs["Texture 1"]); nt.links.new(c.outputs[0], k.inputs["Texture 2"])
             green = k.outputs[0]
             try:                                            # the eye sees green grass; the light it throws up at the ceiling is neutral (v2 test of 28 Dec: olive ceiling)
@@ -102,7 +108,7 @@ def dress(o, role):
     me.transform(o.matrix_world); o.matrix_world = Matrix()
     me.materials.clear(); me.materials.append(surf(role))
     me.polygons.foreach_set("material_index", np.zeros(len(me.polygons), np.int32))
-    if role in LT.ORBX or role == "lawn":
+    if role in LT.ORBX or role == "lawn":                   # river, houses and plain colours need no picture places
         lay(me, LT.ORBX[role][1] if role in LT.ORBX else 2.2, 0 if role == "in_ceiling" else "piece" if role == "in_timber" else None)
 
 
@@ -215,13 +221,13 @@ def guests(chairs):
         me = LIB.load(c["key"])
         if me:
             put(me, x, y, z, face - 90, name="person_" + c["key"])
-    for i, (x, y) in enumerate(V["sit"]):
+    for i, (x, y, *key) in enumerate(V["sit"]):
         k = min(chairs, key=lambda q: math.hypot(q[0] - x, q[1] - y), default=None)
         if k is None or math.hypot(k[0] - x, k[1] - y) > .1:
             log("FLAG no chair at %.2f, %.2f" % (x, y))
             continue
         turn, h, z = chairs[k]
-        one("sit", "FM"[i % 2], x, y, z + h, turn - 90, True)
+        one("sit", "FM"[i % 2], x, y, z + h, turn - 90, True, key=key[0] if key else None)
         out.append((x, y))
     for i, (x, y, a, *key) in enumerate(V["walk"]):
         one("walk", "MF"[i % 2], x, y, Z0, a, key=key[0] if key else None)
@@ -245,7 +251,16 @@ def things(tables, sat):
         t = math.radians(turn)
         at = lambda a, b: (x + a * math.cos(t) - b * math.sin(t), y + a * math.sin(t) + b * math.cos(t))
         near = [q for q in sat if math.hypot(q[0] - x, q[1] - y) < max(.95, L / 2 + .2) and abs((q[0] - x) * -math.sin(t) + (q[1] - y) * math.cos(t)) < wide / 2 + .5]
-        for i, (px, py) in enumerate(near):
+        if near and V.get("shared"):                        # rolls for both, out of reach of arms and cups
+            mx, my = sum(q[0] for q in near) / len(near) - x, sum(q[1] for q in near) / len(near) - y
+            d = math.hypot(mx, my)
+            ux, uy = (-mx / d, -my / d) if d > .1 else (-math.sin(t), math.cos(t))
+            me = LIB.load("cgx_71_12")
+            if me:
+                lo, hi = box_of(me)
+                k = min(1.0, .24 / max(hi[0] - lo[0], hi[1] - lo[1]))
+                put(me, x + ux * .24, y + uy * .24, top - lo[2] * k, turn, (k, k, k), "bread"); laid += 1
+        for i, (px, py) in enumerate([] if V.get("shared") else near):
             u, w = (px - x) * math.cos(t) + (py - y) * math.sin(t), -(px - x) * math.sin(t) + (py - y) * math.cos(t)
             d = math.hypot(u, w)
             if L - wide > .3:                                # long table: the plate lies straight before the guest
@@ -271,7 +286,7 @@ def things(tables, sat):
         for m, lx in (("set_salt", -.040), ("set_pepper", .012)):
             p = at(c[0] + lx, -.045)
             bit("shaker_glass", "glass", *p, top); bit("shaker_fill", m, *p, top); bit("shaker_cap", "steel", *p, top)
-        if near and L > 1.2:
+        if near and L > 1.2 and not V.get("shared"):
             me = LIB.load("cgx_71_12")
             if me:
                 lo, hi = box_of(me)
@@ -387,6 +402,17 @@ def outside(J, eye):
     log("outside: %s" % n)
 
 
+def real_surroundings(J, eye):
+    """ground, river, trees, plants and old town at their places in the site file"""
+    around()
+    lo = min(v.co.z for v in bpy.data.objects["SITE_far_ground"].data.vertices)
+    bpy.ops.mesh.primitive_plane_add(size=9000, location=(eye[0], eye[1], lo - .5))      # the land behind the model, pale by distance, so that no sky shows below the horizon
+    bpy.context.object.name = "SITE-ADDED__far"
+    bpy.context.object.data.materials.append(BL["plain"]("far_land", srgb_lin("8E9A8C"), .95, 0))
+    bpy.context.view_layer.update()
+    green(eye)
+
+
 def main():
     global Z0, BL, LIB
     os.makedirs(OUT, exist_ok=True)
@@ -401,8 +427,11 @@ def main():
     k, eye = camera(sc)
     J = json.load(open(os.path.join(IFC, V["model"] + ".rooms.json"), encoding="utf-8"))
     Z0 = next(r["z0"] for r in J["rooms"] if r["name"] == V["hall"])
+    if V.get("pack"):                                       # the outdoor script's functions, with the outside materials it adds
+        q = open(os.path.join(_D, "bergama_octane_outdoor_v1.py"), encoding="utf-8").read()
+        exec(compile(q[q.index("\nPACK = "):q.index("\ndef crowd")], "bergama_octane_outdoor_v1.py", "exec"), globals())
     building(J)
-    outside(J, eye)
+    real_surroundings(J, eye) if V.get("pack") else outside(J, eye)
     tables, chairs = furniture(J, eye)
     if V.get("study"):
         TABLES[:] = tables
