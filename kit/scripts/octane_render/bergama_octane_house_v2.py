@@ -50,16 +50,29 @@ def surf(role):
     """material of an element"""
     if role not in MATS:
         if role == "glass":
-            MATS[role] = pane("glass", (0.93, 0.96, 0.95))
+            MATS[role] = pane("glass", (0.95, 0.955, 0.95))
         elif role in PLAIN:
             h, r, m = PLAIN[role]
             MATS[role] = BL["plain"]("in_" + role, srgb_lin(h), r, m)
         elif role == "lawn":
             m, nt, u = BL["tree"]("in_lawn")
-            k, c = nt.nodes.new("OctaneMultiplyTexture"), nt.nodes.new("OctaneRGBColor")      # darker and less green than the picture: its reflection coloured the whole ceiling
-            c.a_value = (.50, .46, .48)
+            k, c = nt.nodes.new("OctaneMultiplyTexture"), nt.nodes.new("OctaneRGBColor")      # darker than the picture; its light on the ceiling is made neutral below
+            c.a_value = (.36, .42, .30)
             nt.links.new(BL["pic"](nt, LT.pictures(KIT_DIR, LIB.kit, LT.ROLES["lawn"][0])["col"], False).outputs["Texture out"], k.inputs["Texture 1"]); nt.links.new(c.outputs[0], k.inputs["Texture 2"])
-            nt.links.new(k.outputs[0], u.inputs["Albedo"])
+            green = k.outputs[0]
+            try:                                            # the eye sees green grass; the light it throws up at the ceiling is neutral (v2 test of 28 Dec: olive ceiling)
+                q, g = nt.nodes.new("OctaneRaySwitch"), nt.nodes.new("OctaneRGBColor")
+                g.a_value = (.34, .31, .27)
+                rays = [s for s in q.inputs if "ray" in s.name.lower()]
+                if not any("diffuse" in s.name.lower() for s in rays):
+                    raise RuntimeError("no diffuse ray input: %s" % [s.name for s in q.inputs])
+                for s in rays:
+                    nt.links.new(g.outputs[0] if "diffuse" in s.name.lower() else k.outputs[0], s)
+                green = q.outputs[0]
+                log("lawn: ray switch %s" % [s.name for s in rays])
+            except Exception as e:
+                log("FLAG lawn without ray switch, the ceiling turns green: %s" % e)
+            nt.links.new(green, u.inputs["Albedo"])
             u.inputs["Specular"].default_value = 0.05
             MATS[role] = m
         else:
