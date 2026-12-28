@@ -17,6 +17,9 @@ MOSS_FULL, MOSS_END = 0.25, 0.70                            # share of the heigh
 WET = 0.30                                                  # metres above the water that stay wet by waves and splash (our choice).  Aras 28 Dec: "dry areas cant be covered with moss"
 
 
+WHITE = {"gsg_LinenFabric_White_Washed_Linen_Fabric": (1.0, .955, .86)}      # the only fabric drawn to another tone: under our blue sky its cool white looked grey blue (28 Dec)
+
+
 class Lib:
     def __init__(self, folder, tree, pic, plain, log):
         self.dir, self.tree, self.pic, self.plain, self.log = folder, tree, pic, plain, log
@@ -49,6 +52,41 @@ class Lib:
         i.save(quality=92); bpy.data.images.remove(i)
         return p
 
+    def slim(self, path):
+        """BGA_LEAN=1 (whole rooms): pictures of the detailed people at 2k for the head and 1k for the rest; a head is about 100 pixels high there, the card has 8 GB"""
+        n = os.path.basename(path)
+        if os.environ.get("BGA_LEAN") != "1" or not (n.startswith("job_caf") and "_d" in n or n.startswith("hg_nor_") and "_q" in n):
+            return path
+        px = 2048 if "body_6_d" in n and not n.endswith(("_r.jpg", "_s.jpg")) or "_q2_" in n else 1024
+        p = os.path.join(self.dir, "small", "lean_%d_%s" % (px, n))
+        if os.path.isfile(p) and os.path.getmtime(p) > os.path.getmtime(path):
+            return p
+        i = bpy.data.images.load(path)
+        if max(i.size) > px:
+            i.colorspace_settings.name = "Non-Color"        # the numbers of the file stay as they are
+            i.scale(px, px); os.makedirs(os.path.dirname(p), exist_ok=True)
+            i.filepath_raw, i.file_format = p, "JPEG"
+            i.save(quality=92); path = p
+        bpy.data.images.remove(i)
+        return path
+
+    def slim_all(self, nt, tag):
+        """BGA_LEAN=1: every picture of a finished material at 1k (clothes of the people, surfaces outside the windows)"""
+        for n in nt.nodes if os.environ.get("BGA_LEAN") == "1" else ():
+            i = getattr(n, "image", None)
+            if i is None or max(i.size) <= 1024 or not i.filepath:
+                continue
+            src = bpy.path.abspath(i.filepath)
+            p = os.path.join(self.dir, "small", "lean_1024_%s_%s" % (tag, os.path.basename(src)))
+            if not os.path.isfile(p) or os.path.getmtime(p) < os.path.getmtime(src):
+                os.makedirs(os.path.dirname(p), exist_ok=True)
+                c = i.copy(); c.scale(1024, 1024 * i.size[1] // i.size[0])
+                c.filepath_raw, c.file_format = p, "JPEG" if p.lower().endswith((".jpg", ".jpeg")) else "OPEN_EXR" if p.lower().endswith(".exr") else "PNG"
+                c.save(); bpy.data.images.remove(c)
+            q = bpy.data.images.load(p, check_existing=True)
+            q.colorspace_settings.name = i.colorspace_settings.name
+            n.image = q
+
     def cloth(self, name, M):
         """complete .orbx fabric on the second UV set, nothing of it changed; the garment's own folds and seams are added to its relief, buttons keep a colour of their own"""
         d = os.path.join(self.dir, "gsg", M["fabric"])
@@ -58,17 +96,22 @@ class Lib:
         m = OX.orbx_load(d, 1, 2, lift=0.0, log=self.log).copy()
         m.name = "lib_" + name
         nt = m.node_tree
+        self.slim_all(nt, M["fabric"])
         u = next((n for n in nt.nodes if "Normal" in n.inputs and ("Base color" in n.inputs or "Albedo" in n.inputs)), None)
         if u is None:
             self.log("FLAG library: no surface node in " + M["fabric"])
             return m
-        new, link, f = nt.nodes.new, nt.links.new, lambda q: os.path.join(self.dir, M[q])
+        new, link, f = nt.nodes.new, nt.links.new, lambda q: self.slim(os.path.join(self.dir, M[q]))
         if M.get("nor") and u.inputs["Normal"].is_linked:   # sum of both slopes: folds + weave - flat
             a, b, c = new("OctaneAddTexture"), new("OctaneSubtractTexture"), new("OctaneRGBColor")
             c.a_value = (.5, .5, 1.0)
             link(u.inputs["Normal"].links[0].from_socket, a.inputs["Texture 1"]); link(self.pic(nt, f("nor"), True).outputs["Texture out"], a.inputs["Texture 2"])
             link(a.outputs["Texture out"], b.inputs["Texture 1"]); link(c.outputs[0], b.inputs["Texture 2"]); link(b.outputs["Texture out"], u.inputs["Normal"])
         s = u.inputs["Base color" if "Base color" in u.inputs else "Albedo"]
+        if M["fabric"] in WHITE and s.is_linked:
+            a, c = new("OctaneMultiplyTexture"), new("OctaneRGBColor")
+            c.a_value = WHITE[M["fabric"]]
+            link(s.links[0].from_socket, a.inputs["Texture 1"]); link(c.outputs[0], a.inputs["Texture 2"]); link(a.outputs["Texture out"], s)
         if M.get("button") and s.is_linked:
             a, b = new("OctaneMultiplyTexture"), new("OctaneAddTexture")
             link(s.links[0].from_socket, a.inputs["Texture 1"]); link(self.pic(nt, f("no_button"), True, True).outputs["Texture out"], a.inputs["Texture 2"])
@@ -95,7 +138,7 @@ class Lib:
             if m:
                 self.mats[key] = m
                 return m
-        f = lambda q: os.path.join(self.dir, M[q])
+        f = lambda q: self.slim(os.path.join(self.dir, M[q]))
         stone = name.startswith(("btq_Rock", "rd_ROCK"))                 # the alpha of a scanned rock is its roughness, not a hole
         if M.get("clear") and M.get("color") and not M.get("col") and M["rough"] < .1:      # CGAxis models come in as "clear" throughout, bark and pots too: only smooth ones without a picture are glass
             m, nt, u = self.tree("lib_" + name)

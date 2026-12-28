@@ -7,6 +7,8 @@ Needs   the newest building export as cached/bergama_ue5/ifc/<model>.glb + .room
 Works when output/bergama_octane/house/<view>_<mode>.txt has no FLAG line.
 Furniture stands where the Archicad file has it (chairs, tables, sofas: library models in their size); surfaces: one material per element, table ELEMENT of bergama_library_table_v1.py.
 Additions of this script, not in Archicad: people, table things, hanging lamps, pot plants, grass tufts; without a pack also trees and meadow outside."""
+import os as _os
+_os.environ.setdefault("BGA_LEAN", "1")                  # pictures of the detailed people small enough for a whole room (bergama_octane_library_v1.py)
 import os, sys
 _D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _D)
@@ -26,7 +28,7 @@ NEW = {"n6_cafe_lib": dict(DAY, sun=SUN, model="Guideline_N6_v18", offset=(7, -3
        chair="cgx_99_07", shared=True,                      # own places of the plates below, no glasses
        plates={"job_caf_front_w": (.43, -.17), "job_caf_front_m": (.45, .22), "job_caf_mid_w": (.42, -.17), "job_caf_mid_m": (.42, -.17)},      # metres before the guest, metres to their left: clear of the resting hand (Aras 28 Dec: "plate sits on a place that it shouldnt")
        sit=[(19.11, 41.70, "job_caf_front_w"), (19.11, 42.70, "job_caf_front_m"), (16.00, 35.60, "job_caf_mid_w"), (17.20, 35.60, "job_caf_mid_m"), (7.30, 42.70, "job_caf_out_w"), (6.40, 41.80, "job_caf_out_m"), (17.32, 32.17), (17.32, 31.02)],      # each looks at the other of the pair
-       walk=[(17.88, 38.44, 258.0, "job_caf_guest"), (18.75, 40.3, 66.0, "job_caf_tray"), (9.6, 38.3, 180.0)],           # x, y, direction: the waitress brings the tray to the front table and looks at it
+       walk=[(17.88, 38.44, 258.0, "job_caf_guest"), (18.75, 40.3, 66.0, "job_caf_tray"), (9.6, 38.3, 180.0, "hg_m04")],           # x, y, direction: the waitress brings the tray to the front table and looks at it
        lamps=[(19.6, 42.2), (22.3, 42.2), (16.6, 33.6), (16.6, 35.6), (16.6, 41.6), (16.6, 43.4), (17.0, 31.6), (19.3, 31.6), (20.2, 34.6), (21.8, 34.6)],
        pots=[("cgx_60_12", 15.75, 30.75, 20), ("cgx_60_14", 15.72, 47.1, 200), ("cgx_60_12", 25.3, 30.75, 110)], ceiling="F2C6B2", lighter=("models_99_07_01", "C9A273")),      # ceiling: takes back the green that the garden throws at it; lighter: the walnut chair becomes light oak; the lamps hang there switched off (Aras 28 Dec: "these lamps would be off in a daylight situation")
        "n6_library_lib": dict(DAY, sun=SUN, model="Guideline_N6_v18", offset=(7, -30), cam=(50.30, 10.90, 5.10, 34.00, 14.00), lens=20, shift=0.0094, px=(2277, 1070), life="", hall="4.5", near=26.0, fill=1.0, pack="n6_cafe",
@@ -94,6 +96,8 @@ def surf(role):
             d = os.path.join(KIT_DIR, "gsg", LT.ORBX[role][0])
             if os.path.isdir(d):
                 MATS[role] = OX.orbx_load(d, None, 1, lift=0.0, edit=(V["ceiling"], 1.0) if role == "in_ceiling" and V.get("ceiling") else LT.GOAL.get(role), log=log)
+                if not role.startswith("in_") and os.environ.get("BGA_FAR", "1") == "1":      # 0 = the surfaces outside keep their 2k pictures
+                    LIB.slim_all(MATS[role].node_tree, os.path.basename(d))
                 if role == "in_floor":                      # worn smooth: the relief of the trowel looked like broken plaster in the low sun
                     nt = MATS[role].node_tree
                     for l in [l for l in nt.links if l.to_socket.name in ("Normal", "Bump")]:

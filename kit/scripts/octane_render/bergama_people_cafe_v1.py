@@ -28,20 +28,20 @@ HERO_EDITS = [
     ('quality="high" if q == "regular_hair" else "medium"', 'quality="haircap_only" if key in HERO else "high" if q == "regular_hair" else "medium"'),
     ('    h.age.set(age)\n', '    h.age.set(age)\n    if key in HERO:\n        hero_face(key, h, ctx)\n'),
     ('    cloth, shoe = list(f.objects), list(w.objects)\n', '    if key in HERO:\n        HAIR[key] = hero_hair(key, h, ctx)\n    cloth, shoe = list(f.objects), list(w.objects)\n'),
-    ('thin(o, LIMIT[kind] if kind != "cloth"', 'thin(o, HERO_LIMIT[kind] if key in HERO and kind != "cloth" else LIMIT[kind] if kind != "cloth"'),
-    ('    gone += sum(cut(', '    if key in HERO:\n        for _, _, o in parts:\n            o["who"] = key\n        quarters(key, parts)\n    gone += sum(cut('),
+    ('thin(o, LIMIT[kind] if kind != "cloth"', 'hero_thin(o, kind, bool(legs.search(o.name))) if key in HERO else thin(o, LIMIT[kind] if kind != "cloth"'),
+    ('    gone += sum(cut(', '    if key in HERO:\n        for _, _, o in parts:\n            o["who"] = key\n        moved += tidy()\n        quarters(key, parts)\n    gone += sum(cut('),
     ('or "lash" in name else 1024\n', 'or "lash" in name else 1024\n        size = hero_size(key, kind, name, size)\n'),
     ('rou = bake(o, "Roughness", 128, True) if kind != "hair" else {}\n', 'rou = bake(o, "Roughness", 128, True) if kind != "hair" else {}\n        rmap = bake(o, "Roughness", 2048, True) if key in HERO and kind == "skin" else {}\n        smap = bake(o, "Specular IOR Level", 2048, True) if key in HERO and kind == "skin" else {}\n'),
     ('bpy.data.images.new("bake", size, size,', 'bpy.data.images.new("bake", *[slot_size(o, i, size) if i in used else 8] * 2,'),
     ('            a = np.empty(size * size * 4, np.float32); im.pixels.foreach_get(a)\n            res[i] = a.reshape(size, size, 4)', '            z = im.size[0]; a = np.empty(z * z * 4, np.float32); im.pixels.foreach_get(a)\n            res[i] = a.reshape(z, z, 4)'),
     ('file = tag.replace("|", "__")', 'file = tag.replace("|", "__") + ("_d" if key in HERO else "")'),
     ('else normal_map(me.materials[i])', 'else hero_normal(me.materials[i], key, kind, o, i) if key in HERO else normal_map(me.materials[i])'),
-    ('            slots[i] = bpy.data.materials.new(tag)\n', '            if key in HERO:\n                hero_row(mats[tag], key, kind, o, i, rmap.get(i), smap.get(i), next((q for k, _, q in parts if k == "eye"), None), file)\n            slots[i] = bpy.data.materials.new(tag)\n'),
+    ('            slots[i] = bpy.data.materials.new(tag)\n', '            if key in HERO:\n                hero_row(mats[tag], key, kind, o, i, rmap.get(i), smap.get(i), next((q for k, _, q in parts if k == "eye"), None), file, a)\n            slots[i] = bpy.data.materials.new(tag)\n'),
     ('        order = sorted(slots)\n', '        order = sorted(slots)\n        if "crop" in me.uv_layers:\n            me.uv_layers["crop"].active_render = True\n'),
     ('metal=o["metal"], clear=0.0)\n', 'metal=o["metal"], clear=0.0)\n            if "row" in o:\n                mats[tag].update(json.loads(o["row"]))\n'),
     ('    trouser = np.concatenate(', '    if key in HERO:\n        weave(key, objs, mats)\n    trouser = np.concatenate('),
     ('path = "models/%s.blend" % key', 'path = "models/%s%s.blend" % (key, "_d" if key in HERO else "")'),
-    ('g = np.clip((g - .06) / .3, 0, 1)', 'g = np.clip((g - .06) / (.6 if key in HERO else .3), 0, 1)'),
+    ('g = np.clip((g - .06) / .3, 0, 1)', 'g = cap_fade(key, g) if key in HERO else np.clip((g - .06) / .3, 0, 1)'),
 ]
 exec(compile(_J[:_J.index('\nif MODE == "make":\n    begin()')], "bergama_people_jobs_v1.py", "exec"), globals())
 _TAIL = _J[_J.index('\nif MODE == "make":\n    begin()'):]
@@ -56,7 +56,7 @@ P_ = {
     "job_caf_out_w": (("female", "Rose", 58, 164, ("overweight", .15), "Bob Short", "grey", "Summer_Lawyer", "wine", "wine", "char", DS_, "brown", "HG_sitting_straight", "sit", "table"), "cafe guest", "cup", ()),
     "job_caf_out_m": (("male", "Julius", 60, 177, ("overweight", .15), "Slicked Back", "grey", "Relaxed_Office", "sand", "sand", "dark", DS_, "brown", "HG_sitting_straight", "sit", "table"), "cafe guest", "speak", ()),
     "job_caf_tray": (("female", "Asian 6", 24, 168, (), "Bob Short", "dark", "Stock_Exchange", "offwhite", "offwhite", "char", DS_, "brown", "HG_walking_3", "walk"), "cafe staff", "tray", ("apron", "tray")),
-    "job_caf_guest": (("male", "Cole", 36, 181, (), "Slicked Back Side Part", "chestnut", "Weekend_Warrior", "navy", "navy", "sand", "HG_Leather_Sneakers_Male", "offwhite", "HG_Walking", "walk"), "cafe guest", "stroll", ()),
+    "job_caf_guest": (("male", "Cole", 36, 181, (), "Slicked Back Side Part", "dark", "Weekend_Warrior", "navy", "navy", "sand", "HG_Leather_Sneakers_Male", "offwhite", "HG_walking_3", "walk"), "cafe guest", "stroll", ()),
 }
 LOOK = {"job_caf_front_w": (45, 0, "R"), "job_caf_front_m": (-45, 2, "L"), "job_caf_mid_w": (0, 0, "R"), "job_caf_mid_m": (0, 3, "R"), "job_caf_out_w": (-45, 0, "L"), "job_caf_out_m": (45, 0, "R"), "job_caf_tray": (10, 14, "L"), "job_caf_guest": (0, 4, "R")}
 CAST = {k: v[0] for k, v in P_.items()}
@@ -103,6 +103,17 @@ def wrap(P, s, C_, axis, r):
     return worst
 
 
+def mirrored(P):
+    """the pose with left and right exchanged"""
+    S = Matrix.Diagonal((-1, 1, 1, 1))
+    old = {b.name: b.matrix_basis.copy() for b in P.b}
+    other = lambda n: n[:-1] + {"L": "R", "R": "L"}[n[-1]] if n[-2:] in (".L", ".R") else n
+    for b in P.b:
+        if other(b.name) in old:
+            b.matrix_basis = S @ old[other(b.name)] @ S
+    bpy.context.view_layer.update()
+
+
 def stroll(P):
     """a calm short step (Aras 28 Dec on the library's walk: "this guys animation is weird"): left foot in front on its heel, right foot behind on its ball, the right arm swings forward"""
     o, zf = standing(P)
@@ -128,7 +139,8 @@ def posed_job(key, rig, role, extra):
     act, P = JOBS[key]["act"], Pose(rig)
     left, down, s = LOOK[key]
     if act == "stroll":
-        note = stroll(P)
+        note = _posed(key, rig, role, extra)                # the library's calm walk (HG_walking_3) with the other foot in front: the man outside has the same step unmirrored
+        mirrored(P)
         note["look_off_deg"] = round(gaze(P, left, down), 1)
         return note
     if act == "tray":
