@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""Bergama: season block of the water diagram with Octane and the river water V7.  v1, 26 Dec 2026
+"""Bergama: season block of the water diagram with Octane and the river water V7.  v1, 26 Dec 2026; people by their job 28 Dec
 Needs   cached/water_diagram/<season>/ (scene.blend with flat colours, colour pictures, materials.json, water.json), output/bergama_octane/water/season_<season>_{prep,V7_surface}.npz,
-        cached/bergama_octane/blocks/b1_seating_steps/bake.json (light and tone of the river blocks), OctaneServer open and signed in
+        cached/bergama_octane/blocks/b1_seating_steps/bake.json (light and tone of the river blocks), PEOPLE_WATER.json beside this script, people_cast.json and the models of the library kit, OctaneServer open and signed in
 Run     blender --background --python bergama_octane_season_v1.py -- spring [share of the full size, 1.0] [samples, 512]
 Writes  output/bergama_octane/water_diagram/<season>.png (transparent, size and camera of the scene), <season>_{sun,sky,mirror}.npy, <season>.txt.  Works when the .txt has no FLAG line."""
 import os, sys
@@ -362,6 +362,63 @@ def same_river(p, mirror, m):
     return p
 
 
+FAR = {"sit": "sit", "walk": "walk", "push": "walk", "wade": "wade", "talk": "stand"}     # act -> role of the cast; every other act is a standing one
+
+
+def people(sc, lib):
+    """the old flat figures out, Human Generator people of PEOPLE_WATER.json in, dressed for their job (Aras 28 Dec 2026: "regenerate all the people with human generator aswell according to the job they do").
+    A person of the cast counts by "job" + "act", then "act", then "role"; nobody in work clothes stands in for a visitor"""
+    from mathutils import Matrix
+    D = json.load(open(os.path.join(HERE, "PEOPLE_WATER.json"), encoding="utf-8"))[SEASON]
+    cast = json.load(open(os.path.join(lib.dir, "people_cast.json"), encoding="utf-8"))
+    cast = [c for c in (cast["people"] if isinstance(cast, dict) else cast) if c.get("sex")]
+    for n in (n for r in D for n in r["old"]):
+        o = sc.objects.get(n)
+        if o:
+            bpy.data.objects.remove(o)
+    bpy.context.view_layer.update()
+    dg, used, no = bpy.context.evaluated_depsgraph_get(), {}, []
+    ground = lambda x, y, z, up: next(iter([h[1].z] if (h := sc.ray_cast(dg, Vector((x, y, z + up)), Vector((0, 0, -1)), distance=up + .4))[0] else []), None)
+    todo = []
+    for i, r in enumerate(D):
+        if r["action"] == "remove":
+            continue
+        work, role = r["job"] not in ("visitor", "student", "cyclist"), "sit" if r["act"] == "sit" else FAR.get(r["act"], "stand")
+        job = lambda c: c.get("job") or "visitor"
+        L = [c for c in cast if (job(c) == r["job"] if work else job(c) in ("visitor", "student", "cyclist"))]
+        L = [c for c in L if c.get("act") == r["act"]] or [c for c in L if c["role"] == role] or ([c for c in cast if c["role"] == "walk" and job(c) == "visitor"] if role == "wade" else [])
+        if not L:
+            no.append("%s (%s, %s)" % (r["id"], r["job"], r["act"]))
+            continue
+        cold = BASE == "winter"
+        c = min(L, key=lambda c: (job(c) != r["job"], (c.get("season") == "winter") != cold, used.get(c["key"], 0), (L.index(c) * 7 + i * 5) % 11))
+        used[c["key"]] = used.get(c["key"], 0) + 1
+        a, x, y, z = math.radians(r["facing"]), r["x"], r["y"], r["z"]
+        if role == "sit":                                   # origin = the seat: the step, stool or chair below the hips
+            for s in (0,) if r.get("seat") else (.12, *np.arange(.2, 1.5, .06)):      # the edge of the step may lie further back
+                q = x - s * math.cos(a), y - s * math.sin(a)
+                h = ground(*q, z, .95)
+                if h is not None and .3 < h - z < .8:
+                    x, y = q if s < .2 else (q[0] - .1 * math.cos(a), q[1] - .1 * math.sin(a))
+                    break
+            if h is None or not .3 < h - z < .8:
+                log("FLAG no seat below %s: %s" % (r["id"], h if h is None else round(h - z, 2)))
+                h = z + .45
+            z = h
+        todo.append((c["key"], "person_" + r["id"], x, y, z, r["facing"]))
+        if r["act"] == "push":                              # the bicycle at the right hand
+            todo.append(("veh_Bicycle", "bicycle_" + r["id"], x + .5 * math.sin(a) + .25 * math.cos(a), y - .5 * math.cos(a) + .25 * math.sin(a), z, r["facing"]))
+    for key, name, x, y, z, deg in todo:                    # all heights are taken before the first person stands there
+        me = lib.load(key)
+        if me:
+            o = bpy.data.objects.new(name, me)
+            sc.collection.objects.link(o)
+            o.matrix_world = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(deg - 90), 4, "Z")
+    log("people: %d of %d placed, %d models, the same one twice: %d" % (sum(used.values()), sum(r["action"] != "remove" for r in D), len(used), sum(q - 1 for q in used.values())))
+    if no:
+        log("FLAG no model for: " + ", ".join(no))
+
+
 def main():
     import addon_utils
     log("Blender %s, season %s, size x %.2f, %d samples" % (bpy.app.version_string, SEASON, SHARE, SPP))
@@ -392,6 +449,8 @@ def main():
         sun.location = Vector((76, 14, 0)) + d * 4000
     log("camera %s, %.3f m wide; sun %s" % (cam.data.type, cam.data.ortho_scale, [round(x, 3) for x in d]))
     materials(sc)
+    import bergama_octane_library_v1 as LL
+    people(sc, LL.Lib(os.path.join(ROOT, "cached", "render_library_kit"), B_["tree"], B_["pic"], B_["plain"], log))
     water(sc)
     wt = sc.world.node_tree
     out, env = (next(n for n in wt.nodes if n.bl_idname == q) for q in ("OctaneEditorWorldOutputNode", "OctaneTextureEnvironment"))
