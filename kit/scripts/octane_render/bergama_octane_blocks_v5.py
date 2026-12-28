@@ -16,6 +16,7 @@ from octane.utils import consts
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bergama_octane_raw as R
 import bergama_octane_library_v1 as LL
+import bergama_benches_v1 as BE
 import bergama_library_table_v1 as LT
 import bergama_orbx_v1 as OX
 
@@ -243,6 +244,8 @@ def block():
             if LIB and not OLD and name.startswith("hex__"):   # the older bicycles, animals, bags, leaves
                 bpy.data.objects.remove(o)
                 continue
+            if LIB and not OLD and part == "things" and name.startswith("site__timber") and BE.put(o, LIB.load, LIB.kit, lambda m_, M_: PUT.setdefault(m_.name, []).append(M_), log):
+                continue                                       # library benches instead of our boards
             me.transform(o.matrix_world); o.matrix_world = Matrix(); o.parent = None
             me.materials.clear()
             n += 1
