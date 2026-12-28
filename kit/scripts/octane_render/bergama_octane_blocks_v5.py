@@ -881,6 +881,7 @@ def main():
     i.denoiser, i.denoiser_type = True, "Open Image Denoise"
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, KEY + ".blend"))
     if MODE != "build":
+        json.dump(kelvin(B["light"]["sun_k"]).tolist(), open(os.path.join(OUT, "sun_colour.json"), "w"))
         a = R.split(sc, os.path.join(OUT, "%s_%s" % (KEY, MODE)), W, H, SPP, k, {"sun": e.inputs["Power"], "sky": sky.inputs["Power"]}, {"sun": kelvin(B["light"]["sun_k"]), "sky": None}, OUT, log)
         log("alpha: %.3f to %.3f, covered %.3f" % (a[..., 3].min(), a[..., 3].max(), (a[..., 3] > 0.5).mean()))
 

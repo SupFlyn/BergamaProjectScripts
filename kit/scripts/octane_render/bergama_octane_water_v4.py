@@ -25,7 +25,7 @@ VIEW["shore2"] = (.43, .62, .36, .36, 3840, 500)
 VIEW["edge2"] = (.36, .64, .20, .20, 5760, 500)
 # light in the water per metre: what is swallowed and what is scattered back (red, green, blue).  Their sum = how cloudy; scatter / sum = colour of deep water
 # fitted to the light of the accepted colour (V6): share scattered w = 1 - ((1 - R) / (1 + R))^2 with R = light coming back out of the water, sun + sky; first render gave R as this rule says
-BODY = {"swallow": (1.75, .74, .82), "scatter": (.17, .26, .28)}      # red goes first: stones turn greener with depth, the first 20 cm stay clear
+BODY = {"swallow": (2.9, 1.9, 1.95), "scatter": (.45, .56, .66)}      # red goes first: stones turn greener with depth, the first 20 cm stay clear
 STREAK = .045                           # mean steepness of the streaks along the current
 FINE = .032                             # steepness of the ripples below 5 cm, only in lively water
 WET = ((.04, .16), (.08, .15), (.13, .13))      # wet line in three layers: height above the water, cover; together about a third darker, soft upper edge
@@ -280,7 +280,7 @@ def main2():
         return
     for q, f_ in (("sun", "sun"), ("sky", "sky"), ("mirror", "sky")):
         shutil.copy(os.path.join(BL, "_card_%s.npy" % f_), os.path.join(OUT, "_card_%s.npy" % q))
-    warm = json.load(open(os.path.join(OUT, "sun_colour.json")))
+    warm = json.load(open(next(q for q in (os.path.join(d_, "sun_colour.json") for d_ in (BL, OUT)) if os.path.isfile(q))))      # written by the blocks script
     R.split(sc, path, W, H, spp, k, {"sun": sun, "sky": sky, "mirror": mir}, {"sun": warm, "sky": None, "mirror": None}, OUT, log)
     sun.default_value = sky.default_value = mir.default_value = 0.0
     g_, nt, u = mat("glow", "OctaneDiffuseMaterial")

@@ -21,7 +21,7 @@ ORBX = {
     "quay": ("gsg_StoneTile_Running_Bond_Honed_Travertine_Tile", 4.8), "terrace": ("gsg_StoneTile_Variable_Silver_Honed_Travertine_Tile", 4.0), "paving": ("gsg_StoneTile_Variable_Silver_Honed_Travertine_Tile", 4.0),
     "pavers": ("gsg_ConcretePaver_Running_Bond_Tan_Concrete_Pavers", 1.5), "bridge_road": ("gsg_ConcretePaver_Running_Bond_Rustic_Worn_Concrete_Pavers", 1.5), "step": ("gsg_Concrete_Greige_Smooth_Concrete", 3.0),
     "kerb": ("gsg_Concrete_Grey_Smooth_Concrete_01", 2.0), "asphalt": ("gsg_Everyday_Asphalt_01", 2.5), "cycle": ("gsg_Concrete_Tan_Smooth_Concrete", 2.0), "wall": ("gsg_Concrete_Ash_Worn_Concrete_01", 3.0), "concrete": ("gsg_Concrete_Ash_Worn_Concrete_01", 3.0),
-    "riverbed": ("gsg_Concrete_Greige_Variable_Surface_Concrete_01", 3.4), "path": ("gsg_Gravel_White_Sandy_Gravel", 1.5), "timber": ("gsg_UnfinishedWood_White_Oak_Unfinished_01", 1.6),
+    "riverbed": ("gsg_Concrete_Pewter_Rough_Concrete", 3.4), "path": ("gsg_Gravel_White_Sandy_Gravel", 1.5), "timber": ("gsg_UnfinishedWood_White_Oak_Unfinished_01", 1.6),
     "bridge": ("gsg_StoneTile_Running_Bond_Tumbled_Travertine_Tile", 2.4), "mortar": ("gsg_Sand_Masonry_Sand", 1.5),      # mortar: the old wall face behind the 3D stones of bergama_bridge_stones_v1.py
     "stones__a": ("gsg_Everyday_Rock_01", 2.0), "stones__b": ("gsg_Everyday_Rock_02", 2.0), "stones__c": ("gsg_StoneTile_Tumbled_Travertine_Tile", 2.0), "stones__cap": ("gsg_Everyday_Rock_02", 2.0)}
 _S, _A = "_spring-summer", "_spring-summer-autumn"
