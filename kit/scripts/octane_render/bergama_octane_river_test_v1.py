@@ -41,7 +41,7 @@ def photon(k):
                 p.inputs[s.name].default_value = s.default_value
             except Exception:
                 pass
-    for q, w in (("Parallel samples", 8), ("Photon count multiplier", 2)):      # 8 GB card: 32 and 4 needed 7.8 GB (28 Dec)
+    for q, w in (("Parallel samples", 8), ("Photon count multiplier", 8), ("Photon gathering radius", .035)):      # 2 and .01 gave hard white dots (28 Dec)
         if q in p.inputs:
             p.inputs[q].default_value = w
     nt.links.new(p.outputs[0], next(q for q in nt.nodes if q.bl_idname == "OctaneKernelOutputNode").inputs[0])
