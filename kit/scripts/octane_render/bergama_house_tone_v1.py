@@ -22,7 +22,9 @@ SET = {  # group -> (share of the picture's light, colour in kelvin or linear co
     "n6_cafe_lib": {"ref": "", "wb": 5900.0, "bright": 0.29, "groups": {"sun": (0.45, 4600.0), "sky": (0.38, (1.0, 1.0, 1.0)), "fill": (0.216, 5000.0), "seen": (0.336, (1.0, 1.0, 1.0)), "lamps": (0.06, 3000.0)}},
     "n6_yard": {"ref": "", "wb": 6000.0, "bright": 0.24, "groups": {"sun": (0.52, 5000.0), "sky": (0.34, (1.0, 1.0, 1.0)), "seen": (0.20, (1.0, 1.0, 1.0)), "rooms": (0.012, 3200.0)}},
     "n6_title": {"ref": "", "wb": 6000.0, "bright": 0.22, "groups": {"sun": (0.50, 4600.0), "sky": (0.36, (1.0, 1.0, 1.0)), "seen": (0.20, (1.0, 1.0, 1.0)), "rooms": (0.012, 3000.0)}},
-}[VIEW]
+}
+SET["river_section"] = SET["river_section_near"] = {"ref": "", "wb": 6000.0, "bright": 0.24, "groups": {"sun": (0.55, 5000.0), "sky": (0.40, (1.0, 1.0, 1.0)), "seen": (0.05, (1.0, 1.0, 1.0))}}
+SET = SET[VIEW]
 Y = np.array([0.2126, 0.7152, 0.0722])
 
 
@@ -34,13 +36,17 @@ def kelvin(K):
 
 
 opt = dict(a.split("=") for a in sys.argv[3:])
-s = None
+s = cover = None
 for g, (share, col) in SET["groups"].items():
     f = os.path.join(D, "%s_%s_%s.npy" % (VIEW, MODE, g))
     if not os.path.isfile(f):
         print("FLAG light group %s missing" % g)
         continue
-    a = np.load(f)[..., :3].astype(np.float64)
+    a = np.load(f).astype(np.float64)
+    if a[..., 3].min() < .5:                                 # transparent around the block: it gets the mean light, so that it does not count in brightness and edges
+        cover = a[..., 3:] if cover is None else np.maximum(cover, a[..., 3:])
+        a[..., :3] = np.where(a[..., 3:] > .02, a[..., :3] / np.maximum(a[..., 3:], .02), a[..., :3][a[..., 3] > .98].mean(0))
+    a = a[..., :3]
     m = float((a @ Y).mean())
     c = np.array(kelvin(col) if np.isscalar(col) else col, float)
     share *= float(opt.get(g, 1))
@@ -53,6 +59,8 @@ s *= float(opt.get("bright", SET["bright"])) / L
 h, w = s.shape[:2]
 p = U.picture(s, 6.2, SET["wb"], (0.90, 1.05, 1.0, 1.0, 1.0), 1600, 0.3, 0.2)
 im = Image.fromarray((np.clip(p, 0, 1) * 255 + 0.5).astype(np.uint8))
+if cover is not None:
+    im.putalpha(Image.fromarray((np.clip(cover[..., 0], 0, 1) * 255 + .5).astype(np.uint8)))
 out = os.path.join(D, "%s_%s" % (VIEW, MODE))
 im.save(out + ".png")
 print("picture %d x %d, mean %s, burnt out %.2f %%, black %.2f %%" % (w, h, p.mean((0, 1)).round(3).tolist(), 100 * (p.min(-1) > .99).mean(), 100 * (p.max(-1) < .02).mean()))
