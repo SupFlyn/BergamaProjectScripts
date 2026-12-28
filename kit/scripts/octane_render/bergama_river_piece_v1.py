@@ -276,7 +276,7 @@ def flow_deep(Zall, log=print):
         if abs(lie - LEVEL) < .01:
             break
         q *= (max(.03, lie - LEVEL + OVER) / OVER) ** -1.5
-    out = flow(Zall, ((.10, 45.0), (.05, 14.0)), q, .035, log)
+    out = flow(Zall, ((.10, 45.0), (.05, 14.0), (.025, 2.5)), q, .035, log)      # the last seconds on 2.5 cm: the shape of the water over each stone
     log("RESULT level water %.0f cm, %.0f cm over the stones: %.0f litres a second over %.0f m of width, %.0f l/s per metre of width; the sheet has %.0f l/s for the whole river" % (100 * LEVEL, 100 * OVER, 1000 * q, (SIM[0].stop - SIM[0].start) * DX, 1000 * q / ((SIM[0].stop - SIM[0].start) * DX), 1000 * Q))
     return out
 
@@ -608,7 +608,7 @@ def water_material(g, SWITCH):
     n = 1024                                                # ripples below the grid of the mesh, 2 to 5 cm long, picture of 2 m that repeats
     a = waves(77, .015, .07, focus=2.0, shape=(n, n), d=2 / n)
     y, x = np.gradient(a, 2 / n)
-    q = .012 / math.sqrt((x * x + y * y).mean())
+    q = .022 / math.sqrt((x * x + y * y).mean())
     N = np.stack([-x * q, -y * q, np.ones_like(x)], -1)
     nt.links.new(tex(g, nt, picture(g, "fine", N / np.linalg.norm(N, axis=-1, keepdims=True) * .5 + .5), 2), s.inputs["Normal"])
     med, C, top = nt.nodes.new("OctaneScattering"), {}, 10.0      # colours stop at 1 in the add-on, so the size sits in the density
@@ -633,6 +633,32 @@ def foam_material(g, cover):
     nt.links.new(tex(g, nt, picture(g, "foam", cover)), k.inputs["Texture 1"]); nt.links.new(tex(g, nt, picture(g, "lace", np.clip(lace, .0, .8)), 2), k.inputs["Texture 2"])
     nt.links.new(k.outputs[0], u.inputs["Opacity"])
     return m
+
+
+def froth(g, r, f, E, sp, eye, P_, n=60000, far=9.0):
+    """real bubbles of 2 to 9 mm in the white water near the eye, and drops thrown up where it is fast"""
+    from mathutils import Matrix
+    bpy, a = g["bpy"], (1 + 5 ** .5) / 2
+    me = bpy.data.meshes.new("river_bubble")
+    v = np.array([(-1, a, 0), (1, a, 0), (-1, -a, 0), (1, -a, 0), (0, -1, a), (0, 1, a), (0, -1, -a), (0, 1, -a), (a, 0, -1), (a, 0, 1), (-a, 0, -1), (-a, 0, 1)]) / math.hypot(1, a)
+    me.from_pydata(v.tolist(), [], [(0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6), (7, 1, 8), (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9), (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1)])
+    me.polygons.foreach_set("use_smooth", np.ones(20, bool))
+    me.materials.append(g["BL"]["plain"]("river_bubble", (.80, .83, .84), .12, 0))
+    X, Y = np.meshgrid(gx, gy)
+    d = np.hypot(X - eye[0], Y - eye[1])
+    w = np.where((d > .7) & (d < far), np.maximum(f, 0) ** 1.5 * sst(far, .4 * far, d), 0).ravel().astype(float)
+    if w.sum() < 1:
+        return
+    k = r.choice(w.size, min(n, int(60 * w.sum())), p=w / w.sum())
+    up = r.uniform(size=len(k)) < .05 * sst(.5, 1.1, sp.ravel()[k])
+    L = []
+    for i, fly in zip(k, up):
+        s = .5 * (.002 + .007 * r.uniform() ** 3)
+        x, y = X.ravel()[i] + r.uniform(-.5, .5) * DX, Y.ravel()[i] + r.uniform(-.5, .5) * DX
+        z = float(E.ravel()[i]) + (.10 * r.uniform() ** 2.2 if fly else .3 * s)
+        L.append(Matrix.Translation((x, y, z)) @ Matrix.Scale(.6 * s if fly else s, 4))
+    P_[me.name] = L
+    g["log"]("froth: %d bubbles, %d drops in the air" % (len(L), up.sum()))
 
 
 def river(g, pockets, cache, eye=(14.0, 1.0), look="all", near=6.0, faces=(3200, 700), pebbles=110.0):
@@ -709,6 +735,7 @@ def river(g, pockets, cache, eye=(14.0, 1.0), look="all", near=6.0, faces=(3200,
         a_, b_ = box(me)
         s = (.03 + .09 * r.uniform() ** 2 if ramp else .010 + .022 * r.uniform() if q >= tiny else .015 + .15 * r.uniform() ** 2.6) / float(max(b_[:2] - a_[:2]))
         P_.setdefault(me.name, []).append(Matrix.Translation((x, y, float(B[j, i]) - float(a_[2]) * s - .3 * float(b_[2] - a_[2]) * s)) @ Matrix.Rotation(r.uniform(0, 6.283), 4, "Z") @ Matrix.Scale(s, 4))
+    froth(g, r, f, E, np.hypot(u, v), eye, P_)
     for k, L in P_.items():
         g["BL"]["PUT"].setdefault(k, []).extend(L)
 
