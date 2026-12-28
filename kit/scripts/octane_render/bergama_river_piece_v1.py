@@ -43,7 +43,7 @@ def bed():
     """top of concrete and of the mortar between the stones, NY x NX"""
     X, Y = np.meshgrid(gx, gy)
     d = np.abs(Y - line_y(X)) - half(X) + 1.35 + .32 * noise(1, .7) + .12 * noise(6, .25)
-    mortar = .095 + .070 * sst(.95, 1.8, d) + .012 * noise(2, .3) + .014 * noise(7, 1.1)
+    mortar = .095 + .070 * sst(.95, 1.8, d) + .012 * noise(2, .3) + .006 * noise(7, 1.1)
     e = .15 * noise(3, .4)
     ramp = sst(FOOT + .3, FOOT - .4, X + e) * sst(TOP - .3, TOP + .4, X + e)
     return (concrete(X) + mortar * ramp).astype(np.float32)
@@ -139,7 +139,8 @@ def lay_stones(bpy, models, places, eye=(14.0, 1.0), near=6.0, faces=(3200, 700)
         q = r.uniform(0, 6.283)
         c, s = math.cos(q), math.sin(q)
         w = np.stack([w[:, 0] * c - w[:, 1] * s, w[:, 0] * s + w[:, 1] * c, w[:, 2]], 1)
-        w[:, 2] *= min(1.0, (.20 + .16 * L) / max(np.ptp(w[:, 2]), 1e-3)) * r.uniform(.9, 1.15)                 # flat rather than upright
+        w[:, 2] *= min(1.0, (.05 + .40 * L) / max(np.ptp(w[:, 2]), 1e-3)) * r.uniform(.9, 1.15)                 # flat rather than upright
+        top = min(top, (.07 if TOP < x < FOOT - .4 else 0) + .8 * float(np.ptp(w[:, 2])))                       # a flat stone still sits in the bed
         w += np.array([x, y, float(concrete(x)) + top - w[:, 2].max()])
         if w[:, 1].min() < 0:
             z = cut_clean(bpy, w, t, u)
@@ -294,7 +295,7 @@ def ripples(h, u, v, seed=20, calm_=1.0, quick_=1.0):
 def foam(h, u, v, seed=40):
     """share of white, 0 to 1: where quick water brakes behind stones, drawn out down the current"""
     sp = np.hypot(u, v)
-    brake = np.maximum(-(np.gradient(u, DX, axis=1) + np.gradient(v, DX, axis=0)), 0) * sst(.25, .6, sp) * sst(.7, 1.2, sp / np.sqrt(G * np.maximum(h, .004))) * (h > .006) * sst(.12, .08, h)      # none in the deep level water
+    brake = np.maximum(-(np.gradient(u, DX, axis=1) + np.gradient(v, DX, axis=0)), 0) * sst(.25, .6, sp) * sst(.7, 1.2, sp / np.sqrt(G * np.maximum(h, .004))) * (h > .006) * sst(.09, .055, h)      # none in the deep level water
     a = soft(np.minimum(brake / 6, 1.5).astype(np.float32), 1.0)
     y, x = np.mgrid[0:NY, 0:NX].astype(np.float32)
     near = lambda A: A[np.clip(y, 0, NY - 1).astype(int), np.clip(x, 0, NX - 1).astype(int)]
@@ -389,7 +390,7 @@ LOOK = {"clear": dict(swallow=(.35, .09, .05), scatter=(.004, .006, .008), aged=
 
 
 # gain on the library colour: the sandstone rocks are yellow in the sun (first Octane test, 28 Dec), river stones are grey; the mortar gravel turned pink
-TINT = {"stone": (.62, .72, .92), "bed": (.70, .74, .70)}
+TINT = {"stone": (.62, .72, .92), "bed": (.52, .60, .53)}
 
 
 def picture(g, name, a):
@@ -433,10 +434,10 @@ def wetted(g, m, PIC, SWITCH, what, rough=None):
     return m
 
 
-def darker(g, me, f=(.52, .52, .49)):
+def darker(g, me, f=(.52, .52, .49), name="", rough=.3):
     """wet pebbles: the library's own, darker and smoother"""
     me = me.copy()
-    me.name = "river_" + me.name
+    me.name = "river_" + name + me.name
     for i, m in enumerate(me.materials):
         m = me.materials[i] = m.copy()
         nt = m.node_tree
@@ -445,7 +446,7 @@ def darker(g, me, f=(.52, .52, .49)):
             c.a_value = f
             nt.links.new(u.inputs["Albedo"].links[0].from_socket, k.inputs["Texture 1"]); nt.links.new(c.outputs[0], k.inputs["Texture 2"]); nt.links.new(k.outputs[0], u.inputs["Albedo"])
             if not u.inputs["Roughness"].is_linked:
-                u.inputs["Roughness"].default_value = .3
+                u.inputs["Roughness"].default_value = rough
     return me
 
 
@@ -529,22 +530,24 @@ def river(g, pockets, cache, eye=(14.0, 1.0), look="all", near=6.0, faces=(3200,
     me.uv_layers.new(name="UV2").data.foreach_set("uv", metres(me).ravel())
     me.materials.append(foam_material(g, f)); fo = put("RIVER_foam", me)
     SWITCH.append(lambda L: setattr(fo, "hide_render", not L["foam"]))
-    r, P_, from_ = np.random.default_rng(31), {}, [darker(g, me) for me in (LIB.load(k) for k in LT.PEBBLES) if me]
+    r, P_ = np.random.default_rng(31), {}
+    lib = [me for me in (LIB.load(k) for k in LT.PEBBLES) if me]
+    from_ = [darker(g, me) for me in lib], [darker(g, me, (.80, .82, .84), "dry_", .7) for me in lib]
     from mathutils import Matrix
-    drift = .06 + .94 * sst(-.1, 1.2, noise(91, .8, stretch=1.7))
-    for _ in range(int(pebbles * 400)):                      # loose pebbles near the eye, 1 to 9 cm, in drifts
-        a, d = r.uniform(0, 6.283), 11 * r.uniform() ** .6
-        x, y = eye[0] + d * math.cos(a), eye[1] + d * math.sin(a)
-        if not (.1 < y < 19 and X0 < x < -X0):
+    drift = .20 + .80 * sst(-.1, 1.2, noise(91, .8, stretch=1.7))
+    near_ = lambda a, d: (eye[0] + d * math.cos(a), eye[1] + d * math.sin(a), False)
+    spots = [near_(r.uniform(0, 6.283), 11 * r.uniform() ** .6) for _ in range(int(pebbles * 600))]            # loose pebbles near the eye, 1 to 13 cm, in drifts
+    spots += [(r.uniform(TOP, FOOT + .2), r.uniform(.1, 21), True) for _ in range(int(pebbles * 900))]       # and closer together between the stones of the whole ramp, so that no bare mortar shows
+    for x, y, ramp in spots:
+        if not (.1 < y < (21 if ramp else 19) and X0 < x < -X0):
             continue
         j, i = int((y - Y0) / DX), int((x - X0) / DX)
-        if Z[j, i] > B[j, i] + .01:
+        wet = h[j, i] > .004
+        if Z[j, i] > B[j, i] + .01 or ramp and wet or not ramp and r.uniform() > drift[j, i]:
             continue
-        if r.uniform() > drift[j, i]:
-            continue
-        me = from_[r.integers(len(from_))]
+        me = from_[0 if wet else 1][r.integers(len(lib))]
         a_, b_ = box(me)
-        s = (.012 + .075 * r.uniform() ** 3.5) / float(max(b_[:2] - a_[:2]))
+        s = (.03 + .09 * r.uniform() ** 2 if ramp else .012 + .12 * r.uniform() ** 3.5) / float(max(b_[:2] - a_[:2]))
         P_.setdefault(me.name, []).append(Matrix.Translation((x, y, float(B[j, i]) - float(a_[2]) * s - .3 * float(b_[2] - a_[2]) * s)) @ Matrix.Rotation(r.uniform(0, 6.283), 4, "Z") @ Matrix.Scale(s, 4))
     for k, L in P_.items():
         g["BL"]["PUT"].setdefault(k, []).extend(L)
@@ -555,6 +558,7 @@ def river(g, pockets, cache, eye=(14.0, 1.0), look="all", near=6.0, faces=(3200,
             q(L)
         log("look %s: %s" % (name, L))
     change(look)
+    log("river: %d pebbles" % sum(len(L) for L in P_.values()))
     log("river: %d stones bodies, %.2f million faces of stone, water %.2f million, foam on %.1f %% of the running water" % (len(S_), sum(len(s[2]) for s in S_) / 1e6, len(w.data.polygons) / 1e6, 100 * (f > .15).sum() / max(1, ((np.hypot(u, v) > .1) & (h > .005)).sum())))
     return change, node, w
 
