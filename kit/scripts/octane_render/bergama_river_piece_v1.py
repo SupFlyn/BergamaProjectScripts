@@ -278,13 +278,14 @@ def ripples(h, u, v, seed=20, calm_=1.0, quick_=1.0):
     """fine relief the shallow water model leaves out.  level parts: small wind ripples in soft patches; ramp: ripples drawn out by the current.  height in metres; steepness is our choice"""
     sp = soft(np.hypot(u, v) * (h > .004), 2)
     run = sst(.06, .28, sp)
+    level = sst(.09, .14, h)                                 # in the deep level water the current dies down: soft swells instead of thin lines
 
     def steep(a, s):
         y, x = np.gradient(a, DX)
         return a * s / math.sqrt((x * x + y * y).mean())
     calm = steep(noise(seed, .11, stretch=.6), .008) + steep(noise(seed + 1, .28, stretch=.7), .020) + steep(noise(seed + 2, .9), .014)
     calm *= .10 + .85 * sst(-.2, 1.5, noise(seed + 3, 2.6, stretch=1.8))      # mostly smooth, so bank and sky are mirrored; wind only in patches
-    quick = (steep(noise(seed + 4, .065, stretch=2.2), .10) + steep(noise(seed + 5, .14, stretch=1.6), .08)) * (.45 + .9 * sst(.2, .6, sp))      # the simulation carries the large shape
+    quick = (steep(noise(seed + 4, .065, stretch=2.2), .10) + steep(noise(seed + 5, .14, stretch=1.6), .08)) * (.45 + .9 * sst(.2, .6, sp)) * (1 - .85 * level) + steep(noise(seed + 6, .24, stretch=1.2), .035) * level      # the simulation carries the large shape
     return ((calm_ * calm * (1 - run) + quick_ * quick * run) * sst(0, .02, h)).astype(np.float32)
 
 
@@ -336,7 +337,8 @@ def water_sheet(bpy, E, Z, low=.45, eye=None, near=6.0):
     r = []                                                   # outline, always in small squares
     for (dj, di), (a, b) in (((-1, 0), (0, 1)), ((0, 1), (1, NX + 1)), ((1, 0), (NX + 1, NX)), ((0, -1), (NX, 0))):
         j, i = np.nonzero(keep & ~p[1 + dj:1 + dj + NY, 1 + di:1 + di + NX])
-        r.append(np.stack([j * NX + i + a, j * NX + i + b], 1))
+        rim = (j == 0) | (j == NY - 2) | (i == 0) | (i == NX - 2)      # walls only at the rim of the field; at a stone the sheet ends inside the stone, a wall there showed as a pale cut below the water
+        r.append(np.stack([j * NX + i + a, j * NX + i + b], 1)[rim])
     r = np.concatenate(r)
     k = len(r)
     W = at(r.ravel())                                 # own points for the walls, so the edge stays sharp
