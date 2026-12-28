@@ -7,25 +7,111 @@ Works when no line has FLAG: every finger reaches the cup (gap under 1.5 cm) and
 import os, sys
 _D2 = os.path.dirname(os.path.abspath(__file__))
 _J = open(os.path.join(_D2, "bergama_people_jobs_v1.py"), encoding="utf-8").read()
+# people close to the camera (Aras 28 Dec: "faces and hairs and etc. can be much more realistic"): skin colour and normal picture at 4k with its own roughness picture, clear coat on the eyes, denser hair, clothes at 1k.  Their files end in _h, the plain ones stay
+HERO = {"job_caf_front_w": 4096, "job_caf_front_m": 4096, "job_caf_tray": 2048, "job_caf_guest": 2048}
+IRIS = {"job_caf_front_m": "4A2F1E"}                       # brown; the preset draws a colour of its own each time
+HERO_LIMIT = {"skin": 60000, "shoes": 12000, "hair": 60000, "eye": 12000}
+
+
+def hero_size(key, kind, name, size):
+    if key not in HERO:
+        return size
+    return HERO[key] if kind == "skin" else 2048 if kind == "hair" else 1024      # clothes at 1k: at 2k the cafe picture needed 7.65 of 8 GB
+
+
+def hero_normal(m, key, kind):
+    """the source's own normal picture, up to the size of the colour picture, once per source and size"""
+    c = [n.image for n in m.node_tree.nodes if n.bl_idname == "ShaderNodeTexImage" and n.image and re.search(r"norm|_N(_|\.|$)", n.image.name, re.I) and "aged" not in n.image.name]
+    if not c:
+        return None
+    n = min(hero_size(key, kind, "", 1024), max(c[0].size))
+    name = "hg_nor_" + re.sub(r"\W+", "_", re.sub(r"\.\d{3}$", "", c[0].name)).strip("_").lower() + "_%d" % n
+    rel = "tex/%s.jpg" % name
+    if not os.path.isfile(os.path.join(KIT, rel)):
+        q = c[0].copy(); q.scale(n, n)
+        a = np.empty(n * n * 4, np.float32); q.pixels.foreach_get(a)
+        bpy.data.images.remove(q)
+        tmp = save(a.reshape(n, n, 4)[..., :3], name + "_part%d" % PART, True)
+        os.replace(os.path.join(KIT, tmp), os.path.join(KIT, rel))
+    return rel
+
+
+def hero_streaks(n):
+    """light and dark strands: the strands of the hair picture run upright, every one gets its own brightness"""
+    r = np.random.RandomState(7)
+    v = sum(np.interp(np.arange(n) / n * k, np.arange(k + 1), r.normal(0, s, k + 1)) for k, s in ((90, .16), (400, .22)))
+    return np.clip(1.5 + 1.5 * v, .7, 2.6)[None, :, None]      # lighter as a whole too: against the window the hair was one black mass
+
+
+def comb(key, o, c):
+    """loose hairs that stand off the head go: thinner than a pixel, they end as a smoky veil round the hair (Aras 28 Dec: "her hair has some kind of artifact around it")"""
+    import bmesh
+    b = bmesh.new(); b.from_mesh(o.data)
+    F = list(b.faces)
+    q = np.array([f.calc_center_median()[:] for f in F]) - np.array(c[:])
+    r = np.linalg.norm(q, axis=1)
+    i = ((np.arctan2(q[:, 1], q[:, 0]) / (2 * np.pi) + .5) * 18).astype(int) % 18
+    j = np.clip((np.arcsin(np.clip(q[:, 2] / np.maximum(r, 1e-6), -1, 1)) / np.pi + .5) * 10, 0, 9).astype(int)
+    far = np.zeros(len(F), bool)
+    for k in set(zip(i, j)):
+        m = (i == k[0]) & (j == k[1])
+        if m.sum() > 20:
+            far |= m & (r > np.percentile(r[m], 75) + .008)
+    bmesh.ops.delete(b, geom=[f for f, x in zip(F, far) if x], context="FACES")
+    b.to_mesh(o.data); b.free()
+    log("  %s: %d of %d faces of loose hair away" % (key, far.sum(), len(F)))
+
+
+def hero_row(M, key, kind, m, rmap, file):
+    if kind == "skin":
+        M["skin"] = True
+        if rmap is not None:
+            M["rough_map"] = save(np.repeat(rmap[..., :1], 3, 2), file + "_r", True)
+            log("  %s: skin roughness %.2f to %.2f" % (key, *np.percentile(rmap[..., 0][rmap[..., 0] > .002], (5, 95))))
+        else:
+            log("FLAG", key, "no roughness picture of the skin")
+    elif kind == "eye":                                     # wet: a clear coat on the ball (the outer shell of the library as glass made the white of the eye black in Octane)
+        M["eye"] = True
+
+
+_K = "exec(compile(_T[:_T.index('\\nif MODE"
+assert _J.count(_K) == 1
+_J = _J.replace(_K, """for _a, _b in HERO_EDITS:
+    _r(_a, _b)
+""" + _K)
+HERO_EDITS = [
+    ('quality="high" if q == "regular_hair" else "medium"', 'quality=("ultra" if q == "regular_hair" else "high") if key in HERO else "high" if q == "regular_hair" else "medium"'),
+    ('thin(o, LIMIT[kind] if kind != "cloth"', 'thin(o, HERO_LIMIT[kind] if key in HERO and kind != "cloth" else LIMIT[kind] if kind != "cloth"'),
+    ('or "lash" in name else 1024\n', 'or "lash" in name else 1024\n        size = hero_size(key, kind, name, size)\n'),
+    ('rou = bake(o, "Roughness", 128, True) if kind != "hair" else {}\n', 'rou = bake(o, "Roughness", 128, True) if kind != "hair" else {}\n        rmap = bake(o, "Roughness", 2048, True) if key in HERO and kind == "skin" else {}\n'),
+    ('bpy.data.images.new("bake", size, size,', 'bpy.data.images.new("bake", size if i in used else 8, size if i in used else 8,'),
+    ('file = tag.replace("|", "__")', 'file = tag.replace("|", "__") + ("_h" if key in HERO else "")'),
+    ('else normal_map(me.materials[i])', 'else hero_normal(me.materials[i], key, kind) if key in HERO else normal_map(me.materials[i])'),
+    ('            slots[i] = bpy.data.materials.new(tag)\n', '            if key in HERO:\n                hero_row(mats[tag], key, kind, me.materials[i], rmap.get(i), file)\n            slots[i] = bpy.data.materials.new(tag)\n'),
+    ('path = "models/%s.blend" % key', 'path = "models/%s%s.blend" % (key, "_h" if key in HERO else "")'),
+    ('g = np.clip((g - .06) / .3, 0, 1)', 'a = a * hero_streaks(size) if key in HERO and "haircards" in name else a\n                g = np.clip((g - .30) / .30, 0, 1) if key in HERO and "haircards" in name else .75 * np.clip((g - .15) / .8, 0, 1) if key in HERO and "beard" in name else np.clip((g - .06) / (.75 if key in HERO and "brow" in name else .3), 0, 1)'),
+    ('    h.age.set(age)\n', '    h.age.set(age)\n    if key in IRIS:\n        h.eyes.iris_color.value = (*lin(IRIS[key]), 1)\n'),
+]
 exec(compile(_J[:_J.index('\nif MODE == "make":\n    begin()')], "bergama_people_jobs_v1.py", "exec"), globals())
 _TAIL = _J[_J.index('\nif MODE == "make":\n    begin()'):]
 C.update(salmon="B5674F")
 G_F, G_M, DS_ = "HG_Leather_Sneakers_Female", "HG_Suede_Sneakers_Male", "HG_Suede_Dress_Shoe"
 # key: (row as in the cast, job, act, gear, season);  look: degrees to the person's left (minus = right), degrees down;  hand that acts
 P_ = {
-    "job_caf_front_w": (("female", "Luna", 34, 167, (), "Bob Long", "dark", "Skinny_Look", "salmon", "salmon", "char", G_F, "offwhite", "HG_sitting_straight", "sit", "table"), "cafe guest", "cup", ()),
-    "job_caf_front_m": (("male", "Kent", 38, 183, (), "Buzzcut Fade", "black", "Smart_Casual", "offwhite", "offwhite", "dark", G_M, "brown", "HG_sitting_straight", "sit", "table"), "cafe guest", "speak", ()),
+    "job_caf_front_w": (("female", "Luna", 34, 167, (), "Bob Long", "dark", "Presentation", "salmon", "salmon", "char", G_F, "offwhite", "HG_sitting_straight", "sit", "table"), "cafe guest", "cup", ()),
+    "job_caf_front_m": (("male", "Kent", 38, 183, (), "Short Side Part", "black", "Summer_Lawyer", "offwhite", "offwhite", "dark", G_M, "brown", "HG_sitting_straight", "sit", "table"), "cafe guest", "speak", ()),
     "job_caf_mid_w": (("female", "Abby", 27, 168, (), "Medium Side Part", "chestnut", "Smart_Casual", "greygreen", "greygreen", "denim", G_F, "offwhite", "HG_sitting_straight", "sit", "table"), "cafe guest", "speak", ()),
     "job_caf_mid_m": (("male", "Theo", 31, 179, (), "Short Side Part", "dark", "Skinny_Look", "slate", "slate", "stone", G_M, "sand", "HG_sitting_straight", "sit", "table"), "cafe guest", "cup", ()),
-    "job_caf_out_w": (("female", "Rose", 58, 164, ("overweight", .15), "Bob Short", "grey", "Summer_Lawyer", "blush", "blush", "char", DS_, "brown", "HG_sitting_straight", "sit", "table"), "cafe guest", "cup", ()),
+    "job_caf_out_w": (("female", "Rose", 58, 164, ("overweight", .15), "Bob Short", "grey", "Summer_Lawyer", "wine", "wine", "char", DS_, "brown", "HG_sitting_straight", "sit", "table"), "cafe guest", "cup", ()),
     "job_caf_out_m": (("male", "Julius", 60, 177, ("overweight", .15), "Slicked Back", "grey", "Relaxed_Office", "sand", "sand", "dark", DS_, "brown", "HG_sitting_straight", "sit", "table"), "cafe guest", "speak", ()),
     "job_caf_tray": (("female", "Asian 6", 24, 168, (), "Bob Short", "dark", "Stock_Exchange", "offwhite", "offwhite", "char", DS_, "brown", "HG_walking_3", "walk"), "cafe staff", "tray", ("apron", "tray")),
+    "job_caf_guest": (("male", "Cole", 36, 181, (), "Slicked Back Side Part", "chestnut", "Weekend_Warrior", "navy", "navy", "sand", "HG_Leather_Sneakers_Male", "offwhite", "HG_Walking", "walk"), "cafe guest", "stroll", ()),
 }
-LOOK = {"job_caf_front_w": (45, 0, "R"), "job_caf_front_m": (-45, 2, "L"), "job_caf_mid_w": (0, 0, "R"), "job_caf_mid_m": (0, 3, "R"), "job_caf_out_w": (-45, 0, "L"), "job_caf_out_m": (45, 0, "R"), "job_caf_tray": (10, 14, "L")}
+LOOK = {"job_caf_front_w": (45, 0, "R"), "job_caf_front_m": (-45, 2, "L"), "job_caf_mid_w": (0, 0, "R"), "job_caf_mid_m": (0, 3, "R"), "job_caf_out_w": (-45, 0, "L"), "job_caf_out_m": (45, 0, "R"), "job_caf_tray": (10, 14, "L"), "job_caf_guest": (0, 4, "R")}
 CAST = {k: v[0] for k, v in P_.items()}
 JOBS = {k: dict(job=v[1], act=v[2], gear=v[3], season=v[4] if len(v) > 4 else None) for k, v in P_.items()}
 SEAT = float(os.environ.get("BGA_SEAT", ".46"))             # height of the chair they sit on
-LIFT = {"job_caf_front_w": -.005, "job_caf_front_m": .026, "job_caf_mid_w": .008, "job_caf_mid_m": .049, "job_caf_out_w": -.026, "job_caf_out_m": .029}      # metres; the soles of these people do not end exactly at the floor when they sit on SEAT, the hands follow the real table
+LIFT = {"job_caf_front_w": -.005, "job_caf_front_m": .021, "job_caf_mid_w": .008, "job_caf_mid_m": .049, "job_caf_out_w": -.026, "job_caf_out_m": .029}      # metres; the soles of these people do not end exactly at the floor when they sit on SEAT, the hands follow the real table
 CUP, _posed_job, _gear = {}, posed_job, gear
 
 
@@ -66,9 +152,34 @@ def wrap(P, s, C_, axis, r):
     return worst
 
 
+def stroll(P):
+    """a calm short step (Aras 28 Dec on the library's walk: "this guys animation is weird"): left foot in front on its heel, right foot behind on its ball, the right arm swings forward"""
+    o, zf = standing(P)
+    c = (P.at("thigh.L") + P.at("thigh.R")) / 2
+    P.move(Vector((0, 0, -.045)))                           # the legs stand apart: the hips come down
+    L = (P.at("toe.R") - P.at("foot.R")).length
+    flat, ball = math.atan(.42), math.radians(44)           # slope of the foot bone: standing, and with the heel up
+    up = L * (math.sin(ball) - math.sin(flat))
+    miss = [P.leg("L", (c.x + .05, c.y - .23, zf + .006), (.08, -1, 0), (.12, -1, -.24)),
+            P.leg("R", (c.x - .05, c.y + .22 - L * (math.cos(flat) - math.cos(ball)), zf + up), (-.08, -1, 0), (-.12, -1, -math.tan(ball)))]
+    P.turn("toe.R", Matrix.Rotation(flat - ball, 3, "X"))   # the toes stay on the floor
+    P.bend(2)
+    P.turn("spine.003", Matrix.Rotation(math.radians(4), 3, "Z"))      # the shoulders turn against the step
+    for s, k, a in (("L", 1, -15), ("R", -1, 17)):          # degrees forwards
+        a, b = math.radians(a), math.radians(a + 17)
+        P.aim("upper_arm." + s, "forearm." + s, P.at("upper_arm." + s) + Vector((k * .12, -math.sin(a), -math.cos(a))))
+        P.aim("forearm." + s, "hand." + s, P.at("forearm." + s) + Vector((k * .01, -math.sin(b), -math.cos(b))))
+        P.hand(s, (-k * .03, -math.sin(b) - .05, -math.cos(b)), (-k, .15, 0), 13)
+    return dict(short_by_m=[round(m, 3) for m in miss])
+
+
 def posed_job(key, rig, role, extra):
     act, P = JOBS[key]["act"], Pose(rig)
     left, down, s = LOOK[key]
+    if act == "stroll":
+        note = stroll(P)
+        note["look_off_deg"] = round(gaze(P, left, down), 1)
+        return note
     if act == "tray":
         note = _posed_job(key, rig, role, extra)
         note["look_off_deg"] = round(gaze(P, left, down), 1)
@@ -157,23 +268,35 @@ def apron(ups, low, hip, neck, hexa):
     return out + [body("apron_strap", V, F, hexa, .85)]
 
 
-WRIST, _hidden, _pose_all = [], hidden, posed_job
+WRIST, _hidden, _pose_all, _tint2 = [], hidden, posed_job, tint
+
+
+def tint(o, colour):
+    """buttons of a shirt in the colour of its cloth, a little darker (the library has them blue)"""
+    _tint2(o, colour)
+    if re.search("shirt|blouse", o.name, re.I) and "tshirt" not in o.name.lower():
+        for m in o.data.materials:
+            for n in m.node_tree.nodes if m and m.node_tree else ():
+                if n.bl_idname == "ShaderNodeGroup" and any(s.name.startswith("Main Color") for s in n.inputs):
+                    for s in n.inputs:
+                        if s.name.startswith("Button") and not s.is_linked:
+                            s.default_value = (*(lin(C[colour]) * .7), 1)
 
 
 def posed_job(key, rig, role, extra):
     note = _pose_all(key, rig, role, extra)
     bpy.context.view_layer.update()
-    WRIST[:] = [rig.pose.bones["hand." + q].head.copy() for q in "LR"]
+    WRIST[:] = [(rig.pose.bones["hand." + q].head.copy(), .07) for q in "LR"] + [(rig.pose.bones["neck"].tail.copy(), .14)]
     return note
 
 
 def hidden(o, covers, skin, deep=.015, wrists=None):
-    """the skin near the wrists stays, else a black hole shows inside a loose cuff"""
+    """the skin near the wrists and inside a collar stays, else a hole shows inside a loose cuff or under the jaw"""
     global tree
     if wrists or not WRIST:
         return _hidden(o, covers, skin, deep, wrists)
     whole = tree
-    tree = lambda c, keep=None: whole(c, [(keep is None or keep[p.index]) and all((p.center - w).length > .07 for w in WRIST) for p in c.data.polygons])
+    tree = lambda c, keep=None: whole(c, [(keep is None or keep[p.index]) and all((p.center - w).length > d for w, d in WRIST) for p in c.data.polygons])
     try:
         return _hidden(o, covers, skin, deep, wrists)
     finally:
@@ -201,6 +324,9 @@ def soft(key, parts, BN):
 
 def gear(key, parts, BN, skin, legs):
     soft(key, parts, BN)
+    if key in HERO:
+        for o in [o for k, n, o in parts if k == "hair" and "haircards" in n]:
+            comb(key, o, BN["head"][0].lerp(BN["head"][1], .5))
     out = _gear(key, parts, BN, skin, legs)
     if "tray" in JOBS[key]["gear"]:                         # three cups like those of the guests
         out = [q for q in out if q[1] != "cups"]

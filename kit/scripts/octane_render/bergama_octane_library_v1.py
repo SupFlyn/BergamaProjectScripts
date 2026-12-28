@@ -83,6 +83,23 @@ class Lib:
             link(c, u.inputs["Albedo"])
             u.inputs["Roughness"].default_value = .85 if stone else min(max(M["rough"], .3), .9)
             u.inputs["Specular"].default_value = .35 if stone or M["rough"] > .7 else 1.0
+            if M.get("skin"):                               # people close to the camera: own roughness picture, light goes some millimetres into the skin (BGA_SSS = share, 0 = off)
+                u.inputs["Specular"].default_value, u.inputs["Dielectric IOR"].default_value = .7, 1.42
+                if M.get("rough_map"):
+                    link(self.pic(nt, f("rough_map"), True, True).outputs["Texture out"], u.inputs["Roughness"])
+                deep = float(os.environ.get("BGA_SSS", ".35"))
+                if deep > 0:
+                    w, g = new("OctaneRandomWalk"), new("OctaneRGBColor")
+                    g.a_value = (deep, deep, deep)
+                    link(c, w.inputs["Albedo"]); link(g.outputs[0], u.inputs["Transmission"]); link(w.outputs[0], u.inputs["Medium"])
+                    w.inputs["Radius"].default_value, w.inputs["Density"].default_value = (1.0, .37, .22), 300.0      # red light about 3 mm deep, blue under 1 mm (our choice, not measured)
+                    u.inputs["Transmission type"].default_value = "Diffuse"
+            hair = name.startswith("job_") and M.get("alpha")      # hair, brows, lashes of the job people: a soft shine, no leaf
+            if hair:
+                fine = any(q in name for q in ("brow", "lash", "beard"))
+                u.inputs["Roughness"].default_value, u.inputs["Specular"].default_value = (.6, .25) if fine else (.55, .35)      # smoother gave a white spot on the crown
+            if M.get("eye"):
+                u.inputs["Coating"].default_value, u.inputs["Coating roughness"].default_value, u.inputs["Specular"].default_value = (1.0, 1.0, 1.0), .03, .2
             if M.get("nor"):
                 link(self.pic(nt, f("nor"), True).outputs["Texture out"], u.inputs["Normal"])
             elif M.get("bump") and not M.get("alpha"):
@@ -90,7 +107,7 @@ class Lib:
                 u.inputs["Bump height"].default_value = .004
             if M.get("alpha") and not stone:
                 link(self.pic(nt, f("alpha"), True, True).outputs["Texture out"], u.inputs["Opacity"])
-            if (M.get("alpha") or "|bq_Grass" in name) and not stone and not name.startswith("hg_"):      # the grass blades are modelled, without a mask, but thin all the same
+            if (M.get("alpha") or "|bq_Grass" in name) and not stone and not hair and not name.startswith("hg_"):      # the grass blades are modelled, without a mask, but thin all the same
                 k = new("OctaneMultiplyTexture")            # light through the leaf
                 link(c, k.inputs["Texture 1"]); k.inputs["Texture 2"].default_value = .5
                 link(k.outputs["Texture out"], u.inputs["Transmission"])
