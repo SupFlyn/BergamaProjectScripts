@@ -13,8 +13,9 @@ GUIDE = pathlib.Path.home() / "Downloads" / "Bergama" / "library" / "archicad_gu
 sys.path[:0] = [str(pathlib.Path(__file__).parent), str(GUIDE)]
 import tapir_build as t  # noqa: E402
 
+INWARD = 0.025                                              # half the width of the glass railing
 CUT_LAYER = "BGA Cutting planes (hidden)"
-OUT = pathlib.Path(r"C:\Users\Administrator\Downloads\Bergama\Archicad\02_site\site_ground_up24\logs")
+OUT = pathlib.Path(r"C:\Users\Administrator\Downloads\Bergama\Archicad\02_site\site_ground_up25\logs")
 src, project = pathlib.Path(sys.argv[1]), sys.argv[2]
 rest = sys.argv[3:]
 port = int(rest.pop(0)) if rest and rest[0].isdigit() else 19723
@@ -254,7 +255,7 @@ if "stairs" in parts and data.get("stairs"):
         r = t.tapir("ModifyStairs", {"stairsWithDetails": [{"elementId": {"guid": g}, **{k: [{"role": r, "visible": False} for r in ("Run", "Landing")] for k in ("treads", "risers")}, "structures": [{"role": k, "side": "UnderSide", "structureType": "Monolith", "monolith": {"buildingMaterialId": mat}} for k in STAIR_ROLES]}]})
         if "error" in json.dumps(r).lower() or "false" in json.dumps(r).lower():
             faults += 1
-            say("FAILED stair material", p["id"], json.dumps(r)[:300])
+            say("FAILED stair material", p["id"], json.dumps(r)[:3000])
 
 if "railings" in parts and data.get("railings"):
     items = [{"favoriteName": "Frameless Glass Railing", "id": p["id"], "layerIndex": layers[p["layer"]]["index"], "floorIndex": 0, "height": p.get("height", 1.1),
@@ -270,15 +271,18 @@ if "railings" in parts and data.get("railings"):
         rail = {"elementId": {"guid": g}}
         try:
             t.tapir("SetDetailsOfElements", {"elementsWithDetails": [{**rail, "details": {"layerIndex": layers[p["layer"]]["index"]}}]})
-            segment = {"referenceLineLocation": "Center", "pattern": {"distribution": {"type": "BestDivisionByLength", "length": 1.2}}}
+            split = {"pattern": {"distribution": {"type": "BestDivisionByLength", "length": 1.2}}}
+            drop = p.get("drop")                               # side of the drop per piece, seen from begin to end: line on the outer edge, railing inward (MOD-15.1.3a)
+            side = {"L": {"referenceLineLocation": "Left", "lateralOffset": INWARD}, "R": {"referenceLineLocation": "Left", "lateralOffset": -INWARD}}  # always Left: with Right Archicad reads the offset back with the opposite sign
+            segments = [{"index": n, **split, **(side[drop[n]] if drop else {"referenceLineLocation": "Center"})} for n in range(len(p["line"]) - 1)]
             down = {"endType": "Curve", "firstExtrusionLength": 0, "arcRadius": 0, "fixtureConnection": "SegmentPlane", "arcAngleMode": "SetToVertical", "arcAngle": 90,
                     "secondExtrusionMode": "ToReferenceLine"}                # free ends: the rail turns down to the floor (MOD-15.2.7a)
             last = len(p["line"]) - 1
-            answer = t.tapir("ModifyRailings", {"railingsWithDetails": [{**rail, "segments": [{"index": n, **segment} for n in range(last)],
+            answer = t.tapir("ModifyRailings", {"railingsWithDetails": [{**rail, "segments": segments,
                                                                          "nodes": [{"index": n, "toprailEnd": down} for n in (0, last)]}]})
             if "false" in json.dumps(answer).lower() or "error" in json.dumps(answer).lower():
                 faults += 1
-                say("LOOK railing", p["id"], json.dumps(answer)[:300])
+                say("LOOK railing", p["id"], json.dumps(answer)[:3000])
             parts_ = t.tapir("GetSubelementsOfHierarchicalElements", {"elements": [rail]})["subelements"][0]
             tops = parts_.get("railingToprails", [])
             if tops:
