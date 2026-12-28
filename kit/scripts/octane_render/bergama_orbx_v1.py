@@ -119,12 +119,13 @@ def check(folder, loader):
     return out, "%d nodes, %d links, %d values compared" % (n, li, v)
 
 
-def orbx_load(path, tile_m=None, uv_set=1, server=False, lift=1.0, lod=1024, log=print):
+def orbx_load(path, tile_m=None, uv_set=1, server=False, lift=1.0, lod=1024, edit=None, log=print):
     """-> material.  path: the .orbx (or a folder with project.ocs).  tile_m: width of the picture in metres on UVs in metres (box_uv).
     tile_m None: nothing touched, the size comes from the UVs of the mesh (use this one: with a number, colour and relief sat in different places on a wall, 28 Dec).
     uv_set: 1 = first UV layer.  lift: factor on the maker's displacement height (1 = untouched, 0 = no displacement: for bodies that are modelled).
+    edit: (r, g, b) factor on the material's own colour picture
     lod: steps of the relief across the picture; the maker's 4096 for 14 materials filled an 8 GB card and the render stood still (28 Dec)"""
-    key = "orbx|%.2f|%d|%.3f|%s" % (lift, uv_set, tile_m or 0, os.path.splitext(os.path.basename(path))[0])
+    key = "orbx|%s|%.2f|%d|%.3f|%s" % ("".join("%02d" % (q * 99) for q in edit or ()), lift, uv_set, tile_m or 0, os.path.splitext(os.path.basename(path))[0])
     if key[:63] in bpy.data.materials:
         return bpy.data.materials[key[:63]]
     if server:
@@ -156,6 +157,14 @@ def orbx_load(path, tile_m=None, uv_set=1, server=False, lift=1.0, lod=1024, log
             continue
         d.inputs["Height"].default_value *= lift          # metres
         d.inputs["Level of detail"].default_value = "%dx%d" % (lod, lod)
+    if edit:                                                # colour picture x factor, inside the maker's tree: grain, roughness and relief stay
+        s = next((s for n in nt.nodes for s in n.inputs if s.is_linked and s.name.lower() in ("base color", "albedo", "albedo color", "diffuse")), None)
+        if s is None:
+            log("FLAG orbx %s: no colour picture to edit" % os.path.basename(path))
+        else:
+            k, c, a = nt.nodes.new("OctaneMultiplyTexture"), nt.nodes.new("OctaneRGBColor"), s.links[0].from_socket
+            c.a_value = tuple(edit)
+            nt.links.new(a, k.inputs["Texture 1"]); nt.links.new(c.outputs[0], k.inputs["Texture 2"]); nt.links.new(k.outputs[0], s)
     m.name = key[:63]
     return m
 

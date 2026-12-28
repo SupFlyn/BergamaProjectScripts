@@ -322,10 +322,10 @@ def block():
 def orbx(role, me, seen, metres=False):
     """complete .orbx material on a mesh, nothing taken out or repainted: its size comes from the UVs alone, so colour and relief stay together"""
     aid, tile = LT.ORBX[role]
-    key = (aid, metres)                                     # the 3D stones take the same material without its relief picture
+    key = (aid, metres, LT.EDIT.get(role))                                     # the 3D stones take the same material without its relief picture
     if key not in seen:
         d = os.path.join(ROOT, "cached", "render_library_kit", "gsg", aid)
-        seen[key] = OX.orbx_load(d, None, 1, lift=0.0 if metres else 1.0) if os.path.isdir(d) else None
+        seen[key] = OX.orbx_load(d, None, 1, lift=0.0 if metres else 1.0, edit=LT.EDIT.get(role)) if os.path.isdir(d) else None
         log(("orbx %s: complete material" if seen[key] else "FLAG orbx %s missing in the kit: baked picture used") % aid)
     if not seen[key]:
         return False
