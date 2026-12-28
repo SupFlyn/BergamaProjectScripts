@@ -39,40 +39,35 @@ concrete = lambda x: DROP * np.clip((FOOT - np.asarray(x, float)) / (FOOT - TOP)
 still = lambda x: concrete(x) + LEVEL                        # water level: level above and below, straight between
 
 
-def bed():
-    """top of concrete and of the mortar between the stones, NY x NX"""
+def bed(pockets=()):
+    """top of concrete and of the mortar between the stones, NY x NX.  The mortar is thin, so the stones stand 15 to 20 cm out of it (Aras 28 Dec: "the height of 15cm is not there"); only the crest is filled up, it holds the level water above"""
     X, Y = np.meshgrid(gx, gy)
     d = np.abs(Y - line_y(X)) - half(X) + 1.35 + .32 * noise(1, .7) + .12 * noise(6, .25)
-    mortar = .095 + .070 * sst(.95, 1.8, d) + .012 * noise(2, .3) + .006 * noise(7, 1.1)
+    crest = sst(TOP + 3.2, TOP + 1.0, X)
+    mortar = .022 + .035 * sst(.95, 1.8, d) + crest * (.075 + .035 * sst(.95, 1.8, d)) + .007 * noise(2, .3)
+    for a, b, c in pockets:                                  # soil, for the plants
+        mortar = np.maximum(mortar, .13 * sst(c, .55 * c, np.hypot(X - a, Y - b)))
     e = .15 * noise(3, .4)
     ramp = sst(FOOT + .3, FOOT - .4, X + e) * sst(TOP - .3, TOP + .4, X + e)
     return (concrete(X) + mortar * ramp).astype(np.float32)
 
 
 def stone_places(pockets=(), seed=7, loose=60):
-    """[(x, y, length, height of the top above the concrete)]: dense on the ramp, open in the running line, none in the soil pockets (x, y, radius), a few loose ones on the level parts"""
+    """[(x, y, length, height of the top above the concrete)]: packed on the ramp, open in the running line, none in the soil pockets (x, y, radius), a few loose ones on the level parts"""
     r, out, cell = np.random.default_rng(seed), [], {}
 
     def add(x, y, L, top):
         k = int(x // .7), int(y // .7)
-        if any(math.hypot(x - a, y - b) < c + .3 * L for a, b, c in pockets) or any(math.hypot(x - a, y - b) < .37 * (L + c) for i in (-1, 0, 1) for j in (-1, 0, 1) for a, b, c, _ in cell.get((k[0] + i, k[1] + j), ())):
+        if any(math.hypot(x - a, y - b) < c + .3 * L for a, b, c in pockets) or any(math.hypot(x - a, y - b) < .345 * (L + c) for i in (-1, 0, 1) for j in (-1, 0, 1) for a, b, c, _ in cell.get((k[0] + i, k[1] + j), ())):
             return
         q = (x, y, L, top); cell.setdefault(k, []).append(q); out.append(q)
-    big = [(r.uniform(TOP + .5, FOOT - .3), r.uniform(.3, 21)) for _ in range(150)]      # the large stones first, in loose groups; the others close up around them
-    for x, y in big:
-        for _ in range(int(r.integers(1, 4))):
-            px, py = x + r.normal(0, .6), y + r.normal(0, .6)
-            if TOP < px < FOOT:
-                add(px, py, r.uniform(.55, .95), r.uniform(.20, .30))
-    for lo, hi, n in ((.36, .60, 24000), (.20, .38, 40000), (.09, .20, 60000)):
+    inside = lambda x, y: abs(y - float(line_y(x))) - float(half(x))
+    for lo, hi, n in ((.62, 1.0, 2600), (.40, .66, 9000), (.24, .40, 30000), (.12, .24, 60000)):            # packed: the large ones first, touching, the next size into the gaps
         for _ in range(n):
-            x, y = r.uniform(TOP, FOOT), r.uniform(-.2, 21.5)
-            d = abs(y - float(line_y(x))) - float(half(x))
-            L = r.uniform(lo, hi)
-            if d > 0:
-                add(x, y, L, r.uniform(.165, .25) if L > .2 else r.uniform(.17, .20))
-            elif r.uniform() < (.010 if L > .2 else .03) * (2.2 if math.sin(1.9 * x + 1.3 * math.sin(2.3 * y)) > .3 else .25):      # in the water in groups, open between them
-                add(x, y, L, r.uniform(.11, .215))
+            x, y, L = r.uniform(TOP, FOOT + .25 * math.sin(3 * lo)), r.uniform(-.2, 21.5), r.uniform(lo, hi)
+            if inside(x, y) < .25 * L and r.uniform() > (.02 if L > .4 else .012) * (2.2 if math.sin(1.9 * x + 1.3 * math.sin(2.3 * y)) > .3 else .3):      # the running line stays open, with a few groups
+                continue
+            add(x, y, L, min(.31, .13 + .17 * L + r.uniform(0, .05)))
     for _ in range(loose):
         add(FOOT + .3 + abs(r.normal(0, 1.8)), r.uniform(.3, 19), r.uniform(.2, .5), r.uniform(.07, .21))
     return out
@@ -87,13 +82,13 @@ def arrays(me):
     return v.reshape(-1, 3), t.reshape(-1, 3), uv.reshape(-1, 2)[tl]
 
 
-def slim(bpy, me, faces):
-    """copy with about this many faces"""
-    if len(me.polygons) <= faces:
-        return me
+def slim(bpy, me, faces, worn=.24):
+    """copy with about this many faces, edges rounded as by a river"""
     o = bpy.data.objects.new("slim", me)
     bpy.context.scene.collection.objects.link(o)
-    o.modifiers.new("d", "DECIMATE").ratio = faces / len(me.polygons)
+    o.modifiers.new("d", "DECIMATE").ratio = min(1.0, faces / len(me.polygons))
+    s = o.modifiers.new("s", "SMOOTH")
+    s.factor, s.iterations = .5, max(1, round(worn * math.sqrt(min(faces, len(me.polygons)))))
     q = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
     bpy.data.objects.remove(o)
     return q
@@ -139,8 +134,8 @@ def lay_stones(bpy, models, places, eye=(14.0, 1.0), near=6.0, faces=(3200, 700)
         q = r.uniform(0, 6.283)
         c, s = math.cos(q), math.sin(q)
         w = np.stack([w[:, 0] * c - w[:, 1] * s, w[:, 0] * s + w[:, 1] * c, w[:, 2]], 1)
-        w[:, 2] *= min(1.0, (.05 + .40 * L) / max(np.ptp(w[:, 2]), 1e-3)) * r.uniform(.9, 1.15)                 # flat rather than upright
-        top = min(top, (.07 if TOP < x < FOOT - .4 else 0) + .8 * float(np.ptp(w[:, 2])))                       # a flat stone still sits in the bed
+        w[:, 2] *= min(1.0, (.09 + .36 * L) / max(np.ptp(w[:, 2]), 1e-3)) * r.uniform(.9, 1.15)                 # flat rather than upright
+        top = min(top, (.03 if TOP < x < FOOT - .4 else 0) + .85 * float(np.ptp(w[:, 2])))                       # a flat stone still sits in the bed
         w += np.array([x, y, float(concrete(x)) + top - w[:, 2].max()])
         if w[:, 1].min() < 0:
             z = cut_clean(bpy, w, t, u)
@@ -255,6 +250,7 @@ def flow(Zall, seconds=((.05, 90.0), (.025, 8.0)), q=Q, rough=.028, log=print):
         log("FLAG the flow over the ramp is not steady")
     pool = (gx < TOP) | (gx > FOOT)
     H = np.where(pool[None], np.maximum(still(gx)[None] - Zall, 0), 0).astype(np.float32)
+    H = np.where(pool[None], H, np.maximum(LEVEL - Zall, 0)).astype(np.float32)       # the level water reaches up between the lowest stones
     U, V = np.zeros_like(H), np.zeros_like(H)
     m = (sst(0, 40, np.minimum(np.arange(nx0), np.arange(nx0)[::-1]))[None] * np.ones((ny0, 1))).astype(np.float32)      # the last metre goes over into the still water
     s = sst(0, 12, np.minimum(np.arange(ny0), np.arange(ny0)[::-1]))[:, None]
@@ -286,9 +282,9 @@ def ripples(h, u, v, seed=20, calm_=1.0, quick_=1.0):
     def steep(a, s):
         y, x = np.gradient(a, DX)
         return a * s / math.sqrt((x * x + y * y).mean())
-    calm = steep(noise(seed, .11, stretch=.6), .030) + steep(noise(seed + 1, .28, stretch=.7), .022) + steep(noise(seed + 2, .9), .010)
+    calm = steep(noise(seed, .11, stretch=.6), .008) + steep(noise(seed + 1, .28, stretch=.7), .020) + steep(noise(seed + 2, .9), .014)
     calm *= .10 + .85 * sst(-.2, 1.5, noise(seed + 3, 2.6, stretch=1.8))      # mostly smooth, so bank and sky are mirrored; wind only in patches
-    quick = (steep(noise(seed + 4, .065, stretch=2.2), .07) + steep(noise(seed + 5, .14, stretch=1.6), .04)) * (.3 + .9 * sst(.25, .7, sp))      # the simulation carries the large shape
+    quick = (steep(noise(seed + 4, .065, stretch=2.2), .10) + steep(noise(seed + 5, .14, stretch=1.6), .08)) * (.3 + .9 * sst(.25, .7, sp))      # the simulation carries the large shape
     return ((calm_ * calm * (1 - run) + quick_ * quick * run) * sst(0, .02, h)).astype(np.float32)
 
 
@@ -460,7 +456,7 @@ def water_material(g, SWITCH):
     n = 1024                                                # ripples below the grid of the mesh, 2 to 5 cm long, picture of 2 m that repeats
     a = noise(77, .022, (n, n), 2 / n) + .8 * noise(78, .04, (n, n), 2 / n, 1.5)
     y, x = np.gradient(a, 2 / n)
-    q = .012 / math.sqrt((x * x + y * y).mean())
+    q = .004 / math.sqrt((x * x + y * y).mean())
     N = np.stack([-x * q, -y * q, np.ones_like(x)], -1)
     nt.links.new(tex(g, nt, picture(g, "fine", N / np.linalg.norm(N, axis=-1, keepdims=True) * .5 + .5), 2), s.inputs["Normal"])
     med, C, top = nt.nodes.new("OctaneScattering"), {}, 10.0      # colours stop at 1 in the add-on, so the size sits in the density
@@ -492,7 +488,7 @@ def river(g, pockets, cache, eye=(14.0, 1.0), look="all", near=6.0, faces=(3200,
     import os
     bpy, LIB, LT, log = g["bpy"], g["LIB"], g["LT"], g["log"]
     models = [me for me in (LIB.load(k) for k in LT.STONES) if me]
-    B = bed()
+    B = bed(pockets)
     S_ = lay_stones(bpy, models, stone_places(pockets), eye, near, faces)
     Z = ground_of(S_, B)
     mark = float(Z.sum())
@@ -519,7 +515,7 @@ def river(g, pockets, cache, eye=(14.0, 1.0), look="all", near=6.0, faces=(3200,
             mats[i] = wetted(g, models[i].materials[0], PIC, SWITCH, "stone", True)
         me.materials.append(mats[i]); put("RIVER_stones_%d" % n, me)
     me = bed_sheet(bpy, B)
-    me.uv_layers[0].data.foreach_set("uv", metres(me, LT.ORBX["riverbed"][1]).ravel())
+    me.uv_layers[0].data.foreach_set("uv", metres(me, 1.8 * LT.ORBX["riverbed"][1]).ravel())
     me.materials.append(wetted(g, g["surf"]("riverbed"), PIC, SWITCH, "bed")); put("RIVER_bed", me)
     m, node = water_material(g, SWITCH)
     me = water_sheet(bpy, E, Z)
@@ -547,7 +543,7 @@ def river(g, pockets, cache, eye=(14.0, 1.0), look="all", near=6.0, faces=(3200,
             continue
         me = from_[0 if wet else 1][r.integers(len(lib))]
         a_, b_ = box(me)
-        s = (.03 + .09 * r.uniform() ** 2 if ramp else .012 + .12 * r.uniform() ** 3.5) / float(max(b_[:2] - a_[:2]))
+        s = (.03 + .09 * r.uniform() ** 2 if ramp else .015 + .15 * r.uniform() ** 2.6) / float(max(b_[:2] - a_[:2]))
         P_.setdefault(me.name, []).append(Matrix.Translation((x, y, float(B[j, i]) - float(a_[2]) * s - .3 * float(b_[2] - a_[2]) * s)) @ Matrix.Rotation(r.uniform(0, 6.283), 4, "Z") @ Matrix.Scale(s, 4))
     for k, L in P_.items():
         g["BL"]["PUT"].setdefault(k, []).extend(L)
