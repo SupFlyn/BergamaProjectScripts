@@ -317,6 +317,50 @@ def block():
         bpy.context.scene.collection.children.link(col)
         land = [o for o in bpy.data.objects if o.type == "MESH" and re.match("site__(soil|bank|ground|lawn|meadow|riverbed)", o.name)]
         LIB.stones(rocks, land, SIZE / 2 - .01, lambda me, M: PUT.setdefault(me.name, []).append(M), col, [o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith("water__top")])
+    if LIB and not OLD:
+        people()
+
+
+def people():
+    """Human Generator people, library bicycles, cafe tables and chairs at the places of PEOPLE_PLACES.json.  Not placed: children and animals (none in the library)"""
+    d = os.path.join(ROOT, "cached", "render_library_kit")
+    f = [os.path.join(d, q) for q in ("people_cast.json", "PEOPLE_PLACES.json")]
+    if not all(os.path.isfile(q) for q in f):
+        log("FLAG no people: %s missing" % ", ".join(os.path.basename(q) for q in f if not os.path.isfile(q)))
+        return
+    cast, D = (json.load(open(q, encoding="utf-8")) for q in f)
+    cast, D = cast["people"] if isinstance(cast, dict) else cast, D["blocks"][S["block"]]
+    used, count, left, tables = {}, {}, {}, {}
+
+    def put(key, x, y, z, deg, lean=0.0):
+        me = LIB.load(key)
+        if me:                                              # models look towards +y
+            PUT.setdefault(me.name, []).append(Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(deg - 90), 4, "Z") @ Matrix.Rotation(math.radians(lean), 4, "Y"))
+            count[key.split("_")[0]] = count.get(key.split("_")[0], 0) + 1
+        return me
+    ROLE = {"sit_edge": "sit", "sit_chair": "sit", "sit_table": "sit", "sit_lawn": "lawn"}
+    for i, p in enumerate(D["people"]):
+        r = ROLE.get(p["role"], p["role"])
+        L = [c for c in cast if c["role"] == r and c.get("season") in (None, "", "all", S["season"])] or [c for c in cast if c["role"] == r]
+        if p["age"] != "adult" or not L:
+            k = p["role"] + (" child" if p["age"] != "adult" else "")
+            left[k] = left.get(k, 0) + 1
+            continue
+        table = p["role"] == "sit_table"
+        c = min(L, key=lambda c: (used.get(c["key"], 0), r == "sit" and bool(c.get("table")) != table, c["sex"][0].upper() not in (p["sex"], {"W": "F"}.get(p["sex"])), (L.index(c) * 7 + i * 5 + len(S["block"])) % 11))
+        used[c["key"]] = used.get(c["key"], 0) + 1
+        put(c["key"], p["x"], p["y"], p["z"], p["facing_deg"])
+        if table:
+            a, z = math.radians(p["facing_deg"]), p["z"] - (p["seat_height_above_feet_m"] or .46)
+            put("cgx_99_17", p["x"], p["y"], z, p["facing_deg"])
+            tables.setdefault((p["group"], p["group"] is None and i), []).append((p["x"] + .8 * math.cos(a), p["y"] + .8 * math.sin(a), z))
+    for L in tables.values():
+        put("cgx_99_15", *np.mean(L, 0), 0)
+    for b in D["bicycles"]:
+        if b.get("rider_id") is None:
+            put("veh_Bicycle", b["x"], b["y"], b["z"], b["facing_deg"], b.get("lean_deg") or 0)
+    log("people: %s; the same one twice: %d; left out: %s, %d animals" % (count, sum(q - 1 for q in used.values()), left, len(D["animals"])))
+
 
 
 def orbx(role, me, seen, metres=False):
