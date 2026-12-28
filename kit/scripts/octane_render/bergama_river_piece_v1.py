@@ -22,7 +22,7 @@ def deep_line(winter=False):
     winter: the same bed on a day when the stream covers the ramp: 16 cm of water above stones 20 cm high"""
     global LINE, LEVEL, OVER, SIM, line_y, half
     LINE = np.array([(-40, 6.3), (-10.6, 6.3), (-6.5, 7.0), (-1.5, 5.7), (3.5, 6.9), (8.5, 5.9), (13.5, 6.3), (40, 6.3)])
-    line_y, half = lambda x: np.interp(x, LINE[:, 0], LINE[:, 1]), lambda x: .15 + 0 * np.asarray(x, float)
+    line_y, half = lambda x: np.interp(x, LINE[:, 0], LINE[:, 1]), lambda x: .15 + 0 * np.asarray(x, float)      # half the channel; Aras 28 Dec 21:37 UTC: "20 cm stones", so 30 cm wide
     if winter:
         LEVEL, OVER, SIM = .36, .16, (slice(0, 880), slice(480, 1680))
     for k in ("tone", "all"):
@@ -73,9 +73,9 @@ def bed(pockets=()):
     if OVER:
         return (concrete(X) + ends(X + .2 * noise(3, .5)) * (.05 + .015 * noise(2, .3)) - dig(X, Y)).astype(np.float32)
     if LINE is not None:
-        d = np.abs(Y - line_y(X)) + .012 * noise(6, .25)
-        lip = .165 * sst(.14, .20, d) * sst(1.0, .55, d)     # packed gravel beside the channel, so the water stays in it
-        crest = sst(TOP + 1.6, TOP + .8, X) * np.where(d < .9, .10, .175)
+        d = np.abs(Y - line_y(X)) - half(X) + .15 + .012 * noise(6, .25)
+        lip = .165 * sst(.14, .20, d) * sst(.62, .32, d + .05 * noise(5, .35))     # packed gravel beside the channel, so the water stays in it
+        crest = sst(TOP + 1.6, TOP + .8, X) * np.where(np.abs(Y - line_y(X)) < .9, .10, .175)
         mortar = np.maximum(np.maximum(.05 * sst(.14, .20, d), lip), crest) + .006 * noise(2, .3) * (d > .15)
         for a, b, c in pockets:
             mortar = np.maximum(mortar, .13 * sst(c, .55 * c, np.hypot(X - a, Y - b)))
@@ -100,14 +100,14 @@ def stone_places(pockets=(), seed=7, loose=60):
         if any(math.hypot(x - a, y - b) < c + .3 * L for a, b, c in pockets) or any(math.hypot(x - a, y - b) < .345 * (L + c) for i in (-1, 0, 1) for j in (-1, 0, 1) for a, b, c, _ in cell.get((k[0] + i, k[1] + j), ())):
             return
         q = (x, y, L, top); cell.setdefault(k, []).append(q); out.append(q)
-    side = lambda x, y, L: abs(y - float(line_y(x))) - .15 - .44 * L      # room between a stone and the low channel
+    side = lambda x, y, L: abs(y - float(line_y(x))) - float(half(x)) - .44 * L      # room between a stone and the low channel
     if LINE is not None:
         for s in (-1, 1):                                    # the channel first: its two rows of stones, touching
             x = TOP + 1.4
             while x < FOOT - .1:
                 L = r.uniform(.32, .66)
                 x += .40 * L
-                add(x, float(line_y(x)) + s * (.17 + .44 * L), L, r.uniform(.21, .30)); x += .36 * L
+                add(x, float(line_y(x)) + s * (float(half(x)) + .02 + .44 * L), L, r.uniform(.27, .36)); x += .36 * L
     if OVER:                                                 # a rough layer, tops around LEVEL - OVER, single large ones break the surface
         for lo, hi, n in ((.70, 1.25, 1500), (.45, .72, 7000), (.28, .46, 26000), (.16, .28, 40000)):
             for _ in range(n):
@@ -199,7 +199,7 @@ def lay_stones(bpy, models, places, eye=(14.0, 1.0), near=6.0, faces=(3200, 700)
         c, s = math.cos(q), math.sin(q)
         w = np.stack([w[:, 0] * c - w[:, 1] * s, w[:, 0] * s + w[:, 1] * c, w[:, 2]], 1)
         w[:, 2] *= min(1.0, (.09 + .36 * L) / max(np.ptp(w[:, 2]), 1e-3)) * r.uniform(.9, 1.15)                 # flat rather than upright
-        top = min(top, (.03 * float(ends(x)) if OVER else .03 if TOP < x < FOOT - .4 else 0) + .85 * float(np.ptp(w[:, 2])))                       # a flat stone still sits in the bed
+        top = min(top, (.13 if LINE is not None and not OVER and abs(y - float(line_y(x))) < float(half(x)) + .02 + .46 * L and TOP + 1 < x < FOOT else .03 * float(ends(x)) if OVER else .03 if TOP < x < FOOT - .4 else 0) + .85 * float(np.ptp(w[:, 2])))                       # a flat stone still sits in the bed
         w += np.array([x, y, float(concrete(x)) - float(dig(x, y)) + top - w[:, 2].max()])
         if w[:, 1].min() < 0:
             z = cut_clean(bpy, w, t, u)
@@ -294,7 +294,7 @@ def flow(Zall, seconds=((.05, 90.0), (.025, 8.0)), q=Q, rough=.028, log=print):
         if h is None:
             h = np.where(X > FOOT, np.maximum(LEVEL - B, 0), np.where(X < TOP, np.maximum(DROP + LEVEL - B, 0), np.maximum(still(X) - B, 0))).astype(np.float32)      # starts full
             if LINE is not None and not OVER:                # the ramp starts dry beside its low channel
-                h[(np.abs(Y - line_y(X)) > .30) & (X > TOP) & (X < FOOT) & np.ones_like(h, bool)] = 0
+                h[(np.abs(Y - line_y(X)) > half(X) + .15) & (X > TOP) & (X < FOOT) & np.ones_like(h, bool)] = 0
             u, v = np.zeros_like(h), np.zeros_like(h)
         else:                                               # finer grid: same surface, same speed
             j, i = np.arange(ny) * h.shape[0] // ny, np.arange(nx) * h.shape[1] // nx
@@ -675,10 +675,10 @@ def river(g, pockets, cache, eye=(14.0, 1.0), look="all", near=6.0, faces=(3200,
         h, u, v = q["h"], q["u"], q["v"]
         log("flow: simulation taken from " + os.path.basename(cache))
     else:
-        h, u, v = flow_deep(Z, log) if OVER else flow(Z, ((.05, 90.0), (.025, 5.0)), rough=.028 if LINE is None else .040, log=log)
+        h, u, v = flow_deep(Z, log) if OVER else flow(Z, ((.05, 90.0 if LINE is None else 170.0), (.025, 5.0)), rough=.028 if LINE is None else .040, log=log)
         if LINE is not None and not OVER:
             r = h[SIM][:, 250:850].max(0)
-            log("RESULT low channel: %.0f cm of water in its deepest place (wanted 16), level water %.0f cm in the deep line" % (100 * np.median(r), 100 * h.max()))
+            log("RESULT low channel: %.0f cm of water in its deepest place, level water %.0f cm in the deep line" % (100 * np.median(r), 100 * h.max()))
         np.savez_compressed(cache, h=h, u=u, v=v, mark=mark)
     E0 = surface(h, Z)
     E = E0 + ripples(h, u, v)
