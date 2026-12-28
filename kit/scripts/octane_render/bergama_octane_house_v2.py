@@ -1,0 +1,337 @@
+# -*- coding: utf-8 -*-
+"""Bergama: rooms of the buildings with the render library, in Octane.  v2, 28 Dec 2026 (Aras: "Take few interior renders aswell with new asset library")
+Run     blender.exe --background --python bergama_octane_house_v2.py -- n6_cafe_lib build|test|final        test = 1600 px wide
+Then    python bergama_house_tone_v1.py n6_cafe_lib <mode>
+Needs   the newest building export as cached/bergama_ue5/ifc/<model>.glb + .rooms.json, the library kit, people_cast.json, hdri, table_set; bergama_octane_house_v1.py beside it (camera, light, sky come from there)
+Works when output/bergama_octane/house/<view>_<mode>.txt has no FLAG line.
+Furniture stands where the Archicad file has it (chairs, tables, sofas: library models in their size); surfaces: one material per element, table ELEMENT of bergama_library_table_v1.py.
+Additions of this script, not in Archicad: people, table things, hanging lamps, pot plants, trees and meadow outside."""
+import os, sys
+_D = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, _D)
+_A = (sys.argv[sys.argv.index("--") + 1:] + ["n6_cafe_lib", "test"])[:2] if "--" in sys.argv else ["n6_cafe_lib", "test"]
+_K, sys.argv = sys.argv, sys.argv[:1] + ["--", "n6_cafe", _A[1]]
+_T = open(os.path.join(_D, "bergama_octane_house_v1.py"), encoding="utf-8").read()
+exec(compile(_T[:_T.index("\nPEOPLE = []\ntry:")], "bergama_octane_house_v1.py", "exec"), globals())
+sys.argv = _K
+import bergama_benches_v1 as BE
+import bergama_library_table_v1 as LT
+import bergama_octane_library_v1 as LL
+import bergama_orbx_v1 as OX
+
+DAY = {"sky": ("kloofendal_calm2_puresky_4k.hdr", 0.0), "sun": (183.0, 13.0), "seen": ("kloofendal_48d_partly_cloudy_puresky", (0.90, 1.05, 1.0), None)}
+NEW = {"n6_cafe_lib": dict(DAY, model="Guideline_N6_v18", offset=(7, -30), cam=(29.60, 12.40, 5.10, 16.00, 5.50), lens=20, shift=-0.0094, px=(2277, 1070), life="", hall="1.4", near=26.0, fill=1.0, own_trees="cafe",
+       chair="cgx_48_27",
+       sit=[(19.11, 41.70), (19.11, 42.70), (16.00, 35.60), (17.20, 35.60), (16.68, 32.17), (17.32, 31.02), (19.62, 32.17), (16.00, 43.40), (6.40, 41.80), (7.30, 42.70), (7.30, 35.00)],      # chairs with a guest
+       walk=[(18.3, 38.9, 5.0), (9.6, 38.3, 180.0)],         # x, y, direction
+       lamps=[(19.6, 42.2), (22.3, 42.2), (16.6, 33.6), (16.6, 35.6), (16.6, 41.6), (16.6, 43.4), (17.0, 31.6), (19.3, 31.6), (20.2, 34.6), (21.8, 34.6)],
+       pots=[("cgx_60_12", 15.75, 30.75, 20), ("cgx_60_14", 15.72, 47.1, 200), ("cgx_60_12", 25.3, 30.75, 110)])}
+VIEW, MODE = _A
+V = NEW[VIEW]
+SPP = {"test": 160, "final": 900}.get(MODE, 16)
+W, HT = (1600, round(1600 * V["px"][1] / V["px"][0])) if MODE != "final" else V["px"]
+KIT_DIR = os.path.join(ROOT, "cached", "render_library_kit")
+Z0 = 0.0
+
+# class of the Archicad element, surface name -> element; the first row that fits
+RULES2 = [
+    (".*", "mirror", "mirror"), (".*", "glass", "glass"),
+    ("ROOF", ".*", "in_ceiling"), (".*", "tile - floor", "in_floor"), (".*", "stone - finish", "terrace"),
+    ("WALL|CEILING|SLAB|BEAM", "stucco|plaster|brick|insulation|titanium", "in_plaster"), ("STAIR", "concrete", "step"), (".*", "screed|concrete", "concrete"),
+    (".*", "wood|timber|laminate", "in_timber"), (".*", "iron|anthracite|black|zinc|dark gray", "dark"), (".*", "steel|chrome|aluminium|metal", "steel"),
+    (".*", "porcelain|white|light gray", "white"), (".*", "leather", "leather"), (".*", "textile|sand beige", "fabric"), (".*", "green", "green"), (".*", "blue|jade", "blue"), (".*", "vermilion", "red")]
+PLAIN = {"dark": ("2E3032", .45, 0), "steel": ("B9BBBC", .28, 1.0), "white": ("E9E8E4", .25, 0), "leather": ("8A5A38", .5, 0), "fabric": ("C9BDA6", .9, 0), "green": ("3C4733", .7, 0), "blue": ("5C7A86", .7, 0), "red": ("8B2D2D", .6, 0),
+         "mirror": ("F4F4F4", .02, 1.0), "set_napkin": ("F2F0EA", .9, 0), "set_salt": ("F4F2EC", .8, 0), "set_pepper": ("3A332C", .8, 0), "metal": ("2E3032", .4, .8)}
+SWAP = {"Dining Chair 01": "chair", "Chair 05": "chair", "Metal Garden Chair": "chair", "Office Table": "table", "Round Table 01": "round", "Coffee Table 02": "low", "Designer Sofa 03": "cgx_68_07", "Armchair 04": "cgx_78_15",
+        "Bar Stool": "cgx_99_11", "Office Chair 05": "cgx_80_05"}
+
+
+def surf(role):
+    """material of an element"""
+    if role not in MATS:
+        if role == "glass":
+            MATS[role] = pane("glass", (0.93, 0.96, 0.95))
+        elif role in PLAIN:
+            h, r, m = PLAIN[role]
+            MATS[role] = BL["plain"]("in_" + role, srgb_lin(h), r, m)
+        elif role == "lawn":
+            m, nt, u = BL["tree"]("in_lawn")
+            nt.links.new(BL["pic"](nt, LT.pictures(KIT_DIR, LIB.kit, LT.ROLES["lawn"][0])["col"], False).outputs["Texture out"], u.inputs["Albedo"])
+            u.inputs["Specular"].default_value = 0.05
+            MATS[role] = m
+        else:
+            d = os.path.join(KIT_DIR, "gsg", LT.ORBX[role][0])
+            if os.path.isdir(d):
+                MATS[role] = OX.orbx_load(d, None, 1, lift=0.0, edit=LT.GOAL.get(role), log=log)
+            else:
+                log("FLAG material %s missing in the kit" % LT.ORBX[role][0])
+                MATS[role] = BL["plain"]("in_" + role, srgb_lin(LT.GOAL[role][0]), .7, 0)
+    return MATS[role]
+
+
+def dress(o, role):
+    me = o.data
+    me.transform(o.matrix_world); o.matrix_world = Matrix()
+    me.materials.clear(); me.materials.append(surf(role))
+    me.polygons.foreach_set("material_index", np.zeros(len(me.polygons), np.int32))
+    if role in LT.ORBX or role == "lawn":
+        lay(me, LT.ORBX[role][1] if role in LT.ORBX else 2.2, 0 if role == "in_ceiling" else "piece" if role == "in_timber" else None)
+
+
+def box_of(me):
+    co = np.empty(len(me.vertices) * 3, np.float32)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    return co.min(0), co.max(0)
+
+
+def put(me, x, y, z, deg=0.0, scale=(1, 1, 1), name="in"):
+    o = bpy.data.objects.new(name, me)
+    o.matrix_world = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(deg), 4, "Z") @ Matrix.Diagonal((*scale, 1))
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+
+def building():
+    gone, used = {}, {}
+    for o in C1["load"](os.path.join(IFC, V["model"] + ".glb")):
+        cls, _, sf = o.name.partition("__")
+        cls, sl = cls.split("@")[0], sf.lower().replace("_", " ")
+        lib = cls[5:].replace("-", " ") if cls.startswith("FURN") else ""
+        if lib in SWAP:
+            gone[lib] = 1
+            bpy.data.objects.remove(o)
+            continue
+        role = next((r for c, s, r in RULES2 if re.match("(%s)$" % c, cls) and re.search(s, sl)), None)
+        if role is None:
+            log("FLAG no surface for %s" % o.name)
+            role = "in_plaster"
+        used.setdefault(role, set()).add(cls + " " + sf)
+        dress(o, role)
+    log("building %s; replaced by library models: %s" % (V["model"], ", ".join(sorted(gone))))
+    for r, q in sorted(used.items()):
+        log("  %s <- %s" % (r, "; ".join(sorted(q))[:260]))
+
+
+def furniture(J, eye):
+    """-> tables [(x, y, top, longest side, turn)], chairs {place: (turn, seat height)}"""
+    tables, chairs, n, seats = [], {}, {}, {}
+    for f in J["furniture"]:
+        (x, y), z, s = f["at"], f["z"], f["size"]
+        kind = SWAP.get(f["lib"])
+        if not kind or abs(z - Z0) > .3 or math.hypot(x - eye[0], y - eye[1]) > 34:
+            continue
+        key = {"chair": V["chair"], "round": "cgx_68_24", "low": "cgx_68_24", "table": "cgx_99_08" if s[0] < 1.0 else "cgx_99_14"}.get(kind, kind)
+        me = LIB.load(key)
+        if not me:
+            continue
+        lo, hi = box_of(me)
+        d = hi - lo
+        if kind in ("table", "round", "low"):               # stretched to the size in the file
+            q = 90 if (d[0] < d[1] * .98) != (s[0] < s[1] * .98) else 0
+            a = (s[1], s[0]) if q else (s[0], s[1])
+            put(me, x, y, z, f["turn"] + q, (a[0] / d[0], a[1] / d[1], s[2] / d[2]), key)
+            if kind != "low":
+                tables.append((x, y, z + s[2], max(s[:2]), f["turn"] + (90 if s[1] > s[0] else 0), min(s[:2])))
+        else:
+            put(me, x, y, z, f["turn"] - 180, name=key)      # a chair looks to turn - 90, the kit models look to +y
+            if kind == "chair":
+                if key not in seats:
+                    seats[key] = BE.seat(me)[0] or .45
+                chairs[(round(x, 2), round(y, 2))] = (f["turn"], seats[key], z)
+        n[key] = n.get(key, 0) + 1
+    log("furniture from the library: %s; seat of the chairs %s" % (n, {k: round(v, 2) for k, v in seats.items()}))
+    for k, x, y, t in V["pots"]:
+        me = LIB.load(k)
+        if me:
+            put(me, x, y, Z0, t, name=k)
+    return tables, chairs
+
+
+def guests(chairs):
+    """people of the cast on chosen chairs and walking -> places of the seated ones"""
+    f = os.path.join(KIT_DIR, "people_cast.json")
+    cast = json.load(open(f, encoding="utf-8"))
+    cast = cast["people"] if isinstance(cast, dict) else cast
+    used, out = {}, []
+
+    def one(role, want, x, y, z, face, table=False):
+        L = [c for c in cast if c["role"] == role]
+        if not L:
+            log("FLAG no person for " + role)
+            return
+        c = min(L, key=lambda c: (used.get(c["key"], 0), role == "sit" and bool(c.get("table")) != table, c["sex"][0].upper() != want, c["key"]))
+        used[c["key"]] = used.get(c["key"], 0) + 1
+        me = LIB.load(c["key"])
+        if me:
+            put(me, x, y, z, face - 90, name="person_" + c["key"])
+    for i, (x, y) in enumerate(V["sit"]):
+        k = min(chairs, key=lambda q: math.hypot(q[0] - x, q[1] - y), default=None)
+        if k is None or math.hypot(k[0] - x, k[1] - y) > .1:
+            log("FLAG no chair at %.2f, %.2f" % (x, y))
+            continue
+        turn, h, z = chairs[k]
+        one("sit", "FM"[i % 2], x, y, z + h, turn - 90, True)
+        out.append((x, y))
+    for i, (x, y, a) in enumerate(V["walk"]):
+        one("walk", "MF"[i % 2], x, y, Z0, a)
+    log("people: %d seated, %d walking, %d of them twice" % (len(out), len(V["walk"]), sum(q - 1 for q in used.values())))
+    return out
+
+
+FOOD = ("cgx_58_20", "cgx_29_15", "cgx_56_39", "cgx_56_04")
+
+
+def things(tables, sat):
+    """food only where someone sits; napkin holder, salt, pepper on every table (Aras 26 Dec: "dont forget napkin holder pepper, salt and etc on all tables")"""
+    M = {o.name.split(".")[0]: o for o in C1["load"](os.path.join(UEC, "table_set", "table_set.glb"))}
+    col, r, laid = bpy.context.scene.collection, random.Random(23), 0
+
+    def bit(mesh, role, x, y, z, turn=0.0):
+        q = bpy.data.objects.new("set_" + mesh, KIT_MESH(M, mesh, role))
+        q.matrix_world = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(turn), 4, "Z") @ M[mesh].matrix_world
+        col.objects.link(q)
+    for x, y, top, L, turn, wide in tables:
+        t = math.radians(turn)
+        at = lambda a, b: (x + a * math.cos(t) - b * math.sin(t), y + a * math.sin(t) + b * math.cos(t))
+        near = [q for q in sat if math.hypot(q[0] - x, q[1] - y) < max(.95, L / 2 + .2) and abs((q[0] - x) * -math.sin(t) + (q[1] - y) * math.cos(t)) < wide / 2 + .5]
+        for i, (px, py) in enumerate(near):
+            u, w = (px - x) * math.cos(t) + (py - y) * math.sin(t), -(px - x) * math.sin(t) + (py - y) * math.cos(t)
+            d = math.hypot(u, w)
+            if L - wide > .3:                                # long table: the plate lies straight before the guest
+                fx, fw = max(-L / 2 + .25, min(L / 2 - .25, u)), math.copysign(wide / 2 - .17, w)
+            else:
+                k = wide / 2 - .19
+                fx, fw = u / d * k, w / d * k
+            me = LIB.load(FOOD[laid % len(FOOD)])
+            if me:
+                lo, hi = box_of(me)
+                k = min(1.0, .30 / max(hi[0] - lo[0], hi[1] - lo[1])) if FOOD[laid % len(FOOD)] != "cgx_29_15" else min(1.0, .42 / max(hi[0] - lo[0], hi[1] - lo[1]))
+                face = math.degrees(math.atan2(y - py, x - px))
+                put(me, *at(fx, fw), top - lo[2] * k, face - 90, (k, k, k), "food")
+            side = .20 if i % 2 else -.20
+            nx, nw = (-w / d, u / d)
+            bit("tumbler", "glass", *at(fx * .93 + nx * side, fw * .93 + nw * side), top)
+            laid += 1
+        a = turn + r.uniform(-12, 12)
+        c = (0, 0)
+        bit("napkin_holder", "steel", *at(c[0], .045), top, a)
+        for i in range(r.randint(9, 13)):
+            bit("napkin", "set_napkin", *at(c[0] + r.uniform(-.002, .002), .045 + (i - 5.5) * .0034), top + .004 + r.uniform(0, .003), a)
+        for m, lx in (("set_salt", -.040), ("set_pepper", .012)):
+            p = at(c[0] + lx, -.045)
+            bit("shaker_glass", "glass", *p, top); bit("shaker_fill", m, *p, top); bit("shaker_cap", "steel", *p, top)
+        if near and L > 1.2:
+            me = LIB.load("cgx_71_12")
+            if me:
+                lo, hi = box_of(me)
+                k = min(1.0, .26 / max(hi[0] - lo[0], hi[1] - lo[1]))
+                put(me, *at(.27, 0), top - lo[2] * k, a, (k, k, k), "bread")
+    for o in M.values():
+        bpy.data.objects.remove(o)
+    log("tables: %d with napkins, salt, pepper; %d guests with food and a glass" % (len(tables), laid))
+
+
+def hanging():
+    """lamps above the tables, 1.35 m over the table top, with a cable up to the ceiling"""
+    me, sc, n = LIB.load("cgx_35_49"), bpy.context.scene, 0
+    if not me:
+        return
+    lo, hi = box_of(me)
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    for x, y in V["lamps"]:
+        z = Z0 + .75 + 1.35
+        ok, p, *_ = sc.ray_cast(dg, Vector((x, y, z + .3)), Vector((0, 0, 1)), distance=12)
+        if not ok:
+            log("FLAG no ceiling above the lamp at %.1f, %.1f" % (x, y))
+            continue
+        put(me, x, y, z - lo[2], 0, name="lamp")
+        end = z + float(hi[2] - lo[2]) - .01
+        if p.z > end:
+            bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=.003, depth=p.z - end, location=(x, y, (p.z + end) / 2))
+            bpy.context.object.data.materials.append(surf("dark"))
+        lamp("lamps", (x, y, z - .05), 700.0, .05)
+        n += 1
+    log("hanging lamps: %d" % n)
+
+
+def outside(J, eye):
+    """N6 has no site file: level meadow, trees and shrubs of the library (additions)"""
+    bpy.ops.mesh.primitive_plane_add(size=900, location=(eye[0], eye[1], J["ground_z"] - .05))
+    bpy.context.object.name = "SITE-ADDED__Grass"
+    dress(bpy.context.object, "lawn")
+    rnd, P, col, n = random.Random(11), BL["PUT"], bpy.data.collections.new("plants"), {}
+    bpy.context.scene.collection.children.link(col)
+    T = [(me, box_of(me)) for k in ("willow", "ash", "plane") for me in (LIB.load(q) for q in LT.TREES[k]) if me]
+    S = [(me, box_of(me)) for me in (LIB.load(q) for q in LT.PLANTS["shrub"]) if me]
+    G_ = [(me, box_of(me)) for me in (LIB.load(q) for q in LT.PLANTS["mid"] + LT.PLANTS["tall"]) if me]
+    if not (T and S and G_):
+        log("FLAG plants of the library missing")
+        return
+
+    def place(L, x, y, h, by_height=False):
+        me, (lo, hi) = min(L, key=lambda q: abs(math.log((q[1][1][2] - q[1][0][2]) / h)) + .5 * rnd.random()) if by_height else rnd.choice(L)
+        k = h / float(hi[2] - lo[2])
+        P.setdefault(me.name, []).append(Matrix.Translation((x, y, J["ground_z"] - .06 - float(lo[2]) * k)) @ Matrix.Rotation(rnd.uniform(0, 6.283), 4, "Z") @ Matrix.Scale(k, 4))
+    for q in own_places(J, eye):
+        tree = q["lib"] == "Tree own"
+        place(T if tree else S, *q["at"], q["size"][2], tree)
+        n[q["lib"]] = n.get(q["lib"], 0) + 1
+    x, y, _z, tx, ty = V["cam"]
+    a0, (x0, y0), (x1, y1) = math.atan2(ty - y, tx - x), J["lo"][:2], J["hi"][:2]
+    for _ in range(9000):                                   # meadow before the terrace
+        d, a = 14 + 50 * rnd.random() ** 1.3, a0 + rnd.uniform(-.95, .95)
+        px, py = eye[0] + d * math.cos(a), eye[1] + d * math.sin(a)
+        if x0 - .3 < px < x1 + .3 and y0 - .3 < py < y1 + .3:
+            continue
+        place(G_, px, py, rnd.uniform(.18, .5))
+        n["grass"] = n.get("grass", 0) + 1
+    for nm, L in P.items():
+        BL["spread"](col, bpy.data.meshes[nm], L)
+    BL["check_places"]()
+    log("outside: %s" % n)
+
+
+def main():
+    global Z0, BL, LIB
+    os.makedirs(OUT, exist_ok=True)
+    bpy.ops.wm.read_homefile(use_empty=True)
+    import addon_utils
+    if not addon_utils.check("octane")[1]:
+        addon_utils.enable("octane")
+    BL = borrow("bergama_octane_blocks_v5.py", "\ntry:\n", ("i1_lawn_seats", "build"))
+    LIB = LL.Lib(KIT_DIR, BL["tree"], BL["pic"], BL["plain"], log)
+    BL["LIB"] = LIB
+    sc = bpy.context.scene
+    k, eye = camera(sc)
+    J = json.load(open(os.path.join(IFC, V["model"] + ".rooms.json"), encoding="utf-8"))
+    Z0 = next(r["z0"] for r in J["rooms"] if r["name"] == V["hall"])
+    building()
+    outside(J, eye)
+    tables, chairs = furniture(J, eye)
+    things(tables, guests(chairs))
+    hanging()
+    lights(J, eye)
+    log("scene: %d objects, %.2f million faces" % (len(sc.objects), sum(len(o.data.polygons) for o in sc.objects if o.type == "MESH") / 1e6))
+    for L in SOCK.values():
+        for q, v in L:
+            q.default_value = v
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, VIEW + ".blend"))
+    if MODE == "build":
+        return
+    for g in SOCK:                                          # each lamp group alone; strength and colour are set in the tone step
+        for h, L in SOCK.items():
+            for q, v in L:
+                q.default_value = v if h == g else 0.0
+        R.raw(sc, os.path.join(OUT, "%s_%s_%s" % (VIEW, MODE, g)), W, HT, SPP, k, True, log)
+
+
+try:
+    main()
+except Exception:
+    import traceback
+    log("FLAG stopped: " + traceback.format_exc())
+finally:
+    os.makedirs(OUT, exist_ok=True)
+    open(os.path.join(OUT, "%s_%s.txt" % (VIEW, MODE)), "w", encoding="utf-8").write("\n".join(LOG))
