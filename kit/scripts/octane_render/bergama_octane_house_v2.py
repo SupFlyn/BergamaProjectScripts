@@ -21,14 +21,15 @@ import bergama_octane_library_v1 as LL
 import bergama_orbx_v1 as OX
 
 DAY = {"sky": ("kloofendal_calm2_puresky_4k.hdr", 0.0), "sun": (183.0, 13.0), "seen": ("kloofendal_48d_partly_cloudy_puresky", (0.90, 1.05, 1.0), None)}
-SUN = (201.0, 33.0)                                         # 25 September 16:00 as in the outdoor pictures; 13 degrees before gave shadows of four times the height (Aras 28 Dec: "the shadows are so long")
-NEW = {"n6_cafe_lib": dict(DAY, sun=SUN, model="Guideline_N6_v18", offset=(7, -30), cam=(29.60, 12.40, 5.10, 16.00, 5.50), lens=20, shift=-0.0094, px=(2277, 1070), life="", hall="1.4", near=26.0, pack="n6_cafe",
-       chair="cgx_99_07", shared=True,                      # one plate for the table, nothing below the hands
-       sit=[(19.11, 41.70, "job_caf_front_w"), (19.11, 42.70, "job_caf_front_m"), (16.00, 35.60, "job_caf_mid_w"), (17.20, 35.60, "job_caf_mid_m"), (7.30, 42.70, "job_caf_out_w"), (6.40, 41.80, "job_caf_out_m")],      # each looks at the other of the pair
-       walk=[(17.88, 38.44, 258.0), (18.75, 40.3, 66.0, "job_caf_tray")],           # x, y, direction: the waitress brings the tray to the front table and looks at it
+SUN = (198.0, 20.0)                                         # real position on 25 October about 16:15 (building frame): shadows 2.7 times the height (13 degrees gave 4.3, Aras 28 Dec: "the shadows are so long"), 47 % of the seen floor in the sun (at 33 degrees the roof left only 8 %: flat and dark, "MUCH worser")
+NEW = {"n6_cafe_lib": dict(DAY, sun=SUN, model="Guideline_N6_v18", offset=(7, -30), cam=(29.60, 12.40, 5.10, 16.00, 5.50), lens=20, shift=-0.0094, px=(2277, 1070), life="", hall="1.4", near=26.0, fill=1.0, pack="n6_cafe",
+       chair="cgx_99_07", shared=True,                      # own places of the plates below, no glasses
+       plates={"job_caf_front_w": (.43, -.17), "job_caf_front_m": (.45, .22), "job_caf_mid_w": (.42, -.17), "job_caf_mid_m": (.42, -.17)},      # metres before the guest, metres to their left: clear of the resting hand (Aras 28 Dec: "plate sits on a place that it shouldnt")
+       sit=[(19.11, 41.70, "job_caf_front_w"), (19.11, 42.70, "job_caf_front_m"), (16.00, 35.60, "job_caf_mid_w"), (17.20, 35.60, "job_caf_mid_m"), (7.30, 42.70, "job_caf_out_w"), (6.40, 41.80, "job_caf_out_m"), (17.32, 32.17), (17.32, 31.02)],      # each looks at the other of the pair
+       walk=[(17.88, 38.44, 258.0), (18.75, 40.3, 66.0, "job_caf_tray"), (9.6, 38.3, 180.0)],           # x, y, direction: the waitress brings the tray to the front table and looks at it
        lamps=[(19.6, 42.2), (22.3, 42.2), (16.6, 33.6), (16.6, 35.6), (16.6, 41.6), (16.6, 43.4), (17.0, 31.6), (19.3, 31.6), (20.2, 34.6), (21.8, 34.6)],
-       pots=[("cgx_60_12", 15.75, 30.75, 20), ("cgx_60_14", 15.72, 47.1, 200), ("cgx_60_12", 25.3, 30.75, 110), ("cgx_60_12", 21.43, 39.62, 75)], ceiling="F2C6B2", lighter=("models_99_07_01", .73)),      # the last pot stands at the edge of the picture; ceiling: takes back the green that the garden throws at it; lighter: the walnut of the chair was nearly black
-       "n6_library_lib": dict(DAY, sun=SUN, model="Guideline_N6_v18", offset=(7, -30), cam=(50.30, 10.90, 5.10, 34.00, 14.00), lens=20, shift=0.0094, px=(2277, 1070), life="", hall="4.5", near=26.0, pack="n6_cafe",
+       pots=[("cgx_60_12", 15.75, 30.75, 20), ("cgx_60_14", 15.72, 47.1, 200), ("cgx_60_12", 25.3, 30.75, 110)], ceiling="F2C6B2", lighter=("models_99_07_01", "C9A273")),      # ceiling: takes back the green that the garden throws at it; lighter: the walnut chair becomes light oak; the lamps hang there switched off (Aras 28 Dec: "these lamps would be off in a daylight situation")
+       "n6_library_lib": dict(DAY, sun=SUN, model="Guideline_N6_v18", offset=(7, -30), cam=(50.30, 10.90, 5.10, 34.00, 14.00), lens=20, shift=0.0094, px=(2277, 1070), life="", hall="4.5", near=26.0, fill=1.0, pack="n6_cafe",
        chair="cgx_48_38", study=True,
        sit=[(40.47, 42.70), (37.60, 42.70), (36.67, 41.10), (28.20, 46.40), (31.60, 44.80), (32.53, 46.40), (39.10, 46.78)],      # the last one sits at a desk with a screen
        walk=[(33.6, 43.4, 180.0)],
@@ -169,8 +170,8 @@ def building(J):
         log("  %s <- %s" % (r, "; ".join(sorted(q))[:260]))
 
 
-def brighter(end, k):
-    """a library material whose colour picture is too dark: a lighter copy of the picture in the work folder, grain stays"""
+def brighter(end, goal):
+    """a library wood in another tone: a copy of its colour picture brought to the mean colour goal, grain stays"""
     n = 0
     for m in bpy.data.materials:
         for q in (m.node_tree.nodes if m.name.split(".")[0].endswith(end) and m.node_tree else ()):
@@ -178,7 +179,12 @@ def brighter(end, k):
                 a = q.image
                 w, h = a.size
                 p = np.empty(w * h * 4, np.float32); a.pixels.foreach_get(p)
-                p = p.reshape(-1, 4); p[:, :3] = p[:, :3] ** k
+                p = p.reshape(-1, 4)
+                r = np.where(p[:, :3] < .04045, p[:, :3] / 12.92, ((p[:, :3] + .055) / 1.055) ** 2.4)
+                y = r @ np.array([.21, .72, .07], np.float32)
+                y = 1 + .35 * (np.clip(y / y.mean(), .3, 2.2) - 1)      # a third of the walnut's grain: light oak is calm
+                r = y[:, None] * np.array(srgb_lin(goal)[:3], np.float32)
+                p[:, :3] = np.clip(np.where(r < .0031308, r * 12.92, 1.055 * np.maximum(r, 1e-6) ** (1 / 2.4) - .055), 0, 1)
                 b = bpy.data.images.new("lighter_" + end, w, h)
                 b.pixels.foreach_set(p.ravel())
                 b.filepath_raw, b.file_format = os.path.join(OUT, "lighter_%s.png" % end), "PNG"
@@ -248,6 +254,7 @@ def guests(chairs):
         turn, h, z = chairs[k]
         one("sit", "FM"[i % 2], x, y, z + h, turn - 90, True, key=key[0] if key else None)
         out.append((x, y))
+        V.setdefault("turned", {})[(x, y)] = turn - 90
     for i, (x, y, a, *key) in enumerate(V["walk"]):
         one("walk", "MF"[i % 2], x, y, Z0, a, key=key[0] if key else None)
     log("people: %d seated, %d walking, %d of them twice" % (len(out), len(V["walk"]), sum(q - 1 for q in used.values())))
@@ -270,7 +277,7 @@ def things(tables, sat):
         t = math.radians(turn)
         at = lambda a, b: (x + a * math.cos(t) - b * math.sin(t), y + a * math.sin(t) + b * math.cos(t))
         near = [q for q in sat if math.hypot(q[0] - x, q[1] - y) < max(.95, L / 2 + .2) and abs((q[0] - x) * -math.sin(t) + (q[1] - y) * math.cos(t)) < wide / 2 + .5]
-        if near and V.get("shared"):                        # rolls for both, out of reach of arms and cups
+        if near and V.get("shared") and not V.get("plates"):      # rolls for both, out of reach of arms and cups
             mx, my = sum(q[0] for q in near) / len(near) - x, sum(q[1] for q in near) / len(near) - y
             d = math.hypot(mx, my)
             ux, uy = (-mx / d, -my / d) if d > .1 else (-math.sin(t), math.cos(t))
@@ -311,6 +318,18 @@ def things(tables, sat):
                 lo, hi = box_of(me)
                 k = min(1.0, .26 / max(hi[0] - lo[0], hi[1] - lo[1]))
                 put(me, *at(.27, 0), top - lo[2] * k, a, (k, k, k), "bread")
+    for i, (gx, gy, key) in enumerate(q for q in V["sit"] if len(q) == 3 and q[2] in V.get("plates", {})):
+        T_ = min(tables, key=lambda q: math.hypot(q[0] - gx, q[1] - gy))
+        f = math.radians(V["turned"][(gx, gy)])             # direction the guest faces
+        a, b = V["plates"][key]
+        me = LIB.load(("cgx_58_20", "cgx_56_39")[i % 2])
+        if me:
+            lo, hi = box_of(me)
+            k = min(1.0, .21 / max(hi[0] - lo[0], hi[1] - lo[1]))
+            x, y = gx + a * math.cos(f) - b * math.sin(f), gy + a * math.sin(f) + b * math.cos(f)
+            if math.hypot(x - T_[0], y - T_[1]) > T_[5] / 2 - .10:
+                log("FLAG plate of %s stands over the edge: %.2f m from the middle of a table %.2f m wide" % (key, math.hypot(x - T_[0], y - T_[1]), T_[5]))
+            put(me, x, y, T_[2] - lo[2] * k, math.degrees(f) - 90, (k, k, k), "food"); laid += 1
     for o in M.values():
         bpy.data.objects.remove(o)
     log("tables: %d with napkins, salt, pepper; %d guests with food and a glass" % (len(tables), laid))
@@ -379,7 +398,8 @@ def hanging():
         if p.z > end:
             bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=.003, depth=p.z - end, location=(x, y, (p.z + end) / 2))
             bpy.context.object.data.materials.append(surf("dark"))
-        lamp("lamps", (x, y, z + .10), 700.0, .03)          # inside the shade: below it the panes mirrored a white ball
+        if V.get("lamps_on"):
+            lamp("lamps", (x, y, z + .10), 700.0, .03)          # inside the shade: below it the panes mirrored a white ball
         n += 1
     log("hanging lamps: %d" % n)
 
