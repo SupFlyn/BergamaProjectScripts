@@ -119,6 +119,25 @@ def check(folder, loader):
     return out, "%d nodes, %d links, %d values compared" % (n, li, v)
 
 
+def small(im, px=2048):
+    """a picture above px as a copy of px, kept in cached/render_library_kit/small: at 1 to 2 mm a dot it is still finer than a pixel of our renders, and the 4096 ones filled the 8 GB card (28 Dec)"""
+    if im is None or max(im.size) <= px:
+        return im
+    src = bpy.path.abspath(im.filepath)
+    d = os.path.join(os.environ.get("BGA_ASSETS") or os.path.join(os.path.expanduser("~"), "Downloads", "Bergama", "Assets"), "cached", "render_library_kit", "small")
+    p = os.path.join(d, os.path.basename(src))
+    if not os.path.isfile(p):
+        os.makedirs(d, exist_ok=True)
+        c = im.copy()
+        c.scale(max(1, im.size[0] * px // max(im.size)), max(1, im.size[1] * px // max(im.size)))
+        c.filepath_raw, c.file_format = p, "OPEN_EXR" if p.lower().endswith(".exr") else "JPEG" if p.lower().endswith((".jpg", ".jpeg")) else "PNG"
+        c.save()
+        bpy.data.images.remove(c)
+    n = bpy.data.images.load(p, check_existing=True)
+    n.colorspace_settings.name = im.colorspace_settings.name
+    return n
+
+
 def orbx_load(path, tile_m=None, uv_set=1, server=False, lift=1.0, lod=1024, edit=None, log=print):
     """-> material.  path: the .orbx (or a folder with project.ocs).  tile_m: width of the picture in metres on UVs in metres (box_uv).
     tile_m None: nothing touched, the size comes from the UVs of the mesh (use this one: with a number, colour and relief sat in different places on a wall, 28 Dec).
@@ -142,6 +161,7 @@ def orbx_load(path, tile_m=None, uv_set=1, server=False, lift=1.0, lod=1024, edi
     for i in [i for i in nt.nodes if i.bl_idname in IMAGES]:
         if i.image is None:
             log("FLAG orbx %s: picture of %s missing" % (os.path.basename(path), i.name))
+        i.image = small(i.image)
         if tile_m is None:                                  # every mapping stays as the maker made it (UV set 1)
             continue
         p = nt.nodes.new("OctaneMeshUVProjection")
