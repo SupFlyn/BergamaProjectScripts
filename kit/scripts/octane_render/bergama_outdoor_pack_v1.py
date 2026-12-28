@@ -1,0 +1,248 @@
+# -*- coding: utf-8 -*-
+"""Bergama: ground, houses, canopy, trees and furniture around one building -> one small file for the outdoor renders.  v1, 28 Dec 2026.  Plain Python with numpy and shapely, runs beside the project files.
+Run     python bergama_outdoor_pack_v1.py n6 <out folder>
+Writes  <out>/outdoor_n6.npz (per surface: v = corner points, t = triangles) and outdoor_n6.json (places of trees, plants, furniture)
+Pavers near the camera are single blocks of 30 x 15 cm in running bond (Aras 28 Dec: "every single unit should be casting its own shadow"), 3 cm deep joints; the flat paving below them lies 3 cm lower.
+Works when it prints no FLAG line.
+Coordinates: metres of the building's .glb, z = height above floor 0.  The river (water, bed, river walls) is left out: river pictures wait for the water tool."""
+import collections, json, lzma, math, os, pickle, re, sys
+import numpy as np
+import shapely
+from shapely.geometry import Polygon
+P = "/mnt/project-files/"
+F = P + "final_review_2026-12-23/master_fix/"
+# survey E, N, turn, height of floor 0; model -> .glb shift; surroundings with the paving cut to the building; its frame in model metres
+B = {"n6": ((30887.153, 31207.937, 325.1244, 50.20), (-7, 30), P + "building_context_2026-12-27/lists_n6_v20/CTX_N6.json", (4.9, -33.2, 123.7, 23.5))}
+KEY, OUT = sys.argv[1:3]
+(E, N, TURN, Z0), (SX, SY), CTX, WIN = B[KEY]
+C, S = math.cos(math.radians(TURN)), math.sin(math.radians(TURN))
+CAM = {"n6": (58.0, 2.0, 72.0, 34.0, 50.0, 62.0)}[KEY]                  # eye, point looked at, half angle of the block field, how far it goes (m)
+NEAR, FAR = 170.0, 430.0                                    # metres round the middle of the building: site, old town
+MID = np.array([50.0, 24.0])
+ROLE = [("cycle path", "cycle"), ("park green", "lawn"), ("kerb granite", "kerb"), ("concrete pavers", "pavers"), ("quay paving", "quay"), ("stepped terrace", "step"), ("timber deck", "timber"), ("ground", "ground"), ("retaining wall", "wall"),
+        ("road surface", "asphalt"), ("bridge stone", "oldstone"), ("clay tile", "rooftile"), ("gravel", "gravelroof"), ("stair", "step"), ("historic red", "house_red"), ("traditional", "house_c"), ("apartment", "house_a"), ("large / public", "house_b"),
+        ("planned low-rise", "house_a"), ("gecekondu", "house_b"), ("floor|Concrete - Structural", "concrete"), ("CLT", "canopy_wood"), ("Steel", "canopy_steel"), ("Glass", "glass")]
+V, T, NV = collections.defaultdict(list), collections.defaultdict(list), collections.Counter()
+
+
+def world(p):
+    p = np.asarray(p, float)
+    x, y = p[:, 0] - (E - 30300), p[:, 1] - (N - 31800)
+    return np.stack([x * C + y * S + SX, -x * S + y * C + SY, p[:, 2] - Z0], 1)
+
+
+def tri(v, ring, holes):
+    """triangles of one polygon that keep its facing"""
+    a = v[ring]
+    n = np.cross(a - a[0], np.roll(a, -1, 0) - a[0]).sum(0)
+    if len(ring) == 3 and not holes:
+        return [ring]
+    k = [j for j in range(3) if j != int(np.abs(n).argmax())]
+    at = {}
+    for j in [*ring, *(q for h in holes for q in h)]:
+        at.setdefault((round(v[j][k[0]], 6), round(v[j][k[1]], 6)), j)
+    out = []
+    try:
+        for g in shapely.constrained_delaunay_triangles(Polygon(v[ring][:, k], [v[h][:, k] for h in holes])).geoms:
+            t = [at[(round(x, 6), round(y, 6))] for x, y in list(g.exterior.coords)[:3]]
+            out.append(t if np.cross(v[t[1]] - v[t[0]], v[t[2]] - v[t[0]]) @ n > 0 else t[::-1])
+    except Exception:
+        BAD[0] += 1
+    return out
+
+
+BAD = [0]
+
+
+def add(mat, v, polys, group=""):
+    r = next((q for p, q in ROLE if re.search(p, mat or "", re.I)), None)
+    if r is None:
+        print("FLAG no surface for", mat); return
+    t = [q for p in polys for q in tri(v, p[0], p[1])]
+    if t:
+        r = group + r
+        V[r].append(v); T[r].append(np.array(t) + NV[r]); NV[r] += len(v)
+
+
+def bodies(e):
+    for b in e["bodies"]:
+        if b["vertices"]:
+            v = world([(q["x"], q["y"], q["z"]) for q in b["vertices"]])
+            yield v, [(q["vertexIds"], [h.get("vertexIds") if isinstance(h, dict) else h for h in q.get("holes", [])]) for q in b["polygons"]]
+
+
+def lay_flat(i):
+    """top surface of a cover of the list: outline, holes, inner points"""
+    r = [i["outline"], *i["holes"]]
+    p = [q for k in r for q in k] + i["points"] + [q for l in i.get("lines", []) for q in l]
+    v = np.array(p, float) + (SX, SY, 0)
+    g, at = shapely.Polygon(v[:len(r[0]), :2], [np.array(h, float)[:, :2] + (SX, SY) for h in r[1:]]).buffer(0), {}
+    for j, q in enumerate(v):
+        at.setdefault((round(q[0], 4), round(q[1], 4)), j)
+    from shapely.ops import triangulate
+    D = shapely.delaunay_triangles(shapely.MultiPoint(v[:, :2]))
+    rim, out, extra = shapely.constrained_delaunay_triangles(g), [], []
+    if len(i["points"]) + len(i.get("lines", [])) == 0:
+        D = rim
+    from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
+    near = NearestNDInterpolator(v[:, :2], v[:, 2])
+    try:
+        lin = LinearNDInterpolator(v[:, :2], v[:, 2])
+    except Exception:
+        lin = near
+    for t in D.geoms:                                       # triangles over the rim are cut there
+        for q in (getattr(k, "geoms", [k]) for k in [t.intersection(g)]):
+            for h in q:
+                if h.geom_type != "Polygon" or h.area < 1e-5:
+                    continue
+                for w in (shapely.constrained_delaunay_triangles(h).geoms if len(h.exterior.coords) > 4 else [h]):
+                    c = shapely.orient_polygons(w).exterior.coords[:3]
+                    extra += [(x, y, at.get((round(x, 4), round(y, 4)))) for x, y in c]
+    z = []
+    for x, y, j in extra:
+        u = v[j][2] if j is not None else float(lin(x, y))
+        z.append((x, y, u if u == u else float(near(x, y))))
+    a = np.array(z)
+    return a, [([k, k + 1, k + 2], []) for k in range(0, len(a), 3)]
+
+
+# 1 surroundings of the building, paving cut to its outline, canopy 11
+J = json.load(open(CTX))
+DEEP, LONG, WIDE, GAP = .03, .30, .15, .008
+flat = []                                                    # paving of the frame: (outline, corner points, triangles)
+for i in J["covers"]:
+    v, t = lay_flat(i)
+    if "pavers" in i["material"]:
+        flat.append((v.copy(), np.arange(len(v)).reshape(-1, 3)))
+        v[:, 2] -= DEEP
+    add(i["material"], v, t)
+for i in J["plates"]:
+    v = np.array([(x, y) for x, y in i["outline"]], float) + (SX, SY)
+    n = len(v)
+    q = np.vstack([np.c_[v, np.full(n, i["z"])], np.c_[v, np.full(n, i["z"] - i["thickness"])]])
+    if i["slope"]:
+        print("FLAG sloped plate drawn level:", i["id"])
+    o = list(range(n)) if Polygon(v).exterior.is_ccw else list(range(n))[::-1]
+    add(i["material"], q, [(o, []), ([k + n for k in o[::-1]], [])] + [([o[(k + 1) % n], o[k], o[k] + n, o[(k + 1) % n] + n], []) for k in range(n)], "seat_")
+for i in J["wall_morphs"]:
+    add(i["material"], np.array(i["vertices"], float) + (SX, SY, 0), [(q, []) for q in i["polygons"]])
+frame = shapely.box(WIN[0] + SX, WIN[1] + SY, WIN[2] + SX, WIN[3] + SY)
+
+
+
+# 2 the site beyond that frame, its triangles cut along the frame
+def out_of(v, t):
+    keep, more, k = [], [], len(v)
+    for q, h in t:
+        a = v[q]
+        if a[:, 0].max() <= X0 or a[:, 0].min() >= X1 or a[:, 1].max() <= Y0 or a[:, 1].min() >= Y1:
+            keep.append((q, h)); continue
+        n = np.cross(a[1] - a[0], a[2] - a[0])
+        if len(q) != 3 or abs(n[2]) < 1e-3 * np.linalg.norm(n) or not np.linalg.norm(n):      # upright faces: by their middle
+            if not frame.contains(shapely.Point(a[:, :2].mean(0))):
+                keep.append((q, h))
+            continue
+        g = shapely.Polygon(a[:, :2]).difference(frame)
+        for w in getattr(g, "geoms", [g]):
+            if w.geom_type == "Polygon" and w.area > 1e-5:
+                for d in shapely.constrained_delaunay_triangles(w).geoms:
+                    c = [(x, y, a[0][2] - ((x - a[0][0]) * n[0] + (y - a[0][1]) * n[1]) / n[2]) for x, y in shapely.orient_polygons(d).exterior.coords[:3]]
+                    more += c if n[2] > 0 else c[::-1]
+                    keep.append(([k, k + 1, k + 2], [])); k += 3
+    return (np.vstack([v, np.array(more)]) if more else v), keep
+
+
+X0, Y0, X1, Y1 = frame.bounds
+n = collections.Counter()
+for e in pickle.load(lzma.open(F + "site_ground_up26/geo_site_ground_up26.pkl.xz"))["el"]:
+    if re.search("Water|River|hidden|filled outside", e["layer"]) or e["type"] == "Railing" or not e["mat"] or e["mat"] == "Glass":
+        continue
+    for v, t in bodies(e):
+        if np.hypot(*(v[:, :2] - MID).T).min() < NEAR and v[:, 1].max() > -18:
+            t = [(q, []) for p in t for q in tri(v, *p)] if e["type"] == "Mesh" else t
+            add(e["mat"], *out_of(v, t)); n["site"] += 1
+
+# 2b single pavers in the picture
+from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
+R = np.random.default_rng(7)
+cx, cy, tx, ty, half, reach = CAM
+a0 = math.atan2(ty - cy, tx - cx)
+cone = Polygon([(cx - 3 * math.cos(a0), cy - 3 * math.sin(a0))] + [(cx + reach * math.cos(a0 + math.radians(w)), cy + reach * math.sin(a0 + math.radians(w))) for w in np.linspace(-half, half, 25)])
+from shapely.ops import unary_union
+area = unary_union([Polygon(v[t][:, :2]).buffer(1e-3) for v, T_ in flat for t in T_]).buffer(-1e-3).intersection(cone)
+P_ = np.concatenate([v for v, _ in flat])
+high, near = LinearNDInterpolator(P_[:, :2], P_[:, 2]), NearestNDInterpolator(P_[:, :2], P_[:, 2])
+x0, y0, x1, y1 = area.bounds
+gx, gy = np.meshgrid(np.arange(math.floor(x0 / LONG) - 1, x1 / LONG + 1), np.arange(math.floor(y0 / WIDE), y1 / WIDE + 1))
+gx, gy = ((gx + .5 * (gy % 2)) * LONG).ravel(), (gy * WIDE).ravel()
+Q = shapely.box(gx, gy, gx + LONG, gy + WIDE)
+shapely.prepare(area)
+Q = Q[shapely.intersects(area, Q)]
+whole = shapely.contains(area, Q)
+cut = [h for g in shapely.intersection(Q[~whole], area) for h in getattr(g, "geoms", [g]) if h.geom_type == "Polygon" and h.area > .0008]
+BL = {q: ([], [], [], [0]) for q in range(3)}                # tone -> points, picture places, triangles
+
+
+def blocks(tone, C_):
+    """C_: n x k x 2 outlines (anticlockwise) of k corners -> blocks with a worn, slightly tilted top"""
+    n, k = C_.shape[:2]
+    m = C_.mean(1, keepdims=True)
+    inn = (m - C_) / np.maximum(np.linalg.norm(m - C_, axis=2, keepdims=True), 1e-6)
+    lo, up = C_ + inn * GAP * .7, C_ + inn * (GAP * .7 + .004 + .004 * R.random((n, k, 1)))
+    z = high(C_[..., 0], C_[..., 1]); z = np.where(np.isnan(z), near(C_[..., 0], C_[..., 1]), z)
+    tilt = ((C_ - m) * R.uniform(-.018, .018, (n, 1, 2))).sum(2) + R.uniform(-.0035, .0025, (n, 1))
+    pts = np.concatenate([np.dstack([lo, z - DEEP - .01]), np.dstack([lo, z + tilt - .004]), np.dstack([up, z + tilt])], 1)
+    a = np.arange(k); b = (a + 1) % k
+    tr = np.concatenate([np.concatenate([np.stack([a + i * k, b + i * k, b + (i + 1) * k], 1), np.stack([a + i * k, b + (i + 1) * k, a + (i + 1) * k], 1)]) for i in (0, 1)] + [np.stack([np.full(k - 2, 2 * k), 2 * k + a[1:-1], 2 * k + a[2:]], 1)])
+    V_, U_, T_, c = BL[tone]
+    V_.append(pts.reshape(-1, 3)); U_.append((pts[..., :2] + R.random((n, 1, 2)) * 9).reshape(-1, 2) / 2.0)
+    T_.append((tr[None] + (np.arange(n) * 3 * k)[:, None, None]).reshape(-1, 3) + c[0]); c[0] += n * 3 * k
+
+
+full = np.array([shapely.get_coordinates(q)[:4] for q in shapely.orient_polygons(Q[whole])])
+pick = R.integers(0, 4, len(full)); pick = np.where(pick == 3, 0, pick)
+for q in range(3):
+    blocks(q, full[pick == q])
+for h in cut:                                                # cut pavers at kerbs and walls
+    for w in ([h] if h.equals(h.convex_hull) or h.convex_hull.area < h.area * 1.02 else shapely.constrained_delaunay_triangles(h).geoms):
+        c = shapely.get_coordinates(shapely.orient_polygons(w.convex_hull.simplify(.002)))[:-1]
+        if len(c) > 2 and w.area > .0006:
+            blocks(int(R.integers(0, 3)), c[None])
+print("pavers as blocks: %d whole, %d cut, %.0f m2" % (len(full), len(cut), area.area))
+
+# 3 the old town
+gone = {q[k] for n_ in (24, 25) for q in json.load(open(F + "rebuild_guide_2026-12-25/CONTEXT_%d.json" % n_))["delete"] for k in ("id", "g", "guid") if q.get(k)}
+for e in pickle.load(lzma.open(F + "full_export/geo_context_ka_full_2026-12-26_rebuild7.pkl.xz"))["el"]:
+    if e["id"] in gone or e["g"] in gone:
+        n["old ground left out"] += 1
+        continue
+    if e["layer"].startswith("BGA Buildings") or e["layer"] in ("BGA Terrain", "BGA Streets"):
+        for v, t in bodies(e):
+            if np.hypot(*(v[:, :2] - MID).T).min() < FAR and v[:, 1].max() > -18:
+                add(e["mat"], v, t, "far_"); n["old town"] += 1
+os.makedirs(OUT, exist_ok=True)
+A = {}
+for r in V:
+    A[r + "__v"], A[r + "__t"] = np.concatenate(V[r]).astype(np.float32), np.concatenate(T[r]).astype(np.int32)
+    print("%-18s %8d triangles" % (r, len(A[r + "__t"])))
+for q, (v, u, w, _c) in BL.items():
+    r = "stones_pavers" + ("", "_2", "_3")[q]
+    A[r + "__v"], A[r + "__t"], A[r + "__u"] = np.concatenate(v).astype(np.float32), np.concatenate(w).astype(np.int32), np.concatenate(u).astype(np.float32)
+    print("%-18s %8d triangles" % (r, len(A[r + "__t"])))
+np.savez_compressed(os.path.join(OUT, "outdoor_%s.npz" % KEY), **A)
+
+# 4 places, trees with their planned species (list TREES_BY_SPECIES_v38, by place)
+import csv
+from scipy.spatial import cKDTree
+SP = [r for r in csv.DictReader(open(P + "ue5_renders_2026-12-24/TREES_BY_SPECIES_v38_survey.csv", encoding="utf-8-sig")) if r["species"] != "shrub"]
+KD = cKDTree([[float(r["E"]) - 30300, float(r["N"]) - 31800] for r in SP])
+L = []
+for o in json.load(open(F + "rebuild_guide_2026-12-25/smooth24/SITE_objects24b.json"))["objects"]:
+    p = world([(o["x"], o["y"], o["z"])])[0]
+    if np.hypot(*(p[:2] - MID)) < 260 and p[1] > -18:
+        d, j = KD.query((o["x"], o["y"]))
+        L.append([o["part"] + ("|" + SP[j]["species"] if "Tree" in o["part"] and d < .6 else ""), *(round(float(q), 3) for q in p), *o["dim"], round(math.degrees(o["angle"]) - TURN, 1)])
+json.dump(L, open(os.path.join(OUT, "outdoor_%s.json" % KEY), "w"), separators=(",", ":"))
+print(dict(n), "%d polygons not cut into triangles" % BAD[0], collections.Counter(q[0] for q in L).most_common())
+if BAD[0] > 20:
+    print("FLAG many polygons without triangles")
