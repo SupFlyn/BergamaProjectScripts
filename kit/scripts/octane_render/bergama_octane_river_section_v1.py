@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
-"""Bergama: the river cut lengthwise at one stone ramp (level water, ramp, level water), with the render library, in Octane.  v1, 28 Dec 2026
+"""Bergama: the river cut lengthwise along its deep line, through one stone ramp (level water, ramp, level water), with the render library, in Octane.  v1, 28 Dec 2026
 Aras, 28 Dec: "there was a river flow solution diagram that we have shelved before ... we need to create that section's render aswell".
 Run     blender.exe --background --python bergama_octane_river_section_v1.py -- river_section|river_section_near build|test|final        near = the layers at the start of the ramp
 Then    python bergama_house_tone_v1.py river_section <mode>        -> transparent PNG, so the diagram puts its own paper, level line and words around it
 Needs   cached/render_outdoor/outdoor_river_section.npz + .json (bergama_river_section_pack_v1.py), the library kit; bergama_octane_outdoor_v1.py and what it needs beside it
 Works when output/bergama_octane/house/<view>_<mode>.txt has no FLAG line.
-True scale, no height stretched.  River, bank, steps, paving, trees, plants of the park stand where site file 27b has them.  Choices of this script: people, plants in the soil pockets, tufts of grass, light of 25 September 16:00 (sun 33 degrees high, compass 236).
+True scale, no height stretched.  River, bank, steps, paving, trees, plants of the park stand where site file 28c has them.  Choices of this script: people, plants in the soil pockets, tufts of grass, light of 25 September 16:00 (sun 33 degrees high, compass 236).
 Stones, water, foam: bergama_river_piece_v1.py (shallow water simulation, about 3 minutes the first time, kept in cached/render_outdoor).  A final stops until WATER is True = Aras has chosen the look."""
 import os, sys
 _D = os.path.dirname(os.path.abspath(__file__))
@@ -22,7 +22,7 @@ VIEW, MODE = _Q
 LOOK, WATER = "all", False                                  # look of the water in bergama_river_piece_v1.py; WATER True once Aras has chosen it
 FAR = 900.0                                                 # a long lens from far away: practically no perspective, as in the other blocks
 SEC = {"river_section": {"mid": (-1.0, 0.0, 11.9), "wide": 58.0, "high": 18.0, "px": (5460, 2680)},      # mid = the point of the cut plane in the middle of the picture, wide = metres across
-       "river_section_near": {"mid": (-9.0, 0.0, 1.5), "wide": 9.0, "high": 14.0, "px": (3600, 1800)}}[VIEW]
+       "river_section_near": {"mid": (-10.5, 0.0, 0.9), "wide": 9.0, "high": 14.0, "px": (3600, 1800)}}[VIEW]
 V = {"pack": "river_section", "sky": ("kloofendal_calm2_puresky_4k.hdr", 0.0), "seen": ("kloofendal_48d_partly_cloudy_puresky", (0.90, 1.05, 1.0), None), "sun": (209.0, 33.0), "near": 0.0, "life": "", "hall": None,
      "offset": (0, 0), "cam": (0.0, 0.0, 0.0, 0.0, 1.0), "lens": 36.0 * FAR / SEC["wide"], "shift": 0.0}      # y of the pack looks to compass 27: 236 - 27 = 209
 W, HT = SEC["px"] if MODE == "final" else (1800, round(1800 * SEC["px"][1] / SEC["px"][0]))
@@ -60,7 +60,7 @@ def dress(o, role):
 # ---- places; no Octane in this part
 def strip(role, x):
     """middle of a strip (quay, cycle ...) behind the steps at x"""
-    Y_ = [y for y in np.arange(26, 44, .25) if role in top_at(x, y)[1]]
+    Y_ = [y for y in np.arange(19, 41, .25) if role in top_at(x, y)[1]]
     return sum(Y_) / len(Y_) if Y_ else None
 
 
@@ -71,7 +71,7 @@ def top_at(x, y):
 
 def seats(x):
     """edges of the big seating steps at x: (y of the edge, height), only steps of 38 to 50 cm"""
-    H_ = [(y, *top_at(x, y)) for y in np.arange(19, 28, .04)]
+    H_ = [(y, *top_at(x, y)) for y in np.arange(12, 23, .04)]
     return [(b[0], b[1]) for a, b in zip(H_, H_[1:]) if "SITE_step" in b[2] and "SITE_step" in a[2] and .38 < b[1] - a[1] < .50]
 
 
@@ -79,7 +79,7 @@ SIT = [("hg_w09", -9.4, 1, 176), ("hg_m09", -8.5, 1, 186), ("hg_m11", -4.6, 0, 1
        ("hg_w20", 6.6, 2, 184), ("hg_m18", 7.5, 2, 172), ("hg_m20", 9.4, 1, 180), ("hg_w19", 5.0, 3, 178)]      # person, x, number of the step from below, turn (180 = looks at the river)
 STAND = [("hg_w02", -21.0, "quay", 90), ("hg_m03", -20.2, "quay", 92), ("job_talk_1", -2.0, "quay", 20), ("job_talk_2", -.9, "quay", 200), ("job_talk_3", -1.6, "quay", 290), ("hg_w13", 8.6, "quay", -92), ("hg_m14", 17.0, "quay", -90),
          ("hg_w04", 22.0, "quay", 88), ("hg_m01", -11.0, "quay", -86), ("hg_m13", -14.0, "pavers", 82), ("hg_w14", 9.6, "pavers", -78)]      # person, x, strip, direction of the walk (90 = downstream)
-WADE = [("job_wade_1", -20.3, 4.6, 70), ("job_wade_2", -19.0, 6.4, -110), ("job_wade_3", -15.6, 11.0, 200), ("job_wade_4", 17.4, 5.2, -80), ("job_wade_5", 18.8, 8.6, 160), ("job_sampler_sample", 21.4, 3.4, 40)]      # in the still water, 15 cm deep
+WADE = [("job_wade_1", -20.3, 3.4, 70), ("job_wade_2", -19.0, 4.8, -110), ("job_wade_3", -15.6, 8.4, 200), ("job_wade_4", 17.4, 3.6, -80), ("job_wade_5", 18.8, 5.8, 160), ("job_sampler_sample", 21.4, 2.9, 40)]      # beside the deep line, 15 cm deep
 
 
 def places():
@@ -135,13 +135,13 @@ def green():
             px, py = x + d * math.cos(a), max(.15, y + d * math.sin(a))
             place(C_, px, py, bed(px), rnd.uniform(.55, 1.05)); n["reed, rush"] = n.get("reed, rush", 0) + 1
     for _ in range(14000):
-        x, y = rnd.uniform(-25.9, 25.9), rnd.uniform(35, 45.9)
+        x, y = rnd.uniform(-25.9, 25.9), rnd.uniform(28, 41.9)
         z, on = top_at(x, y)
         if on.startswith("SITE_lawn"):
             place(G_, x, y, z + .02, rnd.uniform(.07, .12)); n["tufts"] = n.get("tufts", 0) + 1
     for _ in range(7000):                                    # drain gravel: single pebbles in the cut face
         x, h = rnd.uniform(-25.97, 25.97), rnd.uniform(.03, .055)
-        place(B_, x, -.004, bed(x) - .28 - rnd.uniform(.0, .15 - h) - h + .03, h)
+        place(B_, x, -.004, float(np.interp(x, BED[0], BED[2])) - .28 - rnd.uniform(.0, .15 - h) - h + .03, h)
     for nm, L in P.items():
         BL["spread"](col, bpy.data.meshes[nm], L)
     BL["check_places"]()
@@ -155,7 +155,7 @@ def main():
         raise RuntimeError("the final waits: the water look is not chosen yet")
     F_ = json.load(open(os.path.join(PACK, "outdoor_river_section.json"), encoding="utf-8"))
     Z = np.load(os.path.join(PACK, "outdoor_river_section.npz"))
-    BED = Z["bed_x"], Z["bed_z"]
+    BED = Z["bed_x"], Z["bed_z"], Z["cut_z"]
     bpy.ops.wm.read_homefile(use_empty=True)
     import addon_utils
     if not addon_utils.check("octane")[1]:
