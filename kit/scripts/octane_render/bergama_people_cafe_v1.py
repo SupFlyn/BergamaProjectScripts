@@ -25,6 +25,7 @@ LOOK = {"job_caf_front_w": (45, 0, "R"), "job_caf_front_m": (-45, 2, "L"), "job_
 CAST = {k: v[0] for k, v in P_.items()}
 JOBS = {k: dict(job=v[1], act=v[2], gear=v[3], season=v[4] if len(v) > 4 else None) for k, v in P_.items()}
 SEAT = float(os.environ.get("BGA_SEAT", ".46"))             # height of the chair they sit on
+LIFT = {"job_caf_front_w": -.005, "job_caf_front_m": .026, "job_caf_mid_w": .008, "job_caf_mid_m": .049, "job_caf_out_w": -.026, "job_caf_out_m": .029}      # metres; the soles of these people do not end exactly at the floor when they sit on SEAT, the hands follow the real table
 CUP, _posed_job, _gear = {}, posed_job, gear
 
 
@@ -77,7 +78,7 @@ def posed_job(key, rig, role, extra):
     P.bend(7)
     note["look_off_deg"] = round(gaze(P, left, down), 1)
     hip = (P.at("thigh.L") + P.at("thigh.R")) / 2
-    top = min(P.at("heel.02." + q).z for q in "LR") - .02 + TABLE      # table top; the pose already lifts the hips to SEAT
+    top = min(P.at("heel.02." + q).z for q in "LR") - .02 + TABLE + LIFT.get(key, 0)      # table top; the pose already lifts the hips to SEAT
     q = "L" if s == "R" else "R"
 
     def side(t):
@@ -154,6 +155,29 @@ def apron(ups, low, hip, neck, hexa):
         G = [(n + i * 3 + j, n + i * 3 + j + 1, n + i * 3 + j + 4, n + i * 3 + j + 3) for i in range(59) for j in range(2)]
         F += G + [tuple(x + 180 for x in g)[::-1] for g in G] + [(n + i * 3 + j, n + i * 3 + j + 3, n + i * 3 + j + 183, n + i * 3 + j + 180) for i in range(59) for j in (0, 2)]
     return out + [body("apron_strap", V, F, hexa, .85)]
+
+
+WRIST, _hidden, _pose_all = [], hidden, posed_job
+
+
+def posed_job(key, rig, role, extra):
+    note = _pose_all(key, rig, role, extra)
+    bpy.context.view_layer.update()
+    WRIST[:] = [rig.pose.bones["hand." + q].head.copy() for q in "LR"]
+    return note
+
+
+def hidden(o, covers, skin, deep=.015, wrists=None):
+    """the skin near the wrists stays, else a black hole shows inside a loose cuff"""
+    global tree
+    if wrists or not WRIST:
+        return _hidden(o, covers, skin, deep, wrists)
+    whole = tree
+    tree = lambda c, keep=None: whole(c, [(keep is None or keep[p.index]) and all((p.center - w).length > .07 for w in WRIST) for p in c.data.polygons])
+    try:
+        return _hidden(o, covers, skin, deep, wrists)
+    finally:
+        tree = whole
 
 
 def soft(key, parts, BN):
