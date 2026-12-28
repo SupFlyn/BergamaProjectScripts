@@ -12,12 +12,13 @@ from shapely.affinity import affine_transform
 from shapely.ops import unary_union
 
 SRC = sys.argv[1]
-PAV = (.20, .10)
+PAV = (.30, .15)                                            # gsg Running_Bond_Tan: 5 x 10 stones on a picture 1.5 m wide (counted)
+JOINT = (-10.4, 1, -10.4, -8, -7.4, -8, -5.4, -10, -2.4, -7)      # its joints lie this much (of 1024) beside the even grid, rows from below (read off the picture)
 # ground: length, width of a piece along the longest free edge of its surface, joint (m).  Boards as in the drawing (14 cm, 1 cm joint, 4.2 m); pavers = the pattern of their .orbx picture, so every block shows one paver of the original;
 # strip = pieces across a narrow band, cut square to it.  Sizes of slabs, kerbs, steps and path are our choice, no survey
 PAVE = {"quay": (1.0, .5, .016), "terrace": (1.2, .6, .016), "step": (1.5, 9.0, .010), "paving": (1.0, .5, .012), "deck": (4.2, .15, .010), "pavers": PAV + (.008,), "bridge_road": ("setts", .115, .014), "kerb": ("strip", 1.0, .010), "cycle": ("strip", 3.0, .012), "wall": ("strip", 1.5, .010)}
 # Aras 28 Dec: "Make the indivual parts of the bridge more uneven like in reallife also apply to ground": height +- m, tilt +- (m per m), turn +- degrees, worn edge m.  The old bridge road most, new paving and boards less (our choice)
-UNEVEN = {"bridge_road": (.007, .045, 2.5, .012), "pavers": (.0035, .018, .9, .003), "quay": (.0035, .006, .25, .004), "terrace": (.003, .005, .2, .004), "paving": (.0035, .006, .25, .004), "kerb": (.004, .006, .4, .005), "step": (.002, .002, 0, .003), "deck": (.0018, .004, .08, .0015), "cycle": (.002, .001, 0, .002), "wall": (.003, .002, 0, .003)}
+UNEVEN = {"bridge_road": (.007, .045, 2.5, .012), "pavers": (.0035, .018, .9, .003), "quay": (.006, .012, .5, .006), "terrace": (.004, .008, .3, .005), "paving": (.006, .012, .5, .006), "kerb": (.004, .006, .4, .005), "step": (.002, .002, 0, .003), "deck": (.0018, .004, .08, .0015), "cycle": (.002, .001, 0, .002), "wall": (.003, .002, 0, .003)}
 RAISE = .015                                                # all pieces alike, so that neighbours stay level
 HALF, GAP, LOW = 12.0, .011, json.load(open(os.path.join(SRC, "scene.json"), encoding="utf-8"))["lowest_bed"] - .2                           # block edge, half a joint, nothing below the river bed
 R = np.random.default_rng(7)
@@ -57,8 +58,8 @@ def ears(P):
     return np.array(out + [tuple(I)])
 
 
-def small(p, frame, name, joint, ground, whole):
-    """paver or board: flat block with a fine bevel, few faces; whole = shows its own place of the picture"""
+def small(p, frame, name, joint, ground, whole=None):
+    """paver or board: flat block with a fine bevel, few faces; whole = middle and picture shift of its place in the picture"""
     o, u, v, n = frame
     q = max(polys(p.buffer(-joint / 2, join_style=2)), key=lambda a: a.area, default=None)
     if q is None or q.area < 4e-4:
@@ -84,7 +85,9 @@ def small(p, frame, name, joint, ground, whole):
     X = o + pts[:, :1] * u + pts[:, 1:2] * v + pts[:, 2:] * n
     X[:, :2] = np.clip(X[:, :2], -HALF + .002, HALF - .002)
     uv = q + np.concatenate([inn * .012, inn * .002, inn * 0])
-    if not whole:
+    if whole:                                               # its own stone of the picture, without the drawn joints
+        uv = np.array(whole[0]) + (uv - whole[0]) * .92 + [whole[1], 0]
+    else:
         uv = (uv if R.random() < .5 else -uv) + R.random(2) * 10
     g = OUT[name]
     g[2].append(tri + sum(len(w) for w in g[0])); g[0].append(X); g[1].append(uv)
@@ -351,7 +354,7 @@ for role, (lx, ly, joint) in PAVE.items():
         x0, y0, x1, y1 = area.bounds
         if lx == "strip":
             for c in band(area, ly):
-                count += small(c, frame, "stones__" + role, joint, ground, False)
+                count += small(c, frame, "stones__" + role, joint, ground)
             continue
         if lx == "setts":                                   # old stone setts: courses and lengths change
             y = y0
@@ -363,13 +366,13 @@ for role, (lx, ly, joint) in PAVE.items():
                     if area.intersects(q):
                         for c in [q] if area.contains(q) else polys(q.intersection(area)):
                             if c.area > 1e-3:
-                                count += small(c, frame, "stones__" + role, joint, ground, False)
+                                count += small(c, frame, "stones__" + role, joint, ground)
                     x += w
                 y += h
             continue
         fine = role == "pavers"
         for r in range(int(np.floor(y0 / ly)), int(np.ceil(y1 / ly))):
-            off = R.random() if role == "deck" else .5 * (r % 2)
+            off = R.random() if role == "deck" else .5 * ((r + (role == "pavers")) % 2)
             for k in range(int(np.floor(x0 / lx)) - 1, int(np.ceil(x1 / lx)) + 1):
                 q = box((k + off) * lx, r * ly, (k + 1 + off) * lx, (r + 1) * ly)
                 if not area.intersects(q):
@@ -379,7 +382,7 @@ for role, (lx, ly, joint) in PAVE.items():
                         if role in ("quay", "terrace", "paving"):
                             stone(c, frame, RAISE, "stones__" + role, 0, ground); count += 1
                         else:
-                            count += small(c, frame, "stones__" + role, joint, ground, fine)
+                            count += small(c, frame, "stones__" + role, joint, ground, (((k + .5 + off) * lx, (r + .5) * ly), JOINT[r % 10] / 1024 * 1.5) if fine else None)
 
 # ---- glb: y up, as the other parts
 B, views, accs, meshes, nodes = b"", [], [], [], []
