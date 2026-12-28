@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Bergama: rooms of the buildings with the render library, in Octane.  v2, 28 Dec 2026 (Aras: "Take few interior renders aswell with new asset library")
-Run     blender.exe --background --python bergama_octane_house_v2.py -- n6_cafe_lib build|test|final        test = 1600 px wide
+Run     blender.exe --background --python bergama_octane_house_v2.py -- n6_cafe_lib|n6_library_lib build|test|final        test = 1600 px wide
 Then    python bergama_house_tone_v1.py n6_cafe_lib <mode>
 Needs   the newest building export as cached/bergama_ue5/ifc/<model>.glb + .rooms.json, the library kit, people_cast.json, hdri, table_set; bergama_octane_house_v1.py beside it (camera, light, sky come from there)
 Works when output/bergama_octane/house/<view>_<mode>.txt has no FLAG line.
@@ -25,13 +25,21 @@ NEW = {"n6_cafe_lib": dict(DAY, model="Guideline_N6_v18", offset=(7, -30), cam=(
        sit=[(19.11, 41.70), (19.11, 42.70), (16.00, 35.60), (17.20, 35.60), (16.68, 32.17), (17.32, 31.02), (19.62, 32.17), (6.40, 41.80), (7.30, 42.70), (7.30, 35.00)],      # chairs with a guest
        walk=[(18.3, 38.9, 5.0, "job_cafe_tray"), (9.6, 38.3, 180.0)],         # x, y, direction
        lamps=[(19.6, 42.2), (22.3, 42.2), (16.6, 33.6), (16.6, 35.6), (16.6, 41.6), (16.6, 43.4), (17.0, 31.6), (19.3, 31.6), (20.2, 34.6), (21.8, 34.6)],
-       pots=[("cgx_60_12", 15.75, 30.75, 20), ("cgx_60_14", 15.72, 47.1, 200), ("cgx_60_12", 25.3, 30.75, 110)])}
+       pots=[("cgx_60_12", 15.75, 30.75, 20), ("cgx_60_14", 15.72, 47.1, 200), ("cgx_60_12", 25.3, 30.75, 110)]),
+       "n6_library_lib": dict(DAY, model="Guideline_N6_v18", offset=(7, -30), cam=(50.30, 10.90, 5.10, 34.00, 14.00), lens=20, shift=0.0094, px=(2277, 1070), life="", hall="4.5", near=26.0, fill=1.0, own_trees="library",
+       chair="cgx_48_38", study=True,
+       sit=[(40.47, 42.70), (37.60, 42.70), (36.67, 41.10), (28.20, 46.40), (31.60, 44.80), (32.53, 46.40), (39.10, 46.78)],      # the last one sits at a desk with a screen
+       walk=[(33.6, 43.4, 180.0)],
+       lamps=[(40.7, 41.9), (38.3, 41.9), (36.9, 41.9), (32.3, 45.6), (30.9, 45.6), (28.9, 45.6), (27.5, 45.6)],
+       pots=[("cgx_60_12", 34.3, 47.2, 40)],
+       shelf=dict(x=26.265, bays=[(41.83, 42.38), (42.42, 42.97), (43.03, 43.58), (43.62, 44.17)], tops=[3.70, 4.02, 4.33, 4.65, 4.97, 5.28]), desk=4.25)}
 VIEW, MODE = _A
 V = NEW[VIEW]
 SPP = {"test": 64, "final": 900}.get(MODE, 16)
 W, HT = (1600, round(1600 * V["px"][1] / V["px"][0])) if MODE != "final" else V["px"]
 KIT_DIR = os.path.join(ROOT, "cached", "render_library_kit")
 Z0 = 0.0
+TABLES = []
 
 # class of the Archicad element, surface name -> element; the first row that fits
 RULES2 = [
@@ -177,7 +185,7 @@ def furniture(J, eye):
                 tables.append((x, y, z + s[2], max(s[:2]), f["turn"] + (90 if s[1] > s[0] else 0), min(s[:2])))
         else:
             put(me, x, y, z, f["turn"] - 180, name=key)      # a chair looks to turn - 90, the kit models look to +y
-            if kind == "chair":
+            if kind in ("chair", "cgx_80_05"):
                 if key not in seats:
                     seats[key] = BE.seat(me)[0] or .45
                 chairs[(round(x, 2), round(y, 2))] = (f["turn"], seats[key], z)
@@ -274,6 +282,42 @@ def things(tables, sat):
     log("tables: %d with napkins, salt, pepper; %d guests with food and a glass" % (len(tables), laid))
 
 
+def study(J, chairs, sat):
+    """library: books on the shelf, a screen on every desk, an open book before every reader at a table; no food here"""
+    n, S = [0, 0, 0], V["shelf"]
+    rnd = random.Random(7)
+    for a, b in S["bays"]:
+        for z in S["tops"]:
+            me = LIB.load(rnd.choice(("cgx_43_01", "cgx_43_16")))
+            if me:
+                lo, hi = box_of(me)
+                L = (b - a) * rnd.choice((.96, .96, .80, .62))      # some rows are not full
+                put(me, S["x"], a + .01 + L / 2, z - lo[2], 90, (L / (hi[0] - lo[0]), 1, 1), "books")      # spines look to +x
+                n[0] += 1
+    scr = LIB.load("cgx_59_12")
+    if scr:
+        for i, m in enumerate(scr.materials):               # the cover before the display came in black
+            if m and "59_12_05" in m.name:
+                scr.materials[i] = surf("glass")
+    book = LIB.load("cgx_43_25")
+    for f in J["furniture"]:
+        (x, y), t = f["at"], math.radians(f["turn"] - 90)
+        if SWAP.get(f["lib"]) != "cgx_80_05" or abs(f["z"] - Z0) > .3 or not inside((x, y), next(r["poly"] for r in J["rooms"] if r["name"] == V["hall"])) or not scr:
+            continue
+        put(scr, x + .66 * math.cos(t), y + .66 * math.sin(t), V["desk"] - box_of(scr)[0][2], f["turn"] - 180, name="screen")      # display looks back to the chair
+        n[1] += 1
+    for x, y in sat:
+        k = min(chairs, key=lambda q: math.hypot(q[0] - x, q[1] - y))
+        t = math.radians(chairs[k][0] - 90)
+        top = next((T[2] for T in TABLES if abs(x + .55 * math.cos(t) - T[0]) < T[3] / 2 and abs(y + .55 * math.sin(t) - T[1]) < T[5] / 2), None)
+        if book and top:
+            put(book, x + .52 * math.cos(t), y + .52 * math.sin(t), top - box_of(book)[0][2], chairs[k][0] - 180 + rnd.uniform(-8, 8), name="open_book")
+            n[2] += 1
+    log("library: %d book rows, %d screens, %d open books" % tuple(n))
+    if not n[0] or not n[1] or not n[2]:
+        log("FLAG library: something is missing")
+
+
 def hanging():
     """lamps above the tables, 1.35 m over the table top, with a cable up to the ceiling"""
     me, sc, n = LIB.load("cgx_35_49"), bpy.context.scene, 0
@@ -360,7 +404,11 @@ def main():
     building(J)
     outside(J, eye)
     tables, chairs = furniture(J, eye)
-    things(tables, guests(chairs))
+    if V.get("study"):
+        TABLES[:] = tables
+        study(J, chairs, guests(chairs))
+    else:
+        things(tables, guests(chairs))
     hanging()
     lights(J, eye)
     log("scene: %d objects, %.2f million faces" % (len(sc.objects), sum(len(o.data.polygons) for o in sc.objects if o.type == "MESH") / 1e6))
