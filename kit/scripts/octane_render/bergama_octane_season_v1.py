@@ -405,6 +405,14 @@ def people(sc, lib):
                 log("FLAG no seat below %s: %s" % (r["id"], h if h is None else round(h - z, 2)))
                 h = z + .45
             z = h
+        elif r["act"] in ("wade", "sample", "rake", "sickle") or r["job"] == "water sampler":      # feet on the river bed, not on the water
+            q = z + .6
+            for _ in range(4):
+                h = sc.ray_cast(dg, Vector((x, y, q)), Vector((0, 0, -1)), distance=1.5)
+                if not h[0] or not h[4].name.startswith("water"):
+                    break
+                q = h[1].z - .002
+            z = h[1].z if h[0] else z
         todo.append((c["key"], "person_" + r["id"], x, y, z, r["facing"]))
         if r["act"] == "push":                              # the bicycle at the right hand
             todo.append(("veh_Bicycle", "bicycle_" + r["id"], x + .5 * math.sin(a) + .25 * math.cos(a), y - .5 * math.cos(a) + .25 * math.sin(a), z, r["facing"]))

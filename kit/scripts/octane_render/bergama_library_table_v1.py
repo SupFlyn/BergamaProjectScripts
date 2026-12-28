@@ -29,8 +29,8 @@ ORBX = {
 # ONE MATERIAL PER ELEMENT, in every picture.  Aras 28 Dec: "if a material is linked to a paving that material is gonna be in the just paving nothing else", "every single material shouldn't be too close they need to be distunguishable"
 # element: (material, picture width in metres, mean colour it is brought to inside the .orbx or None = the maker's own, roles of the scenes).  Colours are our choice; check() measures how far apart they are
 ELEMENT = {
-    "road paving": ("gsg_Concrete_Greige_Variable_Surface_Concrete_01", 3.0, "DDD0B6", ("quay", "paving")), "small pavers": ("gsg_Concrete_Tan_Smooth_Concrete", 2.0, "A46A4A", ("pavers",)),
-    "terrace": ("gsg_Concrete_Greige_Smooth_Concrete", 3.0, "7E8B70", ("terrace",)), "steps": ("gsg_Concrete_Grey_Patina_Smooth_Concrete_01", 3.0, "CCD6DE", ("step",)),
+    "road paving": ("gsg_Concrete_Greige_Variable_Surface_Concrete_01", 3.0, "CFC9BF", ("quay", "paving")), "small pavers": ("gsg_Concrete_Tan_Smooth_Concrete", 2.0, "A46A4A", ("pavers",)),
+    "terrace": ("gsg_Concrete_Greige_Smooth_Concrete", 3.0, "6F6A64", ("terrace",)), "steps": ("gsg_Concrete_Grey_Patina_Smooth_Concrete_01", 3.0, "CCD6DE", ("step",)),
     "kerb": ("gsg_Concrete_Grey_Smooth_Concrete_01", 2.0, "54585E", ("kerb",)), "cycle path": ("gsg_ModernSurface_Concrete_Pastel_Pink", 2.0, "D9997B", ("cycle",)),
     "car road": ("gsg_Everyday_Asphalt_01", 2.5, "3A3C3F", ("asphalt",)), "river wall": ("gsg_PatternedConcrete_Boardform_Concrete_01", 3.0, "8C837E", ("wall",)),
     "gravel path": ("gsg_Gravel_White_Sandy_Gravel", 1.5, "BFA25F", ("path",)), "concrete": ("gsg_Concrete_Ash_Worn_Concrete_01", 3.0, "A7ACA8", ("concrete",)), "river bed": ("gsg_Everyday_Concrete_17", 3.4, "52523A", ("riverbed",)),
@@ -44,7 +44,7 @@ for _m, _w, _h, _roles in ELEMENT.values():
     for _r in _roles:
         ORBX.pop(_r, None) if _r == "deck" else ORBX.__setitem__(_r, (_m, _w))      # the deck has its dark gaps from the bake, its boards are stones__deck
         ORBX["stones__" + _r], GOAL[_r] = (_m, _w), (_h, 1.0)
-        for _q, _k in (("", 1.0),) + ((("_2", .84), ("_3", 1.08)) if _r in TONES else ()):
+        for _q, _k in (("", 1.0),) + ((("_2", .90), ("_3", 1.05)) if _r in TONES else ()):
             ORBX["stones__" + _r + _q], GOAL["stones__" + _r + _q] = (_m, _w), (_h, _k)
 EDIT = GOAL                                                 # orbx_load brings the material's own colour picture to this mean
 
