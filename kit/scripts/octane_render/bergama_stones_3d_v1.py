@@ -8,6 +8,7 @@ import json, os, struct, sys
 import numpy as np
 import shapely
 from shapely.geometry import LineString, Polygon, box
+from shapely.affinity import affine_transform
 from shapely.ops import unary_union
 
 SRC = sys.argv[1]
@@ -210,6 +211,7 @@ def solve(T, P):
     return a[:, 2] + s * (b[:, 2] - a[:, 2]) + t * (c[:, 2] - a[:, 2]), -np.minimum(np.minimum(s, t), 1 - s - t) * np.sqrt(np.abs(d))
 
 
+HALF = max(np.abs(t[..., :2]).max() for t in SITE.values())
 for role, (lx, ly) in {"quay": (1.0, .5), "terrace": (1.2, .6)}.items():
     T = SITE.get("site__" + role)
     if T is None:
@@ -225,9 +227,15 @@ for role, (lx, ly) in {"quay": (1.0, .5), "terrace": (1.2, .6)}.items():
         t = T[lab == g]
 
         def ground(P, t=t):
-            z, far = solve(t, P)
+            z, far = solve(t, a + P[:, :1] * u + P[:, 1:] * np.array([-u[1], u[0]]))      # P in the direction of the slabs
             return z[np.arange(len(P)), far.argmin(1)]
         area = unary_union([Polygon(q[:, :2]).buffer(1e-3) for q in t]).buffer(-1e-3)
+        E = [(np.array(a), np.array(b)) for q in polys(area.simplify(.03)) for a, b in zip(q.exterior.coords[:-1], q.exterior.coords[1:])]      # slabs run along the longest edge that is no cut of the block
+        a, b = max(E, key=lambda e: np.linalg.norm(e[1] - e[0]) * (1e-3 if (np.abs(np.abs(np.array(e)) - HALF) < .05).all(0).any() else 1))
+        u = (b - a) / np.linalg.norm(b - a)
+        area = affine_transform(area, [u[0], u[1], -u[1], u[0], -a @ u, -(a[1] * u[0] - a[0] * u[1])])
+        frame = (np.array([*a, 0.0]), np.array([*u, 0.0]), np.array([-u[1], u[0], 0.0]), np.array([0, 0, 1.0]))
+        print("%s piece %.1f m2: slabs along an edge of %.1f m at %.0f deg" % (role, area.area, np.linalg.norm(b - a), np.degrees(np.arctan2(u[1], u[0])) % 180))
         shapely.prepare(area)
         x0, y0, x1, y1 = area.bounds
         for r in range(int(np.floor(y0 / ly)), int(np.ceil(y1 / ly))):
@@ -235,7 +243,7 @@ for role, (lx, ly) in {"quay": (1.0, .5), "terrace": (1.2, .6)}.items():
                 q = box((k + .5 * (r % 2)) * lx, r * ly, (k + 1 + .5 * (r % 2)) * lx, (r + 1) * ly)
                 for c in polys(q.intersection(area)):
                     if c.area > .015:
-                        stone(c, (np.zeros(3), np.array([1.0, 0, 0]), np.array([0, 1.0, 0]), np.array([0, 0, 1.0])), .015, "stones__" + role, 0, ground); count += 1
+                        stone(c, frame, .015, "stones__" + role, 0, ground); count += 1
 
 # ---- glb: y up, as the other parts
 B, views, accs, meshes, nodes = b"", [], [], [], []
