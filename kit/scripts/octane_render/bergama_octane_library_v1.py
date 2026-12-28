@@ -89,7 +89,7 @@ class Lib:
                 u.inputs["Bump height"].default_value = .004
             if M.get("alpha") and not stone:
                 link(self.pic(nt, f("alpha"), True, True).outputs["Texture out"], u.inputs["Opacity"])
-            if (M.get("alpha") or "|bq_Grass" in name) and not stone:      # the grass blades are modelled, without a mask, but thin all the same
+            if (M.get("alpha") or "|bq_Grass" in name) and not stone and not name.startswith("hg_"):      # the grass blades are modelled, without a mask, but thin all the same
                 k = new("OctaneMultiplyTexture")            # light through the leaf
                 link(c, k.inputs["Texture 1"]); k.inputs["Texture 2"].default_value = .5
                 link(k.outputs["Texture out"], u.inputs["Transmission"])

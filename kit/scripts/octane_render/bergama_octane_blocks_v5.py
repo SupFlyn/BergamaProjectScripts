@@ -345,7 +345,7 @@ def people():
     ROLE = {"sit_edge": "sit", "sit_chair": "sit", "sit_table": "sit", "sit_lawn": "lawn"}
     for i, p in enumerate(D["people"]):
         r = ROLE.get(p["role"], p["role"])
-        L = [c for c in cast if c["role"] == r and c.get("season") in (None, "", "all", S["season"])] or [c for c in cast if c["role"] == r]
+        L = [c for c in cast if c["role"] == r and c.get("season") in (None, "", "all")] or [c for c in cast if c["role"] == r]
         if p["age"] != "adult" or not L:
             k = p["role"] + (" child" if p["age"] != "adult" else "")
             left[k] = left.get(k, 0) + 1
