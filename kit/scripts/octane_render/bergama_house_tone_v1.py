@@ -29,6 +29,8 @@ SET["river_test"] = SET["river_test_near"] = {"ref": "", "wb": 6000.0, "bright":
 SET.setdefault(VIEW, dict(SET["n6_yard"]))                  # outdoor places without values of their own
 SET["river_winter"] = dict(SET["river_test"], bright=0.17)      # more dark water in the picture, else the steps turn white
 SET["river_evening"] = SET["river_evening_high"] = {"ref": "", "wb": 5400.0, "bright": 0.15, "groups": {"sun": (0.45, 3800.0), "sky": (0.20, (0.95, 1.0, 1.08)), "seen": (0.60, (1.0, 1.0, 1.0))}}
+for n in range(1, 7):
+    SET["node_N%d" % n] = dict(SET["river_section"])          # wide node views, same light as the river section
 SET = SET[VIEW]
 Y = np.array([0.2126, 0.7152, 0.0722])
 
