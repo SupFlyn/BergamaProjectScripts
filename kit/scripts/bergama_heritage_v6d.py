@@ -89,6 +89,7 @@ class G(object):
     def __init__(self, ox, oy):
         self.o, self.s, self.m, self.n = (ox, oy), [], None, 0
         self.soft = False                                # True: no edge lines on the faces
+        self.round = False                               # True: no upright lines on round walls (turns under 20 degrees)
         self.cut = None                                  # solid that takes the ground away (hidden layer)
 
     def mat(self, k):
@@ -104,7 +105,13 @@ class G(object):
             for i, p in enumerate(c):
                 q = c[(i + 1) % k]
                 end = ends and c is out and abs(p[0] - q[0]) < 1e-6 and (abs(p[0] - lo) < 1e-6 or abs(p[0] - hi) < 1e-6)
-                rows.append("%.3f, %.3f, %d" % (p[0], p[1], 8 if self.soft else 14 if end else 15))
+                s = 8 if self.soft else 14 if end else 15
+                if self.round and not self.soft:
+                    o = c[i - 1]
+                    a, b = math.atan2(p[1] - o[1], p[0] - o[0]), math.atan2(q[1] - p[1], q[0] - p[0])
+                    if abs((a - b + math.pi) % (2 * math.pi) - math.pi) < 0.35:
+                        s -= 2
+                rows.append("%.3f, %.3f, %d" % (p[0], p[1], s))
             rows.append("%.3f, %.3f, -1" % c[0])
         if not holes:
             rows.pop()
@@ -150,8 +157,8 @@ class G(object):
                 pts = [(q[0] - self.o[0], q[1] - self.o[1], z) for q, z in tri]
                 if max(math.dist(pts[0], pts[1]), 0) < 1e-3 or math.dist(pts[1], pts[2]) < 1e-3 or math.dist(pts[0], pts[2]) < 1e-3:
                     continue
-                if self.soft:                            # only the ridges between the faces are drawn
-                    self.s.append("PLANE_ 3, " + ", ".join("%.3f, %.3f, %.3f, %d" % (p + (v,)) for p, v in zip(pts, vis)))
+                if self.soft:                            # only the ridges between the faces are drawn, none with "all"
+                    self.s.append("PLANE_ 3, " + ", ".join("%.3f, %.3f, %.3f, %d" % (p + (v,)) for p, v in zip(pts, (0, 0, 0) if self.soft == "all" else vis)))
                 else:
                     self.s.append("PLANE 3, " + ", ".join("%.3f, %.3f, %.3f" % p for p in pts))
                 self.n += 1
