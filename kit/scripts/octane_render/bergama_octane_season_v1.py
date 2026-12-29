@@ -267,7 +267,7 @@ def river_bed(sc, lib):
 def river_waves(across, length, deep):
     """height of the water in metres on 2.5 cm squares, rows along the river towards +y: wind ripples in gusts and faint streaks of the current, as in the river pictures; the current runs towards -y"""
     import bergama_river_piece_v1 as RP
-    RP.OVER, RP.LEVEL, RP.WINDY = 0.0, deep, 1.6              # stronger ripples, so it reads as water from above (Aras 29 Dec: "the water is not really much readable over here")
+    RP.OVER, RP.LEVEL, RP.WINDY = 0.0, deep, 1.0              # small ripples only (Aras 29 Dec on stronger ones: "isnt this too wavy ?")
     RP.NX, RP.NY = round(length / RP.DX), round(across / RP.DX)
     h = np.full((RP.NY, RP.NX), deep, np.float32)
     e = RP.ripples(h, np.full_like(h, CURRENT), np.zeros_like(h))
