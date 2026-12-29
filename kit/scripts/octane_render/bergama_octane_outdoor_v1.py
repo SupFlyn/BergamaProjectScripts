@@ -286,7 +286,13 @@ def main():
         for h, L in SOCK.items():
             for q, v in L:
                 q.default_value = v if h == g else 0.0
+        L_, ao = sc.view_layers[0].octane, g == next(iter(SOCK))      # corner darkening: one extra pass, with the first light group only
+        L_.use_pass_info_ao, L_.info_pass_ao_distance, L_.info_pass_alpha_shadows = ao, 1.5, True
         R.raw(sc, os.path.join(OUT, "%s_%s_%s" % (VIEW, MODE, g)), W, HT, SPP, k, True, log)
+        if ao and "AmbientOcclusion" in R.GOT:
+            np.save(os.path.join(OUT, "%s_%s_ao.npy" % (VIEW, MODE)), R.GOT["AmbientOcclusion"][..., 0])
+        elif ao:
+            log("FLAG no pass for the corner darkening: %s" % sorted(R.GOT))
 
 
 if __name__ == "__main__":

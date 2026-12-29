@@ -35,7 +35,12 @@ SET["cafe_evening_n6"] = SET["hub_read_evening"] = dict(SET["begum_rest"])
 SET["river_evening"] = SET["river_evening_high"] = {"ref": "", "wb": 5400.0, "bright": 0.15, "groups": {"sun": (0.45, 3800.0), "sky": (0.20, (0.95, 1.0, 1.08)), "seen": (0.60, (1.0, 1.0, 1.0))}}
 for n in range(1, 7):
     SET["node_N%d" % n] = dict(SET["river_section"])          # wide node views, same light as the river section
+if os.path.isfile(os.path.join(os.path.dirname(os.path.abspath(__file__)), "outdoor_places_v1.json")):
+    import json
+    if VIEW == "n6_yard" or VIEW in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "outdoor_places_v1.json"))):
+        SET[VIEW] = dict(SET[VIEW], sky_want=1.6, corners=.35, grade=True)      # Aras 29 Dec: "Apply these to all renders ... ambient occlusion ... color grade"
 SET = SET[VIEW]
+import bergama_tone_effects_v1 as FX
 Y = np.array([0.2126, 0.7152, 0.0722])
 
 
@@ -48,7 +53,7 @@ def kelvin(K):
 
 opt = dict(a.split("=") for a in sys.argv[3:])
 s = cover = ref = None
-for g, (share, col) in SET["groups"].items():
+for g, (share, col) in sorted(SET["groups"].items(), key=lambda q: q[0] == "seen"):      # the visible sky last
     f = os.path.join(D, "%s_%s_%s.npy" % (VIEW, MODE, g))
     if not os.path.isfile(f):
         print("FLAG light group %s missing" % g)
@@ -74,10 +79,21 @@ for g, (share, col) in SET["groups"].items():
     print("group %-8s mean light %.5g, share %.3f, colour %s" % (g, m, share, (c / (c @ Y)).round(2).tolist()))
     if m > 0:
         a = a / m * share * (c / (c @ Y))
+        if g == "seen" and SET.get("sky_want") and s is not None:      # equally bright sky in every view, however much of it is in the picture
+            l = a @ Y
+            sky_ = l > .04 * np.percentile(l, 99.5)
+            if .002 < sky_.mean() < .98:
+                k = FX.sky(a, float(opt.get("sky_want", SET["sky_want"])), float(np.median((s @ Y)[~sky_])), sky_)
+                a = a * k; print("visible sky x %.2f" % k)
         s = a if s is None else s + a
         if "like" in opt:
             b = b / m * share * (c / (c @ Y))
             ref = b if ref is None else ref + b
+f = os.path.join(D, "%s_%s_ao.npy" % (VIEW, MODE))
+if float(opt.get("corners", SET.get("corners", 0))) and os.path.isfile(f):
+    ao = np.array(Image.fromarray(np.load(f).astype(np.float32)).resize((s.shape[1], s.shape[0]))) if np.load(f).shape != s.shape[:2] else np.load(f)
+    ao = (ao + np.roll(ao, 1, 0) + np.roll(ao, -1, 0) + np.roll(ao, 1, 1) + np.roll(ao, -1, 1)) / 5      # the pass comes without noise filter
+    s = FX.corners(s, ao, float(opt.get("corners", SET["corners"]))); print("corner darkening, mean of the pass %.3f" % ao.mean())
 if SET.get("leaf"):                                          # leaves and grass: red at least this share of green, as real leaves have it; the plant models throw a poison green
     k = np.clip((s[..., 1] - s[..., 2]) / np.maximum(.3 * s[..., 1], 1e-9), 0, 1)
     s[..., 0] += k * np.maximum(SET["leaf"] * s[..., 1] - s[..., 0], 0)
@@ -90,6 +106,8 @@ L = np.exp(np.log(np.maximum((s if ref is None else ref) @ Y, 1e-6)).mean())
 s *= float(opt.get("bright", SET["bright"])) / L
 h, w = s.shape[:2]
 p = U.picture(s, 6.2, SET["wb"], (0.90, float(opt.get("contrast", SET.get("contrast", 1.05))), 1.0, 1.0, 1.0), 1600, 0.3, float(opt.get("vignette", SET.get("vignette", 0.2))))
+if int(opt.get("grade", SET.get("grade", 0))):
+    p = FX.grade(np.clip(p, 0, 1))
 im = Image.fromarray((np.clip(p, 0, 1) * 255 + 0.5).astype(np.uint8))
 if cover is not None:
     im.putalpha(Image.fromarray((np.clip(cover[..., 0], 0, 1) * 255 + .5).astype(np.uint8)))

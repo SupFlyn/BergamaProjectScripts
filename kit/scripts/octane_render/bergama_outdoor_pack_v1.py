@@ -205,7 +205,21 @@ if WHOLE and not CTX:                                        # open places: the 
                 V[r_].append(v); T[r_].append(w + NV[r_]); NV[r_] += len(v); n["canopy"] += len(w)
 
 # 2b single pavers in the picture
-from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
+from scipy.interpolate import NearestNDInterpolator
+
+
+def lying(L):
+    """without the faces steeper than 35 degrees: a paving that wraps up a wall gets no blocks there"""
+    out = []
+    for v, t in L:
+        n_ = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]])
+        t = t[np.abs(n_[:, 2]) > .82 * np.linalg.norm(n_, axis=1)]
+        if len(t):
+            out.append((v, t))
+    return out
+
+
+flat, quay = lying(flat), lying(quay)
 R = np.random.default_rng(7)
 cx, cy, tx, ty, half, reach = CAM
 a0 = math.atan2(ty - cy, tx - cx)
@@ -215,7 +229,7 @@ if not flat:
     flat.append((np.array([(1e5, 1e5, 0), (1e5 + 1, 1e5, 0), (1e5, 1e5 + 1, 0), (1e5 + 1, 1e5 + 1, 0.)]), np.array([(0, 1, 2)])))
 area = unary_union([Polygon(v[t][:, :2]).buffer(1e-3) for v, T_ in flat for t in T_]).buffer(-1e-3).intersection(cone)
 P_ = np.concatenate([v[np.unique(t)] for v, t in flat])
-high, near = LinearNDInterpolator(P_[:, :2], P_[:, 2]), NearestNDInterpolator(P_[:, :2], P_[:, 2])
+near = NearestNDInterpolator(P_[:, :2], P_[:, 2])
 x0, y0, x1, y1 = area.bounds if not area.is_empty else (0, 0, 1, 1)
 gx, gy = np.meshgrid(np.arange(math.floor(x0 / LONG) - 1, x1 / LONG + 1), np.arange(math.floor(y0 / WIDE), y1 / WIDE + 1))
 gx, gy = ((gx + .5 * (gy % 2)) * LONG).ravel(), (gy * WIDE).ravel()
@@ -227,13 +241,38 @@ cut = [h for g in shapely.intersection(Q[~whole], area) for h in getattr(g, "geo
 BL = {q: ([], [], [], [0]) for q in range(6)}                # tone -> points, picture places, triangles
 
 
+def faces_of(L):
+    """triangles of a paving as (search tree, normals, a point on each)"""
+    A_ = np.concatenate([v[t] for v, t in L]).astype(float)
+    n_ = np.cross(A_[:, 1] - A_[:, 0], A_[:, 2] - A_[:, 0])
+    A_, n_ = A_[np.abs(n_[:, 2]) > 1e-9], n_[np.abs(n_[:, 2]) > 1e-9]
+    return shapely.STRtree(shapely.polygons(A_[..., :2])), n_, A_[:, 0]
+
+
+def level(C_):
+    """height of every corner on the plane of the face under the middle of its block; interpolation between all points pulled the stones up at the hub's terrace wall (29 Dec)"""
+    tree_, n_, p0 = FACES
+    m = C_.mean(1)
+    i, j = tree_.query(shapely.points(m), predicate="dwithin", distance=.03)
+    z = np.full(C_.shape[:2], np.nan)
+    if len(i):
+        zz = p0[j, 2] - ((m[i] - p0[j, :2]) * n_[j, :2]).sum(1) / n_[j, 2]
+        o = np.argsort(zz, kind="stable"); i, j = i[o], j[o]      # the upper one wins where two lie over each other
+        f = np.full(len(C_), -1); f[i] = j; ok = f >= 0; j = f[ok]
+        z[ok] = p0[j, 2][:, None] - ((C_[ok] - p0[j, None, :2]) * n_[j, None, :2]).sum(2) / n_[j, 2][:, None]
+    return np.where(np.isnan(z), near(C_[..., 0], C_[..., 1]), z)
+
+
+FACES = faces_of(flat)
+
+
 def blocks(tone, C_):
     """C_: n x k x 2 outlines (anticlockwise) of k corners -> blocks with a worn, slightly tilted top"""
     n, k = C_.shape[:2]
     m = C_.mean(1, keepdims=True)
     inn = (m - C_) / np.maximum(np.linalg.norm(m - C_, axis=2, keepdims=True), 1e-6)
     lo, up = C_ + inn * GAP * .7, C_ + inn * (GAP * .7 + .004 + .004 * R.random((n, k, 1)))
-    z = high(C_[..., 0], C_[..., 1]); z = np.where(np.isnan(z), near(C_[..., 0], C_[..., 1]), z)
+    z = level(C_)
     tilt = ((C_ - m) * R.uniform(-.018, .018, (n, 1, 2))).sum(2) + R.uniform(-.0035, .0025, (n, 1))
     pts = np.concatenate([np.dstack([lo, z - DEEP - .01]), np.dstack([lo, z + tilt - .004]), np.dstack([up, z + tilt])], 1)
     a = np.arange(k); b = (a + 1) % k
@@ -255,7 +294,7 @@ for h in cut:                                                # cut pavers at ker
 if quay:                                                     # the same for the slabs of the quay, 100 x 50 cm (Aras 28 Dec 00:58: "Make ground 3d on every piece aswell")
     area = unary_union([Polygon(v[t][:, :2]).buffer(1e-3) for v, T_ in quay for t in T_]).buffer(-1e-3).intersection(cone)
     P_ = np.concatenate([v[np.unique(t)] for v, t in quay])
-    high, near = LinearNDInterpolator(P_[:, :2], P_[:, 2]), NearestNDInterpolator(P_[:, :2], P_[:, 2])
+    near, FACES = NearestNDInterpolator(P_[:, :2], P_[:, 2]), faces_of(quay)
     if not area.is_empty:
         x0, y0, x1, y1 = area.bounds
         qx, qy = np.meshgrid(np.arange(math.floor(x0) - 1, x1 + 1), np.arange(math.floor(y0 / .5), y1 / .5 + 1))
