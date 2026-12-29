@@ -21,6 +21,10 @@ OUTDOOR = {"n6_yard": {"model": "Guideline_N6_v18", "pack": "n6", "eye": 1.60, "
                        "people": [("hg_w02", 62.2, 11.2, 104, None), ("hg_m03", 63.0, 11.0, 104, None), ("job_talk_1", 69.6, 18.6, 20, None), ("job_talk_2", 70.7, 19.0, 200, None), ("job_talk_3", 70.0, 19.6, 290, None),
                                   ("hg_w13", 67.4, 14.6, 172, None), ("hg_m14", 56.6, 21.5, 80, None), ("hg_w04", 54.6, 27.0, 250, None), ("job_researcher_talk", 80.4, 22.6, 160, None), ("job_lab_talk", 79.3, 23.0, 340, None),
                                   ("hg_m01", 58.6, 33.0, 265, 0.0), ("hg_w05", 57.4, 40.5, 90, 0.0), ("hg_m13", 76.0, 24.5, 5, None), ("hg_w14", 54.0, 37.4, 0, 3.5), ("hg_m02", 88.6, 30.5, 250, 3.5)]}}
+_P = os.path.join(_D, "outdoor_places_v1.json")            # further places: name -> model or null, survey turn, camera, lens, sun; one pack per view (bergama_outdoor_pack_v1.py)
+if os.path.isfile(_P):
+    for _k, _v in json.load(open(_P)).items():
+        OUTDOOR[_k] = dict(OUTDOOR["n6_yard"], model=_v.get("model"), pack=_k, cam=tuple(_v["cam"]), lens=_v["lens"], shift=_v.get("shift", .06), sun=tuple(_v["sun"]), px=(3840, 2160), people="auto", rooms_at=(), floors=tuple(_v.get("floors", (0.0,))))
 if __name__ == "__main__":
     VIEW, MODE = _B
     V = OUTDOOR[VIEW]
@@ -29,7 +33,7 @@ if __name__ == "__main__":
 PACK = os.path.join(ROOT, "cached", "render_outdoor")
 LIBRARY = os.path.join(os.path.expanduser("~"), "Downloads", "Render Library", "GreyScale Gorilla - Octane Material Collection (12-03-2026) [.orbx]", "Greyscalegorilla")
 NEW_ORBX = {"out_plaster": "Textured Plaster Materials/Plaster Sand.orbx", "canopy_wood": "Colorwash Pine Materials/Natural Pine Wood 01.orbx"}      # not in the kit folder: opened from the library itself
-PLAIN.update({"canopy_steel": ("C9CBCB", .35, 1.0), "house_a": ("D8CDBB", .9, 0), "house_b": ("CFC6BC", .9, 0), "house_c": ("C4B49C", .95, 0), "house_red": ("8B2D2D", .9, 0), "rooftile": ("93503A", .9, 0), "gravelroof": ("A9A49A", .95, 0), "oldstone": ("9A8F80", .95, 0)})
+PLAIN.update({"canopy_white": ("F2F2F0", .45, 0), "canopy_steel": ("C9CBCB", .35, 1.0), "house_a": ("D8CDBB", .9, 0), "house_b": ("CFC6BC", .9, 0), "house_c": ("C4B49C", .95, 0), "house_red": ("8B2D2D", .9, 0), "rooftile": ("93503A", .9, 0), "gravelroof": ("A9A49A", .95, 0), "oldstone": ("9A8F80", .95, 0)})
 SAME = {"ground": "lawn"}                                   # roles of the pack that share an element
 
 _surf = surf
@@ -80,6 +84,17 @@ def around():
         o = bpy.data.objects.new("SITE_" + k, me)
         bpy.context.scene.collection.objects.link(o)
         n += len(t)
+        if k == "water":
+            import bergama_river_piece_v1 as RP
+            SW = []
+            m, _node = RP.water_material(globals(), SW)
+            for f in SW:
+                f(dict(swallow=(1.30, .86, 1.08), scatter=(.034, .044, .042)))      # the river colour Aras liked on 29 Dec
+            for name in ("UV1", "UV2"):
+                me.uv_layers.new(name=name).data.foreach_set("uv", (v[t.ravel()][:, :2] / 2.0).astype(np.float32).ravel())
+            me.polygons.foreach_set("use_smooth", np.ones(len(t), bool)); me.attributes.remove(me.attributes["sharp_face"]) if "sharp_face" in me.attributes else None
+            me.materials.append(m)
+            continue
         role = k.replace("stones_", "").split("far_")[-1].replace("seat_", "")
         if k.startswith("stones_"):
             r = "stones__" + role
@@ -164,6 +179,52 @@ def green(eye):
     log("plants: %s" % n)
 
 
+def crowd_auto():
+    """first version of a place: people on paving, quay, steps or decks in the picture, with free room around them; places are drawn by chance, the same every time"""
+    rnd, sc = random.Random(VIEW), bpy.context.scene
+    dg = bpy.context.evaluated_depsgraph_get()
+    e, x, y = sc.camera.location, V["cam"][3] - V["cam"][0], V["cam"][4] - V["cam"][1]
+    a0, half, had, todo = math.atan2(y, x), math.atan(18 / V["lens"]), [], []
+
+    def free(px, py, z, r):
+        for q in range(12):
+            d = Vector((math.cos(q * math.pi / 6), math.sin(q * math.pi / 6), 0))
+            if sc.ray_cast(dg, Vector((px, py, z + 1.0)), d, distance=r)[0]:
+                return False
+        return True
+
+    def spot(lo, hi, r):
+        for _ in range(500):
+            d, a = rnd.uniform(lo, hi), a0 + rnd.uniform(-.82, .82) * half
+            px, py = e.x + d * math.cos(a), e.y + d * math.sin(a)
+            z = 40.0
+            for _k in range(30):
+                hit, p, nz, _i, o, _m = sc.ray_cast(dg, Vector((px, py, z)), Vector((0, 0, -1)), distance=90)
+                if not hit or p.z < e.z + 1.0 and not re.search("canopy|glass", o.name):
+                    break
+                z = p.z - .003
+            if not hit or not re.search("SITE_(stones_|pavers|quay|timber|cycle)", o.name) or nz.z < .97 or abs(p.z - e.z + V["eye"]) > 3 or not free(px, py, p.z, r) or any(math.hypot(px - u, py - w) < 1.6 + r for u, w in had):
+                continue
+            if sc.ray_cast(dg, e, (Vector((px, py, p.z + 1.4)) - e).normalized(), distance=max(.1, d - 1.0))[0]:      # hidden from the camera
+                continue
+            had.append((px, py)); return px, py, p.z
+    groups = [((9, 16), 1.6, (("job_talk_1", 0, 0, 20), ("job_talk_2", 1.1, .4, 200), ("job_talk_3", .4, 1.0, 290))), ((6, 11), .9, (("hg_w02", 0, 0, 180), ("hg_m03", .1, .75, 180))), ((7, 14), .6, (("hg_w13", 0, 0, 15),)),
+              ((12, 22), .6, (("hg_m14", 0, 0, 170),)), ((14, 26), .9, (("hg_w04", 0, 0, 5), ("hg_m01", .1, .8, 5))), ((18, 32), .6, (("hg_w05", 0, 0, 185),)), ((20, 40), .6, (("hg_m13", 0, 0, 90),)), ((24, 45), .9, (("hg_w14", 0, 0, 0), ("hg_m02", 0, .8, 0)))]
+    for (lo, hi), r, G_ in groups:
+        s = spot(lo, hi, r)
+        if s is None:
+            continue
+        for key, u, w, face in G_:
+            c, q = math.cos(a0), math.sin(a0)
+            todo.append((key, s[0] + u * c - w * q, s[1] + u * q + w * c, s[2], math.degrees(a0) + face))
+    for key, px, py, z, face in todo:                        # put down after the search: every new object makes Blender recalculate the scene for the next ray
+        me = LIB.load(key)
+        if me:
+            put(me, px, py, z, face - 90, name="person_" + key)
+    n = len(todo)
+    log("%speople placed by chance: %d" % ("" if n > 3 else "few ", n))
+
+
 def crowd():
     """people of the cast; clothes and jobs come from people_cast.json"""
     cast = json.load(open(os.path.join(KIT_DIR, "people_cast.json"), encoding="utf-8"))
@@ -193,9 +254,10 @@ def main():
     V["cam"] = (c[0], c[1], None, c[2], c[3])
     sc = bpy.context.scene
     k, eye = camera(sc)
-    J = json.load(open(os.path.join(IFC, V["model"] + ".rooms.json"), encoding="utf-8"))
-    building(J)
-    outer_walls(J)
+    J = json.load(open(os.path.join(IFC, V["model"] + ".rooms.json"), encoding="utf-8")) if V["model"] else {"rooms": [], "furniture": []}
+    if V["model"]:
+        building(J)
+        outer_walls(J)
     around()
     bpy.context.view_layer.update()
     z = ground_at(*eye[:2])
@@ -210,7 +272,7 @@ def main():
         left = [f for f in left if f not in now]
         for Z0 in V["floors"]:
             furniture(dict(J, furniture=now), q)
-    crowd()
+    crowd_auto() if V["people"] == "auto" else crowd()
     green(eye)
     lights(J, eye)
     log("scene: %d objects, %.2f million faces" % (len(sc.objects), sum(len(o.data.polygons) for o in sc.objects if o.type == "MESH") / 1e6))

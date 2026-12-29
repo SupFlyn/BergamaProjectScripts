@@ -1,0 +1,289 @@
+{
+ "hub_square": {
+  "place": "hub",
+  "model": "hub_v08",
+  "cam": [
+   -14,
+   38,
+   25,
+   18
+  ],
+  "lens": 22,
+  "shift": 0.06,
+  "sun": [
+   192.4,
+   27.2
+  ],
+  "time": "25 September 16:30, calculated",
+  "floors": [
+   0.0,
+   3.2
+  ]
+ },
+ "hub_garden": {
+  "place": "hub",
+  "model": "hub_v08",
+  "cam": [
+   40,
+   -20,
+   40,
+   10
+  ],
+  "lens": 20,
+  "shift": 0.06,
+  "sun": [
+   107.1,
+   46.6
+  ],
+  "time": "25 September 12:00, calculated",
+  "floors": [
+   0.0,
+   3.2
+  ]
+ },
+ "hub_canopy": {
+  "place": "hub",
+  "model": "hub_v08",
+  "cam": [
+   -32,
+   32,
+   10,
+   20
+  ],
+  "lens": 22,
+  "shift": 0.06,
+  "sun": [
+   192.4,
+   27.2
+  ],
+  "time": "25 September 16:30, calculated",
+  "floors": [
+   0.0,
+   3.2
+  ]
+ },
+ "begum_approach": {
+  "place": "begum",
+  "model": "community_v15",
+  "cam": [
+   34,
+   -20,
+   42,
+   14
+  ],
+  "lens": 20,
+  "shift": 0.06,
+  "sun": [
+   118.6,
+   46.6
+  ],
+  "time": "25 September 12:00, calculated",
+  "floors": [
+   0.0,
+   3.0
+  ]
+ },
+ "begum_court": {
+  "place": "begum",
+  "model": "community_v15",
+  "cam": [
+   24,
+   -3.5,
+   48,
+   14
+  ],
+  "lens": 20,
+  "shift": 0.06,
+  "sun": [
+   182.2,
+   40.9
+  ],
+  "time": "25 September 15:00, calculated",
+  "floors": [
+   0.0,
+   3.0
+  ]
+ },
+ "heritage_quay": {
+  "place": "n2",
+  "model": null,
+  "cam": [
+   14,
+   -27,
+   -30,
+   -34
+  ],
+  "lens": 24,
+  "shift": 0.06,
+  "sun": [
+   138.2,
+   40.4
+  ],
+  "time": "25 September 11:00, calculated",
+  "survey": [
+   29837.03,
+   32320.73,
+   0,
+   70.5
+  ]
+ },
+ "heritage_steps": {
+  "place": "n2",
+  "model": null,
+  "cam": [
+   2,
+   -54,
+   -34,
+   -32
+  ],
+  "lens": 24,
+  "shift": 0.06,
+  "sun": [
+   201.5,
+   47.0
+  ],
+  "time": "25 September 14:00, calculated",
+  "survey": [
+   29837.03,
+   32320.73,
+   0,
+   70.5
+  ]
+ },
+ "heritage_canopy": {
+  "place": "n2",
+  "model": null,
+  "cam": [
+   -42,
+   -22,
+   -8,
+   -44
+  ],
+  "lens": 20,
+  "shift": 0.06,
+  "sun": [
+   242.3,
+   27.2
+  ],
+  "time": "25 September 16:30, calculated",
+  "survey": [
+   29837.03,
+   32320.73,
+   0,
+   70.5
+  ]
+ },
+ "bazaar_walk": {
+  "place": "n3",
+  "model": null,
+  "cam": [
+   6,
+   19,
+   -14,
+   44
+  ],
+  "lens": 22,
+  "shift": 0.06,
+  "sun": [
+   201.5,
+   47.0
+  ],
+  "time": "25 September 14:00, calculated",
+  "survey": [
+   29996.78,
+   32215.35,
+   0,
+   69.4
+  ]
+ },
+ "bazaar_canopy": {
+  "place": "n3",
+  "model": null,
+  "cam": [
+   -20,
+   58,
+   -4,
+   30
+  ],
+  "lens": 20,
+  "shift": 0.06,
+  "sun": [
+   253.6,
+   16.5
+  ],
+  "time": "25 September 17:30, calculated",
+  "survey": [
+   29996.78,
+   32215.35,
+   0,
+   69.4
+  ]
+ },
+ "archaeology_square": {
+  "place": "n4",
+  "model": null,
+  "cam": [
+   40,
+   -26,
+   8,
+   3
+  ],
+  "lens": 22,
+  "shift": 0.06,
+  "sun": [
+   201.5,
+   47.0
+  ],
+  "time": "25 September 14:00, calculated",
+  "survey": [
+   30215.83,
+   31892.75,
+   0,
+   62.9
+  ]
+ },
+ "archaeology_canopy": {
+  "place": "n4",
+  "model": null,
+  "cam": [
+   -6,
+   6,
+   30,
+   -14
+  ],
+  "lens": 20,
+  "shift": 0.06,
+  "sun": [
+   235.9,
+   32.2
+  ],
+  "time": "25 September 16:00, calculated",
+  "survey": [
+   30215.83,
+   31892.75,
+   0,
+   62.9
+  ]
+ },
+ "hub_corner": {
+  "place": "hub",
+  "model": "hub_v08",
+  "cam": [
+   95,
+   -8,
+   60,
+   14
+  ],
+  "lens": 22,
+  "shift": 0.06,
+  "sun": [
+   66.9,
+   26.5
+  ],
+  "time": "25 September 09:30, calculated",
+  "floors": [
+   0.0,
+   3.2
+  ]
+ }
+}
