@@ -87,6 +87,8 @@ def mesh(g):
             add(_cone(v[0], v[1], v[2], seg))
         elif w == "PLANE":
             add([[v[1:4], v[4:7], v[7:10]]])
+        elif w == "PLANE_":
+            add([[v[1:4], v[5:8], v[9:12]]])
         else:
             print("FLAG unknown command", w)
     if len(M) != 1:
