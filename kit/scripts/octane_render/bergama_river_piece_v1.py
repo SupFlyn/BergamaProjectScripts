@@ -420,7 +420,7 @@ def along(a, u, v, n=14):
     return out / (2 * n + 1)
 
 
-def ripples(h, u, v, seed=20, calm_=1.0, quick_=1.0):
+def ripples(h, u, v, seed=20, calm_=1.0, quick_=1.0, stir=1.0):
     """fine relief the shallow water model leaves out, height in metres.  Aras 28 Dec: "getting that flowing motion right might be more crucial or getting that winds blowing above the water right"
     wind: waves of one direction, in gusts, smooth water between; steepness .06 in a gust (Cox and Munk 1954 give about .11 for 2 m/s at sea, a sheltered river has less).  current: streaks along the calculated flow and short waves across it.  All steepness is our choice"""
     sp = soft(np.hypot(u, v) * (h > .004), 2)
@@ -436,7 +436,7 @@ def ripples(h, u, v, seed=20, calm_=1.0, quick_=1.0):
     streak = steep(along(noise(seed + 8, .05), us, vs, 22), .055)
     quick = (steep(along(noise(seed + 4, .05), uf, vf, 5), .10) + .06 * waves(seed + 5, .08, .25, to=0, focus=1.0)) * (.45 + .9 * sst(.2, .6, sp))
     level = 1 - .7 * sst(.60 * LEVEL, .93 * LEVEL, h)        # the deep level water carries softer traces of the current
-    return ((calm_ * wind * (1 - .8 * run) + quick_ * (quick * run * level + streak * drift * (1 - run))) * sst(0, .02, h)).astype(np.float32)
+    return ((calm_ * wind * (1 - .8 * run) + quick_ * (quick * run * level * stir + streak * drift * (1 - run))) * sst(0, .02, h)).astype(np.float32)
 
 
 def swirl(uf, vf, seed=20, much=.75):
@@ -446,12 +446,60 @@ def swirl(uf, vf, seed=20, much=.75):
     return uf + s * ey, vf - s * ex
 
 
-def foam(h, u, v, seed=40, life=1.1):
+def stone_water(places, E, Z, B, h, u, v, log=print):
+    """what every single stone does to the water above it.  Aras 29 Dec 00:58 UTC on version 13: "these should be triggered by stones underneath and according to the specs of the stone that effect would be changing"
+    measured per stone: d = water over its top, U = speed there, Fr = U / sqrt(g d).  Hydraulic jump (Belanger): depth behind d2 = d/2 (sqrt(1 + 8 Fr^2) - 1), so the step is d2 - d
+      deep under or slow  -> only the smooth swell of the calculation;   Fr about 1  -> standing waves behind it, 2 pi U^2 / g apart;   Fr above about 1.2 and a real step  -> it breaks: foam as wide as the stone, longer with a higher step
+      top out of the water  -> foam only where quick water parts at its sides
+    -> relief of the standing waves in metres, foam source 0 to 1.3, seconds that foam lives, how restless the water is 0 to 1"""
+    W, A, A2, T = (np.zeros_like(h) for _ in range(4))
+    life, sp, kind = np.full_like(h, .3), np.hypot(u, v), [0, 0, 0, 0]
+    us, vs = soft(u, 3), soft(v, 3)
+    for x, y, L, _ in places:
+        j, i, n = int((y - Y0) / DX), int((x - X0) / DX), max(2, int(.36 * L / DX))
+        m = int((1.5 * L + 1.6) / DX)
+        if L < .2 or not (n <= j < NY - n and m <= i < NX - m):
+            continue
+        a = slice(j - n, j + n + 1), slice(i - n, i + n + 1)
+        q, w = np.unravel_index(np.argmax(Z[a]), Z[a].shape)
+        jt, it = j - n + q, i - n + w                       # its top
+        zt = float(Z[jt, it]); d = float(E[a][Z[a] > zt - .04].mean()) - zt
+        U = float(np.percentile(sp[a], 85)); c, s = float(us[a].mean()), float(vs[a].mean()); k = math.hypot(c, s)
+        if k < .08 or U < .3 or zt - float(B[jt, it]) < .08:
+            kind[0] += 1; continue
+        c, s = c / k, s / k
+        out = d < .012
+        d = max(d, .03)
+        Fr = U / math.sqrt(G * d); d2 = d / 2 * (math.sqrt(1 + 8 * Fr * Fr) - 1); step = max(d2 - d, 0)
+        hard = .45 * float(sst(.7, 1.5, U)) if out else float(sst(1.15, 1.75, Fr) * sst(.018, .09, step))
+        b = slice(max(j - m, 0), min(j + m, NY)), slice(max(i - m, 0), min(i + m, NX))
+        yy, xx = np.mgrid[b]
+        yy, xx = (yy - jt) * DX, (xx - it) * DX
+        S, C = xx * c + yy * s, -xx * s + yy * c             # metres downstream of the top, metres beside it
+        wide = .40 * L
+        lam = min(max(2 * math.pi * U * U / G, .16), 1.1)
+        high = 0 if out else min(.40 * step, .045 * lam) * float(sst(.75, 1.05, Fr))
+        q = S - .25 * L + .35 * np.abs(C)                    # crests lie across the current and bend back at the ends
+        W[b] += high * np.cos(2 * math.pi * (q / lam - .5)) * np.exp(-np.maximum(q, 0) / (1.3 * lam)) * sst(-.05, .12 * lam + .02, q) * np.exp(-(C / (wide + .18 * np.maximum(S, 0))) ** 2)
+        if hard > .03:
+            far = .15 * L + (1.2 * L if out else 2.2 * d2)   # the roller
+            edge = np.exp(-((np.abs(C) - (1.05 * wide if out else 0)) / (.10 if out else wide * .80)) ** 4)
+            new = 1.3 * hard * edge * sst(-.02 if out else .06 * L, .18 * L + .03, S) * sst(far, .45 * far, S)
+            on = new > A[b]
+            A[b] = np.where(on, new, A[b]); life[b] = np.where(on & (new > .02), .22 + 1.0 * hard, life[b])
+        T[b] = np.maximum(T[b], float(sst(.4, 1.3, Fr if not out else 1.2 * U)) * np.exp(-(C / (wide * 1.3 + .15 * np.maximum(S, 0))) ** 2) * sst(-.4 * L, 0, S) * np.exp(-np.maximum(S, 0) / (1.2 * L + 3 * step)))
+        kind[3 if hard > .15 and not out else 2 if high > .004 else 1] += 1
+    log("stones and water: %d break into foam, %d carry standing waves, %d only bend the surface, %d lie in slow water" % (kind[3], kind[2], kind[1], kind[0]))
+    ok = (h > .006).astype(np.float32)
+    return (np.clip(W, -.03, .04) * sst(.02, .08, h)).astype(np.float32), (A * ok).astype(np.float32), life.astype(np.float32), T.astype(np.float32)
+
+
+def foam(h, u, v, src, life, seed=40):
     """white water as in a real stream -> (film on the surface 0 to 1, cloud of air bubbles below it 0 to 1).  Aras 29 Dec 00:31 UTC on version 12: "these foams and how they are acting is not realistic"
-    air gets in only where quick water plunges and brakes behind a stone; from there it drifts with the calculated current, thins out and is gone after about `life` seconds; old foam tears into streaks along the current"""
+    src, life from stone_water(): air gets in only behind a stone the water breaks over; from there it drifts with the calculated current and thins out, sooner behind a small step; old foam tears into streaks along the current"""
     sp = np.hypot(u, v)
-    brake = np.maximum(-(np.gradient(u, DX, axis=1) + np.gradient(v, DX, axis=0)), 0) * sst(.25, .60, sp) * sst(.6, 1.1, sp / np.sqrt(G * np.maximum(h, .004))) * (h > .006) * sst(.90 * LEVEL, .67 * LEVEL, h)      # none in the deep level water
-    a = np.minimum(np.maximum(soft(brake.astype(np.float32), 1.2) - 1.2, 0) / 3.0, 1.5) * (.35 + .65 * sst(-.6, .9, noise(seed, .22)))
+    brake = np.maximum(-(np.gradient(u, DX, axis=1) + np.gradient(v, DX, axis=0)), 0)
+    a = soft((src * (.45 + .55 * sst(.3, 2.5, soft(brake.astype(np.float32), 1.5)))).astype(np.float32), 1) * (.75 + .25 * sst(-.6, .9, noise(seed, .10)))      # every source belongs to one stone; strongest where the calculation brakes
     uf, vf = swirl(soft(u, 2), soft(v, 2), much=.45)
     y, x = np.mgrid[0:NY, 0:NX].astype(np.float32)
     near = lambda A: A[np.clip(y, 0, NY - 1).astype(int), np.clip(x, 0, NX - 1).astype(int)]
@@ -462,7 +510,7 @@ def foam(h, u, v, seed=40, life=1.1):
         p, q = near(vf) / s, near(uf) / s
         y -= k * p; x -= k * q
         T += k * DX / s
-        g = near(a) * np.exp(-T / life)
+        g = near(a) * np.exp(-T / near(life))
         old += g * T; f += g * .30
     age = old / np.maximum(f, .02)
     thread = along(noise(seed + 2, .035), uf, vf, 16)
@@ -736,7 +784,8 @@ def river(g, pockets, cache, eye=(14.0, 1.0), look="all", near=6.0, faces=(3200,
     models = [me for me in (LIB.load(k) for k in LT.STONES) if me]
     B = bed(pockets)
     at_bank = lambda x, y: BANK is not None and 0 <= int((y - Y0) / DX) < NY and 0 <= int((x - X0) / DX) < NX and BANK[int((y - Y0) / DX), int((x - X0) / DX)]
-    S_ = lay_stones(bpy, models, [q for q in stone_places(pockets) if not at_bank(q[0], q[1])], eye, near, faces)
+    PL = stone_places(pockets)
+    S_ = lay_stones(bpy, models, [q for q in PL if not at_bank(q[0], q[1])], eye, near, faces)
     Z = ground_of(S_, B)
     if BANK is not None:
         Z = np.where(BANK, 3.0, Z).astype(np.float32)
@@ -753,7 +802,8 @@ def river(g, pockets, cache, eye=(14.0, 1.0), look="all", near=6.0, faces=(3200,
     if BANK is not None:                                     # the inflow also rained on the banks: no water there
         h, u, v = (np.where(BANK, 0, q).astype(np.float32) for q in (h, u, v))
     E0 = surface(h, Z)
-    E = E0 + ripples(h, u, v)
+    stand, src, life, stir = stone_water([q for q in PL if not at_bank(q[0], q[1])], E0, Z, B, h, u, v, log)
+    E = E0 + ripples(h, u, v, stir=.30 + .85 * stir) + stand      # restless only around and behind the stones that cause it
     SWITCH, PIC = [], {}
     for k in ("clean", "aged"):
         for what, tint in TINT.items():
@@ -788,7 +838,7 @@ def river(g, pockets, cache, eye=(14.0, 1.0), look="all", near=6.0, faces=(3200,
     me = water_sheet(bpy, E, Z, eye=eye, near=near)
     me.uv_layers.new(name="UV2").data.foreach_set("uv", metres(me).ravel())
     me.materials.append(m); w = put("RIVER_water", me)
-    f, cloud = foam(h, u, v)
+    f, cloud = foam(h, u, v, src, life)
     me = sheet_part(bpy, "river_cloud", np.maximum(E - .035, Z + .004), soft(cloud, 2) > .02, 0)      # air bubbles under the surface: a soft pale cloud, seen through the water
     me.uv_layers.new(name="UV2").data.foreach_set("uv", metres(me).ravel())
     me.materials.append(foam_material(g, cloud, "cloud", (.58, .66, .65), .60)); cl = put("RIVER_cloud", me)
