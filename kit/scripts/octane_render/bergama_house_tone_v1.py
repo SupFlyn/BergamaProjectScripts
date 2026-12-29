@@ -20,7 +20,7 @@ SET = {  # group -> (share of the picture's light, colour in kelvin or linear co
     "begum_title": {"ref": "", "wb": 6000.0, "bright": 0.22, "groups": {"sun": (0.50, 4600.0), "sky": (0.36, (1.0, 1.0, 1.0)), "seen": (0.20, (1.0, 1.0, 1.0)), "rooms": (0.012, 3000.0), "lamps": (0.01, 2800.0), "glow": (0.004, 2800.0)}},
     "n6_cafe": {"ref": os.path.join(N, "n8_r4_58", "n6v122_I8.png"), "wb": 5900.0, "bright": 0.20, "groups": {"sun": (0.5, 4600.0), "sky": (0.4, (1.0, 1.0, 1.0)), "seen": (0.2, (1.0, 1.0, 1.0)), "rooms": (0.0, 3500.0)}},
     "n6_cafe_lib": {"ref": "", "sky_deep": (1.7, 1.3, 0.85), "wb": 5900.0, "bright": 0.31, "contrast": 1.06, "leaf": 0.76, "groups": {"sun": (0.54, 4600.0), "sky": (0.38, (1.25, 1.0, 0.92)), "fill": (0.296, 5000.0), "seen": (0.336, (1.0, 1.0, 1.0))}},      # light of version 2, lamps off by day (Aras 28 Dec)
-    "n6_library_lib": {"ref": "", "sky_deep": (1.7, 1.3, 0.85), "wb": 5900.0, "bright": 0.27, "contrast": 1.08, "leaf": 0.76, "groups": {"sun": (0.45, 4600.0), "sky": (0.38, (1.25, 1.0, 0.92)), "fill": (0.216, 5000.0), "seen": (0.336, (1.0, 1.0, 1.0))}},
+    "n6_library_lib": {"ref": "", "sky_deep": (1.7, 1.3, 0.85), "wb": 5900.0, "bright": 0.31, "contrast": 1.06, "leaf": 0.76, "groups": {"sun": (0.54, 4600.0), "sky": (0.38, (1.25, 1.0, 0.92)), "fill": (0.296, 5000.0), "seen": (0.336, (1.0, 1.0, 1.0))}},      # all as in the cafe: one building, one hour
     "n6_yard": {"ref": "", "wb": 6000.0, "bright": 0.24, "groups": {"sun": (0.52, 5000.0), "sky": (0.34, (1.0, 1.0, 1.0)), "seen": (0.20, (1.0, 1.0, 1.0)), "rooms": (0.012, 3200.0)}},
     "n6_title": {"ref": "", "wb": 6000.0, "bright": 0.22, "groups": {"sun": (0.50, 4600.0), "sky": (0.36, (1.0, 1.0, 1.0)), "seen": (0.20, (1.0, 1.0, 1.0)), "rooms": (0.012, 3000.0)}},
 }
@@ -28,6 +28,10 @@ SET["river_section"] = SET["river_section_near"] = {"ref": "", "wb": 6000.0, "br
 SET["river_test"] = SET["river_test_near"] = {"ref": "", "wb": 6000.0, "bright": 0.24, "groups": {"sun": (0.50, 5000.0), "sky": (0.28, (1.0, 1.0, 1.0)), "seen": (0.36, (1.0, 1.0, 1.0))}}      # river water test, look and mode in one word: all_test
 SET.setdefault(VIEW, dict(SET["n6_yard"]))                  # outdoor places without values of their own
 SET["river_winter"] = dict(SET["river_test"], bright=0.17)      # more dark water in the picture, else the steps turn white
+for _q in ("begum_lounge", "begum_cafe", "hub_hall_lib", "hub_read", "hub_cafe", "hub_lounge", "begum_carpet"):      # rooms of bergama_octane_rooms_v1.py: the light of the cafe
+    SET[_q] = dict(SET["n6_cafe_lib"])
+SET["begum_rest"] = {"ref": "", "wb": 3900.0, "bright": 0.24, "contrast": 1.06, "leaf": 0.76, "groups": {"lamps": (0.50, 2900.0), "fill": (0.28, 3100.0), "sky": (0.08, (0.85, 0.95, 1.05)), "seen": (0.14, (1.0, 1.0, 1.0))}}      # evening, lamps on
+SET["cafe_evening_n6"] = SET["hub_read_evening"] = dict(SET["begum_rest"])
 SET["river_evening"] = SET["river_evening_high"] = {"ref": "", "wb": 5400.0, "bright": 0.15, "groups": {"sun": (0.45, 3800.0), "sky": (0.20, (0.95, 1.0, 1.08)), "seen": (0.60, (1.0, 1.0, 1.0))}}
 for n in range(1, 7):
     SET["node_N%d" % n] = dict(SET["river_section"])          # wide node views, same light as the river section

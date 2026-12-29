@@ -157,9 +157,9 @@ def posed_job(key, rig, role, extra):
 
     def side(t):
         return 1 if t == "L" else -1
-    k = side(q)                                             # the quiet arm lies on the table
-    miss = [P.reach("upper_arm." + q, "forearm." + q, "hand." + q, Vector((hip.x + k * .10, hip.y - .37, top + .030)), (k, .1, -.3))]
-    P.hand(q, (-k * .75, -.65, -.02), (0, 0, -1), 3)      # flat on the table; with 9 degrees the hand stood on its fingertips
+    k = side(q)                                             # the quiet arm lies on the table beside the plate (Aras 28 Dec: "plates needs to be in front of the people")
+    miss = [P.reach("upper_arm." + q, "forearm." + q, "hand." + q, Vector((hip.x + k * .22, hip.y - .37, top + .030)), (k, .1, -.3))]
+    P.hand(q, (-k * .06, -1, -.02), (0, 0, -1), 3)      # flat on the table; with 9 degrees the hand stood on its fingertips
     k = side(s)
     if act == "cup":
         r = .038

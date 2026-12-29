@@ -26,22 +26,24 @@ DAY = {"sky": ("kloofendal_calm2_puresky_4k.hdr", 0.0), "sun": (183.0, 13.0), "s
 SUN = (198.0, 20.0)                                         # real position on 25 October about 16:15 (building frame): shadows 2.7 times the height (13 degrees gave 4.3, Aras 28 Dec: "the shadows are so long"), 47 % of the seen floor in the sun (at 33 degrees the roof left only 8 %: flat and dark, "MUCH worser")
 NEW = {"n6_cafe_lib": dict(DAY, sun=SUN, model="Guideline_N6_v18", offset=(7, -30), cam=(29.60, 12.40, 5.10, 16.00, 5.50), lens=20, shift=-0.0094, px=(2277, 1070), life="", hall="1.4", near=26.0, fill=1.0, pack="n6_cafe",
        chair="cgx_99_07", shared=True,                      # own places of the plates below, no glasses
-       plates={"job_caf_front_w": (.43, -.17), "job_caf_front_m": (.45, .22), "job_caf_mid_w": (.42, -.17), "job_caf_mid_m": (.42, -.17)},      # metres before the guest, metres to their left: clear of the resting hand (Aras 28 Dec: "plate sits on a place that it shouldnt")
+       plates=("job_caf_front_w", "job_caf_front_m", "job_caf_mid_w", "job_caf_mid_m"),      # lay(): straight before the guest, the resting hand beside it
        sit=[(19.11, 41.70, "job_caf_front_w"), (19.11, 42.70, "job_caf_front_m"), (16.00, 35.60, "job_caf_mid_w"), (17.20, 35.60, "job_caf_mid_m"), (7.30, 42.70, "job_caf_out_w"), (6.40, 41.80, "job_caf_out_m"), (17.32, 32.17), (17.32, 31.02)],      # each looks at the other of the pair
        walk=[(17.88, 38.44, 258.0, "job_caf_guest"), (18.75, 40.3, 66.0, "job_caf_tray"), (9.6, 38.3, 180.0, "hg_m04")],           # x, y, direction: the waitress brings the tray to the front table and looks at it
        lamps=[(19.6, 42.2), (22.3, 42.2), (16.6, 33.6), (16.6, 35.6), (16.6, 41.6), (16.6, 43.4), (17.0, 31.6), (19.3, 31.6), (20.2, 34.6), (21.8, 34.6)],
        pots=[("cgx_60_12", 15.75, 30.75, 20), ("cgx_60_14", 15.72, 47.1, 200), ("cgx_60_12", 25.3, 30.75, 110)], ceiling="F2C6B2", lighter=("models_99_07_01", "C9A273")),      # ceiling: takes back the green that the garden throws at it; lighter: the walnut chair becomes light oak; the lamps hang there switched off (Aras 28 Dec: "these lamps would be off in a daylight situation")
        "n6_library_lib": dict(DAY, sun=SUN, model="Guideline_N6_v18", offset=(7, -30), cam=(50.30, 10.90, 5.10, 34.00, 14.00), lens=20, shift=0.0094, px=(2277, 1070), life="", hall="4.5", near=26.0, fill=1.0, pack="n6_cafe",
        chair="cgx_99_04", study=True,
-       sit=[(40.47, 42.70), (37.60, 42.70), (36.67, 41.10), (28.20, 46.40), (31.60, 44.80), (32.53, 46.40), (39.10, 46.78)],      # the last one sits at a desk with a screen
-       walk=[(33.6, 43.4, 180.0)],
+       sit=[(38.53, 41.10, "job_caf_front_w"), (38.53, 42.70, "job_caf_front_m"), (36.67, 41.10, "hg_m18"), (31.60, 44.80, "hg_w20"), (32.53, 46.40, "hg_m19"), (28.20, 46.40, "hg_w19"), (39.10, 46.78, "job_researcher_sit")],      # the two detailed ones talk to each other 5 m from the camera, the simple ones sit from 6.6 m on; the last one at a desk with a screen
+       dress={"job_caf_front_w|blouse": "gsg_LinenFabric_Sage_Washed_Linen_Fabric", "job_caf_front_m|dress_shirt_male": "gsg_LinenFabric_Indigo_Washed_Linen_Fabric"},      # not the clothes of the cafe picture
+       books={"job_caf_front_w": None, "job_caf_front_m": .62},      # size: she holds a cup and has none, his is a small one between his arms
+       walk=[(33.6, 43.4, 180.0, "hg_w01")],      # calm step, the pose of the approved walkers
        lamps=[(40.7, 41.9), (38.3, 41.9), (36.9, 41.9), (32.3, 45.6), (30.9, 45.6), (28.9, 45.6), (27.5, 45.6)],
        pots=[("cgx_60_12", 34.3, 47.2, 40)],
        shelf=dict(x=26.265, bays=[(41.83, 42.38), (42.42, 42.97), (43.03, 43.58), (43.62, 44.17)], tops=[3.70, 4.02, 4.33, 4.65, 4.97, 5.28]), desk=4.25)}
 VIEW, MODE = _A
 V = NEW[VIEW]
-SPP = {"test": 64, "final": 900}.get(MODE, 16)
-W, HT = (1600, round(1600 * V["px"][1] / V["px"][0])) if MODE != "final" else V["px"]
+SPP = {"test": 64, "check": 64, "final": 900}.get(MODE, 16)
+W, HT = V["px"] if MODE == "final" else (1600, round(1600 * V["px"][1] / V["px"][0]))
 KIT_DIR = os.path.join(ROOT, "cached", "render_library_kit")
 Z0 = 0.0
 TABLES = []
@@ -214,6 +216,8 @@ def furniture(J, eye):
             q = 90 if (d[0] < d[1] * .98) != (s[0] < s[1] * .98) else 0
             a = (s[1], s[0]) if q else (s[0], s[1])
             put(me, x, y, z, f["turn"] + q, (a[0] / d[0], a[1] / d[1], s[2] / d[2]), key)
+            if kind == "round":
+                ROUND_TOPS.add((x, y))
             if kind != "low":
                 tables.append((x, y, z + s[2], max(s[:2]), f["turn"] + (90 if s[1] > s[0] else 0), min(s[:2])))
         else:
@@ -250,12 +254,30 @@ def guests(chairs):
         me = LIB.load(c["key"])
         if me:
             put(me, x, y, z, face - 90, name="person_" + c["key"])
+            if role == "sit":
+                SIT_AT[(x, y)] = (c["key"], face, z)
     for i, (x, y, *key) in enumerate(V["sit"]):
         k = min(chairs, key=lambda q: math.hypot(q[0] - x, q[1] - y), default=None)
         if k is None or math.hypot(k[0] - x, k[1] - y) > .1:
             log("FLAG no chair at %.2f, %.2f" % (x, y))
             continue
         turn, h, z = chairs[k]
+        low = .525 if key and key[0].startswith("job_caf_") else next((-c["lowest"] for c in cast if key and c["key"] == key[0]), None)      # .525: seat for which the hands of the cafe people meet a table of .75 m
+        if V.get("study") and low and not key[0].startswith("job_caf_"):
+            me = LIB.load(key[0])
+            P = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", P)
+            P, up, deg = flat_hands(P.reshape(-1, 3), Z0 + .75 - z - low)
+            me.vertices.foreach_set("co", P.astype(np.float32).ravel()); me.update()
+            low += up
+            q = P[(P[:, 1] > .22) & (P[:, 2] > Z0 + .75 - z - low - .050) & (P[:, 2] < Z0 + .75 - z - low + .14)]
+            g = 1000 * float(q[:, 2].min() - (Z0 + .75 - z - low)) if len(q) else 99
+            log("%shands of %s: bent up %.0f degrees, person raised %.0f mm, lowest point %.1f mm over the table" % ("" if -.5 <= g <= 5 else "FLAG ", key[0], deg, 1000 * up, g))
+        if V.get("study") and low:                          # the chair is fitted to the legs: soles on the floor, no gap over the seat
+            q = [o for o in bpy.context.scene.objects if o.name.startswith((V["chair"], "cgx_80_05")) and math.hypot(o.matrix_world.translation.x - k[0], o.matrix_world.translation.y - k[1]) < .02 and abs(o.matrix_world.translation.z - z) < .1]
+            log("%schair of %s: seat %.3f to %.3f m, height x %.2f" % ("" if len(q) == 1 and .92 < low / h < 1.10 else "FLAG %d chairs, " % len(q), key[0], h, low, low / h))
+            for o in q:
+                o.matrix_world = o.matrix_world @ Matrix.Diagonal((1, 1, low / h, 1))
+            h = low
         one("sit", "FM"[i % 2], x, y, z + h, turn - 90, True, key=key[0] if key else None)
         out.append((x, y))
         V.setdefault("turned", {})[(x, y)] = turn - 90
@@ -263,6 +285,64 @@ def guests(chairs):
         one("walk", "MF"[i % 2], x, y, Z0, a, key=key[0] if key else None)
     log("people: %d seated, %d walking, %d of them twice" % (len(out), len(V["walk"]), sum(q - 1 for q in used.values())))
     return out
+
+
+def flat_hands(P, top):
+    """P: points of a sitter (y forward, z from the hip), top: height of the table over the hip -> (points, metres to raise the person, degrees).  The library's poses let the fingertips hang 4 to 7 cm into the table: the hands bend up at the wrist until the lowest point is 2 mm above it"""
+    P = P.copy()
+    arm = (P[:, 1] > .20) & (P[:, 2] > top - .078) & (P[:, 2] < top + .14) & (abs(P[:, 0]) < .30)
+    if not arm.any():
+        return P, 0.0, 0.0
+    y0 = float(P[arm, 1].max()) - .150                      # wrist
+    fore = arm & (P[:, 1] < y0 + .01) & (P[:, 2] > top - .030) & (abs(P[:, 0]) > .08)      # not the thighs, not the belly
+    up = float(np.clip(top + .002 - P[fore, 2].min(), 0, .02)) if fore.any() else 0.0
+    top -= up                                               # the person goes up by this
+    hand = np.flatnonzero(arm & (P[:, 1] >= y0))
+    d = P[hand, 1:] - (y0, top + .050)
+    w = np.clip(d[:, 0] / .05, 0, 1); w = w * w * (3 - 2 * w)
+    for deg in np.arange(0, 45, .5):
+        a = np.radians(deg) * w
+        y, z = d[:, 0] * np.cos(a) - d[:, 1] * np.sin(a), d[:, 0] * np.sin(a) + d[:, 1] * np.cos(a)
+        if (z + .050).min() >= .002:
+            break
+    P[hand, 1], P[hand, 2] = y0 + y, top + .050 + z
+    return P, up, float(deg)
+SIT_AT, ROUND_TOPS, SIT_POINTS = {}, set(), {}                         # place of a sitter -> (person, direction faced, height of the hip); round tables; points of a person
+
+
+def table_place(gx, gy, half, wide, high, disc, book=False):
+    """a plate or book on the centre line of the sitter at gx, gy -> (x, y, table top, degrees) or None.  Near rim 6.5 cm inside the table edge (Aras 28 Dec: "plates needs to be in front of the people"); hands beside it are checked on the person's own points"""
+    key, face, hip = SIT_AT[(gx, gy)]
+    f = math.radians(face)
+    c, s = math.cos(f), math.sin(f)
+    T_ = min((q for q in TABLES if abs(q[2] - hip) < .6), key=lambda q: math.hypot(q[0] - gx - .5 * c, q[1] - gy - .5 * s))
+    tx, ty, top, L, turn, W_ = T_
+    t = math.radians(turn)
+    on = lambda a: (lambda u, w: math.hypot(u / L, w / W_) < .5 if (tx, ty) in ROUND_TOPS else abs(u) < L / 2 and abs(w) < W_ / 2)(
+        (gx + a * c - tx) * math.cos(t) + (gy + a * s - ty) * math.sin(t), -(gx + a * c - tx) * math.sin(t) + (gy + a * s - ty) * math.cos(t))
+    edge = next((k * .002 for k in range(400) if on(k * .002)), None)
+    if edge is None:
+        log("FLAG %s: the table does not lie before this person" % key)
+        return None
+    if key not in SIT_POINTS:
+        me = LIB.load(key)
+        SIT_POINTS[key] = np.empty(len(me.vertices) * 3, np.float32)
+        me.vertices.foreach_get("co", SIT_POINTS[key])
+    P = SIT_POINTS[key].reshape(-1, 3)                            # x to the person's right, y forward, z from the hip
+    P = P[(P[:, 1] > edge - .02) & (P[:, 2] > top - hip - .004)]
+    low = P[P[:, 2] < top - hip + high + .010]
+    def gap(a):
+        if not len(low):
+            return 9.0
+        return float((np.hypot(low[:, 0], low[:, 1] - a) - half if disc else np.maximum(abs(low[:, 0]) - wide, abs(low[:, 1] - a) - half)).min())
+    a = edge + .065 + half
+    while book and gap(a) < .010 and a < edge + .60:        # hands folded in the middle: the book lies just beyond the fingertips
+        a += .005
+    over = P[(np.hypot(P[:, 0], P[:, 1] - a) < half) & (P[:, 2] >= top - hip + high + .010)]
+    far, g = all(on(a + half * q) for q in (-1, 1)), gap(a)
+    log("%s%s of %s: side offset 0.0 cm, near rim %.1f cm inside the table edge, gap to hand and arm %s, %s above it" % ("" if far and g >= .010 else "FLAG ", "book" if book else "plate", key, 100 * (a - half - edge),
+        "none near" if g > 1 else "%.1f cm" % (100 * g), "nothing" if not len(over) else "lowest thing %.0f cm" % (100 * (over[:, 2].min() + hip - top))))
+    return gx + a * c, gy + a * s, top, face
 
 
 FOOD = ("cgx_58_20", "cgx_29_15", "cgx_56_39", "cgx_56_04")
@@ -323,17 +403,13 @@ def things(tables, sat):
                 k = min(1.0, .26 / max(hi[0] - lo[0], hi[1] - lo[1]))
                 put(me, *at(.27, 0), top - lo[2] * k, a, (k, k, k), "bread")
     for i, (gx, gy, key) in enumerate(q for q in V["sit"] if len(q) == 3 and q[2] in V.get("plates", {})):
-        T_ = min(tables, key=lambda q: math.hypot(q[0] - gx, q[1] - gy))
-        f = math.radians(V["turned"][(gx, gy)])             # direction the guest faces
-        a, b = V["plates"][key]
         me = LIB.load(("cgx_58_20", "cgx_56_39")[i % 2])
         if me:
             lo, hi = box_of(me)
             k = min(1.0, .21 / max(hi[0] - lo[0], hi[1] - lo[1]))
-            x, y = gx + a * math.cos(f) - b * math.sin(f), gy + a * math.sin(f) + b * math.cos(f)
-            if math.hypot(x - T_[0], y - T_[1]) > T_[5] / 2 - .10:
-                log("FLAG plate of %s stands over the edge: %.2f m from the middle of a table %.2f m wide" % (key, math.hypot(x - T_[0], y - T_[1]), T_[5]))
-            put(me, x, y, T_[2] - lo[2] * k, math.degrees(f) - 90, (k, k, k), "food"); laid += 1
+            at_ = table_place(gx, gy, k * max(hi[0] - lo[0], hi[1] - lo[1]) / 2, 0, k * (hi[2] - lo[2]), True) if (gx, gy) in SIT_AT else None
+            if at_:
+                put(me, at_[0], at_[1], at_[2] - lo[2] * k, at_[3] - 90, (k, k, k), "food"); laid += 1
     for o in M.values():
         bpy.data.objects.remove(o)
     log("tables: %d with napkins, salt, pepper; %d guests with food and a glass" % (len(tables), laid))
@@ -364,11 +440,16 @@ def study(J, chairs, sat):
         put(scr, x + .66 * math.cos(t), y + .66 * math.sin(t), V["desk"] - box_of(scr)[0][2], f["turn"] - 180, name="screen")      # display looks back to the chair
         n[1] += 1
     for x, y in sat:
-        k = min(chairs, key=lambda q: math.hypot(q[0] - x, q[1] - y))
-        t = math.radians(chairs[k][0] - 90)
-        top = next((T[2] for T in TABLES if abs(x + .55 * math.cos(t) - T[0]) < T[3] / 2 and abs(y + .55 * math.sin(t) - T[1]) < T[5] / 2), None)
-        if book and top:
-            put(book, x + .52 * math.cos(t), y + .52 * math.sin(t), top - box_of(book)[0][2], chairs[k][0] - 180 + rnd.uniform(-8, 8), name="open_book")
+        who = SIT_AT.get((x, y), ("", 0, 0))[0]
+        size = V.get("books", {}).get(who, 1.0)
+        desk = any(SWAP.get(f["lib"]) == "cgx_80_05" and math.hypot(f["at"][0] - x, f["at"][1] - y) < .1 and abs(f["z"] - Z0) < .3 for f in J["furniture"])
+        if desk or not size or not book or not who:         # a desk has its screen, straight before the chair
+            log("%s: %s" % (who or "nobody", "screen on the centre line, 0.0 cm aside" if desk else "no book"))
+            continue
+        lo, hi = box_of(book)
+        at_ = table_place(x, y, size * (hi[1] - lo[1]) / 2, size * (hi[0] - lo[0]) / 2, size * (hi[2] - lo[2]), False, True)
+        if at_:
+            put(book, at_[0], at_[1], at_[2] - lo[2] * size, at_[3] - 90 + rnd.uniform(-3, 3), (size,) * 3, "open_book")
             n[2] += 1
     log("library: %d book rows, %d screens, %d open books" % tuple(n))
     if not n[0] or not n[1] or not n[2]:
@@ -466,6 +547,13 @@ def main():
     BL = borrow("bergama_octane_blocks_v5.py", "\ntry:\n", ("i1_lawn_seats", "build"))
     LIB = LL.Lib(KIT_DIR, BL["tree"], BL["pic"], BL["plain"], log)
     BL["LIB"] = LIB
+    for q, f in V.get("dress", {}).items():                 # other clothes in this view only; the kit's table stays
+        r = LIB.kit.get(q.split("|")[0], {}).get("materials", {}).get(q)
+        if r is None or not os.path.isdir(os.path.join(KIT_DIR, "gsg", f)):
+            log("FLAG dress %s: %s" % (q, "no such garment" if r is None else "no fabric " + f))
+            continue
+        r["fabric"] = f
+        log("dress %s: %s" % (q, f))
     sc = bpy.context.scene
     k, eye = camera(sc)
     J = json.load(open(os.path.join(IFC, V["model"] + ".rooms.json"), encoding="utf-8"))
@@ -476,8 +564,8 @@ def main():
     building(J)
     real_surroundings(J, eye) if V.get("pack") else outside(J, eye)
     tables, chairs = furniture(J, eye)
+    TABLES[:] = tables
     if V.get("study"):
-        TABLES[:] = tables
         study(J, chairs, guests(chairs))
     else:
         things(tables, guests(chairs))
