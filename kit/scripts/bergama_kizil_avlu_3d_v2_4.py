@@ -20,7 +20,7 @@ Draws into a copy of Bergama_Kizil_Avlu_plan.pln, next to the 2D plan, what stan
   KA 3D river tunnels  the two tubes under the forecourt
 SOURCE   C. Brueckener, Die Rote Halle in Pergamon, dissertation BTU Cottbus 2018; page numbers are PDF pages of the volume.
          ASSUMED = no source, listed when the script runs.
-Needs beside it: bergama_heritage_v6b.py (drawing tools, surfaces) and bergama_kizil_avlu_plan_v2_1.py (places in plan).
+Needs beside it: bergama_heritage_v6d.py (drawing tools, surfaces) and bergama_kizil_avlu_plan_v2_1.py (places in plan).
 
 Run (the file open in Archicad):  py -3 bergama_kizil_avlu_3d_v2_4.py --port N [--dry] [--precinct]       a second run replaces the first
 Not saved: look at it first, then save.
@@ -28,7 +28,7 @@ Not saved: look at it first, then save.
 import json, math, os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import bergama_heritage_v6b as H
+import bergama_heritage_v6d as H
 import bergama_kizil_avlu_plan_v2_1 as K
 
 W, X, E_ = -44.47, 3.06, 14.04                       # west front, inner face of the east wall, east end (m on the hall axis)
