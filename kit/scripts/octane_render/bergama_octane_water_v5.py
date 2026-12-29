@@ -29,14 +29,14 @@ VIEW["shore2"] = (.43, .62, .36, .36, 3840, 500)
 VIEW["edge2"] = (.36, .64, .20, .20, 5760, 500)
 VIEW["close"] = (.62, .70, .36, .36, 3840, 300)         # lawn seats: grass, edge, open water, a piece of the cut
 RECIPE = dict(
-    swallow=(1.35, .50, .52), scatter=(.035, .055, .06),       # light in the water per metre (red, green, blue): swallowed, scattered back; the same at every depth
+    swallow=(1.65, .85, 1.00), scatter=(.035, .050, .051),       # light in the water per metre (red, green, blue): swallowed, scattered back; the same at every depth
     bed="84735E", bed_m=5.0,                                           # mean colour of the gravel inside the .orbx and width of its picture in metres (stones of about 25 mm); the water makes it darker and greener
-    lift=(1.0, 1.0, 1.0),                                   # factor on the finished bed colour (red, green, blue), may be above 1: at 84735E the bed stayed so dark that the water looked like mud (quay test, 29 Dec)
+    lift=(1.25, 1.45, 1.75),                                   # factor on the finished bed colour (red, green, blue), may be above 1: at 84735E the bed stayed so dark that the water looked like mud (quay test, 29 Dec)
     net=.24,                                                # light net of the sun on the bed: darkest share taken off
     strip=(.40, 1.10),                                      # stony strip between water and grass, metres
     pebbles=(40, 170), cobbles=(5.0, 22.0), rocks=48,           # stones per square metre far from and at the edge;  rocks 26 to 68 cm long, partly buried, that break the surface, whole block
-    sim=.40, calm=.07,                                      # share of the simulated waves, their short ripples blurred over this many metres
-    broad=.030, mid=.022, tail=.055, fine=.032,                       # mean steepness: broad pattern along the current, hand-wide ripples in patches, short tails behind rocks, ripples below 5 cm in the tails
+    sim=.90, calm=.02,                                      # share of the simulated waves, their short ripples blurred over this many metres
+    broad=.045, mid=.035, tail=.055, fine=.032,                       # mean steepness: broad pattern along the current, hand-wide ripples in patches, short tails behind rocks, ripples below 5 cm in the tails
     foam=.45,                                               # cover of the thin broken lines behind rocks
     wet=((.04, .20), (.08, .20), (.14, .18)))               # wet line in three layers: height above the water, cover
 RECIPE.update(json.loads(os.environ.get("BGA_WATER", "{}")))
@@ -248,7 +248,7 @@ def thin_grass(sc, D, w):
         d, w_ = at(D, p[:, 0], p[:, 1]), at(w, p[:, 0], p[:, 1])
         keep = np.where(d > w_ + .30, 1.0, np.where(d > w_, .6, np.where(d > 0, .08, .0)))
         if re.search("Phalaris|Calamagrostis|Juncus", o.name):
-            keep = np.where(d > -.8, 1.0, 0.0)
+            keep = np.ones(len(p))                         # reeds stand in the water as placed; until 29 Dec those further out than 80 cm were lost
         out = np.flatnonzero(r.uniform(size=len(p)) > keep)
         if len(out):
             b = bmesh.new(); b.from_mesh(o.data); b.verts.ensure_lookup_table()

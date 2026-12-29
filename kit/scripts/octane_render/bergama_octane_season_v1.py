@@ -49,9 +49,9 @@ TONES = {"long": {"btq_Tree_Olea": ("9EA08C", 1.0), "cgx_67": ("8C9E74", .9)}, "
 CROWN = .28                                                 # share of the height kept free of leaves below the crown of a plane tree, as on a pruned street tree: people and trunks stay visible
 # mean colour the material's own picture is brought to, written into a copy of the picture: the colour node of Octane stops at 1, so a factor above 1 (orbx_load, edit) changes nothing.
 # Set from the test pictures of 29 Dec, where a sunlit surface comes out about 1.5 times as bright as its picture
-EDIT = {"paving": "B1ADA8", "stones__paving": "B1ADA8", "stones__paving_2": "A39F9A", "stones__paving_3": "BAB6B1", "step": "C0BCB5", "stones__step": "C0BCB5", "in_timber": "A58A66", "out_roof": "BD9E78", "canopy_wood": "C4A882", "in_plaster": "D8D5CF", "river_sand": "6B6852"}
+EDIT = {"paving": "B1ADA8", "stones__paving": "B1ADA8", "stones__paving_2": "A39F9A", "stones__paving_3": "BAB6B1", "step": "C0BCB5", "stones__step": "C0BCB5", "in_timber": "A58A66", "out_roof": "BD9E78", "canopy_wood": "C4A882", "in_plaster": "D8D5CF", "river_sand": "7E7A6E"}
 # river since 29 Dec: the water of the river pictures (Aras 29 Dec on river_winter_sun_v12: "this watere looks pretty decent, the visibality changes according to the depth ig which how it should be"; on river_evening_sun_v1: "this is good"; here: "update the water")
-RIVER = {"swallow": (1.30, .86, 1.08), "scatter": (.034, .044, .042)}      # per metre, look "all" of bergama_river_piece_v1.py
+RIVER = {"swallow": (1.65, .85, 1.00), "scatter": (.035, .050, .051)}      # per metre, halfway between grey-green and blue-green (Aras on the card, 29 Dec), as in the edge blocks
 CURRENT = .06                                               # metres a second for the faint streaks of the flow; our choice
 DEEP = (122.6, .45)                                         # long section: near the middle of the river, between the people in the water, deep line 4 m wide and .45 m lower, sides 1:2 (Aras 28 Dec: "Deep line in the middle"); the season blocks end before it
 MATS = {}
@@ -242,7 +242,7 @@ def river_bed(sc, lib):
     else:
         bed = next(o for o in sc.objects if o.name.startswith("site__quay_6"))
         box, many = (2.35, 11.85, -11.85, 11.85), 22
-    models = [RP.darker(None, me) for me in (lib.load(k) for k in LT.PEBBLES) if me]
+    models = [RP.darker(None, me, (.85, .86, .86)) for me in (lib.load(k) for k in LT.PEBBLES) if me]
     from mathutils.bvhtree import BVHTree
     r, M = np.random.default_rng(31), bed.matrix_world.copy()
     floor = BVHTree.FromPolygons([M @ v.co for v in bed.data.vertices], [tuple(p.vertices) for p in bed.data.polygons])      # bed.ray_cast would recalculate the whole scene after every pebble
@@ -267,7 +267,7 @@ def river_bed(sc, lib):
 def river_waves(across, length, deep):
     """height of the water in metres on 2.5 cm squares, rows along the river towards +y: wind ripples in gusts and faint streaks of the current, as in the river pictures; the current runs towards -y"""
     import bergama_river_piece_v1 as RP
-    RP.OVER, RP.LEVEL = 0.0, deep
+    RP.OVER, RP.LEVEL, RP.WINDY = 0.0, deep, 1.6              # stronger ripples, so it reads as water from above (Aras 29 Dec: "the water is not really much readable over here")
     RP.NX, RP.NY = round(length / RP.DX), round(across / RP.DX)
     h = np.full((RP.NY, RP.NX), deep, np.float32)
     e = RP.ripples(h, np.full_like(h, CURRENT), np.zeros_like(h))
