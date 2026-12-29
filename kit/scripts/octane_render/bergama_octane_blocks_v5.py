@@ -27,6 +27,7 @@ OUT = os.path.join(ROOT, "output", "bergama_octane", "blocks")
 os.makedirs(OUT, exist_ok=True)
 NEW = MODE.endswith("-new")
 W, H, SPP = {"final": (1920, 1080, 1024)}.get(MODE.split("-")[0], (960, 540, 200))
+SPP = int(os.environ.get("BGA_SPP", SPP))                   # fewer samples for a quick draft
 S = json.load(open(os.path.join(SRC, "scene.json"), encoding="utf-8"))
 B = json.load(open(os.path.join(MAPS, "bake.json"), encoding="utf-8"))
 DIST, SIZE, LOG = 900.0, 24.0, []
