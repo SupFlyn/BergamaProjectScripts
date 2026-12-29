@@ -572,7 +572,7 @@ def seen_sky():
     a = np.roll(a, int(round(((0.75 - (yaw - right) / 360.0) - baz) % 1.0 * w)), 1)
     Y = a[..., :3] @ np.array([.2126, .7152, .0722], np.float32)
     M = float(np.median(Y[h // 2:]))
-    a[..., :3] = a[..., :3] * np.array(tint, np.float32) / M / (1 + Y / (9 * M))[..., None]
+    a[..., :3] = a[..., :3] * np.array(tint, np.float32) / M / (1 + Y / (V.get("glow", 9) * M))[..., None]
     n = bpy.data.images.new("seen", w, h, float_buffer=True, alpha=False, is_data=True)
     n.pixels.foreach_set(a.ravel())
     n.filepath_raw, n.file_format = dst, "OPEN_EXR"

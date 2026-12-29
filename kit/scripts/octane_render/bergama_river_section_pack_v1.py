@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Bergama: the river cut lengthwise along the deep line, through one real stone ramp -> one small file for the render.  v1, 28 Dec 2026.  Plain Python with numpy, scipy and shapely, runs beside the project files.
-Run     python bergama_river_section_pack_v1.py <out folder>
+Run     python bergama_river_section_pack_v1.py <out folder> [whole]        whole = no cut: the river with both banks and 90 m upstream, for pictures along the water -> outdoor_river_whole.npz + .json
 Writes  <out>/outdoor_river_section.npz (per surface: v = corner points, t = triangles) and outdoor_river_section.json (figures, places of trees and plants, soil pockets on the ramp)
 Works when it prints no FLAG line.
 Place   RIVER-RAMP-308E311N-01 of site file 28c, below the seating steps of the left bank: 24 m, 0.59 m.  The levels are read from the file.
@@ -12,13 +12,14 @@ import numpy as np
 import shapely
 from shapely.geometry import Polygon
 F = "/mnt/project-files/final_review_2026-12-23/master_fix/"
-OUT = sys.argv[1]
+OUT, WHOLE = sys.argv[1], "whole" in sys.argv[2:]
 RAMP, AT, TURN, CUT = "RIVER-RAMP-308E311N-01", (512.0, -645.0), -27.0, 9.0        # middle and flow direction measured on the ramp; the bank keeps its distance to a line 9 m from the middle
 AXIS = [(-37.3, 8.03), (-11.0, 6.97), (-10.35, 7.15), (13.85, 11.07), (49.9, 11.85)]      # middle of the deep line and of the low channel, read from RIVER-DEEP-307E311N-03, RIVER-DEEP-308E311N-02, RIVER-RAMP-STONE-308E311N-01
 HALF, DEEP, LOW = 26.0, 42.0, -2.2                          # metres shown each side of the middle, behind the cut, below the lower level part
+LEFT, SIDE = (90.0, -40.0) if WHOLE else (HALF, 0.0)       # upstream end, and where the block begins across the river
 CONCRETE, MEMBRANE, GRAVEL = .25, .03, .15
 C, S = math.cos(math.radians(TURN)), math.sin(math.radians(TURN))
-ROLE = [("river bed", "riverbed"), ("rubble", None), ("cycle path", "cycle"), ("park green", "lawn"), ("kerb granite", "kerb"), ("concrete pavers", "pavers"), ("quay paving", "quay"), ("stepped terrace", "step"), ("ground", "ground"), ("retaining wall", "wall"), ("road surface", "asphalt")]
+ROLE = [("river bed", "riverbed"), ("timber deck", "timber"), ("rubble", None), ("cycle path", "cycle"), ("park green", "lawn"), ("kerb granite", "kerb"), ("concrete pavers", "pavers"), ("quay paving", "quay"), ("stepped terrace", "step"), ("ground", "ground"), ("retaining wall", "wall"), ("road surface", "asphalt")]
 V, T, NV = collections.defaultdict(list), collections.defaultdict(list), collections.Counter()
 Z0 = 0.0
 
@@ -28,7 +29,7 @@ def world(p):
     x, y = p[:, 0] - AT[0], p[:, 1] - AT[1]
     X_, Y_ = x * C + y * S, -x * S + y * C
     mid = np.interp(X_, *np.array(AXIS).T)
-    k = np.clip((Y_ - mid - 3) / (21 - mid - 3), 0, 1)      # up to 3 m from the deep line all of the shift, none from the foot of the steps on
+    k = np.where(Y_ > mid, np.clip((Y_ - mid - 3) / (21 - mid - 3), 0, 1), np.clip((mid - 3 - Y_) / (mid - 3 + 14), 0, 1))      # up to 3 m from the deep line all of the shift, none from the foot of the steps on
     return np.stack([X_, Y_ - mid * (1 - k) - CUT * k, p[:, 2] - Z0], 1)
 
 
@@ -50,7 +51,7 @@ def tri(v, ring, holes):
 
 
 BAD = [0]
-BOX = [(0, 1, -HALF), (0, -1, -HALF), (1, 1, 0.0), (1, -1, -DEEP), (2, 1, LOW)]      # axis, sign, limit: sign * coordinate >= limit
+BOX = [(0, 1, -LEFT), (0, -1, -HALF), (1, 1, SIDE), (1, -1, -DEEP), (2, 1, LOW)]      # axis, sign, limit: sign * coordinate >= limit
 
 
 def clip(p):
@@ -122,7 +123,7 @@ for e in G:
     if re.search("Water|hidden|filled outside", e["layer"]) or e["type"] == "Railing" or not e["mat"]:
         continue
     for v, P in bodies(e):
-        if v[:, 0].max() < -HALF or v[:, 0].min() > HALF or v[:, 1].max() < 0 or v[:, 1].min() > DEEP:
+        if v[:, 0].max() < -LEFT or v[:, 0].min() > HALF or v[:, 1].max() < SIDE or v[:, 1].min() > DEEP:
             continue
         r = next((q for p, q in ROLE if re.search(p, e["mat"], re.I)), "?")
         if r == "?":
@@ -188,6 +189,8 @@ def band(role, top, low, y=-.01):
 
 
 z = cutz.copy()
+if WHOLE:
+    band = lambda *a: None
 for role, d in (("cut_concrete", CONCRETE), ("cut_membrane", MEMBRANE), ("cut_gravel", GRAVEL)):
     band(role, z, z - d); z = z - d
 band("cut_soil", z, np.full(len(X), LOW))
@@ -200,13 +203,17 @@ KD = cKDTree([[float(r["E"]) - 30300, float(r["N"]) - 31800] for r in SP])      
 L = []
 for o in json.load(open(F + "rebuild_guide_2026-12-25/smooth24/SITE_objects24b.json"))["objects"]:
     p = world([(o["x"], o["y"], o["z"])])[0]
-    if abs(p[0]) < HALF - 1 and 0 < p[1] < DEEP - .5:
+    if -LEFT + 1 < p[0] < HALF - 1 and SIDE < p[1] < DEEP - .5:
         d, j = KD.query((o["x"], o["y"]))
         L.append([o["part"] + ("|" + SP[j]["species"] if "Tree" in o["part"] and d < .6 else ""), *(round(float(q), 3) for q in p), *o["dim"]])
 R, pockets = np.random.default_rng(5), []
 while len(pockets) < 13:
     x, y, r = R.uniform(a + 1.6, b - 1.6), R.uniform(1.6, 11.5), R.uniform(.55, .95)
     if y - r > .75 and bed(x, y + r + .4) is not None and all(math.hypot(x - q[0], y - q[1]) > r + q[2] + 1.1 for q in pockets):      # the low channel at y 0 stays free
+        pockets.append([round(x, 2), round(y, 2), round(r, 2)])
+while WHOLE and len(pockets) < 27:                          # and on the other side of the low channel
+    x, y, r = R.uniform(a + 1.6, b - 1.6), -R.uniform(1.6, 20), R.uniform(.55, .95)
+    if y + r < -.75 and bed(x, y - r - .4) is not None and all(math.hypot(x - q[0], y - q[1]) > r + q[2] + 1.1 for q in pockets):
         pockets.append([round(x, 2), round(y, 2), round(r, 2)])
 f["deep"] = [round(float((Z - cutz)[k].max()), 2) for k in (X < a, X > b)]
 print("deep line in the cut: %.2f m lower above the ramp, %.2f m below it" % tuple(f["deep"]))
@@ -219,8 +226,8 @@ for r in V:
 for r in U:
     A[r + "__u"] = np.concatenate(U[r]).astype(np.float32)
 A["bed_x"], A["bed_z"], A["cut_z"] = X, Z, cutz            # concrete beside the deep line, and in the cut
-np.savez_compressed(os.path.join(OUT, "outdoor_river_section.npz"), **A)
-json.dump(f, open(os.path.join(OUT, "outdoor_river_section.json"), "w"), separators=(",", ":"))
+np.savez_compressed(os.path.join(OUT, "outdoor_river_%s.npz" % ("whole" if WHOLE else "section")), **A)
+json.dump(f, open(os.path.join(OUT, "outdoor_river_%s.json" % ("whole" if WHOLE else "section")), "w"), separators=(",", ":"))
 print("%d pockets, %d plants and trees, %d polygons not cut into triangles" % (len(pockets), len(L), BAD[0]))
 if BAD[0] > 20:
     print("FLAG many polygons without triangles")

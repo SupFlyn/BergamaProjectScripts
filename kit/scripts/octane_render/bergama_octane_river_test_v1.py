@@ -1,11 +1,12 @@
 # -*- coding: utf-8 -*-
 """Bergama: test of the river water: one place, one light, several waters side by side.  v1, 28 Dec 2026
 Aras, 28 Dec: "i want the best water quality we can use different materials on it".
-Run     blender.exe --background --python bergama_octane_river_test_v1.py -- river_test|river_test_near|river_winter build|test|final [looks, e.g. clear,tone,bed,all,sun]
+Run     blender.exe --background --python bergama_octane_river_test_v1.py -- river_test|river_test_near|river_winter|river_evening|river_evening_high build|test|final [looks, e.g. clear,tone,bed,all,sun]
 Then    python bergama_house_tone_v1.py river_test <look>_<mode> like=all_<mode>        the same exposure for all
-Needs   bergama_river_piece_v1.py, bergama_octane_river_section_v1.py and what that needs
+Needs   cached/render_outdoor/outdoor_river_test.npz + .json (the river section pack of 28 Dec 17:44 UTC, site file 27b, kept under its own name), bergama_river_piece_v1.py, bergama_octane_river_section_v1.py and what that needs
 Works when output/bergama_octane/house/river_test_<mode>.txt has no FLAG line.
 Place   the stone ramp below the seating steps of the left bank (site file 27b), seen by someone who stands in the level water at its foot;  near = from the edge of the ramp;  river_winter = the same place on a day when the stream runs 16 cm above the stones
+        river_evening, river_evening_high = the same two days seen upstream, low over the deep line, towards the sun of 20 April 18:50 (compass 275.5, 11 degrees high, calculated); both real banks (site file 28c, pack river_whole); trees and lawn around the pack are stand-ins
 Looks   clear = clear water over a clean bed;  tone = the same with the slate green of the river;  bed = clear water over a bed with silt, algae film and foam;  all = both;  firm = all, with the library's own water material (Greyscalegorilla);  sun = all, with true sunlight through the waves (photon tracing)"""
 import os, sys
 _D = os.path.dirname(os.path.abspath(__file__))
@@ -25,9 +26,15 @@ FIRM = os.path.join(LIBRARY, "Everyday Materials", "Water.orbx")      # the wate
 VIEW, MODE = _G[:2]
 LOOKS = _G[2].split(",")
 # eye, point looked at, height above the water, degrees downwards, lens
-RP.deep_line(VIEW == "river_winter")                         # bed chosen by Aras 28 Dec 20:41 UTC
-EYE, AIM, UP, DOWN, LENS = {"river_winter": ((17.2, 2.6), (7.0, 12.2), 1.60, 12.0, 24), "river_test": ((17.2, 2.6), (7.0, 12.2), 1.60, 12.0, 24), "river_test_near": ((12.5, 2.8), (4.6, 9.6), 1.60, 23.0, 28)}[VIEW]
-V.update(cam=(*EYE, 0.0, *AIM), lens=LENS, shift=0.0, sun=(209.0, 33.0))
+EVENING = VIEW.startswith("river_evening")
+RP.deep_line(VIEW in ("river_winter", "river_evening_high"), whole=EVENING)      # bed chosen by Aras 28 Dec 20:41 UTC
+EYE, AIM, UP, DOWN, LENS = {"river_evening": ((-12.3, 1.2), (-35.0, -0.8), 1.2, 3.5, 26), "river_evening_high": ((23.0, 1.2), (0.0, -0.8), 1.2, 4.0, 26), "river_winter": ((17.2, 2.6), (7.0, 12.2), 1.60, 12.0, 24), "river_test": ((17.2, 2.6), (7.0, 12.2), 1.60, 12.0, 24), "river_test_near": ((12.5, 2.8), (4.6, 9.6), 1.60, 23.0, 28)}[VIEW]
+V.update(pack="river_test", cam=(*EYE, 0.0, *AIM), lens=LENS, shift=0.0, sun=(209.0, 33.0))
+if EVENING:                                                  # y of the pack looks to compass 27: 275.5 - 27
+    V.update(pack="river_whole", sun=(248.5, 11.0), sky=("qwantani_dusk_2_puresky_4k.hdr", 0.0), seen=("scythian_tombs_puresky", (1.0, 1.0, 1.0), None), glow=80)
+    RP.WINDY = 1.8                                           # wind breaks the sun into sparkles; our choice
+    for q in ("tone", "all"):                                 # darker water than by day, so the sky shows and not the bed (Aras's photos)
+        RP.LOOK[q].update(swallow=(2.6, 1.55, 1.75), scatter=(.045, .062, .060))
 W, HT = (3200, 1800) if MODE == "final" else (1280, 720)
 SPP = {"test": 220, "final": 900}.get(MODE, 16)
 
@@ -57,6 +64,8 @@ def photon(k):
 def behind():
     """only for this test: a strip of lawn and trees upstream, where the piece of the site file ends"""
     r = random.Random(4)
+    if EVENING:
+        return around_whole(r)
     me = bpy.data.meshes.new("behind"); me.from_pydata([(-26, -60, .62), (-26, 70, .62), (-120, 70, 3), (-120, -60, 3)], [], [(0, 1, 2, 3)])
     o = bpy.data.objects.new("SITE_behind", me)
     bpy.context.scene.collection.objects.link(o)
@@ -67,6 +76,49 @@ def behind():
         h = r.uniform(5, 9)
         k = h / float(hi[2] - lo[2])
         BL["PUT"].setdefault(q.name, []).append(Matrix.Translation((-29 - 22 * r.random(), -34 + 3.1 * i + r.uniform(-1, 1), .7 - float(lo[2]) * k)) @ Matrix.Rotation(r.uniform(0, 6.28), 4, "Z") @ Matrix.Scale(k, 4))
+
+
+def around_whole(r):
+    """evening view: the river goes on upstream (the same piece again: it ends as it begins), lawn and trees outside the pack; a gap in the trees before the sun"""
+    for o in [o for o in bpy.data.objects if o.name.startswith("RIVER_")]:
+        for n in (1, 2):
+            q = o.copy(); q.location = (-52.0 * n, 0, RP.DROP * n); q.name = "%s_up%d" % (o.name, n)
+            bpy.context.scene.collection.objects.link(q)
+    P = [(-134, -30, 2.6), (-134, 30, 2.6), (-260, 30, 3.4), (-260, -30, 3.4), (-260, -260, 7), (26, -260, 7), (26, -40, 4.3), (-90, -40, 4.3), (-90, -21, 2.2), (-260, -21, 3), (-260, 23, 3), (-90, 23, 2.4), (-90, 42, 5), (26, 42, 5), (26, 200, 8), (-260, 200, 8)]
+    me = bpy.data.meshes.new("behind"); me.from_pydata(P, [], [(0, 1, 2, 3), (4, 5, 6, 7), (4, 7, 8, 9), (10, 11, 12, 15), (12, 13, 14, 15)])
+    o = bpy.data.objects.new("SITE_behind", me); bpy.context.scene.collection.objects.link(o); dress(o, "lawn")
+    T, n = [(q, *box_of(q)) for q in (LIB.load(LT.TREES[s][0]) for s in ("willow", "ash", "ash")) if q], 0
+    a0 = math.atan2(math.cos(math.radians(V["sun"][0])), math.sin(math.radians(V["sun"][0])))
+    for k in range(900):
+        x, y = (r.uniform(-170, -134), r.uniform(-45, 45)) if k % 3 == 0 else (r.uniform(-150, 20), r.choice((-1, 1)) * r.uniform(24, 75))      # every third closes the view upstream, as where a river bends
+        if x > -91 and abs(y) < 43 or n >= 230:
+            continue
+        a = math.atan2(y - EYE[1], x - EYE[0]) - a0
+        a = abs((a + math.pi) % (2 * math.pi) - math.pi)
+        if a < math.radians(3.5) or a < math.radians(9) and r.random() < .55:
+            continue
+        q, lo, hi = T[r.randrange(len(T))]
+        h = r.uniform(7, 14); s = h / float(hi[2] - lo[2]); n += 1
+        BL["PUT"].setdefault(q.name, []).append(Matrix.Translation((x, y, 3.0 + .012 * max(0, abs(y) - 21) - float(lo[2]) * s)) @ Matrix.Rotation(r.uniform(0, 6.28), 4, "Z") @ Matrix.Scale(s, 4))
+    log("around: %d stand-in trees" % n)
+
+
+def banks(Z):
+    """squares of the field covered by steps, quays and lawns of the site file: no water, no stones there"""
+    im = np.zeros((RP.NY, RP.NX), bool)
+    for k in ("step", "quay", "lawn", "wall"):
+        for p in Z[k + "__v"][Z[k + "__t"]]:
+            x, y = (p[:, 0] - RP.X0) / RP.DX - .5, (p[:, 1] - RP.Y0) / RP.DX - .5
+            i0, i1, j0, j1 = max(0, math.floor(x.min())), min(RP.NX, math.ceil(x.max()) + 1), max(0, math.floor(y.min())), min(RP.NY, math.ceil(y.max()) + 1)
+            d = (y[1] - y[2]) * (x[0] - x[2]) + (x[2] - x[1]) * (y[0] - y[2])
+            if i0 >= i1 or j0 >= j1 or abs(d) < 1e-3 or p[:, 2].max() < .02:
+                continue
+            Y, X = np.mgrid[j0:j1, i0:i1]
+            a, b = ((y[1] - y[2]) * (X - x[2]) + (x[2] - x[1]) * (Y - y[2])) / d, ((y[2] - y[0]) * (X - x[2]) + (x[0] - x[2]) * (Y - y[2])) / d
+            z = a * p[0, 2] + b * p[1, 2] + (1 - a - b) * p[2, 2]
+            im[j0:j1, i0:i1] |= (np.minimum(np.minimum(a, b), 1 - a - b) > -1e-6) & (z > RP.concrete((X + .5) * RP.DX + RP.X0) + .02)
+    log("banks cover %.0f %% of the field" % (100 * im.mean()))
+    return im
 
 
 def worn(f=.60):
@@ -103,9 +155,9 @@ def worn(f=.60):
 def main():
     global BL, LIB, F_, BED
     os.makedirs(OUT, exist_ok=True)
-    F_ = json.load(open(os.path.join(PACK, "outdoor_river_section.json"), encoding="utf-8"))
-    Z = np.load(os.path.join(PACK, "outdoor_river_section.npz"))
-    BED = Z["bed_x"], Z["bed_z"]
+    F_ = json.load(open(os.path.join(PACK, "outdoor_%s.json" % V["pack"]), encoding="utf-8"))
+    Z = np.load(os.path.join(PACK, "outdoor_%s.npz" % V["pack"]))
+    BED = Z["bed_x"], Z["bed_z"], Z["bed_z"]
     bpy.ops.wm.read_homefile(use_empty=True)
     import addon_utils
     if not addon_utils.check("octane")[1]:
@@ -116,7 +168,7 @@ def main():
     sc = bpy.context.scene
     k, _e = camera(sc)
     c = sc.camera
-    c.location.z = RP.LEVEL + UP
+    c.location.z = (float(RP.still(EYE[0])) if EVENING else RP.LEVEL) + UP
     c.rotation_euler.x = math.radians(90 - DOWN)
     around()
     worn()
@@ -125,7 +177,9 @@ def main():
         me = LIB.load(key) if math.hypot(x - EYE[0], y - EYE[1]) > 2.5 else None
         if me:
             put(me, x, y, z, -t, name="person_" + key)
-    change, water, _w = RP.river(globals(), F_["pockets"], os.path.join(PACK, "river_flow_line%s.npz" % ("_winter" if RP.OVER else "")), EYE)
+    if EVENING:
+        RP.BANK = banks(Z)
+    change, water, _w = RP.river(globals(), F_["pockets"], os.path.join(PACK, "river_flow_%s%s.npz" % ("whole" if EVENING else "line", "_winter" if RP.OVER else "")), EYE)
     behind()
     green()
     lights({"rooms": []}, (EYE[0], EYE[1], 1.0))

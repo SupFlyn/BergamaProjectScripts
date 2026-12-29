@@ -60,7 +60,7 @@ def dress(o, role):
 # ---- places; no Octane in this part
 def strip(role, x):
     """middle of a strip (quay, cycle ...) behind the steps at x"""
-    Y_ = [y for y in np.arange(19, 41, .25) if role in top_at(x, y)[1]]
+    Y_ = [y for y in np.arange(19, 44, .25) if role in top_at(x, y)[1]]
     return sum(Y_) / len(Y_) if Y_ else None
 
 
@@ -71,7 +71,7 @@ def top_at(x, y):
 
 def seats(x):
     """edges of the big seating steps at x: (y of the edge, height), only steps of 38 to 50 cm"""
-    H_ = [(y, *top_at(x, y)) for y in np.arange(12, 23, .04)]
+    H_ = [(y, *top_at(x, y)) for y in np.arange(12, 28, .04)]
     return [(b[0], b[1]) for a, b in zip(H_, H_[1:]) if "SITE_step" in b[2] and "SITE_step" in a[2] and .38 < b[1] - a[1] < .50]
 
 
@@ -173,6 +173,7 @@ def main():
     bpy.context.view_layer.update()
     P = places()
     near = {"eye": (-9.0, .5)} if VIEW.endswith("near") else {"eye": (0.0, 0.0), "faces": (700, 700), "pebbles": 0}
+    RP.deep_line(cut=True)                                   # Aras 28 Dec: 60 cm of water in the deep line, 20 cm stones
     RP.river(globals(), F_["pockets"], os.path.join(PACK, VIEW + "_flow.npz"), look=LOOK, **near)
     n = 0
     for key, x, y, z, t in P:

@@ -17,14 +17,26 @@ OVER = 0.0                                                   # water over the st
 LINE = None                                                  # middle of the deep line and of the low channel, corners (x, y); None = the old open running line
 
 
-def deep_line(winter=False):
+ENDS = .5, .5      # the deep line ends this far before and after the ramp
+CUT, SPAN, BANK = False, (0.0, 21.5), None                                      # CUT: the field starts in the middle of the deep line (river section); SPAN = stones and pebbles from this y to this y, up to under the first steps;  BANK = squares of the field covered by steps and quays (whole river)
+
+
+def deep_line(winter=False, cut=False, whole=False):
     """call before river().  Bed chosen by Aras 28 Dec 20:41 UTC "Deep line in the middle" (BUILD_SPEC_deep_line.md): on the level parts a line 4 m wide, 60 cm of water, sides and ends 1:2, 15 cm beside it; through the ramp a channel 30 cm wide and 16 cm deep; crest 10 cm above the concrete over 1.8 m.  Straight pieces, corners
-    winter: the same bed on a day when the stream covers the ramp: 16 cm of water above stones 20 cm high"""
-    global LINE, LEVEL, OVER, SIM, line_y, half
+    winter: the same bed on a day when the stream covers the ramp: 16 cm of water above stones 20 cm high
+    cut: frame of the river section from site file 28c: the cut y = 0 runs along the middle of the line, drawn straight, only the half towards the steps (their foot at y 13.6);  whole: the same frame, both sides, y -26 to 22"""
+    global LINE, LEVEL, OVER, SIM, line_y, half, CUT, SPAN, ENDS, Y0, NY, gy
     LINE = np.array([(-40, 6.3), (-10.6, 6.3), (-6.5, 7.0), (-1.5, 5.7), (3.5, 6.9), (8.5, 5.9), (13.5, 6.3), (40, 6.3)])
     line_y, half = lambda x: np.interp(x, LINE[:, 0], LINE[:, 1]), lambda x: .15 + 0 * np.asarray(x, float)      # half the channel; Aras 28 Dec 21:37 UTC: "20 cm stones", so 30 cm wide
     if winter:
-        LEVEL, OVER, SIM = .36, .16, (slice(0, 880), slice(480, 1680))
+        LEVEL, OVER, SIM = .36, .16, (slice(0, 560 if cut else 880), slice(480, 1680))
+    if cut or whole:
+        CUT, SPAN, ENDS, LINE = cut, (0.0, 15.5) if cut else (-25.8, 17.0), (.43, .35), np.array([(-40, 0), (40, 0)], float)
+        SIM = SIM if winter else (slice(0, 140), slice(480, 1680))      # y 0 to 3.5
+    if whole:
+        Y0, NY = -26.0, 1920
+        gy = Y0 + (np.arange(NY) + .5) * DX
+        SIM = slice(0, 1800) if winter else slice(900, 1180), slice(480, 1680)
     for k in ("tone", "all"):
         LOOK[k].update(swallow=(1.30, .86, 1.08), scatter=(.034, .044, .042))      # per metre; lighter than for 15 cm, so the floor of the deep line still shows
 
@@ -34,7 +46,7 @@ def dig(x, y):
     if LINE is None:
         return 0 * (np.asarray(x, float) + y)
     side = (2.0 - np.abs(y - line_y(x))) / 2
-    end = np.maximum(TOP - .5 - np.asarray(x, float), np.asarray(x, float) - FOOT - .5) / 2
+    end = np.maximum(TOP - ENDS[0] - np.asarray(x, float), np.asarray(x, float) - FOOT - ENDS[1]) / 2
     return np.clip(np.minimum(side, end), 0, .45)
 
 
@@ -51,8 +63,9 @@ def soft(a, s):
     return np.fft.irfft2(np.fft.rfft2(p) * k, p.shape)[m:-m, m:-m].astype(np.float32)
 
 
-def noise(seed, size, shape=(NY, NX), d=DX, stretch=1.0):
+def noise(seed, size, shape=None, d=DX, stretch=1.0):
     """soft random field, spots of about `size` metres, spread 1; stretch: longer along the river"""
+    shape = shape or (NY, NX)
     ky, kx = np.fft.fftfreq(shape[0], d)[:, None], np.fft.rfftfreq(shape[1], d)[None] * stretch
     a = np.fft.irfft2(np.fft.rfft2(np.random.default_rng(seed).standard_normal(shape)) * np.exp(-2 * (math.pi * size / 2.4) ** 2 * (kx * kx + ky * ky)), shape)
     return ((a - a.mean()) / a.std()).astype(np.float32)
@@ -62,6 +75,9 @@ line_y = lambda x: 6.3 + .75 * np.sin(np.asarray(x) * .42 + .6) + .28 * np.sin(n
 half = lambda x: 1.35 + .40 * np.sin(np.asarray(x) * .71 + 2.0) + .22 * np.sin(np.asarray(x) * 1.63)      # and half its width: pools and narrows
 concrete = lambda x: DROP * np.clip((FOOT - np.asarray(x, float)) / (FOOT - TOP), 0, 1)
 still = lambda x: concrete(x) + LEVEL                        # water level: level above and below, straight between
+
+
+funnel = lambda x: np.interp(x, (TOP + .3, TOP + 1.8), (.9, .17))      # half width of the way from the crest into the low channel
 
 
 ends = lambda x: sst(FOOT + .4, FOOT - 1.2, x) * sst(TOP - .4, TOP + 1.2, x)      # the layer of stones runs out at both ends
@@ -74,8 +90,8 @@ def bed(pockets=()):
         return (concrete(X) + ends(X + .2 * noise(3, .5)) * (.05 + .015 * noise(2, .3)) - dig(X, Y)).astype(np.float32)
     if LINE is not None:
         d = np.abs(Y - line_y(X)) - half(X) + .15 + .012 * noise(6, .25)
-        lip = .165 * sst(.14, .20, d) * sst(.62, .32, d + .05 * noise(5, .35))     # packed gravel beside the channel, so the water stays in it
-        crest = sst(TOP + 1.6, TOP + .8, X) * np.where(np.abs(Y - line_y(X)) < .9, .10, .175)
+        lip = .18 * sst(.14, .20, d) * sst(.62, .32, d + .05 * noise(5, .35))     # packed gravel beside the channel, so the water stays in it
+        crest = np.where(np.abs(Y - line_y(X)) < funnel(X), .10 * sst(TOP + 1.6, TOP + .8, X), .185 * sst(TOP + 2.6, TOP + 1.8, X))      # 10 cm over 1.8 m holds the level water, then a funnel leads it into the channel
         mortar = np.maximum(np.maximum(.05 * sst(.14, .20, d), lip), crest) + .006 * noise(2, .3) * (d > .15)
         for a, b, c in pockets:
             mortar = np.maximum(mortar, .13 * sst(c, .55 * c, np.hypot(X - a, Y - b)))
@@ -110,8 +126,8 @@ def stone_places(pockets=(), seed=7, loose=60):
                 add(x, float(line_y(x)) + s * (float(half(x)) + .02 + .44 * L), L, r.uniform(.27, .36)); x += .36 * L
     if OVER:                                                 # a rough layer, tops around LEVEL - OVER, single large ones break the surface
         for lo, hi, n in ((.70, 1.25, 1500), (.45, .72, 7000), (.28, .46, 26000), (.16, .28, 40000)):
-            for _ in range(n):
-                x, y, L = r.uniform(TOP - .3, FOOT + .4), r.uniform(-.2, 21.5), r.uniform(lo, hi)
+            for _ in range(round(n * (SPAN[1] - SPAN[0]) / 21.5)):
+                x, y, L = r.uniform(TOP - .3, FOOT + .4), r.uniform(SPAN[0] - .2, SPAN[1]), r.uniform(lo, hi)
                 e, high = float(ends(x)), LEVEL - OVER + r.normal(0, .025)
                 if L > .9 and r.uniform() < .30:
                     high = LEVEL + r.uniform(-.08, .08)
@@ -120,20 +136,20 @@ def stone_places(pockets=(), seed=7, loose=60):
                 add(x, y, L, max(.10, high * (.25 + .75 * e)))
         for _ in range(loose):
             L = r.uniform(.25, .95)
-            add(FOOT + .4 + abs(r.normal(0, 2.6)), r.uniform(.3, 19), L, r.uniform(.3, .75) * L)
+            add(FOOT + .4 + abs(r.normal(0, 2.6)), r.uniform(SPAN[0] + .3, min(19, SPAN[1])), L, r.uniform(.3, .75) * L)
         return out
     inside = lambda x, y: abs(y - float(line_y(x))) - float(half(x))
     for lo, hi, n in ((.62, 1.0, 2600), (.40, .66, 9000), (.24, .40, 30000), (.12, .24, 60000)):            # packed: the large ones first, touching, the next size into the gaps
-        for _ in range(n):
-            x, y, L = r.uniform(TOP, FOOT + .25 * math.sin(3 * lo)), r.uniform(-.2, 21.5), r.uniform(lo, hi)
+        for _ in range(round(n * (SPAN[1] - SPAN[0]) / 21.5)):
+            x, y, L = r.uniform(TOP, FOOT + .25 * math.sin(3 * lo)), r.uniform(SPAN[0] - .2, SPAN[1]), r.uniform(lo, hi)
             if LINE is not None:
-                if side(x, y, L) < 0 or x < TOP + 1.0 and abs(y - float(line_y(x))) < .9 + .3 * L:
+                if side(x, y, L) < 0 or x < TOP + 1.8 and abs(y - float(line_y(x))) < float(funnel(x)) + .35 * L:
                     continue
             elif inside(x, y) < .25 * L and r.uniform() > (.02 if L > .4 else .012) * (2.2 if math.sin(1.9 * x + 1.3 * math.sin(2.3 * y)) > .3 else .3):      # the running line stays open, with a few groups
                 continue
             add(x, y, L, min(.31, .13 + .17 * L + r.uniform(0, .05)))
     for _ in range(loose):
-        add(FOOT + .3 + abs(r.normal(0, 1.8)), r.uniform(.3, 19), r.uniform(.2, .5), r.uniform(.07, .21))
+        add(FOOT + .3 + abs(r.normal(0, 1.8)), r.uniform(SPAN[0] + .3, min(19, SPAN[1])), r.uniform(.2, .5), r.uniform(.07, .21))
     return out
 
 
@@ -201,7 +217,7 @@ def lay_stones(bpy, models, places, eye=(14.0, 1.0), near=6.0, faces=(3200, 700)
         w[:, 2] *= min(1.0, (.09 + .36 * L) / max(np.ptp(w[:, 2]), 1e-3)) * r.uniform(.9, 1.15)                 # flat rather than upright
         top = min(top, (.13 if LINE is not None and not OVER and abs(y - float(line_y(x))) < float(half(x)) + .02 + .46 * L and TOP + 1 < x < FOOT else .03 * float(ends(x)) if OVER else .03 if TOP < x < FOOT - .4 else 0) + .85 * float(np.ptp(w[:, 2])))                       # a flat stone still sits in the bed
         w += np.array([x, y, float(concrete(x)) - float(dig(x, y)) + top - w[:, 2].max()])
-        if w[:, 1].min() < 0:
+        if w[:, 1].min() < Y0 and Y0 == 0:
             z = cut_clean(bpy, w, t, u)
             if z is None:
                 continue
@@ -350,7 +366,7 @@ def flow(Zall, seconds=((.05, 90.0), (.025, 8.0)), q=Q, rough=.028, log=print):
     H = np.where(pool[None], H, np.maximum((still(gx)[None] if OVER else LEVEL) - Zall, 0)).astype(np.float32)       # the level water reaches up between the lowest stones
     U, V = np.zeros_like(H), np.zeros_like(H)
     m = (sst(0, 40, np.minimum(np.arange(nx0), np.arange(nx0)[::-1]))[None] * np.ones((ny0, 1))).astype(np.float32)      # the last metre goes over into the still water
-    s = 1.0 if OVER else sst(0, 12, np.minimum(np.arange(ny0), np.arange(ny0)[::-1]))[:, None]
+    s = 1.0 if OVER else sst(0, 40, np.arange(ny0)[::-1] if CUT else np.minimum(np.arange(ny0), np.arange(ny0)[::-1]))[:, None]
     if OVER:                                                 # the whole river moves, also beyond the simulated part
         U[:, pool] = (q / (ny0 * DX) / np.maximum(H, .1))[:, pool]
     m = np.where(pool[SIM[1]][None], m * s, 1).astype(np.float32)
@@ -373,11 +389,13 @@ def surface(h, Z, wet=2e-3):
     return out + e0
 
 
+WINDY = 1.0                                                  # more = stronger wind waves, fewer calm places
 WIND = 24.0                                                  # degrees from the river's direction towards the left bank; our choice, no wind data behind it
 
 
-def waves(seed, lo, hi, to=WIND, focus=3.0, shape=(NY, NX), d=DX):
+def waves(seed, lo, hi, to=WIND, focus=3.0, shape=None, d=DX):
     """field of short-crested waves lo to hi metres long that run towards `to` degrees; focus: higher = straighter crests; steepness 1"""
+    shape = shape or (NY, NX)
     ky, kx = np.fft.fftfreq(shape[0], d)[:, None], np.fft.rfftfreq(shape[1], d)[None]
     k = np.maximum(np.hypot(kx, ky), 1e-6)
     a = math.radians(to)
@@ -411,10 +429,12 @@ def ripples(h, u, v, seed=20, calm_=1.0, quick_=1.0):
     def steep(a, s):
         y, x = np.gradient(a, DX)
         return a * s / math.sqrt((x * x + y * y).mean())
-    gust = .10 + .90 * sst(-.25, 1.25, noise(seed + 3, 2.4, stretch=1.6) + .35 * noise(seed + 7, .7, stretch=1.6))
-    wind = .060 * waves(seed, .075, .32) * gust + .014 * waves(seed + 2, .45, 1.3, focus=1.5)
+    gust = min(.10 * WINDY ** 2, .5) + .90 * sst(-.25, 1.25, noise(seed + 3, 2.4, stretch=1.6) + .35 * noise(seed + 7, .7, stretch=1.6))
+    wind = WINDY * (.060 * waves(seed, .075, .32) * gust + .014 * waves(seed + 2, .45, 1.3, focus=1.5))
     uf, vf = soft(u, 6), soft(v, 6)
-    streak = steep(along(noise(seed + 8, .05), uf, vf), .045)
+    ey, ex = np.gradient(noise(seed + 30, 1.5) + .45 * noise(seed + 31, .6), DX)      # slow swirls: they bend the lines of the current, the water model is too even for them (Aras's photos, 28 Dec 23:48 UTC)
+    s = .75 * np.hypot(uf, vf) / math.sqrt((ey * ey + ex * ex).mean())
+    streak = steep(along(noise(seed + 8, .05), uf + s * ey, vf - s * ex, 22), .055)
     quick = (steep(along(noise(seed + 4, .05), uf, vf, 5), .10) + .06 * waves(seed + 5, .08, .25, to=0, focus=1.0)) * (.45 + .9 * sst(.2, .6, sp))
     level = 1 - .7 * sst(.60 * LEVEL, .93 * LEVEL, h)        # the deep level water carries softer traces of the current
     return ((calm_ * wind * (1 - .8 * run) + quick_ * (quick * run * level + streak * drift * (1 - run))) * sst(0, .02, h)).astype(np.float32)
@@ -462,7 +482,7 @@ def water_sheet(bpy, E, Z, low=.45, eye=None, near=6.0):
     S_.append(np.stack([q, q + 1, q + NX + 1, q + NX], 1))
     use, F = np.unique(np.concatenate(S_), return_inverse=True)
     F = F.reshape(-1, 4)
-    at = lambda q: np.stack([gx[q % NX], np.where(q < NX, 0.0, gy[q // NX]), E.ravel()[q]], 1)      # the first row lies exactly in the cut
+    at = lambda q: np.stack([gx[q % NX], np.where(q < NX, Y0, gy[q // NX]), E.ravel()[q]], 1)      # the first row lies exactly in the cut
     V, n = at(use), len(use)
     p = np.pad(keep, 1)
     r = []                                                   # outline, always in small squares
@@ -499,7 +519,7 @@ def bed_sheet(bpy, B, step=2):
     n, m = j.shape
     jj, ii = np.arange(0, (n + 1) * step, step).clip(0, NY - 1), np.arange(0, (m + 1) * step, step).clip(0, NX - 1)
     V = np.stack([*np.meshgrid(gx[ii], gy[jj]), B[jj][:, ii] + .002], -1).reshape(-1, 3)
-    V[:m + 1, 1] = 0.0
+    V[:m + 1, 1] = Y0
     q = (np.arange(n)[:, None] * (m + 1) + np.arange(m)).ravel()
     F = np.stack([q, q + 1, q + m + 2, q + m + 1], 1)
     return mesh(bpy, "river_bed", V, F, [V[F.ravel(), :2], wet_uv(V)[F.ravel()]])
@@ -665,7 +685,7 @@ def froth(g, r, f, E, sp, eye, P_, n=60000, far=9.0):
 
 def water_of(Z, cache, log=print):
     """calculates the water over the ground Z and keeps it in the file cache"""
-    h, u, v = flow_deep(Z, log) if OVER else flow(Z, ((.05, 90.0 if LINE is None else 170.0), (.025, 5.0)), rough=.028 if LINE is None else .040, log=log)
+    h, u, v = flow_deep(Z, log) if OVER else flow(Z, ((.05, 90.0 if LINE is None else 170.0), (.025, 5.0)), Q / 2 if CUT else Q, rough=.028 if LINE is None else .040, log=log)
     if LINE is not None and not OVER:
         r = h[SIM][:, 250:850].max(0)
         log("RESULT low channel: %.0f cm of water in its deepest place, level water %.0f cm in the deep line" % (100 * np.median(r), 100 * h.max()))
@@ -679,8 +699,11 @@ def river(g, pockets, cache, eye=(14.0, 1.0), look="all", near=6.0, faces=(3200,
     bpy, LIB, LT, log = g["bpy"], g["LIB"], g["LT"], g["log"]
     models = [me for me in (LIB.load(k) for k in LT.STONES) if me]
     B = bed(pockets)
-    S_ = lay_stones(bpy, models, stone_places(pockets), eye, near, faces)
+    at_bank = lambda x, y: BANK is not None and 0 <= int((y - Y0) / DX) < NY and 0 <= int((x - X0) / DX) < NX and BANK[int((y - Y0) / DX), int((x - X0) / DX)]
+    S_ = lay_stones(bpy, models, [q for q in stone_places(pockets) if not at_bank(q[0], q[1])], eye, near, faces)
     Z = ground_of(S_, B)
+    if BANK is not None:
+        Z = np.where(BANK, 3.0, Z).astype(np.float32)
     mark = float(Z.sum())
     q = np.load(cache) if os.path.isfile(cache) else None
     if q is not None and abs(float(q["mark"]) - mark) < 1:
@@ -706,13 +729,20 @@ def river(g, pockets, cache, eye=(14.0, 1.0), look="all", near=6.0, faces=(3200,
         if i not in mats:
             mats[i] = wetted(g, models[i].materials[0], PIC, SWITCH, "stone", True)
         me.materials.append(mats[i]); put("RIVER_stones_%d" % n, me)
-    if LINE is not None:                                     # the site file has no deep line yet; this sheet replaces its river bed
+    if LINE is not None:                                     # this sheet with its mortar replaces the river bed of the site file
         for o in [o for o in bpy.data.objects if o.name.startswith("SITE_riverbed")]:
             bpy.data.objects.remove(o)
-        for o in [o for o in bpy.data.objects if o.name.startswith("SITE_ground")]:      # the earth below the concrete goes down with the deep line
+        for o in [o for o in bpy.data.objects if o.name.startswith("SITE_ground") and not CUT]:      # site file 27b: the earth below the concrete goes down with the deep line (28c has it)
             for q in o.data.vertices:
                 if q.co.z < -.2:
                     q.co.z -= 1
+    if CUT:                                                  # the mortar's own cut face, between the concrete of the pack and the bed
+        k = np.flatnonzero(B[0] > concrete(gx) - dig(gx, 0 * gx) + .001)
+        V = np.array([[(gx[i], .002, float(concrete(gx[i]) - dig(gx[i], 0.0)) - .01), (gx[i], .002, float(B[0, i]))] for i in k]).reshape(-1, 3)
+        F = np.array([(2 * a, 2 * a + 2, 2 * a + 3, 2 * a + 1) for a in range(len(k) - 1) if k[a + 1] == k[a] + 1])
+        if len(F):
+            me = mesh(bpy, "river_mortar", V, F, smooth=False)
+            me.materials.append(g["surf"]("concrete")); put("RIVER_mortar", me)
     me = bed_sheet(bpy, B)
     me.uv_layers[0].data.foreach_set("uv", metres(me, 1.8 * LT.ORBX[g.get("BED_ROLE", "riverbed")][1]).ravel())
     me.materials.append(wetted(g, g["surf"](g.get("BED_ROLE", "riverbed")), PIC, SWITCH, "bed")); put("RIVER_bed", me)
@@ -732,11 +762,11 @@ def river(g, pockets, cache, eye=(14.0, 1.0), look="all", near=6.0, faces=(3200,
     drift = .20 + .80 * sst(-.1, 1.2, noise(91, .8, stretch=1.7))
     near_ = lambda a, d: (eye[0] + d * math.cos(a), eye[1] + d * math.sin(a), False)
     spots = [near_(r.uniform(0, 6.283), 11 * r.uniform() ** .6) for _ in range(int(pebbles * 600))]            # loose pebbles near the eye, 1 to 13 cm, in drifts
-    spots += [(r.uniform(TOP, FOOT + .2), r.uniform(.1, 21), True) for _ in range(int(pebbles * 900))]       # and closer together between the stones of the whole ramp, so that no bare mortar shows
+    spots += [(r.uniform(TOP, FOOT + .2), r.uniform(SPAN[0] + .1, SPAN[1] - .5), True) for _ in range(int(pebbles * 900 * (SPAN[1] - SPAN[0]) / 21.5))]       # and closer together between the stones of the whole ramp, so that no bare mortar shows
     tiny = len(spots)
     spots += [near_(r.uniform(0, 6.283), 8 * r.uniform() ** .6) for _ in range(int(pebbles * 500))]              # and gravel of 1 to 3 cm in the same drifts
     for q, (x, y, ramp) in enumerate(spots):
-        if not (.1 < y < (21 if ramp else 19) and X0 < x < -X0):
+        if not (SPAN[0] + .1 < y < (SPAN[1] - .5 if ramp else min(19, SPAN[1])) and X0 < x < -X0):
             continue
         j, i = int((y - Y0) / DX), int((x - X0) / DX)
         wet = h[j, i] > .004
