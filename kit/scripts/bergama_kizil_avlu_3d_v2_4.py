@@ -307,7 +307,9 @@ def towers():
             if r1 > h + 0.15 and z1 - z0 > 0.05:
                 solid(g, cir(c, r1 - 0.03), z0, z1, "stone_d", [cir(ci, h)] if h else [])
             a, b = poly(cir(c, r0)), poly(cir(c, r1))
+            g.soft = True
             g.loft(a, z0, b, z1, "dome")
+            g.soft = False
         if s < 0:
             o = sv(c)
             g.rev(o, [(2.05, 86.70), (2.05, 88.60)], "glass", 8, 22.5)            # eight sides, 4.00 m wide

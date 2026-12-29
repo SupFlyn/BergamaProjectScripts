@@ -418,11 +418,11 @@ def uck():
     W, PAR, M = 5.07, 0.50, 23.8                                                            # SURVEY width 5.53 to 4.61, mean; PHOTO low parapet
     TOP = [(0.0, -0.30), (8.0, 0.90 - 0.15 * 4.1 + 0.30), (12.1, 0.92), (18.0, 1.10), (M, 1.0), (34.0, 0.0), (d, -1.60)]       # PHOTO; east ramp 15 % PUB
     arcs = [half(12.1, 4.10, -0.05 - 4.10), half(M, 4.75, -4.75), half(34.0, 2.85, -0.95 - 2.85)]                          # PUB 9.50, PHOTO 8.2 and 5.7
-    g, at = span(m, "UCK", p, u, W, 0.0, d, -10.0, arcs, TOP, PAR, ring=0.6, thick=0.45)
+    g, at = span(m, "UCK", p, u, W, 0.0, d, -10.0, arcs, TOP, PAR, ring=0.45, thick=0.45)
     for nme, a0, a1, w1 in (("NE", 12.1 + 4.10, M - 4.75, 3.2), ("SW", M + 4.75, 34.0 - 2.85, 2.8)):
         c = (a0 + a1) / 2
         m.prism("PIER-COURSE-%s" % nme, [at(c - w1 / 2, -0.15), at(c + w1 / 2, -0.15), at(c + w1 / 2, W + 0.15), at(c - w1 / 2, W + 0.15)], -4.40, -4.10, "trim")
-        for k, (r, z) in enumerate(((1.65, -6.2), (1.40, -4.40))):                          # PHOTO low stepped rounded upstream ends (size ASSUMED)
+        for k, (r, z) in enumerate((((a1 - a0) / 2, -6.2), ((a1 - a0) / 2 - 0.25, -4.40))):        # PHOTO low stepped rounded upstream ends, as wide as the pier
             o = [at(c - r * math.cos(math.pi * i / 12), -r * math.sin(math.pi * i / 12)) for i in range(13)]
             m.prism("PIER-END-%s-%d" % (nme, k + 1), o if H._area(o) > 0 else o[::-1], -10.0, z, "bridge")
     m.part("UCK-DETAIL", g)
@@ -477,8 +477,11 @@ def hhh():
         w("HOT", x0, x1, 14.7, 0.80, [arch(c - x0, 0.80, 0.0, 1.9, "pointed")])
         w("REAR-1", x0, c - 2.35, 19.15, 0.55)
         w("REAR-2", c + 2.35, x1, 19.15, 0.55)
-        w("WARM-1", x0, c - 2.35, 13.1, 0.45)
-        w("WARM-2", c + 2.35, x1, 13.1, 0.45)
+        if n == "N":                                     # one wall across the middle wall, or Archicad leaves a hole there
+            w("WARM-1", x0, c - 2.35, 13.1, 0.45)
+            w("WARM-2", c + 2.35, 16.25 - 2.35, 13.1, 0.45)
+        else:
+            w("WARM-2", c + 2.35, x1, 13.1, 0.45)
         for k, dx in ((1, -1.7), (2, 1.7)):
             m.wall("WALL-%s-CELL-%d" % (n, k), P(c + dx + 0.22, 19.9), P(c + dx + 0.22, 22.6), B, 3.4, 0.45, "plain")
     dm = []
@@ -530,6 +533,7 @@ def hhh():
         g.flat(octa(o, ey, 5.22), 7.15, 0.15, "brick", ring(0))
         g.flat(octa(o, ey, 5.35), 7.30, 0.10, "tile", ring(0))
         prev, zp = octa(o, ey, 5.35), 7.40
+        g.soft = True
         for i in range(1, 9):                                                               # eight-sided tiled cover
             t = i / 8.0
             z = 7.40 + 3.5 * math.sin(t * math.pi / 2)
@@ -537,6 +541,7 @@ def hhh():
             cur = octa(o, ey, h)
             g.loft(prev, zp, cur, z, "tile")
             prev, zp = cur, z
+        g.soft = False
         ln = octa(o, ey, 0.80)
         for i in range(8):
             p_, q_ = ln[i], ln[(i + 1) % 8]

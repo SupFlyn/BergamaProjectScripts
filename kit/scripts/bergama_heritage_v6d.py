@@ -146,11 +146,14 @@ class G(object):
         for i in range(n):
             j = (i + 1) % n
             A, B, C, D = a[i], a[j], b[j], b[i]
-            for tri in (((A, za), (B, za), (C, zb)), ((A, za), (C, zb), (D, zb))):
+            for tri, vis in ((((A, za), (B, za), (C, zb)), (0, 1, 0)), (((A, za), (C, zb), (D, zb)), (0, 0, 1))):
                 pts = [(q[0] - self.o[0], q[1] - self.o[1], z) for q, z in tri]
                 if max(math.dist(pts[0], pts[1]), 0) < 1e-3 or math.dist(pts[1], pts[2]) < 1e-3 or math.dist(pts[0], pts[2]) < 1e-3:
                     continue
-                self.s.append("PLANE 3, " + ", ".join("%.3f, %.3f, %.3f" % p for p in pts))
+                if self.soft:                            # only the ridges between the faces are drawn
+                    self.s.append("PLANE_ 3, " + ", ".join("%.3f, %.3f, %.3f, %d" % (p + (v,)) for p, v in zip(pts, vis)))
+                else:
+                    self.s.append("PLANE 3, " + ", ".join("%.3f, %.3f, %.3f" % p for p in pts))
                 self.n += 1
 
     # ---- parts seen on the photos
