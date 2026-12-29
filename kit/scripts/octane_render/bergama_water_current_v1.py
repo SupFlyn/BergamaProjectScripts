@@ -24,14 +24,14 @@ def field(rocks,size,n,direction,seed=5,swirls=26,wet=None):
     """unit-ish velocity on n x n: along direction, round every rock (doublet), with slow swirls behind rocks and at random"""
     g=((np.arange(n)+.5)/n-.5)*size;X,Y=np.meshgrid(g,g)
     dx,dy=direction
-    psi=noise(seed,1.5,6,size,n)*.16+noise(seed+1,.5,1.6,size,n)*.030      # stream function: meanders
+    psi=noise(seed,1.5,6,size,n)*.24+noise(seed+1,.5,1.6,size,n)*.030      # stream function: meanders
     r=np.random.default_rng(seed)
     V=[]
     for x,y,L in rocks:
         for s in (1,-1):
             d=r.uniform(.8,1.8)*L; V.append((x+dx*d-dy*s*.35*L,y+dy*d+dx*s*.35*L,.5*L,s*.10*L))
     for _ in range(swirls):
-        V.append((*r.uniform(-size/2,size/2,2),r.uniform(.18,.55),r.choice((-1,1))*r.uniform(.04,.13)))
+        V.append((*r.uniform(-size/2,size/2,2),r.uniform(.25,.80),r.choice((-1,1))*r.uniform(.08,.24)))
     for x,y,a,k in V:
         psi+=k*np.exp(-((X-x)**2+(Y-y)**2)/(2*a*a))
     across=X*-dy+Y*dx
@@ -74,10 +74,10 @@ def surface(rocks,size,n,direction,P):
     unit=lambda h:h/np.hypot(*np.gradient(h,size/h.shape[0])).std()
     a=unit(lic(noise(21,.10,.40,size,m),u,v,size,P['len'],.05))      # soft lines of current, short
     b=unit(lic(noise(22,.5,1.6,size,m),u,v,size,1.2,.08))            # wide folds
-    live=sst(-1.0,1.3,lic(noise(23,.9,3.0,size,m),u,v,size,1.2,.1)*.8+noise(25,.3,1.2,size,m)*.45)
+    live=sst(-.5,1.6,lic(noise(23,.9,3.0,size,m),u,v,size,1.2,.1)*.8+noise(25,.3,1.2,size,m)*.45)
     live=up(live.astype(np.float32),n)
     rip=unit(noise(24,.08,.30,size,n))                        # finer ripples: normal picture of the water
-    h=P['thread']*up(a,n)*(.4+.6*live)+P['band']*up(b,n)+P['ripple']*rip*(.18+.82*live)
+    h=P['thread']*up(a,n)*(.10+.90*live)+P['band']*up(b*(.25+.75*sst(-.9,1.1,noise(27,2.0,6.0,size,m))),n)+P['ripple']*rip*(.18+.82*live)
     g=((np.arange(n)+.5)/n-.5)*size;dx,dy=direction
     for x,y,L in rocks:                                     # broken water behind a rock, a small pillow before it; only the window round the rock
         i0,i1=(int(np.clip((c+size/2)/size*n,0,n)) for c in (x-5*L,x+5*L));j0,j1=(int(np.clip((c+size/2)/size*n,0,n)) for c in (y-5*L,y+5*L))
