@@ -26,15 +26,15 @@ SET = {  # group -> (share of the picture's light, colour in kelvin or linear co
 }
 SET["river_section"] = SET["river_section_near"] = {"ref": "", "wb": 6000.0, "bright": 0.24, "groups": {"sun": (0.55, 5000.0), "sky": (0.40, (1.0, 1.0, 1.0)), "seen": (0.05, (1.0, 1.0, 1.0))}}
 SET["river_test"] = SET["river_test_near"] = {"ref": "", "wb": 6000.0, "bright": 0.24, "groups": {"sun": (0.50, 5000.0), "sky": (0.28, (1.0, 1.0, 1.0)), "seen": (0.36, (1.0, 1.0, 1.0))}}      # river water test, look and mode in one word: all_test
-SET.setdefault(VIEW, dict(SET["n6_yard"]))                  # outdoor places without values of their own
 SET["river_winter"] = dict(SET["river_test"], bright=0.17)      # more dark water in the picture, else the steps turn white
-for _q in ("begum_lounge", "begum_cafe", "hub_hall_lib", "hub_read", "hub_cafe", "hub_lounge", "begum_carpet"):      # rooms of bergama_octane_rooms_v1.py: the light of the cafe
-    SET[_q] = dict(SET["n6_cafe_lib"])
-SET["begum_rest"] = {"ref": "", "wb": 3900.0, "bright": 0.24, "contrast": 1.06, "leaf": 0.76, "groups": {"lamps": (0.50, 2900.0), "fill": (0.28, 3100.0), "sky": (0.08, (0.85, 0.95, 1.05)), "seen": (0.14, (1.0, 1.0, 1.0))}}      # evening, lamps on
-SET["cafe_evening_n6"] = SET["hub_read_evening"] = dict(SET["begum_rest"])
 SET["river_evening"] = SET["river_evening_high"] = {"ref": "", "wb": 5400.0, "bright": 0.15, "groups": {"sun": (0.45, 3800.0), "sky": (0.20, (0.95, 1.0, 1.08)), "seen": (0.60, (1.0, 1.0, 1.0))}}
+for _q in ("begum_lounge","begum_cafe","hub_hall_lib","hub_read","hub_cafe"): SET[_q] = dict(SET["n6_cafe_lib"])
+SET["begum_rest"] = {"ref": "", "wb": 3900.0, "bright": 0.24, "contrast": 1.06, "leaf": 0.76, "groups": {"lamps": (0.50, 2900.0), "fill": (0.28, 3100.0), "sky": (0.08, (0.85, 0.95, 1.05)), "seen": (0.14, (1.0, 1.0, 1.0))}}
 for n in range(1, 7):
-    SET["node_N%d" % n] = dict(SET["river_section"])          # wide node views, same light as the river section
+    SET["node_N%d" % n] = dict(SET["river_section"])
+SET.setdefault(VIEW, dict(SET["n6_yard"]))                  # outdoor places without values of their own
+for _q in ("hub_lounge","begum_carpet"): SET[_q] = dict(SET["n6_cafe_lib"])
+for _q in ("cafe_evening_n6","hub_read_evening"): SET[_q] = dict(SET["begum_rest"])
 if os.path.isfile(os.path.join(os.path.dirname(os.path.abspath(__file__)), "outdoor_places_v1.json")):
     import json
     if VIEW == "n6_yard" or VIEW in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "outdoor_places_v1.json"))):
@@ -52,6 +52,10 @@ def kelvin(K):
 
 
 opt = dict(a.split("=") for a in sys.argv[3:])
+_f = lambda g: os.path.join(D, "%s_%s_%s.npy" % (VIEW, MODE, g))
+if os.path.isfile(_f("air")) and os.path.getmtime(_f("air")) > os.path.getmtime(_f("sky")):      # rays in the air (bergama_octane_effects_v1.py), rendered last; an older file belongs to another run
+    _l = "sun" if "sun" in SET["groups"] else "lamps"
+    SET = dict(SET, groups=dict(SET["groups"], air=(0.02 if _l == "sun" else 0.03, SET["groups"][_l][1])))
 s = cover = ref = None
 for g, (share, col) in sorted(SET["groups"].items(), key=lambda q: q[0] == "seen"):      # the visible sky last
     f = os.path.join(D, "%s_%s_%s.npy" % (VIEW, MODE, g))
@@ -102,6 +106,16 @@ if SET.get("leaf"):                                          # leaves and grass:
     k = np.clip((q - 1.08) / .10, 0, 1) * np.clip((s[..., 1] - s[..., 2]) / np.maximum(.3 * s[..., 1], 1e-9), 0, 1)
     a = np.sqrt(np.maximum(1.55 / np.maximum(q, 1e-9), 1)) ** k
     s = s * np.stack([a, 1 / a, np.where(s[..., 2] < .46 * s[..., 1], (.46 * s[..., 1] / np.maximum(s[..., 2], 1e-9)) ** (.6 * k), 1)], -1)
+if os.path.isfile(_f("mask")) and float(opt.get("pink", 1)) > 0:      # walls and wood from pink towards neutral warm; people, food and the outside keep their colour
+    k, k2 = (np.asarray(Image.fromarray(((np.load(_f("mask")) == q) * 255).astype(np.uint8)).resize((s.shape[1], s.shape[0]), Image.BILINEAR), float)[..., None] / 255 * float(opt.get("pink", 1)) for q in (1, 2))
+    c = s * kelvin(6500.0) / kelvin(SET["wb"])               # as the eye sees it after the white balance
+    r, g, b = (np.maximum(c[..., i], 1e-9) for i in range(3))
+    k = k + .8 * k2 * np.clip((3.5 - r / b) / 1.5, 0, 1)[..., None]      # white and grey clothes, cups, napkins go along, else they turn pink beside the neutral walls; skin and coloured clothes stay
+    up = np.maximum((1 + .12 * np.log(np.clip(r / b, 1, 8))) * np.sqrt(r * b) / g, 1) ** .9
+    n = s * np.stack([np.ones_like(up), up, np.ones_like(up)], -1)
+    n *= ((s @ Y) / np.maximum(n @ Y, 1e-9))[..., None]      # same brightness
+    s = s * (1 - k) + n * k
+    print("pink taken out on %.0f %% of the picture, green up by %.2f in the middle" % (100 * k.mean(), np.median(up[k[..., 0] > .5]) if (k > .5).any() else 1))
 L = np.exp(np.log(np.maximum((s if ref is None else ref) @ Y, 1e-6)).mean())
 s *= float(opt.get("bright", SET["bright"])) / L
 h, w = s.shape[:2]

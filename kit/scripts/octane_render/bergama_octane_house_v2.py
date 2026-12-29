@@ -537,6 +537,33 @@ def real_surroundings(J, eye):
     green(eye)
 
 
+EFFECTS = {"noise": 1, "floor": 1, "thin": 1, "air": 1, "specks": 1, "blur": 1, "mask": 1}      # Aras 29 Dec: "Apply these to all renders"; a view switches one off with effects={"air": 0}
+
+
+def effects(J, sc):
+    """values of the effects of bergama_octane_effects_v1.py for a room; all of them choices, not measurements"""
+    import bergama_octane_effects_v1 as FX
+    on = dict(EFFECTS, **V.get("effects", {}))
+    room = next(r for r in J["rooms"] if r["name"] == V["hall"])
+    poly, z = [tuple(p[:2]) for p in room["poly"]], (room["z0"], room["z1"])
+    name = lambda *R: "^(%s)$" % "|".join(re.escape(MATS[r].name) for r in R if r in MATS)
+    day, D = bool(V.get("sun")), None
+    if day:
+        a, el = (math.radians(q) for q in V["sun"])
+        D = (math.sin(a) * math.cos(el), math.cos(a) * math.cos(el), math.sin(el))
+    sc.render.resolution_x, sc.render.resolution_y = W, HT
+    step = [q for q in V["walk"] if len(q) > 3 and (q[3].startswith("hg_") or q[3] == "job_caf_guest")]      # who really walks: not the waitress at the table, not people who stand and talk
+    move = [(o, (math.cos(math.radians(q[2])), math.sin(math.radians(q[2])), 0), 1.2) for q in step for o in sc.objects if o.name.startswith("person_") and math.hypot(o.location.x - q[0], o.location.y - q[1]) < .01]
+    E = {"floor": dict(names=name("in_floor"), rough=.26, relief=.20),
+         "noise": [dict(names=name("in_floor", "in_plaster", "in_ceiling"), size=2.0, colour=.04, rough=.06), dict(names=name("dark", "white", "fabric", "leather"), size=.6, rough=.05)],
+         "thin": dict(leaves=r"cgx_60|Leaf|leaf|bq_|tree", shades="35_49_0[12]" if V.get("lamps_on") else None, light=.35),
+         "specks": dict(number=300, size=(.0005, .0015), distance=(1.5, 9.0), poly=poly, z=z, **(dict(sun=D) if day else dict(lamps=[(x, y, Z0 + 2.1) for x, y in V["lamps"]], near=1.3))),
+         "blur": dict(objects=move, shutter=1 / 60) if move else None,
+         "mask": dict(path=os.path.join(OUT, "%s_%s_mask.npy" % (VIEW, MODE)), keep=r"^(person_|set_|food|bread|open_book|books|cgx_60|places_|p_)", tone=r"in_|orbx|cgx_(35|68|78|80|99)|lighter|wood|oak"),
+         "air": dict(mode="room", per_m=.02, radius=60.0, poly=poly, z=z, light="sun" if day else "lamps") if day or "lamps" in SOCK else None}
+    return FX.apply(sc, {k: v for k, v in E.items() if on.get(k)}, log)
+
+
 def main():
     global Z0, BL, LIB
     os.makedirs(OUT, exist_ok=True)
@@ -575,6 +602,7 @@ def main():
     for L in SOCK.values():
         for q, v in L:
             q.default_value = v
+    fx = effects(J, sc)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, VIEW + ".blend"))
     if MODE == "build":
         return
@@ -583,6 +611,11 @@ def main():
             for q, v in L:
                 q.default_value = v if h == g else 0.0
         R.raw(sc, os.path.join(OUT, "%s_%s_%s" % (VIEW, MODE, g)), W, HT, SPP, k, True, log)
+    if fx.E.get("air"):                                     # the light in the air, last: its strength is set in the tone step
+        for h, L in SOCK.items():
+            for q, v in L:
+                q.default_value = v if h == fx.E["air"]["light"] else 0.0
+        fx.air_group(lambda: R.raw(sc, os.path.join(OUT, "%s_%s_air" % (VIEW, MODE)), W, HT, 2 * SPP, k, True, log))
 
 
 try:
