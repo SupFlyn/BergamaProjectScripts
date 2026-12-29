@@ -81,7 +81,7 @@ def around_whole(r):
     """evening view: the river goes on upstream (the same piece again: it ends as it begins), lawn and trees outside the pack; a gap in the trees before the sun"""
     for o in [o for o in bpy.data.objects if o.name.startswith("RIVER_")]:
         for n in (1, 2):
-            q = o.copy(); q.location = (-52.0 * n, 3.6 * (n - 1), RP.DROP * n)      # the second one stands aside, else both low channels lie in one line; q.name = "%s_up%d" % (o.name, n)
+            q = o.copy(); q.location = (-52.0 * n, 3.6 * (n - 1), RP.DROP * n); q.name = "%s_up%d" % (o.name, n)      # the second one stands aside, else both low channels lie in one line
             bpy.context.scene.collection.objects.link(q)
     P = [(-134, -30, 2.6), (-134, 30, 2.6), (-260, 30, 3.4), (-260, -30, 3.4), (-260, -260, 7), (26, -260, 7), (26, -40, 4.3), (-90, -40, 4.3), (-90, -21, 2.2), (-260, -21, 3), (-260, 23, 3), (-90, 23, 2.4), (-90, 42, 5), (26, 42, 5), (26, 200, 8), (-260, 200, 8)]
     F = [(0, 1, 2, 3), (4, 5, 6, 7), (4, 7, 8, 9), (10, 11, 12, 15), (12, 13, 14, 15)]

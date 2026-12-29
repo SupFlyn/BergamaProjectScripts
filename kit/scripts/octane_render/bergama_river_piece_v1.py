@@ -454,7 +454,7 @@ def stone_water(places, E, Z, B, h, u, v, log=print):
     -> relief of the standing waves in metres, foam source 0 to 1.3, seconds that foam lives, how restless the water is 0 to 1"""
     W, A, A2, T = (np.zeros_like(h) for _ in range(4))
     life, sp, kind = np.full_like(h, .3), np.hypot(u, v), [0, 0, 0, 0]
-    us, vs = soft(u, 3), soft(v, 3)
+    us, vs, fray = soft(u, 3), soft(v, 3), noise(91, .14) + .6 * noise(92, .05)
     for x, y, L, _ in places:
         j, i, n = int((y - Y0) / DX), int((x - X0) / DX), max(2, int(.36 * L / DX))
         m = int((1.5 * L + 1.6) / DX)
@@ -483,15 +483,18 @@ def stone_water(places, E, Z, B, h, u, v, log=print):
         W[b] += high * np.cos(2 * math.pi * (q / lam - .5)) * np.exp(-np.maximum(q, 0) / (1.3 * lam)) * sst(-.05, .12 * lam + .02, q) * np.exp(-(C / (wide + .18 * np.maximum(S, 0))) ** 2)
         if hard > .03:
             far = .15 * L + (1.2 * L if out else 2.2 * d2)   # the roller
+            C, S1 = C * (1 + .30 * fray[b]), S + .10 * L * fray[b]                # torn outline, no even band
             edge = np.exp(-((np.abs(C) - (1.05 * wide if out else 0)) / (.10 if out else wide * .80)) ** 4)
-            new = 1.3 * hard * edge * sst(-.02 if out else .06 * L, .18 * L + .03, S) * sst(far, .45 * far, S)
+            new = 1.3 * hard * edge * sst(-.02 if out else .16 * L, .30 * L + .03, S1) * sst(far, .30 * far, S1)
+            if not out:                                      # the water falls off the stone, then rises in a roller: stone, drop, foam in this order
+                W[b] += hard * min(step, .10) * np.exp(-(C / wide) ** 4) * (.38 * np.exp(-((S - .22 * L - .5 * far) / (.32 * far)) ** 2) - .50 * np.exp(-((S - .22 * L) / (.13 * L + .02)) ** 2))
             on = new > A[b]
             A[b] = np.where(on, new, A[b]); life[b] = np.where(on & (new > .02), .22 + 1.0 * hard, life[b])
         T[b] = np.maximum(T[b], float(sst(.4, 1.3, Fr if not out else 1.2 * U)) * np.exp(-(C / (wide * 1.3 + .15 * np.maximum(S, 0))) ** 2) * sst(-.4 * L, 0, S) * np.exp(-np.maximum(S, 0) / (1.2 * L + 3 * step)))
         kind[3 if hard > .15 and not out else 2 if high > .004 else 1] += 1
     log("stones and water: %d break into foam, %d carry standing waves, %d only bend the surface, %d lie in slow water" % (kind[3], kind[2], kind[1], kind[0]))
     ok = (h > .006).astype(np.float32)
-    return (np.clip(W, -.03, .04) * sst(.02, .08, h)).astype(np.float32), (A * ok).astype(np.float32), life.astype(np.float32), T.astype(np.float32)
+    return (np.clip(W, -.055, .05) * sst(.02, .08, h)).astype(np.float32), (A * ok).astype(np.float32), life.astype(np.float32), T.astype(np.float32)
 
 
 def foam(h, u, v, src, life, seed=40):
@@ -709,33 +712,44 @@ def water_material(g, SWITCH):
     return m, s
 
 
-def foam_lace(n=2048):
-    """2 m of foam that repeat: round holes torn into it, 1 to 5 cm, and bubbles of 5 to 12 mm; version 13 was smooth like a photo with a long exposure"""
-    y, x = np.mgrid[0:n, 0:n].astype(np.float32) * (2 / n)   # numpy only: Blender's Python has no scipy
-    wx, wy = .010 * noise(64, .05, (n, n), 2 / n), .010 * noise(65, .05, (n, n), 2 / n)
+def foam_lace(cover, k=4):
+    """the foam as a fine picture, 6 mm a point: closed where it is young, then holes of 1 to 5 cm open wider and wider until only threads are left.  One even white looked like brush strokes (version 14).  numpy only: Blender's Python has no scipy"""
+    j, i = np.nonzero(soft(cover, 1) > .015)
+    d = (np.arange(k) + .5) / k
+    y, x = ((j[:, None, None] + d[None, :, None]) + 0 * d[None, None, :]).ravel(), ((i[:, None, None] + d[None, None, :]) + 0 * d[None, :, None]).ravel()      # in squares
 
-    def wall(cx, cy, seed, x, y):                           # cx by cy bubbles that repeat; 0 on the skin between two, larger towards the middle of one
-        P = np.random.default_rng(seed).uniform(0, 1, (cy, cx, 2)).astype(np.float32)
-        u, v = x * cx / 2, y * cy / 2
+    def at(A):
+        a, b = np.clip(y - .5, 0, A.shape[0] - 1.001), np.clip(x - .5, 0, A.shape[1] - 1.001)
+        p, q = a.astype(int), b.astype(int)
+        f, g_ = (a % 1).astype(np.float32), (b % 1).astype(np.float32)
+        return (A[p, q] * (1 - g_) + A[p, q + 1] * g_) * (1 - f) + (A[p + 1, q] * (1 - g_) + A[p + 1, q + 1] * g_) * f
+
+    def wall(size, seed, x, y, n=211):                      # bubbles of about `size` metres; 0 on the skin between two, larger towards the middle of one
+        P = np.random.default_rng(seed).uniform(0, 1, (n, n, 2)).astype(np.float32)
+        u, v = x * DX / size, y * DX / size
         iu, iv = np.floor(u).astype(int), np.floor(v).astype(int)
         a, b = np.full(u.shape, 9., np.float32), np.full(u.shape, 9., np.float32)
         for dj in (-1, 0, 1):
             for di in (-1, 0, 1):
-                q = P[(iv + dj) % cy, (iu + di) % cx]
+                q = P[(iv + dj) % n, (iu + di) % n]
                 d = np.hypot(iu + di + q[..., 0] - u, iv + dj + q[..., 1] - v)
                 b = np.where(d < a, a, np.minimum(b, d)); a = np.minimum(a, d)
         return b - a
-    big = 1 - sst(.12, .62, wall(48, 71, 66, x + wx, y + wy) + .16 * noise(67, .12, (n, n), 2 / n))      # holes a little longer along the river
-    small = 1 - sst(.10, .70, wall(205, 205, 68, x, y))
-    return np.clip((.22 + .78 * big) * (.50 + .50 * small), 0, 1)
+    c = .60 * np.clip(at(cover), 0, 1) * (1 + .30 * at(noise(69, .09)))      # never closed: a lid of white looked like snow
+    wx, wy = .5 * at(noise(64, .06)), .5 * at(noise(65, .06))
+    big = wall(.042, 66, (x + wx) / 1.4, y + wy) + .10 * at(noise(67, .10))
+    small = wall(.014, 68, x, y)
+    o = (1 - sst(.02 + .85 * c, .20 + 1.0 * c, big)) * (.62 + .38 * (1 - sst(.10, .70, small))) * (.42 + .80 * c) * sst(.01, .10, c)
+    out = np.zeros((NY * k, NX * k), np.float32)
+    out[(y * k).astype(int), (x * k).astype(int)] = o
+    return out
 
 
 def foam_material(g, cover, name="foam", white=(.77, .80, .80), top=.95):
     m, nt, u = g["BL"]["tree"]("river_" + name)
     u.inputs["Albedo"].default_value, u.inputs["Roughness"].default_value = white, .45
-    k = nt.nodes.new("OctaneMultiplyTexture")
-    nt.links.new(tex(g, nt, picture(g, name, cover * top)), k.inputs["Texture 1"]); nt.links.new(tex(g, nt, picture(g, name + "_lace", foam_lace() if name == "foam" else np.full((8, 8), .9)), 2), k.inputs["Texture 2"])
-    nt.links.new(k.outputs[0], u.inputs["Opacity"])
+    a = foam_lace(cover) if name == "foam" else cover
+    nt.links.new(tex(g, nt, picture(g, name, a * top), grey=True), u.inputs["Opacity"])
     return m
 
 
@@ -804,6 +818,8 @@ def river(g, pockets, cache, eye=(14.0, 1.0), look="all", near=6.0, faces=(3200,
     E0 = surface(h, Z)
     stand, src, life, stir = stone_water([q for q in PL if not at_bank(q[0], q[1])], E0, Z, B, h, u, v, log)
     E = E0 + ripples(h, u, v, stir=.30 + .85 * stir) + stand      # restless only around and behind the stones that cause it
+    f, cloud = foam(h, u, v, src, life)
+    E = E + (soft(f, 1) * (.010 * noise(93, .075) + .005 * noise(94, .03))).astype(np.float32)      # bubbling water under the foam is lumpy
     SWITCH, PIC = [], {}
     for k in ("clean", "aged"):
         for what, tint in TINT.items():
@@ -838,7 +854,6 @@ def river(g, pockets, cache, eye=(14.0, 1.0), look="all", near=6.0, faces=(3200,
     me = water_sheet(bpy, E, Z, eye=eye, near=near)
     me.uv_layers.new(name="UV2").data.foreach_set("uv", metres(me).ravel())
     me.materials.append(m); w = put("RIVER_water", me)
-    f, cloud = foam(h, u, v, src, life)
     me = sheet_part(bpy, "river_cloud", np.maximum(E - .035, Z + .004), soft(cloud, 2) > .02, 0)      # air bubbles under the surface: a soft pale cloud, seen through the water
     me.uv_layers.new(name="UV2").data.foreach_set("uv", metres(me).ravel())
     me.materials.append(foam_material(g, cloud, "cloud", (.58, .66, .65), .60)); cl = put("RIVER_cloud", me)
