@@ -663,16 +663,22 @@ def water_material(g, SWITCH):
 
 def foam_lace(n=2048):
     """2 m of foam that repeat: round holes torn into it, 1 to 5 cm, and bubbles of 5 to 12 mm; version 13 was smooth like a photo with a long exposure"""
-    from scipy.spatial import cKDTree
-    y, x = np.mgrid[0:n, 0:n] * (2 / n)
+    y, x = np.mgrid[0:n, 0:n].astype(np.float32) * (2 / n)   # numpy only: Blender's Python has no scipy
     wx, wy = .010 * noise(64, .05, (n, n), 2 / n), .010 * noise(65, .05, (n, n), 2 / n)
-    at = np.c_[(x + wx).ravel() / 1.5 % (2 / 1.5) , (y + wy).ravel() % 2]          # holes a little longer along the river
-    def wall(count, seed, box, q):                          # 1 on the skin between two bubbles, 0 in the middle of one
-        P = np.random.default_rng(seed).uniform(0, 1, (count, 2)) * box
-        d = cKDTree(P, boxsize=box).query(q, k=2, workers=-1)[0]
-        return ((d[:, 1] - d[:, 0]) / math.sqrt(box[0] * box[1] / count)).reshape(n, n)
-    big = 1 - sst(.12, .62, wall(3400, 66, (2 / 1.5, 2.), at) + .16 * noise(67, .12, (n, n), 2 / n))
-    small = 1 - sst(.10, .70, wall(42000, 68, (2., 2.), np.c_[x.ravel(), y.ravel()]))
+
+    def wall(cx, cy, seed, x, y):                           # cx by cy bubbles that repeat; 0 on the skin between two, larger towards the middle of one
+        P = np.random.default_rng(seed).uniform(0, 1, (cy, cx, 2)).astype(np.float32)
+        u, v = x * cx / 2, y * cy / 2
+        iu, iv = np.floor(u).astype(int), np.floor(v).astype(int)
+        a, b = np.full(u.shape, 9., np.float32), np.full(u.shape, 9., np.float32)
+        for dj in (-1, 0, 1):
+            for di in (-1, 0, 1):
+                q = P[(iv + dj) % cy, (iu + di) % cx]
+                d = np.hypot(iu + di + q[..., 0] - u, iv + dj + q[..., 1] - v)
+                b = np.where(d < a, a, np.minimum(b, d)); a = np.minimum(a, d)
+        return b - a
+    big = 1 - sst(.12, .62, wall(48, 71, 66, x + wx, y + wy) + .16 * noise(67, .12, (n, n), 2 / n))      # holes a little longer along the river
+    small = 1 - sst(.10, .70, wall(205, 205, 68, x, y))
     return np.clip((.22 + .78 * big) * (.50 + .50 * small), 0, 1)
 
 
