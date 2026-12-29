@@ -470,7 +470,7 @@ def foam(h, u, v, seed=40, life=1.1):
     lumps = .6 * noise(seed + 3, .09) + .4 * noise(seed + 4, .035)
     age = np.clip(age / .5, 0, 1)
     c = f * (1 + (.45 + .5 * age) * thread + .30 * lumps * (1 - age))
-    film = sst(.14, 1.15, c) * (h > .003)
+    film = sst(.18, 1.05, c) * (h > .003)
     return soft(film.astype(np.float32), .5), np.clip(soft(np.minimum(a * 1.2 + .25 * f, 1.2), 3), 0, 1) * sst(.03, .10, h)
 
 
@@ -661,13 +661,26 @@ def water_material(g, SWITCH):
     return m, s
 
 
+def foam_lace(n=2048):
+    """2 m of foam that repeat: round holes torn into it, 1 to 5 cm, and bubbles of 5 to 12 mm; version 13 was smooth like a photo with a long exposure"""
+    from scipy.spatial import cKDTree
+    y, x = np.mgrid[0:n, 0:n] * (2 / n)
+    wx, wy = .010 * noise(64, .05, (n, n), 2 / n), .010 * noise(65, .05, (n, n), 2 / n)
+    at = np.c_[(x + wx).ravel() / 1.5 % (2 / 1.5) , (y + wy).ravel() % 2]          # holes a little longer along the river
+    def wall(count, seed, box, q):                          # 1 on the skin between two bubbles, 0 in the middle of one
+        P = np.random.default_rng(seed).uniform(0, 1, (count, 2)) * box
+        d = cKDTree(P, boxsize=box).query(q, k=2, workers=-1)[0]
+        return ((d[:, 1] - d[:, 0]) / math.sqrt(box[0] * box[1] / count)).reshape(n, n)
+    big = 1 - sst(.12, .62, wall(3400, 66, (2 / 1.5, 2.), at) + .16 * noise(67, .12, (n, n), 2 / n))
+    small = 1 - sst(.10, .70, wall(42000, 68, (2., 2.), np.c_[x.ravel(), y.ravel()]))
+    return np.clip((.22 + .78 * big) * (.50 + .50 * small), 0, 1)
+
+
 def foam_material(g, cover, name="foam", white=(.77, .80, .80), top=.95):
     m, nt, u = g["BL"]["tree"]("river_" + name)
     u.inputs["Albedo"].default_value, u.inputs["Roughness"].default_value = white, .45
-    n = 1024                                                # fine bubbles in threads along the river, 2 m that repeat
-    lace = sst(-1.3, 1.5, .6 * noise(61, .012, (n, n), 2 / n, 4) + .5 * noise(62, .006, (n, n), 2 / n) + .5 * noise(63, .05, (n, n), 2 / n, 3))
     k = nt.nodes.new("OctaneMultiplyTexture")
-    nt.links.new(tex(g, nt, picture(g, name, cover * top)), k.inputs["Texture 1"]); nt.links.new(tex(g, nt, picture(g, name + "_lace", .25 + .75 * lace if name == "foam" else .8 + .2 * lace), 2), k.inputs["Texture 2"])
+    nt.links.new(tex(g, nt, picture(g, name, cover * top)), k.inputs["Texture 1"]); nt.links.new(tex(g, nt, picture(g, name + "_lace", foam_lace() if name == "foam" else np.full((8, 8), .9)), 2), k.inputs["Texture 2"])
     nt.links.new(k.outputs[0], u.inputs["Opacity"])
     return m
 
