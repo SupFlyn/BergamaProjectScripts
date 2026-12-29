@@ -483,7 +483,9 @@ def main2():
         r = nt.nodes.new("OctaneRGBColor")
         r.a_value = tuple(x / top_ for x in c)
         nt.links.new(r.outputs[0], s.inputs[nm])
-    s.inputs["Density"].default_value, s.inputs["Invert absorption"].default_value = top_, False
+    even = float(np.clip(.30 / max(-np.median(Z[Z < -.02]), .05), .5, 1.5))      # look choice: every block as clear as the natural bank (30 cm); at 40 cm the same water came out much darker (29 Dec)
+    s.inputs["Density"].default_value, s.inputs["Invert absorption"].default_value = top_ * even, False
+    log("water density x %.2f" % even)
     log("recipe: " + json.dumps(RECIPE))
     nt.links.new(s.outputs[0], u.inputs["Medium"])
     w = body(h, Z, m)
