@@ -312,6 +312,9 @@ for P, high, u, n, d in faces:
     count += courses(P.intersection(box(x0, LOW, x1, z1)).difference(unary_union(rings).buffer(.004)) if rings else P.intersection(box(x0, LOW, x1, z1)), frame)
 top = T[(nn[:, 2] > .99) & (T[:, :, 2].min(1) > road + .5)]
 for q in polys(unary_union([Polygon(t[:, :2]).buffer(1e-3) for t in top])) if len(top) else []:      # cap stones
+    if not q.buffer(-.6).is_empty:                          # wider than 1.2 m = the sloping road, not a parapet (Tabak bridge, 29 Dec: slabs lay across the whole road)
+        print("no cap stones on a surface of %.0f m2" % q.area)
+        continue
     m = q.minimum_rotated_rectangle.exterior.coords
     a, b, c = (np.array(m[i]) for i in range(3))
     a, b, c = (a, b, c) if np.linalg.norm(b - a) > np.linalg.norm(c - b) else (b, c, np.array(m[3]))
