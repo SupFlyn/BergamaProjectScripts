@@ -14,6 +14,7 @@ sys.path.insert(0, HERE)
 import bpy, bmesh, random, re
 from mathutils import Matrix
 import bergama_water_streaks_v1 as MARK
+import bergama_water_current_v1 as CU
 import bergama_library_table_v1 as LT
 import bergama_octane_library_v1 as LL
 import bergama_orbx_v1 as OX
@@ -31,11 +32,13 @@ VIEW["close"] = (.62, .70, .36, .36, 3840, 300)         # lawn seats: grass, edg
 RECIPE = dict(
     swallow=(1.65, .85, 1.00), scatter=(.035, .050, .051),       # light in the water per metre (red, green, blue): swallowed, scattered back; the same at every depth
     bed="84735E", bed_m=5.0,                                           # mean colour of the gravel inside the .orbx and width of its picture in metres (stones of about 25 mm); the water makes it darker and greener
-    lift=(1.25, 1.45, 1.75),                                   # factor on the finished bed colour (red, green, blue), may be above 1: at 84735E the bed stayed so dark that the water looked like mud (quay test, 29 Dec)
-    net=.24,                                                # light net of the sun on the bed: darkest share taken off
+    lift=(1.20, 1.30, 1.40),                                   # factor on the finished bed colour (red, green, blue), may be above 1: at 84735E the bed stayed so dark that the water looked like mud (quay test, 29 Dec)
+    current=dict(len=.45, thread=.050, band=.045, ripple=.060, wake=.07), fines=.035,      # steepness of the lines of current, wide folds, ripples, broken water behind rocks; ripples below 9 cm (Aras 29 Dec: "The effect itself is not realistic")
+    mounds=.12,                                             # the bed rises in soft banks by up to this, metres: light and dark water
+    net=.60,                                                # light net of the sun on the bed: darkest share taken off
     strip=(.40, 1.10),                                      # stony strip between water and grass, metres
-    pebbles=(40, 170), cobbles=(5.0, 22.0), rocks=48,           # stones per square metre far from and at the edge;  rocks 26 to 68 cm long, partly buried, that break the surface, whole block
-    sim=.45, calm=.03,                                      # share of the simulated waves, their short ripples blurred over this many metres
+    pebbles=(40, 170), cobbles=(8.0, 22.0), rocks=48,           # stones per square metre far from and at the edge;  rocks 26 to 68 cm long, partly buried, that break the surface, whole block
+    sim=.20, calm=.03,                                      # share of the simulated waves, their short ripples blurred over this many metres
     broad=.020, mid=.030, tail=.055, fine=.032,                       # mean steepness: broad pattern along the current, hand-wide ripples in patches, short tails behind rocks, ripples below 5 cm in the tails
     foam=.45,                                               # cover of the thin broken lines behind rocks
     wet=((.04, .20), (.08, .20), (.14, .18)))               # wet line in three layers: height above the water, cover
@@ -119,7 +122,7 @@ def shore(rel):
     return np.where(w, -D, D)
 
 
-def bed_skin(sc, D, w):
+def bed_skin(sc, D, w, sunlight):
     """gravel over bed, bank below the water and the stony strip beside it"""
     g = np.linspace(-12, 12, 601)
     X, Y = np.meshgrid(g, g)
@@ -147,9 +150,9 @@ def bed_skin(sc, D, w):
     if s is None:
         log("FLAG gravel: no colour picture found")
     else:                                                   # light net and large soft patches, laid over the maker's colour
-        net = np.exp(-(MARK.grain(41, .16, 2048) / .28) ** 2) * .6 + np.exp(-(MARK.grain(42, .30, 2048) / .22) ** 2) * .4
-        p_ = np.clip(.5 + .28 * MARK.grain(43, 1.4, 2048), 0, 1)[..., None]
-        a = (1 - RECIPE["net"] * (1 - net))[..., None] * (np.array([.60, .66, .56]) * p_ + (1 - p_)) * np.array(RECIPE["lift"])
+        net = up(sunlight, 2048)                            # reckoned from the surface of the water
+        gravel, algae = (sst(a_, b_, MARK.grain(n_, z_, 2048))[..., None] for n_, z_, a_, b_ in ((43, 1.1, -.6, .9), (44, .7, .2, 1.5)))
+        a = (1 - RECIPE["net"] + RECIPE["net"] * np.clip(net, 0, 3.5))[..., None] * (1.25 * (1 - gravel) + .75 * gravel) * (1 - algae * np.array([.60, .48, .62])) * np.array(RECIPE["lift"])
         t = tex(nt, picture("bed_light", a.astype(np.float32)))
         u2 = nt.nodes.new("OctaneMeshUVProjection"); u2.inputs["UV set"].default_value = 2
         nt.links.new(u2.outputs[0], t.node.inputs["Projection"])
@@ -266,6 +269,12 @@ def tails(R_, fx, fy):
         a, b = (X - x_) * fx + (Y - y_) * fy, (X - x_) * -fy + (Y - y_) * fx
         T = np.maximum(T, np.exp(-(b / (.45 * L + .10 * np.maximum(a, 0))) ** 2) * sst(-.3 * L, .2 * L, a) * np.exp(-np.maximum(a, 0) / (1.6 * L + .15)))
     return (T * (REL < 0)).astype(np.float32)
+
+
+def live_field(a, n):
+    """rippled share of the 28 m field on the 24 m block"""
+    k = a.shape[0]
+    return up(a[k // 14:k - k // 14, k // 14:k - k // 14], n)
 
 
 def edge_line(sc):
@@ -420,6 +429,28 @@ def sky2():
     return picture("sky", c)
 
 
+def photo_sky():
+    """mirror sky from the sky photo of the other renders (Aras 29 Dec: "HDRI sky"), as bright on the whole as the painted one before; its sun is held at the strength of the glints"""
+    p = os.path.join(ROOT, "cached", "bergama_ue5", "hdri", "kloofendal_48d_partly_cloudy_puresky_4k.hdr")
+    if not os.path.isfile(p):
+        log("FLAG sky photo missing, painted sky used: " + p)
+        return sky2()
+    i = bpy.data.images.load(p)
+    w, h = i.size
+    a = np.empty(w * h * 4, np.float32); i.pixels.foreach_get(a); bpy.data.images.remove(i)
+    k = w // 1024
+    a = a.reshape(h, w, 4)[..., :3][:512 * k, :1024 * k].reshape(512, k, 1024, k, 3).mean((1, 3))
+    el = np.radians((np.arange(512) + .5) / 512 * 180 - 90)
+    up_ = (el > .3)[:, None]
+    y = a @ np.array([.2126, .7152, .0722])
+    a *= 2.6 / float(np.median(y[up_[:, 0]]))                 # middle of the painted sky above 17 degrees
+    y = a @ np.array([.2126, .7152, .0722])
+    a *= np.minimum(1, GLINT[2] / np.maximum(y, 1e-6))[..., None]
+    a = np.where(el[:, None, None] < 0, np.array([.30, .33, .33]), a)
+    log("sky photo in the mirror: middle 2.6, lightest %.0f" % (a @ np.array([.2126, .7152, .0722])).max())
+    return picture("sky", a.astype(np.float32))
+
+
 def main2():
     bpy.ops.wm.open_mainfile(filepath=os.path.join(BL, KEY + ".blend"))
     sc = bpy.context.scene
@@ -440,10 +471,10 @@ def main2():
     log("water: %.1f %% of the field, middle depth %.2f m" % (100 * (Z < 0).mean(), -np.median(Z[Z < 0])))
     X, Y = np.meshgrid(g, g)
     D = shore(Z)
+    REL = Z = (Z + RECIPE["mounds"] * sst(.3, 1.6, -D) * sst(-1.3, 1.3, up(MARK.grain(45, 1.6, 600), 1200)) * (Z < -.20)).astype(np.float32)      # raised only, nothing is dug
     lo_, hi_ = RECIPE["strip"]
     w_ = np.zeros((1200, 1200), np.float32) if B_HARD else (lo_ + (hi_ - lo_) * up(patches(31, .7, 2.4, 1.0), 1200)).astype(np.float32)
     thin_grass(sc, D, w_)
-    skin = bed_skin(sc, D, w_)
     loose, rocks = scatter(sc, D, w_)
     lev = LEVEL + pick(h, X, Y)
     run = F.river(Z.T if SIDEWAYS() else Z[::-1] if TURN else Z, 0.0, across=None)
@@ -459,13 +490,19 @@ def main2():
     fx, fy = float(us.mean()), float(vs.mean())
     fx, fy = fx / math.hypot(fx, fy), fy / math.hypot(fx, fy)
     T = tails(rocks, fx, fy)
+    h_, _, _, live_ = CU.surface(rocks, 28.0, 2048, (fx, fy), RECIPE["current"])
+    ripples = CU.noise(26, .035, .09, SIZE, PX)
+    ripples = RECIPE["fines"] * ripples / np.hypot(*np.gradient(ripples, SIZE / PX)).std() * (.15 + .85 * live_field(live_, PX))
     # calm surface: the simulation weaker and without its short ripples, a broad pattern drawn out along the current, lively only behind rocks
-    gw = (np.arange(1600) + .5) / 1600 * 28 - 14
+    gw = (np.arange(2048) + .5) / 2048 * 28 - 14
     XW, YW = np.meshgrid(gw, gw)
-    wide = waves(51, .7, 2.6, stretch=2.5, n=1600)
-    wide = (wide.T if SIDEWAYS() else wide) * (.35 + .65 * up(patches(52, 2.0, 6.0, 1.0), 1600))
-    h = RECIPE["sim"] * blur(h.astype(np.float32), RECIPE["calm"] / .0175) + RECIPE["broad"] * wide + RECIPE["mid"] * waves(54, .12, .45, 66, 1, n=1600) * up(patches(55, 1.0, 4.0, .6), 1600) ** 1.5 + RECIPE["tail"] * waves(53, .06, .22, n=1600) * at(T, XW, YW)
-    f = RECIPE["fine"] * waves(3, .022, .05, -65, 1, 1.0) * up(T)
+    h = RECIPE["sim"] * pick(blur(h.astype(np.float32), RECIPE["calm"] / .0175), XW, YW) + h_
+    f = ripples + RECIPE["fine"] * waves(3, .022, .05, -65, 1, 1.0) * up(T)
+    e_ = (np.arange(2400) + .5) / 100 - 12
+    EX, EY = np.meshgrid(e_, e_)
+    light = CU.caustic(pick(h, EX, EY) + up(CU.up(f.astype(np.float32), 1200), 2400), np.clip(-CU.up(Z.astype(np.float32), 2400), .04, .5), json.load(open(os.path.join(ROOT, "cached", "edge_blocks", KEY, "scene.json"), encoding="utf-8"))["sun"]["to_sun_local"], 24.0, 2048)
+    log("light on the bed: darkest / lightest 1 %% %.2f / %.2f, surface steepness %.3f" % (*np.percentile(light, [1, 99]), np.hypot(*np.gradient(h, 28 / 2048)).std()))
+    skin = bed_skin(sc, D, w_, light)
     lace = 1 - np.abs(MARK.grain(8, .05, 2048)) * 1.3
     foam = (RECIPE["foam"] * sst(.80, .98, lace) * sst(.25, .60, up(T, 2048))).astype(np.float32)
     log("foam covers %.2f %% of the water, current %.2f %.2f" % (100 * (foam > .2).sum() / foam.size / max((REL < 0).mean(), 1e-6), fx, fy))
@@ -502,7 +539,7 @@ def main2():
     wt = sc.world.node_tree
     out, env = (next(n for n in wt.nodes if n.bl_idname == q) for q in ("OctaneEditorWorldOutputNode", "OctaneTextureEnvironment"))
     vis, j = wt.nodes.new("OctaneTextureEnvironment"), wt.nodes.new("OctaneSpherical")
-    im = tex(wt, sky2())
+    im = tex(wt, photo_sky())
     wt.links.new(j.outputs[0], im.node.inputs["Projection"]); wt.links.new(im, vis.inputs["Texture"]); wt.links.new(vis.outputs[0], out.inputs["Visible Environment"])
     vis.inputs["Reflections"].default_value, vis.inputs["Backplate"].default_value, vis.inputs["Refractions"].default_value = True, False, False
     sun = next(n for n in bpy.data.objects["sun"].data.node_tree.nodes if n.bl_idname == "OctaneTextureEmission").inputs["Power"]
