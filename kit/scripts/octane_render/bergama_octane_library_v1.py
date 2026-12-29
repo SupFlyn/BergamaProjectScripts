@@ -9,7 +9,7 @@ import bergama_library_table_v1 as T
 import bergama_orbx_v1 as OX
 
 # width of one picture repeat in metres = threads counted in the picture (Fourier, 28 Dec) / threads per cm; the threads per cm are usual values for such cloth, our choice, not from the maker
-WEAVE = {"gsg_LinenFabric_Red_Washed_Linen_Fabric": 664 / 1900, "gsg_LinenFabric_White_Washed_Linen_Fabric": 664 / 1900, "gsg_DenimFabric_Black_Denim_Fabric": 576 / 2600, "gsg_DenimFabric_Dark_Indigo_Denim_Fabric": 620 / 2600,
+WEAVE = {"gsg_LinenFabric_Sage_Washed_Linen_Fabric": 664 / 1900, "gsg_LinenFabric_Indigo_Washed_Linen_Fabric": 664 / 1900, "gsg_LinenFabric_Red_Washed_Linen_Fabric": 664 / 1900, "gsg_LinenFabric_White_Washed_Linen_Fabric": 664 / 1900, "gsg_DenimFabric_Black_Denim_Fabric": 576 / 2600, "gsg_DenimFabric_Dark_Indigo_Denim_Fabric": 620 / 2600,
          "gsg_DenimFabric_Khaki_Denim_Fabric": 972 / 2800, "gsg_CottonFabric_Navy_Blue_Jersey_Knit_Cotton_Fabric": 848 / 1500}
 
 BIG = 0.6                                                   # metres: stones this long or longer get moss where they stand in the water
@@ -17,7 +17,9 @@ MOSS_FULL, MOSS_END = 0.25, 0.70                            # share of the heigh
 WET = 0.30                                                  # metres above the water that stay wet by waves and splash (our choice).  Aras 28 Dec: "dry areas cant be covered with moss"
 
 
-WHITE = {"gsg_LinenFabric_White_Washed_Linen_Fabric": (1.0, .955, .86)}      # the only fabric drawn to another tone: under our blue sky its cool white looked grey blue (28 Dec)
+WHITE = {"gsg_LinenFabric_White_Washed_Linen_Fabric": (1.55, 1.50, 1.36)}      # drawn to a warm white: as made (48 % reflection) the shirts looked grey beige in the room (28 Dec); brightest threads stay below 1
+BUTTON = .45                                                # buttons on that white, so that they can be seen
+APRON = (.50, .50, .48)                                     # black denim of the apron: as made it was grey beside the plain apron before
 
 
 class Lib:
@@ -108,14 +110,16 @@ class Lib:
             link(u.inputs["Normal"].links[0].from_socket, a.inputs["Texture 1"]); link(self.pic(nt, f("nor"), True).outputs["Texture out"], a.inputs["Texture 2"])
             link(a.outputs["Texture out"], b.inputs["Texture 1"]); link(c.outputs[0], b.inputs["Texture 2"]); link(b.outputs["Texture out"], u.inputs["Normal"])
         s = u.inputs["Base color" if "Base color" in u.inputs else "Albedo"]
-        if M["fabric"] in WHITE and s.is_linked:
+        tint = APRON if "apron" in name else WHITE.get(M["fabric"])
+        if tint and s.is_linked:
             a, c = new("OctaneMultiplyTexture"), new("OctaneRGBColor")
-            c.a_value = WHITE[M["fabric"]]
+            c.a_value = tint
             link(s.links[0].from_socket, a.inputs["Texture 1"]); link(c.outputs[0], a.inputs["Texture 2"]); link(a.outputs["Texture out"], s)
         if M.get("button") and s.is_linked:
-            a, b = new("OctaneMultiplyTexture"), new("OctaneAddTexture")
+            a, b, c, d = new("OctaneMultiplyTexture"), new("OctaneAddTexture"), new("OctaneMultiplyTexture"), new("OctaneRGBColor")
+            d.a_value = (BUTTON,) * 3 if M["fabric"] in WHITE else (1, 1, 1)
             link(s.links[0].from_socket, a.inputs["Texture 1"]); link(self.pic(nt, f("no_button"), True, True).outputs["Texture out"], a.inputs["Texture 2"])
-            link(a.outputs["Texture out"], b.inputs["Texture 1"]); link(self.pic(nt, f("button"), False).outputs["Texture out"], b.inputs["Texture 2"]); link(b.outputs["Texture out"], s)
+            link(a.outputs["Texture out"], b.inputs["Texture 1"]); link(self.pic(nt, f("button"), False).outputs["Texture out"], c.inputs["Texture 1"]); link(d.outputs[0], c.inputs["Texture 2"]); link(c.outputs["Texture out"], b.inputs["Texture 2"]); link(b.outputs["Texture out"], s)
         return m
 
     def weave(self, me, rows):

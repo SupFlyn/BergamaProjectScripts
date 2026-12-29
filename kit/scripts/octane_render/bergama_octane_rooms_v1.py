@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Bergama: rooms of Begum's building and of the hub with the render library, in Octane.  v1, 29 Dec 2026 (first pictures for Aras's feedback)
-Run     blender.exe --background --python bergama_octane_rooms_v1.py -- begum_rest|begum_lounge|begum_cafe|hub_hall_lib|hub_read|hub_cafe build|test        test = 1600 px wide
+Run     blender.exe --background --python bergama_octane_rooms_v1.py -- begum_rest|begum_lounge|begum_cafe|hub_hall_lib|hub_read|hub_cafe|hub_lounge|begum_carpet|cafe_evening_n6|hub_read_evening build|test        test = 1600 px wide
 Then    python bergama_house_tone_v1.py <view> <mode>
 Needs   bergama_octane_house_v2.py and bergama_octane_outdoor_v1.py beside it (all functions and the light come from there), cached/bergama_ue5/ifc/<model>.glb + .rooms.json, cached/render_outdoor/outdoor_begum_hall and outdoor_hub_hall (.npz + .json), the library kit
 Works when output/bergama_octane/house/<view>_<mode>.txt has no FLAG line.
@@ -29,15 +29,21 @@ ROOMS = {
     "hub_hall_lib": dict(HUB, hall="E09", cam=(65.90, 18.30, 1.55, 78.5, 8.0), shift=-.03,
                          sit=[(71.02, 12.13, "job_caf_mid_w"), (69.47, 12.13, "job_caf_mid_m"), (73.43, 12.90, "job_caf_out_w"), (73.43, 11.36, "job_caf_out_m"), (76.61, 9.72), (76.61, 8.17), (70.24, 9.72), (70.24, 8.17)],
                          walk=[(71.6, 15.0, 215.0, "job_caf_guest"), (76.2, 16.4, 180.0, "hg_w01")]),
-    "hub_read": dict(HUB, hall="W01", cam=(20.20, 20.30, 1.55, 6.0, 25.2), shift=0.0, study=True, sit=[(17.32, 22.02, "job_researcher_sit"), (14.25, 22.25), (13.35, 20.95), (11.45, 22.25), (10.55, 20.95), (7.75, 22.25)], walk=[(12.4, 24.2, 90.0, "hg_w01")]),
+    "hub_read": dict(HUB, hall="W01", cam=(20.20, 20.30, 1.55, 6.0, 25.2), shift=0.0, study=True, sit=[(17.32, 22.02, "job_researcher_sit"), (14.25, 22.25, "hg_w19"), (13.35, 20.95, "hg_m18"), (11.45, 22.25, "hg_w20"), (10.55, 20.95, "hg_m19"), (7.75, 22.25, "job_caf_out_m")], walk=[(12.4, 24.2, 90.0, "hg_w01")]),
     "hub_cafe": dict(HUB, hall="E03", cam=(57.40, 19.20, 1.55, 51.0, 5.0), shift=0.0,
                      sit=[(55.20, 16.66, "job_caf_front_w"), (56.90, 16.66, "job_caf_front_m"), (52.16, 15.60, "job_caf_mid_w"), (52.16, 13.90, "job_caf_mid_m"), (55.20, 8.48), (56.90, 8.48)],
-                     walk=[(54.0, 15.4, 45.0, "job_caf_tray"), (54.2, 10.4, 80.0, "job_caf_guest")])}
+                     walk=[(54.0, 15.4, 45.0, "job_caf_tray"), (54.2, 10.4, 80.0, "job_caf_guest")]),
+    "hub_lounge": dict(HUB, hall="E22", cam=(41.20, 17.60, 5.05, 46.8, 8.0), shift=0.0, study=True, walk=[(43.5, 13.8, 20.0, "job_talk_1"), (44.6, 14.2, 200.0, "job_talk_2"), (43.9, 14.8, 290.0, "job_talk_3"), (48.9, 9.5, 90.0, "hg_m04")]),
+    "begum_carpet": dict(BEG, hall="40", cam=(58.50, 9.30, 4.60, 73.0, 6.2), shift=.03, walk=[(61.6, 7.7, 20.0, "job_talk_1"), (62.7, 8.1, 200.0, "job_talk_2"), (62.0, 8.7, 290.0, "job_talk_3"), (66.0, 6.7, 180.0, "hg_w01")])}
+DUSK = {k: ROOMS["begum_rest"][k] for k in ("sun", "sky", "seen", "lamps_on")}      # the evening of begum_rest in two rooms that are also shown by day
+ROOMS["cafe_evening_n6"] = dict(NEW["n6_cafe_lib"], **DUSK)
+ROOMS["hub_read_evening"] = dict(ROOMS["hub_read"], lamps=[(7.6, 21.6), (8.8, 21.6), (10.4, 21.6), (11.6, 21.6), (13.2, 21.6), (14.4, 21.6), (16.3, 23.0), (17.4, 23.0), (18.5, 23.0)], **DUSK)
 VIEW, MODE = _B
 V = ROOMS[VIEW]
+N6 = V["model"].startswith("Guideline_N6")                  # N6 keeps the surface and furniture tables of house_v2
 W, HT = (1600, round(1600 * V["px"][1] / V["px"][0])) if MODE != "final" else V["px"]
 
-RULES2[:0] = [(".*", r"^cam\b|roof glass|railing glass", "glass"), ("CEILING", ".*", "in_ceiling"), ("SLAB", ".*", "in_floor"), (".*", "shading facet", "white"), ("BEAM", "canopy timber|yatay", "in_timber"), ("BEAM", ".*", "dark"),
+RULES2[:0] = [] if N6 else [(".*", r"^cam\b|roof glass|railing glass", "glass"), ("CEILING", ".*", "in_ceiling"), ("SLAB", ".*", "in_floor"), (".*", "shading facet", "white"), ("BEAM", "canopy timber|yatay", "in_timber"), ("BEAM", ".*", "dark"),
               ("WALL|COLUMN", "aerated|cement plaster|insulation|light gray|açık gri", "in_plaster"), ("STAIR", "beton|concrete|stone", "step"), (".*", "retaining", "concrete"), (".*", "granite", "terrace"),
               (".*", "ahşap|kereste|laminat|wood|timber", "in_timber"), (".*", "krom|çelik|nickel|stainless", "steel"), (".*", "demir|çinko|siyah|koyu|pianokeyblack|pianopedals|pianostrings|buttons|pcdesktop|pictmat", "dark"),
               (".*", "seramik|porselen|beyaz|pianokeywhite", "white"), (".*", "deri", "leather"), (".*", "kum beji|şeftali|peach|yellow", "fabric")]
@@ -47,7 +53,7 @@ _J = json.load(open(_JF, encoding="utf-8"))
 ROOM = next(r for r in _J["rooms"] if r["name"] == V["hall"])
 for f in _J["furniture"]:                                    # Begum's file has Turkish names, lib_en holds the English one
     k = KIND.get(f.get("lib_en") or f["lib"])
-    if k:
+    if k and not N6:
         SWAP[f["lib"]] = k
 BOARDS = []
 _load = C1["load"]
@@ -56,7 +62,7 @@ _load = C1["load"]
 def load(path):
     """building without the flower shapes of its file (the surroundings bring real plants); notes the shelf boards of the room"""
     L = _load(path)
-    if not path.endswith(V["model"] + ".glb"):
+    if N6 or not path.endswith(V["model"] + ".glb"):
         return L
     for o in list(L):
         if "BGA flower" in o.name:
@@ -93,7 +99,10 @@ def study(J, chairs, sat):
         px, py = x + .58 * math.cos(t), y + .58 * math.sin(t)
         T_ = next((T for T in TABLES if abs(px - T[0]) < T[3] / 2 and abs(py - T[1]) < T[5] / 2 + .1), None)
         if book and T_:
-            put(book, px, py, T_[2] - box_of(book)[0][2], chairs[k][0] - 180, name="open_book"); n[1] += 1
+            lo, hi = box_of(book)                             # the place rule of house_v2: centre line of the reader, just beyond the fingertips
+            at_ = table_place(x, y, .62 * (hi[1] - lo[1]) / 2, .62 * (hi[0] - lo[0]) / 2, .62 * (hi[2] - lo[2]), False, True) if (x, y) in SIT_AT else None
+            if at_:
+                put(book, at_[0], at_[1], at_[2] - lo[2] * .62, at_[3] - 90, (.62,) * 3, "open_book"); n[1] += 1
     log("%sreading room: %d book rows, %d open books" % (("" if all(n) else "FLAG "), *n))
 
 
