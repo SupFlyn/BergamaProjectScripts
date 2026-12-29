@@ -586,7 +586,13 @@ def main2():
     nt.links.new(e_.outputs[0], u.inputs["Emission"]); u.inputs["Diffuse"].default_value = (0, 0, 0)
     for o in side + [w] + afloat + wl:
         o.data.materials.clear(); o.data.materials.append(g_)
+    L_ = sc.view_layers[0].octane                           # corner darkening, a pass of its own (Aras 29 Dec: "ambient occlusion")
+    L_.use_pass_info_ao, L_.info_pass_ao_distance, L_.info_pass_alpha_shadows = True, 1.5, True
     a = R.raw(sc, path + "_mask", W, H, 64, k, False, log)
+    if "AmbientOcclusion" in R.GOT:
+        np.save(path + "_ao.npy", R.GOT["AmbientOcclusion"][..., 0])
+    else:
+        log("FLAG no pass for the corner darkening: %s" % sorted(R.GOT))
     log("mask: water covers %.3f of the picture" % (a[..., 1] > .5 * a[..., 1].max()).mean())
 
 

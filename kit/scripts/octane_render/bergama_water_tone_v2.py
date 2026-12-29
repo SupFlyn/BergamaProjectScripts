@@ -32,6 +32,16 @@ L = os.path.join(T.OUT, KEY + "_final.npy")
 if MODE.endswith(("full", "small")):
     b = np.load(L).astype(np.float64)
     a = b * (1 - m) + a * m
+A = os.path.join(W, "%s_%s_ao.npy" % (KEY, MODE))
+if os.path.isfile(A):                                       # deeper corners on the land; the water keeps its own light
+    import bergama_tone_effects_v1 as FX
+    q = np.load(A).astype(np.float64)
+    q = q[..., None] if q.ndim == 2 else q[..., :1]
+    e = np.pad(q[..., 0], 1, mode="edge")                   # the pass has no noise filter: 3 x 3 pixels
+    q = sum(e[i:i + q.shape[0], j:j + q.shape[1]] for i in range(3) for j in range(3)) / 9
+    c = FX.corners(np.ones_like(a[..., :3]), q, .55)
+    a[..., :3] *= c * (1 - m) + m
+    print("corners: darkest 1 %% of the land x %.2f" % np.percentile(c[..., 0][m[..., 0] < .01], 1))
 al = np.clip(a[..., 3:], 0, 1)
 raw = a[..., :3] + (1 - al) * B["light"]["white"] * 1.2
 U.LE = 0.9
