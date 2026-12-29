@@ -33,8 +33,8 @@ RECIPE = dict(
     swallow=(1.65, .85, 1.00), scatter=(.035, .050, .051),       # light in the water per metre (red, green, blue): swallowed, scattered back; the same at every depth
     bed="84735E", bed_m=5.0,                                           # mean colour of the gravel inside the .orbx and width of its picture in metres (stones of about 25 mm); the water makes it darker and greener
     lift=(1.20, 1.30, 1.40),                                   # factor on the finished bed colour (red, green, blue), may be above 1: at 84735E the bed stayed so dark that the water looked like mud (quay test, 29 Dec)
-    current=dict(len=.45, thread=.042, band=.045, ripple=.032, wake=.09), fines=.010,      # steepness of the lines of current, wide folds, ripples, broken water behind rocks; ripples below 9 cm (Aras 29 Dec: "The effect itself is not realistic")
-    mounds=.12,                                             # the bed rises in soft banks by up to this, metres: light and dark water
+    current=dict(len=.45, thread=.040, band=.040, ripple=.032, wake=.14), fines=.010,      # steepness of the lines of current, wide folds, ripples, broken water behind rocks; ripples below 9 cm (Aras 29 Dec: "The effect itself is not realistic")
+    mounds=.08,                                             # the bed rises in soft banks by up to this, metres: light and dark water
     net=.60,                                                # light net of the sun on the bed: darkest share taken off
     strip=(.40, 1.10),                                      # stony strip between water and grass, metres
     pebbles=(40, 170), cobbles=(8.0, 22.0), rocks=48,           # stones per square metre far from and at the edge;  rocks 26 to 68 cm long, partly buried, that break the surface, whole block
@@ -152,7 +152,7 @@ def bed_skin(sc, D, w, sunlight):
     else:                                                   # light net and large soft patches, laid over the maker's colour
         net = up(sunlight, 2048)                            # reckoned from the surface of the water
         gravel, algae = (sst(a_, b_, MARK.grain(n_, z_, 2048))[..., None] for n_, z_, a_, b_ in ((43, 1.1, -.6, .9), (44, .7, .2, 1.5)))
-        a = (1 - RECIPE["net"] + RECIPE["net"] * np.clip(net, 0, 3.5))[..., None] * (1.25 * (1 - gravel) + .75 * gravel) * (1 - algae * np.array([.60, .48, .62])) * np.array(RECIPE["lift"])
+        a = (1 - RECIPE["net"] + RECIPE["net"] * np.clip(net, 0, 3.5))[..., None] * (1.08 * (1 - gravel) + .75 * gravel) * (1 - algae * np.array([.60, .48, .62])) * np.array(RECIPE["lift"])
         t = tex(nt, picture("bed_light", a.astype(np.float32)))
         u2 = nt.nodes.new("OctaneMeshUVProjection"); u2.inputs["UV set"].default_value = 2
         nt.links.new(u2.outputs[0], t.node.inputs["Projection"])
@@ -452,6 +452,8 @@ def photo_sky():
     a *= 2.6 / float(np.median(y[up_[:, 0]]))                 # middle of the painted sky above 17 degrees
     y = a @ np.array([.2126, .7152, .0722])
     a *= np.minimum(1, GLINT[2] / np.maximum(y, 1e-6))[..., None]
+    soft = np.stack([blur(np.minimum(a[..., c], 6).astype(np.float32), 16) for c in range(3)], -1)      # clouds without hard edges (6 degrees): with sharp ones every ripple showed a white scratch
+    a = np.where((y > 20)[..., None], a, soft)              # the sun stays a point: glints
     a = y_grey(a, .35)                                      # the blue of the sky made the water bluer than the colour Aras chose (test of 29 Dec)
     a = np.where(el[:, None, None] < 0, np.array([.30, .33, .33]), a)
     log("sky photo in the mirror: middle 2.6, lightest %.0f" % (a @ np.array([.2126, .7152, .0722])).max())

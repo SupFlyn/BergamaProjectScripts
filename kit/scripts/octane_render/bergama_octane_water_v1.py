@@ -92,10 +92,10 @@ def sst(a, b, x):
 
 
 def blur(a, s):
-    m, n = min(int(3 * s) + 2, a.shape[0] - 1), a.shape[0]                 # edges repeated outwards, else the bank shows up again at the far side of the block
+    m = min(int(3 * s) + 2, a.shape[0] - 1)                 # edges repeated outwards, else the bank shows up again at the far side of the block
     a = np.pad(a, m, mode="edge")
     f = np.exp(-2 * (math.pi * s) ** 2 * (np.fft.fftfreq(a.shape[0])[:, None] ** 2 + np.fft.rfftfreq(a.shape[1])[None] ** 2))
-    return np.fft.irfft2(np.fft.rfft2(a) * f, a.shape).astype(np.float32)[m:m + n, m:m + n]
+    return np.fft.irfft2(np.fft.rfft2(a) * f, a.shape).astype(np.float32)[m:-m, m:-m]
 
 
 def height(near, trail, run=None):
