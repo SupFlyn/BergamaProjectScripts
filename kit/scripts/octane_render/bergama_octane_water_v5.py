@@ -31,6 +31,7 @@ VIEW["close"] = (.62, .70, .36, .36, 3840, 300)         # lawn seats: grass, edg
 RECIPE = dict(
     swallow=(1.35, .50, .52), scatter=(.035, .055, .06),       # light in the water per metre (red, green, blue): swallowed, scattered back; the same at every depth
     bed="84735E", bed_m=5.0,                                           # mean colour of the gravel inside the .orbx and width of its picture in metres (stones of about 25 mm); the water makes it darker and greener
+    lift=(1.0, 1.0, 1.0),                                   # factor on the finished bed colour (red, green, blue), may be above 1: at 84735E the bed stayed so dark that the water looked like mud (quay test, 29 Dec)
     net=.24,                                                # light net of the sun on the bed: darkest share taken off
     strip=(.40, 1.10),                                      # stony strip between water and grass, metres
     pebbles=(40, 170), cobbles=(5.0, 22.0), rocks=48,           # stones per square metre far from and at the edge;  rocks 26 to 68 cm long, partly buried, that break the surface, whole block
@@ -148,7 +149,7 @@ def bed_skin(sc, D, w):
     else:                                                   # light net and large soft patches, laid over the maker's colour
         net = np.exp(-(MARK.grain(41, .16, 2048) / .28) ** 2) * .6 + np.exp(-(MARK.grain(42, .30, 2048) / .22) ** 2) * .4
         p_ = np.clip(.5 + .28 * MARK.grain(43, 1.4, 2048), 0, 1)[..., None]
-        a = (1 - RECIPE["net"] * (1 - net))[..., None] * (np.array([.60, .66, .56]) * p_ + (1 - p_))
+        a = (1 - RECIPE["net"] * (1 - net))[..., None] * (np.array([.60, .66, .56]) * p_ + (1 - p_)) * np.array(RECIPE["lift"])
         t = tex(nt, picture("bed_light", a.astype(np.float32)))
         u2 = nt.nodes.new("OctaneMeshUVProjection"); u2.inputs["UV set"].default_value = 2
         nt.links.new(u2.outputs[0], t.node.inputs["Projection"])
@@ -211,7 +212,7 @@ def scatter(sc, D, w):
             if at(REL, x_, y_) < .10:
                 k_ = me.name, int(r.choice(4, p=(.4, .3, .15, .15)))
                 if k_ not in wetm:
-                    wetm[k_] = wet_copy(me, ((.80, .79, .80), (.62, .64, .68), (.95, .92, .88), (.40, .40, .42))[k_[1]])      # grey, blue-grey, pale, dark: river gravel of several stones
+                    wetm[k_] = wet_copy(me, ((.80, .79, .80), (.62, .64, .68), (.95, .92, .88), (.55, .55, .57))[k_[1]])      # grey, blue-grey, pale, dark: river gravel of several stones
                 me = wetm[k_]
             PUT.setdefault(me.name, []).append(matrix(me, lo * (hi / lo) ** (r.uniform() ** 1.5), x_, y_))
             n[kind] += 1
