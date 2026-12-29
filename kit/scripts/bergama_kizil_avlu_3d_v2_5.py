@@ -317,7 +317,7 @@ def towers():
             if r1 > h + 0.15 and z1 - z0 > 0.05:
                 solid(g, cir(c, r1 - 0.03), z0, z1, "stone_d", [cir(ci, h)] if h else [])
             a, b = poly(cir(c, r0)), poly(cir(c, r1))
-            g.soft = True
+            g.soft = "all"
             g.loft(a, z0, b, z1, "dome")
             g.soft = False
         if s < 0:
@@ -457,7 +457,7 @@ def courts():
     s, f = sv(c), z + 2.60
     # figure after photos F19 (2018) and F36 (2019): slab, back pillar, pleated robe, sleeves, headcloth, dark lion head and arms, square capital, shield-shaped crown; faces south
     at = lambda x, y: sv((c[0] + x, c[1] + y))
-    oval = lambda rx, ry, y=0.0, wave=0.0, n=48: poly([(c[0] + (rx + wave * math.cos(12 * t)) * math.cos(t), c[1] + y + (ry + wave * math.cos(12 * t)) * math.sin(t)) for t in (2 * math.pi * i / n for i in range(n))])
+    oval = lambda rx, ry, y=0.0, wave=0.0, n=48, x=0.0: poly([(c[0] + x + (rx + wave * math.cos(12 * t)) * math.cos(t), c[1] + y + (ry + wave * math.cos(12 * t)) * math.sin(t)) for t in (2 * math.pi * i / n for i in range(n))])
     box = lambda h: poly(K.rc(c[0] - h, c[1] - h, c[0] + h, c[1] + h))
 
     def body(st, mt):
@@ -465,11 +465,11 @@ def courts():
             g.loft(a, f + za, b, f + zb, mt)
     solid(g, K.rc(c[0] - 0.50, c[1] - 0.46, c[0] + 0.50, c[1] + 0.46), f, f + 0.12, "plaster")
     solid(g, K.rc(c[0] - 0.38, c[1] - 0.44, c[0] + 0.38, c[1] - 0.10), f + 0.12, f + 3.56, "plaster")
-    g.soft = True
+    g.soft = "all"
     body([(oval(0.43, 0.34, 0, 0.025), 0.12), (oval(0.41, 0.31, 0, 0.022), 0.9), (oval(0.41, 0.30, 0, 0.018), 1.7), (oval(0.36, 0.26, 0, 0.010), 2.25), (oval(0.35, 0.25), 2.32)], "plaster")
     body([(oval(0.37, 0.27), 2.32), (oval(0.37, 0.27), 2.38), (oval(0.42, 0.31, 0.02), 2.70), (oval(0.46, 0.26), 2.92), (oval(0.40, 0.22), 3.04), (oval(0.20, 0.18), 3.10)], "plaster")
     for k in (-1, 1):                                    # feet, sleeves, headcloth ends
-        body([(oval(0.10, 0.17, 0.30), 0.12), (oval(0.08, 0.13, 0.30), 0.22), (oval(0.02, 0.03, 0.26), 0.25)], "stone_d") if k < 0 else None
+        body([(oval(0.10, 0.17, 0.30, x=0.16 * k), 0.12), (oval(0.08, 0.13, 0.30, x=0.16 * k), 0.22), (oval(0.02, 0.03, 0.26, x=0.16 * k), 0.25)], "stone_d")
         ov = lambda r, x=k * 0.50: poly([(c[0] + x + r * math.cos(math.radians(20 * i)), c[1] + r * math.sin(math.radians(20 * i))) for i in range(18)])
         body([(ov(0.13), 2.50), (ov(0.14), 2.80), (ov(0.10, k * 0.44), 2.98), (ov(0.02, k * 0.38), 3.03)], "plaster")
     body([(oval(0.25, 0.25, 0.02), 2.86), (oval(0.27, 0.24, 0.0), 3.05), (oval(0.27, 0.22, -0.02), 3.35), (oval(0.22, 0.18, -0.04), 3.52), (oval(0.05, 0.05, -0.04), 3.58)], "plaster")
@@ -513,7 +513,7 @@ def precinct(hs):
     st = [-135.60 + 62.90 * i / n for i in range(n + 1)]
     runs = []
     for a, b in zip(st, st[1:]):
-        if hs.on(K.rc(a, 50.53, b, 51.45)):
+        if b > -82.4 or hs.on(K.rc(a, 50.53, b, 51.45)):         # east of it the south river tunnel (Beilage 14) lies in the way: its vault is as high as the wall
             continue
         if runs and abs(runs[-1][1] - a) < 1e-6:
             runs[-1][1] = b

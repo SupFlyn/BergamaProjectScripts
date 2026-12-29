@@ -157,8 +157,8 @@ class G(object):
                 pts = [(q[0] - self.o[0], q[1] - self.o[1], z) for q, z in tri]
                 if max(math.dist(pts[0], pts[1]), 0) < 1e-3 or math.dist(pts[1], pts[2]) < 1e-3 or math.dist(pts[0], pts[2]) < 1e-3:
                     continue
-                if self.soft:                            # only the ridges between the faces are drawn
-                    self.s.append("PLANE_ 3, " + ", ".join("%.3f, %.3f, %.3f, %d" % (p + (v,)) for p, v in zip(pts, vis)))
+                if self.soft:                            # only the ridges between the faces are drawn, none with "all"
+                    self.s.append("PLANE_ 3, " + ", ".join("%.3f, %.3f, %.3f, %d" % (p + (v,)) for p, v in zip(pts, (0, 0, 0) if self.soft == "all" else vis)))
                 else:
                     self.s.append("PLANE 3, " + ", ".join("%.3f, %.3f, %.3f" % p for p in pts))
                 self.n += 1

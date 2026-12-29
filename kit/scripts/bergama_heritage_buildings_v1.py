@@ -677,7 +677,7 @@ def par():
     p, q = P(W, 0.75), P(W, D)
     for k, a in zip(e_lo, (1.64, 4.89)):
         g.window(p, q, 0.89, k, grille=False)
-        g.ring(p, q, arch(a, 1.38, 2.06, 2.78, "pointed"), 0.30, "brick", 0.02)               # PLAN Sek. 4: frame 2.06 x 1.15; the later minaret base covers the end of the second
+        g.ring(p, q, arch(a, 1.38, 1.95, 2.78, "pointed"), 0.30, "brick", 0.02)               # PLAN Sek. 4: frame 2.06 x 1.15; the later minaret base covers the end of the second
         g.face(p, q, 0.05, rect(a, 2.06, 2.00, 3.15), [grow(rect(a, 2.06, 2.00, 3.15), -0.05, False)], "brick", 0.02)
     g.ring(p, q, arch(3.265, 0.60, 2.41, 2.95, "round"), 0.14, "brick", 0.02)               # PLAN Sek. 4 small arch between them, 1.19 wide panel
     p, q = P(0, D), P(0, 0)                                                                 # west: one pointed opening, walled up
