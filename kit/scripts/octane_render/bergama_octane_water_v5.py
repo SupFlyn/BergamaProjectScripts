@@ -33,7 +33,7 @@ RECIPE = dict(
     swallow=(1.65, .85, 1.00), scatter=(.035, .050, .051),       # light in the water per metre (red, green, blue): swallowed, scattered back; the same at every depth
     bed="84735E", bed_m=5.0,                                           # mean colour of the gravel inside the .orbx and width of its picture in metres (stones of about 25 mm); the water makes it darker and greener
     lift=(1.20, 1.30, 1.40),                                   # factor on the finished bed colour (red, green, blue), may be above 1: at 84735E the bed stayed so dark that the water looked like mud (quay test, 29 Dec)
-    current=dict(len=.45, thread=.050, band=.045, ripple=.060, wake=.07), fines=.035,      # steepness of the lines of current, wide folds, ripples, broken water behind rocks; ripples below 9 cm (Aras 29 Dec: "The effect itself is not realistic")
+    current=dict(len=.45, thread=.042, band=.045, ripple=.032, wake=.09), fines=.010,      # steepness of the lines of current, wide folds, ripples, broken water behind rocks; ripples below 9 cm (Aras 29 Dec: "The effect itself is not realistic")
     mounds=.12,                                             # the bed rises in soft banks by up to this, metres: light and dark water
     net=.60,                                                # light net of the sun on the bed: darkest share taken off
     strip=(.40, 1.10),                                      # stony strip between water and grass, metres
@@ -429,6 +429,12 @@ def sky2():
     return picture("sky", c)
 
 
+def y_grey(a, keep):
+    """share of the colour that stays, the brightness does not change"""
+    y = (a @ np.array([.2126, .7152, .0722]))[..., None]
+    return y + (a - y) * keep
+
+
 def photo_sky():
     """mirror sky from the sky photo of the other renders (Aras 29 Dec: "HDRI sky"), as bright on the whole as the painted one before; its sun is held at the strength of the glints"""
     p = os.path.join(ROOT, "cached", "bergama_ue5", "hdri", "kloofendal_48d_partly_cloudy_puresky_4k.hdr")
@@ -446,6 +452,7 @@ def photo_sky():
     a *= 2.6 / float(np.median(y[up_[:, 0]]))                 # middle of the painted sky above 17 degrees
     y = a @ np.array([.2126, .7152, .0722])
     a *= np.minimum(1, GLINT[2] / np.maximum(y, 1e-6))[..., None]
+    a = y_grey(a, .35)                                      # the blue of the sky made the water bluer than the colour Aras chose (test of 29 Dec)
     a = np.where(el[:, None, None] < 0, np.array([.30, .33, .33]), a)
     log("sky photo in the mirror: middle 2.6, lightest %.0f" % (a @ np.array([.2126, .7152, .0722])).max())
     return picture("sky", a.astype(np.float32))
@@ -471,6 +478,7 @@ def main2():
     log("water: %.1f %% of the field, middle depth %.2f m" % (100 * (Z < 0).mean(), -np.median(Z[Z < 0])))
     X, Y = np.meshgrid(g, g)
     D = shore(Z)
+    flat = -np.median(Z[Z < -.02])                          # middle depth before the banks
     REL = Z = (Z + RECIPE["mounds"] * sst(.3, 1.6, -D) * sst(-1.3, 1.3, up(MARK.grain(45, 1.6, 600), 1200)) * (Z < -.20)).astype(np.float32)      # raised only, nothing is dug
     lo_, hi_ = RECIPE["strip"]
     w_ = np.zeros((1200, 1200), np.float32) if B_HARD else (lo_ + (hi_ - lo_) * up(patches(31, .7, 2.4, 1.0), 1200)).astype(np.float32)
@@ -520,7 +528,7 @@ def main2():
         r = nt.nodes.new("OctaneRGBColor")
         r.a_value = tuple(x / top_ for x in c)
         nt.links.new(r.outputs[0], s.inputs[nm])
-    even = float(np.clip(.30 / max(-np.median(Z[Z < -.02]), .05), .5, 1.5))      # look choice: every block as clear as the natural bank (30 cm); at 40 cm the same water came out much darker (29 Dec)
+    even = float(np.clip(.30 / max(flat, .05), .5, 1.5))      # look choice: every block as clear as the natural bank (30 cm); at 40 cm the same water came out much darker (29 Dec)
     s.inputs["Density"].default_value, s.inputs["Invert absorption"].default_value = top_ * even, False
     log("water density x %.2f" % even)
     log("recipe: " + json.dumps(RECIPE))
