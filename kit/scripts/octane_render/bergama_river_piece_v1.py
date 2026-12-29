@@ -317,7 +317,7 @@ def flow(Zall, seconds=((.05, 90.0), (.025, 8.0)), q=Q, rough=.028, log=print):
             e = np.where(h > 1e-3, h + old, -9)[j][:, i]
             h = np.maximum(e - B, 0).astype(np.float32); u, v = u[j][:, i], v[j][:, i]
         old = B
-        src = ((X < TOP - 1.5) & (Y > 0)).astype(np.float32)
+        src = ((X < TOP - 1.5) & (Y > Y0) & (B < DROP + LEVEL)).astype(np.float32)
         src *= q / (src.sum() * dx * dx)
         out = X[0] > FOOT + 1.8                             # the level part goes on: its surface stays 15 cm above the concrete
         t, n = 0.0, 0
@@ -714,6 +714,8 @@ def river(g, pockets, cache, eye=(14.0, 1.0), look="all", near=6.0, faces=(3200,
             np.savez_compressed(os.environ["BGA_GROUND"], Z=Z); log("ground saved: " + os.environ["BGA_GROUND"])
             raise SystemExit
         h, u, v = water_of(Z, cache, log)
+    if BANK is not None:                                     # the inflow also rained on the banks: no water there
+        h, u, v = (np.where(BANK, 0, q).astype(np.float32) for q in (h, u, v))
     E0 = surface(h, Z)
     E = E0 + ripples(h, u, v)
     SWITCH, PIC = [], {}
