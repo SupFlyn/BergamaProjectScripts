@@ -30,8 +30,8 @@ EVENING = VIEW.startswith("river_evening")
 RP.deep_line(VIEW in ("river_winter", "river_evening_high"), whole=EVENING)      # bed chosen by Aras 28 Dec 20:41 UTC
 EYE, AIM, UP, DOWN, LENS = {"river_evening": ((-12.3, 1.2), (-35.0, -0.8), 1.2, 3.5, 26), "river_evening_high": ((23.0, 1.2), (0.0, -0.8), 1.2, 4.0, 26), "river_winter": ((17.2, 2.6), (7.0, 12.2), 1.60, 12.0, 24), "river_test": ((17.2, 2.6), (7.0, 12.2), 1.60, 12.0, 24), "river_test_near": ((12.5, 2.8), (4.6, 9.6), 1.60, 23.0, 28)}[VIEW]
 V.update(pack="river_test", cam=(*EYE, 0.0, *AIM), lens=LENS, shift=0.0, sun=(209.0, 33.0))
-if EVENING:                                                  # y of the pack looks to compass 27: 275.5 - 27
-    V.update(pack="river_whole", sun=(248.5, 11.0), sky=("qwantani_dusk_2_puresky_4k.hdr", 0.0), seen=("scythian_tombs_puresky", (1.0, 1.0, 1.0), None), glow=80)
+if EVENING:                                                  # 20 April 19:15, calculated: compass 279.5, 6.2 degrees high; y of the pack looks to compass 27.  The sky photo has its sun at the same height, so lamp and photo are one sun
+    V.update(pack="river_whole", sun=(252.5, 6.2), sky=("qwantani_dusk_2_puresky_4k.hdr", 0.0), seen=("qwantani_sunset_puresky", (1.0, 1.0, 1.0), None), glow=80)
     RP.WINDY = 1.8                                           # wind breaks the sun into sparkles; our choice
     # the water itself stays the one of the daytime views (Aras 29 Dec 00:31 UTC on river_winter_sun_v12: "the visibality changes according to the depth ig which how it should be")
 W, HT = (3200, 1800) if MODE == "final" else (1280, 720)
@@ -81,12 +81,16 @@ def around_whole(r):
     """evening view: the river goes on upstream (the same piece again: it ends as it begins), lawn and trees outside the pack; a gap in the trees before the sun"""
     for o in [o for o in bpy.data.objects if o.name.startswith("RIVER_")]:
         for n in (1, 2):
-            q = o.copy(); q.location = (-52.0 * n, 0, RP.DROP * n); q.name = "%s_up%d" % (o.name, n)
+            q = o.copy(); q.location = (-52.0 * n, 3.6 * (n - 1), RP.DROP * n)      # the second one stands aside, else both low channels lie in one line; q.name = "%s_up%d" % (o.name, n)
             bpy.context.scene.collection.objects.link(q)
     P = [(-134, -30, 2.6), (-134, 30, 2.6), (-260, 30, 3.4), (-260, -30, 3.4), (-260, -260, 7), (26, -260, 7), (26, -40, 4.3), (-90, -40, 4.3), (-90, -21, 2.2), (-260, -21, 3), (-260, 23, 3), (-90, 23, 2.4), (-90, 42, 5), (26, 42, 5), (26, 200, 8), (-260, 200, 8)]
-    me = bpy.data.meshes.new("behind"); me.from_pydata(P, [], [(0, 1, 2, 3), (4, 5, 6, 7), (4, 7, 8, 9), (10, 11, 12, 15), (12, 13, 14, 15)])
+    F = [(0, 1, 2, 3), (4, 5, 6, 7), (4, 7, 8, 9), (10, 11, 12, 15), (12, 13, 14, 15)]
+    low = len(P); P += [(x, y, -3.0) for x, y, _ in P]       # the edges go down into the ground: the sky showed through below them (29 Dec, version 1)
+    F += [(a, b, b + low, a + low) for f in list(F) for a, b in zip(f, f[1:] + f[:1])]
+    me = bpy.data.meshes.new("behind"); me.from_pydata(P, [], F)
     o = bpy.data.objects.new("SITE_behind", me); bpy.context.scene.collection.objects.link(o); dress(o, "lawn")
-    T, n = [(q, *box_of(q)) for q in (LIB.load(LT.TREES[s][0]) for s in ("willow", "ash", "ash")) if q], 0
+    T, n = [(q, *box_of(q)) for q in (LIB.load(LT.TREES[s][0]) for s in ("willow", "ash", "plane", "tamarisk")) if q], 0
+    U_ = [(q, *box_of(q)) for q in (LIB.load(LT.full(LIB.kit, k)) for k in LT.PLANTS["shrub"][:2] + LT.PLANTS["reed"][:2] if LT.full(LIB.kit, k)) if q]
     a0 = math.atan2(math.cos(math.radians(V["sun"][0])), math.sin(math.radians(V["sun"][0])))
     for k in range(900):
         x, y = (r.uniform(-170, -134), r.uniform(-45, 45)) if k % 3 == 0 else (r.uniform(-150, 20), r.choice((-1, 1)) * r.uniform(24, 75))      # every third closes the view upstream, as where a river bends
@@ -96,9 +100,20 @@ def around_whole(r):
         a = abs((a + math.pi) % (2 * math.pi) - math.pi)
         if a < math.radians(3.5) or a < math.radians(9) and r.random() < .55:
             continue
-        q, lo, hi = T[r.randrange(len(T))]
-        h = r.uniform(7, 14); s = h / float(hi[2] - lo[2]); n += 1
+        wood = math.sin(.11 * x + 1.7) * math.sin(.09 * y + .6) + .25 * math.sin(.31 * (x + y))      # groups and clearings instead of a hedge
+        if r.random() > .30 + .9 * max(0, wood + .25):
+            continue
+        q, lo, hi = T[min(len(T) - 1, int(abs(2.1 * wood + r.gauss(0, .8)) * 1.6)) if r.random() < .8 else r.randrange(len(T))]
+        h = r.uniform(4, 7) if "54_41" in q.name else r.triangular(6, 17, 11); s = h / float(hi[2] - lo[2]); n += 1
         BL["PUT"].setdefault(q.name, []).append(Matrix.Translation((x, y, 3.0 + .012 * max(0, abs(y) - 21) - float(lo[2]) * s)) @ Matrix.Rotation(r.uniform(0, 6.28), 4, "Z") @ Matrix.Scale(s, 4))
+    for k in range(520):                                    # low growth along the foot of the banks and at the edge of the wood
+        if k < 200:
+            x, y = r.uniform(-135.5, -134), r.uniform(-30, 30)
+        else:
+            x, y = r.uniform(-132, -91), r.choice((r.uniform(-24, -20.8), r.uniform(22.8, 26)))
+        q, lo, hi = U_[r.randrange(len(U_))]
+        s = r.uniform(.7, 2.1) / float(hi[2] - lo[2])
+        BL["PUT"].setdefault(q.name, []).append(Matrix.Translation((x, y, 2.35 - float(lo[2]) * s)) @ Matrix.Rotation(r.uniform(0, 6.28), 4, "Z") @ Matrix.Scale(s, 4))
     log("around: %d stand-in trees" % n)
 
 
