@@ -44,12 +44,12 @@ LAWN = {"spring": "83A04A", "summer": "869A4A", "autumn": "978F50", "winter": "8
 SOFT = {"lawn": ("pbr_GrassTexture_grass_25", 2.2, LAWN.get(BASE, LAWN["summer"]), .85), "soil": ("pbr_GroundTexture_ground_18", 2.0, "80664C", .7), "bank": ("pbr_GroundTexture_ground_08", 2.5, "8E7C62", .6)}
 PLAIN = {"canopy_steel": ("C9CBCB", .35, 1.0), "dark": ("2E3032", .45, 0), "steel": ("B9BBBC", .28, 1.0), "white": ("E9E8E4", .25, 0), "leather": ("8A5A38", .5, 0), "fabric": ("C9BDA6", .9, 0), "green": ("3C4733", .7, 0), "blue": ("5C7A86", .7, 0), "red": ("8B2D2D", .6, 0), "cut": ("171614", .9, 0)}      # as in the interior and outdoor renders
 # colours of the season for models that exist in the library in their summer dress only (start of the model name)
-TONES = {"long": {"btq_Tree_Olea": ("8F9C7C", .9), "cgx_67": ("8C9E74", .9)}, "spring": {"cgx_54": ("9DB35E", .85)}, "autumn": {"cgx_54": ("B9782F", .95), "btq_Grass_Phalaris": ("B08A4A", .9), "btq_Grass_Calamagrostis": ("B08A4A", .9), "btq_Grass": ("9C9048", .85), "btq_Grass-Cut": ("978F50", .9)},
+TONES = {"long": {"btq_Tree_Olea": ("9EA08C", 1.0), "cgx_67": ("8C9E74", .9)}, "spring": {"cgx_54": ("9DB35E", .85)}, "autumn": {"cgx_54": ("B9782F", .95), "btq_Grass_Phalaris": ("B08A4A", .9), "btq_Grass_Calamagrostis": ("B08A4A", .9), "btq_Grass": ("9C9048", .85), "btq_Grass-Cut": ("978F50", .9)},
          "winter": {"btq_Grass_Phalaris": ("A98E5C", .9), "btq_Grass_Calamagrostis": ("A98E5C", .9), "btq_Grass": ("83874F", .85), "btq_Grass-Cut": ("858A55", .9), "btq_Flower_Lavandula": ("8C8C72", .8)}}
 CROWN = .28                                                 # share of the height kept free of leaves below the crown of a plane tree, as on a pruned street tree: people and trunks stay visible
 # mean colour the material's own picture is brought to, written into a copy of the picture: the colour node of Octane stops at 1, so a factor above 1 (orbx_load, edit) changes nothing.
 # Set from the test pictures of 29 Dec, where a sunlit surface comes out about 1.5 times as bright as its picture
-EDIT = {"paving": "B1ADA8", "stones__paving": "B1ADA8", "stones__paving_2": "9F9B96", "stones__paving_3": "BDB9B4", "step": "BCC0C3", "stones__step": "BCC0C3", "out_roof": "BD9E78", "canopy_wood": "C4A882", "in_plaster": "D8D5CF"}
+EDIT = {"paving": "B1ADA8", "stones__paving": "B1ADA8", "stones__paving_2": "A39F9A", "stones__paving_3": "BAB6B1", "step": "C0BCB5", "stones__step": "C0BCB5", "in_timber": "A58A66", "out_roof": "BD9E78", "canopy_wood": "C4A882", "in_plaster": "D8D5CF"}
 MATS = {}
 
 
@@ -178,7 +178,8 @@ def assets(sc, lib, D):
                 leaf = np.isin(slot, [j for j, q in enumerate(lib.kit[m]["materials"].values()) if q.get("alpha")])
                 if m.startswith("cgx_67"):
                     e = np.floor(mid / .15).astype(np.int64)
-                    bare[m] = without(me, "_thin", leaf & ((e * (73856093, 19349663, 83492791)).sum(1) // 7 % 2 == 0))
+                    e -= e.min(0); k = e[:, 0] + 200 * (e[:, 1] + 200 * e[:, 2])
+                    bare[m] = without(me, "_thin", leaf & (np.random.default_rng(5).random(int(k.max()) + 1)[k] < .5))
                 else:
                     bare[m] = without(me, "_bare", leaf) if BASE == "winter" else without(me, "_pruned", leaf & (mid[:, 2] < CROWN * lib.kit[m]["size"][2]))
             me = bare[m]

@@ -142,9 +142,9 @@ D[key] = {"remove": ["o.%03d" % i for i in range(54, 70)], "bicycle": ["o.%03d" 
 v, t = tris(ob["o.003"]); blocks(key, "paving", v[t], True, 1.0, .5, 3.0, True)
 v, t = tris(ob["o.006"]); q = v[t]
 c, up = q.mean(1), np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])[:, 2] > 1e-7
-flat = c[:, 0] < -.48
+flat = c[:, 2] > 49.3                                      # everything on the level of the square, up to the edge of the top step
 blocks(key, "paving", q[up & flat], True, 1.0, .5, 3.0, True)
-for a, b in ((-.48, .42), (.42, 1.32), (1.32, 2.3)):
+for a, b in ((.42, 1.32), (1.32, 2.3)):
     k = up & (c[:, 0] > a) & (c[:, 0] < b) & (c[:, 2] > 48.3)      # not the floor below the small stair
     if k.any():
         blocks(key, "step", q[k], True, 1.5, 9.0, 3.0, False, x0=-4.0, raise_=.03, gap=.012, half=False)
