@@ -179,6 +179,9 @@ def green(eye):
     log("plants: %s" % n)
 
 
+WALK = []                                                   # people of the picture: (object, direction, key)
+
+
 def crowd_auto():
     """first version of a place: people on paving, quay, steps or decks in the picture, with free room around them; places are drawn by chance, the same every time"""
     rnd, sc = random.Random(VIEW), bpy.context.scene
@@ -220,7 +223,7 @@ def crowd_auto():
     for key, px, py, z, face in todo:                        # put down after the search: every new object makes Blender recalculate the scene for the next ray
         me = LIB.load(key)
         if me:
-            put(me, px, py, z, face - 90, name="person_" + key)
+            WALK.append((put(me, px, py, z, face - 90, name="person_" + key), face, key))
     n = len(todo)
     log("%speople placed by chance: %d" % ("" if n > 3 else "few ", n))
 
@@ -236,8 +239,22 @@ def crowd():
         if me is None or g is None:
             log("FLAG person %s at %.1f, %.1f: %s" % (key, x, y, "not in the kit" if me is None else "no ground"))
             continue
-        put(me, x, y, g, face - 90, name="person_" + key); n += 1
+        WALK.append((put(me, x, y, g, face - 90, name="person_" + key), face, key)); n += 1
     log("people: %d of %d" % (n, len(V["people"])))
+
+
+def effects(sc):
+    """Aras 29 Dec: "Apply these to all renders, Procedural noise, ... particles volumetric light, motion blur, color grade"; the values are choices"""
+    import bergama_octane_effects_v1 as FX
+    a, el = (math.radians(q) for q in V["sun"])
+    sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = W, HT, 100
+    go = [(o, (math.cos(math.radians(f)), math.sin(math.radians(f)), 0), 1.2) for o, f, k in WALK if k.startswith("hg_")]      # the hg people of the outdoor pictures walk, the job people stand
+    E = {"noise": [dict(names="in_lawn", size=5.0, colour=.10), dict(names="Paver|Travertine|Asphalt|Greige|Tan_Smooth|Plaster", size=4.0, colour=.05, rough=.06)],
+         "air": dict(mode="outdoor", per_m=V.get("haze", .0008), radius=350.0),
+         "specks": dict(number=300, size=(.003, .006), distance=(3.0, 14.0), sun=(math.sin(a) * math.cos(el), math.cos(a) * math.cos(el), math.sin(el)))}
+    if go:
+        E["blur"] = dict(shutter=1 / 60, objects=go)
+    FX.apply(sc, E, log)
 
 
 def main():
@@ -279,6 +296,7 @@ def main():
     for L in SOCK.values():
         for q, v in L:
             q.default_value = v
+    effects(sc)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, VIEW + ".blend"))
     if MODE == "build":
         return
