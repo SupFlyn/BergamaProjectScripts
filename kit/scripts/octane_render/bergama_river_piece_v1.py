@@ -432,29 +432,46 @@ def ripples(h, u, v, seed=20, calm_=1.0, quick_=1.0):
     gust = min(.10 * WINDY ** 2, .5) + .90 * sst(-.25, 1.25, noise(seed + 3, 2.4, stretch=1.6) + .35 * noise(seed + 7, .7, stretch=1.6))
     wind = WINDY * (.060 * waves(seed, .075, .32) * gust + .014 * waves(seed + 2, .45, 1.3, focus=1.5))
     uf, vf = soft(u, 6), soft(v, 6)
-    ey, ex = np.gradient(noise(seed + 30, 1.5) + .45 * noise(seed + 31, .6), DX)      # slow swirls: they bend the lines of the current, the water model is too even for them (Aras's photos, 28 Dec 23:48 UTC)
-    s = .75 * np.hypot(uf, vf) / math.sqrt((ey * ey + ex * ex).mean())
-    streak = steep(along(noise(seed + 8, .05), uf + s * ey, vf - s * ex, 22), .055)
+    us, vs = swirl(uf, vf)
+    streak = steep(along(noise(seed + 8, .05), us, vs, 22), .055)
     quick = (steep(along(noise(seed + 4, .05), uf, vf, 5), .10) + .06 * waves(seed + 5, .08, .25, to=0, focus=1.0)) * (.45 + .9 * sst(.2, .6, sp))
     level = 1 - .7 * sst(.60 * LEVEL, .93 * LEVEL, h)        # the deep level water carries softer traces of the current
     return ((calm_ * wind * (1 - .8 * run) + quick_ * (quick * run * level + streak * drift * (1 - run))) * sst(0, .02, h)).astype(np.float32)
 
 
-def foam(h, u, v, seed=40):
-    """share of white, 0 to 1: where quick water brakes behind stones, drawn out down the current"""
+def swirl(uf, vf, seed=20, much=.75):
+    """the current with slow swirls: the water model is too even for them (Aras's photos, 28 Dec 23:48 UTC)"""
+    ey, ex = np.gradient(noise(seed + 30, 1.5) + .45 * noise(seed + 31, .6), DX)
+    s = much * np.hypot(uf, vf) / math.sqrt((ey * ey + ex * ex).mean())
+    return uf + s * ey, vf - s * ex
+
+
+def foam(h, u, v, seed=40, life=1.1):
+    """white water as in a real stream -> (film on the surface 0 to 1, cloud of air bubbles below it 0 to 1).  Aras 29 Dec 00:31 UTC on version 12: "these foams and how they are acting is not realistic"
+    air gets in only where quick water plunges and brakes behind a stone; from there it drifts with the calculated current, thins out and is gone after about `life` seconds; old foam tears into streaks along the current"""
     sp = np.hypot(u, v)
-    brake = np.maximum(-(np.gradient(u, DX, axis=1) + np.gradient(v, DX, axis=0)), 0) * sst(.18, .45, sp) * sst(.4, .9, sp / np.sqrt(G * np.maximum(h, .004))) * (h > .006) * sst(.90 * LEVEL, .67 * LEVEL, h)      # none in the deep level water
-    a = soft(np.minimum(brake / 3.5, 1.6).astype(np.float32), 1.0)
+    brake = np.maximum(-(np.gradient(u, DX, axis=1) + np.gradient(v, DX, axis=0)), 0) * sst(.25, .60, sp) * sst(.6, 1.1, sp / np.sqrt(G * np.maximum(h, .004))) * (h > .006) * sst(.90 * LEVEL, .67 * LEVEL, h)      # none in the deep level water
+    a = np.minimum(np.maximum(soft(brake.astype(np.float32), 1.2) - 1.2, 0) / 3.0, 1.5) * (.35 + .65 * sst(-.6, .9, noise(seed, .22)))
+    uf, vf = swirl(soft(u, 2), soft(v, 2), much=.45)
     y, x = np.mgrid[0:NY, 0:NX].astype(np.float32)
     near = lambda A: A[np.clip(y, 0, NY - 1).astype(int), np.clip(x, 0, NX - 1).astype(int)]
-    f = a.copy()
-    for k in range(1, 28):                                  # looks upstream along the current for the place it came from
-        s = np.maximum(near(sp), .05)
-        p, q = near(v) / s, near(u) / s
-        y -= p; x -= q
-        f = np.maximum(f, near(a) * math.exp(-k * DX / .22))
-    lace = .5 * noise(seed, .12, stretch=2.0) + .4 * noise(seed + 1, .04)      # torn patches, no net
-    return (soft(sst(.35, 1.1, f + .45 * lace * sst(.1, .5, f)), .6) * (h > .003)).astype(np.float32)
+    f, T, k = a.copy(), np.zeros_like(a), 2.0                # k = squares per step
+    old = a * 0
+    for _ in range(44):                                     # 2.2 m upstream along the current: what it brings from there
+        s = np.maximum(near(np.hypot(uf, vf)), .08)
+        p, q = near(vf) / s, near(uf) / s
+        y -= k * p; x -= k * q
+        T += k * DX / s
+        g = near(a) * np.exp(-T / life)
+        old += g * T; f += g * .30
+    age = old / np.maximum(f, .02)
+    thread = along(noise(seed + 2, .035), uf, vf, 16)
+    thread = thread / thread.std()                           # streaks that bend with the current
+    lumps = .6 * noise(seed + 3, .09) + .4 * noise(seed + 4, .035)
+    age = np.clip(age / .5, 0, 1)
+    c = f * (1 + (.45 + .5 * age) * thread + .30 * lumps * (1 - age))
+    film = sst(.14, 1.15, c) * (h > .003)
+    return soft(film.astype(np.float32), .5), np.clip(soft(np.minimum(a * 1.2 + .25 * f, 1.2), 3), 0, 1) * sst(.03, .10, h)
 
 
 def water_sheet(bpy, E, Z, low=.45, eye=None, near=6.0):
@@ -644,26 +661,26 @@ def water_material(g, SWITCH):
     return m, s
 
 
-def foam_material(g, cover):
-    m, nt, u = g["BL"]["tree"]("river_foam")
-    u.inputs["Albedo"].default_value, u.inputs["Roughness"].default_value = (.78, .80, .80), .8
-    n = 1024
-    lace = sst(-1.1, 1.3, .8 * noise(61, .007, (n, n), 2 / n) + .7 * noise(62, .025, (n, n), 2 / n))      # froth: fine bubbles, thicker and thinner
+def foam_material(g, cover, name="foam", white=(.77, .80, .80), top=.95):
+    m, nt, u = g["BL"]["tree"]("river_" + name)
+    u.inputs["Albedo"].default_value, u.inputs["Roughness"].default_value = white, .45
+    n = 1024                                                # fine bubbles in threads along the river, 2 m that repeat
+    lace = sst(-1.3, 1.5, .6 * noise(61, .012, (n, n), 2 / n, 4) + .5 * noise(62, .006, (n, n), 2 / n) + .5 * noise(63, .05, (n, n), 2 / n, 3))
     k = nt.nodes.new("OctaneMultiplyTexture")
-    nt.links.new(tex(g, nt, picture(g, "foam", cover)), k.inputs["Texture 1"]); nt.links.new(tex(g, nt, picture(g, "lace", np.clip(lace, .0, .55)), 2), k.inputs["Texture 2"])
+    nt.links.new(tex(g, nt, picture(g, name, cover * top)), k.inputs["Texture 1"]); nt.links.new(tex(g, nt, picture(g, name + "_lace", .25 + .75 * lace if name == "foam" else .8 + .2 * lace), 2), k.inputs["Texture 2"])
     nt.links.new(k.outputs[0], u.inputs["Opacity"])
     return m
 
 
-def froth(g, r, f, E, sp, eye, P_, n=60000, far=9.0):
-    """real bubbles of 2 to 9 mm in the white water near the eye, and drops thrown up where it is fast"""
+def froth(g, r, f, E, sp, eye, P_, n=16000, far=4.5):
+    """single bubbles of 1 to 5 mm at the rim of the foam close to the eye; no drops in the air: as white dots they looked like snow (version 12)"""
     from mathutils import Matrix
     bpy, a = g["bpy"], (1 + 5 ** .5) / 2
     me = bpy.data.meshes.new("river_bubble")
     v = np.array([(-1, a, 0), (1, a, 0), (-1, -a, 0), (1, -a, 0), (0, -1, a), (0, 1, a), (0, -1, -a), (0, 1, -a), (a, 0, -1), (a, 0, 1), (-a, 0, -1), (-a, 0, 1)]) / math.hypot(1, a)
     me.from_pydata(v.tolist(), [], [(0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6), (7, 1, 8), (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9), (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1)])
     me.polygons.foreach_set("use_smooth", np.ones(20, bool))
-    me.materials.append(g["BL"]["plain"]("river_bubble", (.80, .83, .84), .12, 0))
+    me.materials.append(g["BL"]["plain"]("river_bubble", (.62, .66, .66), .08, 0))
     X, Y = np.meshgrid(gx, gy)
     d = np.hypot(X - eye[0], Y - eye[1])
     thin = sst(-.9, 1.1, noise(51, .05, stretch=1.6) + .6 * noise(52, .16, stretch=1.6))      # thick and thin places; 28 Dec, version 10: one even white looked like snow
@@ -672,10 +689,10 @@ def froth(g, r, f, E, sp, eye, P_, n=60000, far=9.0):
     if w.sum() < 1:
         return
     k = r.choice(w.size, min(n, int(60 * w.sum())), p=w / w.sum())
-    up = r.uniform(size=len(k)) < .05 * sst(.5, 1.1, sp.ravel()[k])
+    up = np.zeros(len(k), bool)
     L = []
     for i, fly in zip(k, up):
-        s = .5 * (.002 + .007 * r.uniform() ** 3)
+        s = .5 * (.001 + .004 * r.uniform() ** 3)
         x, y = X.ravel()[i] + r.uniform(-.5, .5) * DX, Y.ravel()[i] + r.uniform(-.5, .5) * DX
         z = float(E.ravel()[i]) + (.10 * r.uniform() ** 2.2 if fly else .3 * s)
         L.append(Matrix.Translation((x, y, z)) @ Matrix.Scale(.6 * s if fly else s, 4))
@@ -752,8 +769,12 @@ def river(g, pockets, cache, eye=(14.0, 1.0), look="all", near=6.0, faces=(3200,
     me = water_sheet(bpy, E, Z, eye=eye, near=near)
     me.uv_layers.new(name="UV2").data.foreach_set("uv", metres(me).ravel())
     me.materials.append(m); w = put("RIVER_water", me)
-    f = foam(h, u, v)
-    me = sheet_part(bpy, "river_foam", E, soft(f, 2) > .02)
+    f, cloud = foam(h, u, v)
+    me = sheet_part(bpy, "river_cloud", np.maximum(E - .035, Z + .004), soft(cloud, 2) > .02, 0)      # air bubbles under the surface: a soft pale cloud, seen through the water
+    me.uv_layers.new(name="UV2").data.foreach_set("uv", metres(me).ravel())
+    me.materials.append(foam_material(g, cloud, "cloud", (.58, .66, .65), .60)); cl = put("RIVER_cloud", me)
+    SWITCH.append(lambda L: setattr(cl, "hide_render", not L["foam"]))
+    me = sheet_part(bpy, "river_foam", E + .006 * soft(f, 1), soft(f, 2) > .02)
     me.uv_layers.new(name="UV2").data.foreach_set("uv", metres(me).ravel())
     me.materials.append(foam_material(g, f)); fo = put("RIVER_foam", me)
     SWITCH.append(lambda L: setattr(fo, "hide_render", not L["foam"]))
