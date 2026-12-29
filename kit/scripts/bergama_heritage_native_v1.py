@@ -18,7 +18,8 @@ import bergama_heritage_v6d as H
 
 OFF = H.OFF
 PEN = 61
-LAYERS = {"shell": "Heritage - Walls and piers", "roof": "Heritage - Roofs and domes", "detail": "Heritage - Details", "floor": "Heritage - Floors"}
+LAYERS = {"shell": "Heritage - Walls and piers", "roof": "Heritage - Roofs and domes", "detail": "Heritage - Details", "floor": "Heritage - Floors", "cut": "Heritage - Cutting planes (hidden)"}
+GROUP = {"shell": 1}                                     # intersection group: 0 = Archicad joins no walls on that layer
 SURF = dict(H.SURF)
 SURF.update({"band": ("Heritage stone and brick bands", "B9956F"), "lead": ("Heritage lead", "8E9296"), "plain": ("Heritage inside plaster", "E4E0D6"),
              "rubble": ("Heritage rubble", "857A70"), "door": ("Heritage door", "5E4636"), "paving": ("Heritage paving", "9B948A")})
@@ -54,13 +55,14 @@ class Model(object):
         """upright solid with any outline: a slab as high as it is"""
         self.slab(id, poly, z1, z1 - z0, mat, (), layer)
 
-    def roof(self, id, poly, piv, level, ang, t, mat, holes=()):
-        """one plane: level = underside at the pivot line, rises to the left of it"""
-        self.add("roof", id, poly=list(poly), piv=piv, level=level, ang=ang, t=t, mat=mat, holes=[list(h) for h in holes])
+    def roof(self, id, poly, piv, level, ang, t, mat, holes=(), cut=None):
+        """one plane: level = underside at the pivot line, rises to the left of it; cut = the outline without its notches, when a notch
+        reaches over a wall: Archicad takes away the full height of a wall part that is not under the trimming roof"""
+        self.add("roof", id, poly=list(poly), piv=piv, level=level, ang=ang, t=t, mat=mat, holes=[list(h) for h in holes], cut=cut)
 
-    def dome(self, id, c, z0, r, h, t, mat, seg=36):
-        """outer face: cap of radius r at z0, h high; t thick inward"""
-        self.add("dome", id, c=c, z0=z0, r=r, h=h, t=t, mat=mat, seg=seg)
+    def dome(self, id, c, z0, r, h, t, mat, seg=36, inside="plain"):
+        """outer face: cap of radius r at z0, h high; t thick inward; inside = surface of the inner face"""
+        self.add("dome", id, c=c, z0=z0, r=r, h=h, t=t, mat=mat, seg=seg, inside=inside)
 
     def vault(self, id, a, b, half, z0, rise, t, mat):
         """barrel along a -> b: inner face, half width, springing z0"""
@@ -143,8 +145,19 @@ class Build(object):
             out[a.get("name")] = a
         return out
 
+    def hide(self, on):
+        if LAYERS["cut"] in self.attrs("Layer"):
+            self.ac.t("CreateLayers", {"overwriteExisting": True, "layerDataArray": [dict(name=LAYERS["cut"], isHidden=on, isLocked=False)]})
+
+    def layer(self, guids, index):
+        r = self.ac.t("SetDetailsOfElements", {"elementsWithDetails": [dict(elementId=dict(guid=g), details=dict(layerIndex=index)) for g in guids]})
+        for g, e in zip(guids, r.get("executionResults") or []):
+            if not e.get("success"):
+                self.flag("layer of %s not set: %s" % (g, json.dumps(e)[:250]))
+
     def prepare(self):
         ac, m = self.ac, self.m
+        self.hide(False)                                  # elements on a hidden layer cannot be deleted
         old = [e for e in ac.t("GetAllElements").get("elements") or []]
         if old:
             det = ac.t("GetDetailsOfElements", {"elements": old}).get("detailsOfElements") or []
@@ -155,7 +168,8 @@ class Build(object):
         want = [("Sea level", 0.0)] + [(n, round(m.floor + z, 3)) for z, n in m.stories]
         have = sorted(ac.t("GetStories").get("stories") or [], key=lambda s: s.get("index", 0))
         if [(s.get("name"), round(s.get("level", -1), 3)) for s in have] != want:
-            ac.t("SetStories", {"stories": [dict(name=n, level=z, dispOnSections=True) for n, z in want]})
+            for i in range(1, len(want) + 1):                # one more story per call: Archicad moves no story over the one above it
+                ac.t("SetStories", {"stories": [dict(name=n, level=z, dispOnSections=True) for n, z in want[:i]]})
             have = sorted(ac.t("GetStories").get("stories") or [], key=lambda s: s.get("index", 0))
         print("stories: " + ", ".join("%s %s %.2f" % (s.get("index"), s.get("name"), s.get("level", 0)) for s in have))
         if [round(s.get("level", -1), 3) for s in have] != [z for _, z in want]:
@@ -191,7 +205,7 @@ class Build(object):
         bm = self.attrs("BuildingMaterial")
         self.bm = {k: dict(guid=bm[SURF[k][0]]["attributeId"]["guid"]) for k in used}
         self.sf = {k: dict(guid=surf[n]["attributeId"]["guid"]) for k, (n, _) in SURF.items()}
-        ac.t("CreateLayers", {"overwriteExisting": False, "layerDataArray": [dict(name=n, isHidden=False, isLocked=False) for n in LAYERS.values()]})
+        ac.t("CreateLayers", {"overwriteExisting": True, "layerDataArray": [dict(name=n, isHidden=False, isLocked=False, intersectionGroupNr=GROUP.get(k, 0)) for k, n in LAYERS.items()]})
         lay = self.attrs("Layer")
         self.ly = {k: lay[n]["index"] for k, n in LAYERS.items()}
 
@@ -261,30 +275,36 @@ class Build(object):
             ro.append((i, dict(id=i["id"], layerIndex=L["roof"], level=round(F + i["level"], 4), floorIndex=s, thickness=i["t"], structureType="Basic", buildingMaterialId=self.bm[i["mat"]],
                                polygonCoordinates=[xy(p) for p in clean(i["poly"])], holes=[dict(polygonCoordinates=[xy(p) for p in clean(h)]) for h in i["holes"]],
                                pivotLine=dict(begCoordinate=xy(i["piv"][0]), endCoordinate=xy(i["piv"][1])), angle=i["ang"])))
+        cu = [(dict(i, id=i["id"] + "-CUT"), dict(d, id=i["id"] + "-CUT", layerIndex=L["cut"], polygonCoordinates=[xy(p) for p in clean(i["cut"])], holes=[])) for i, d in ro if i["cut"]]
         if ro:
-            self.create("CreateRoofs", "roofsData", ro)
+            self.create("CreateRoofs", "roofsData", ro + cu)
         sh = []
         for i in by("dome"):
             s, _ = self.home(max(0.0, i["z0"]))
             c = xy(i["c"])
             pr = cap(i["r"], i["h"])[:-1] + [(0.0, i["h"])]
-            sh.append((i, dict(id=i["id"], layerIndex=L["roof"], shellClass="Revolved", floorIndex=s, thickness=i["t"], isFlipped=False, structureType="Basic", buildingMaterialId=self.bm[i["mat"]],
-                               basePlane=dict(origin=dict(x=c["x"], y=c["y"], z=round(F + i["z0"], 4)), xAxis=dict(x=1, y=0, z=0), yAxis=dict(x=0, y=0, z=1), zAxis=dict(x=0, y=-1, z=0)),
-                               profile=dict(coordinates=[dict(x=round(a, 4), y=round(b, 4)) for a, b in pr], closed=False), segmentsByCircle=i["seg"])))
+            sh.append((i, dict(id=i["id"], shellClass="Revolved", floorIndex=s, thickness=i["t"], isFlipped=True, structureType="Basic", buildingMaterialId=self.bm[i["mat"]],
+                               basePlane=dict(origin=dict(x=c["x"], y=c["y"], z=round(F + i["z0"], 4))),       # measured in Archicad 30: profile x = height, y = radius; flipped = thickness inward
+                               profile=dict(coordinates=[dict(x=round(b, 4), y=round(a, 4)) for a, b in pr], closed=False), segmentsByCircle=i["seg"])))
         for i in by("vault"):
             s, _ = self.home(max(0.0, i["z0"]))
             a, b = xy(i["a"]), xy(i["b"])
             pr = [(-x, z) for x, z in cap(i["half"], i["rise"], 8)] + [(x, z) for x, z in cap(i["half"], i["rise"], 8)][::-1][1:]
-            sh.append((i, dict(id=i["id"], layerIndex=L["roof"], shellClass="Extruded", floorIndex=s, thickness=i["t"], isFlipped=False, structureType="Basic", buildingMaterialId=self.bm[i["mat"]],
+            sh.append((i, dict(id=i["id"], shellClass="Extruded", floorIndex=s, thickness=i["t"], isFlipped=False, structureType="Basic", buildingMaterialId=self.bm[i["mat"]],
                                basePlane=dict(origin=dict(x=a["x"], y=a["y"], z=round(F + i["z0"], 4))), extrusionVector=dict(x=round(b["x"] - a["x"], 4), y=round(b["y"] - a["y"], 4), z=0.0),
                                profile=dict(coordinates=[dict(x=round(x, 4), y=round(z, 4)) for x, z in pr], closed=False))))
         if sh:
             self.create("CreateShells", "shellsData", sh)
+            self.layer([self.made[i["id"]] for i, _ in sh if i["id"] in self.made], L["roof"])         # CreateShells takes no layer
             self.check_shells(by("dome") + by("vault"))
+            face = [(i, dict(elementId=dict(guid=self.made[i["id"]]), topMaterial=dict(overridden=True, attributeId=self.sf[i["inside"]]), materialsChained=False)) for i in by("dome") if i["inside"] and i["id"] in self.made]
+            for (i, _), e in zip(face, self.ac.t("ModifyShells", {"shellsWithDetails": [f for _, f in face]}).get("executionResults") or [] if face else []):
+                if not e.get("success"):
+                    self.flag("%s keeps its outer surface inside: %s" % (i["id"], json.dumps(e)[:250]))
         self.bridges(by("bridge"))
         self.openings(by("wall"))
         tr = [self.made[i["id"]] for i in by("wall") if i["trim"] and i["id"] in self.made]
-        rf = [self.made[i["id"]] for i in by("roof") if i["id"] in self.made]
+        rf = [self.made[k] for k in (i["id"] + ("-CUT" if i["cut"] else "") for i in by("roof")) if k in self.made]
         if tr and rf:
             before = self.box(tr)
             self.ac.t("TrimElements", {"elements": [dict(elementId=dict(guid=g)) for g in rf + tr]})
@@ -293,6 +313,7 @@ class Build(object):
                 if a and b and a["zMax"] - b["zMax"] < 0.02:
                     self.flag("wall %s was not cut by the roof (top %.2f)" % (next(k for k, v in self.made.items() if v == g), b["zMax"]))
             print("walls cut under the roof: %d" % len(tr))
+        self.hide(True)
         self.parts(by("part"))
         n = {}
         for i in m.items:
@@ -339,7 +360,7 @@ class Build(object):
         for i in its:
             if i["kind"] == "dome":
                 c, r = i["c"], i["r"]
-                pts, zs = [(c[0] - r, c[1] - r), (c[0] + r, c[1] + r)], (i["z0"], i["z0"] + i["h"])
+                pts, zs = [(c[0] - r, c[1] - r), (c[0] + r, c[1] + r)], (i["z0"] - i["t"] * (1 - 2 * i["h"] ** 2 / (r * r + i["h"] ** 2)), i["z0"] + i["h"])   # rim is square to the shell
             else:
                 n = i["half"] + 0.0
                 pts = [H.along(i["a"], i["b"], s, o) for s in (0, math.dist(i["a"], i["b"])) for o in (-n, n)]

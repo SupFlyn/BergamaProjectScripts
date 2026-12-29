@@ -180,12 +180,13 @@ def ulu():
             up += [(c + h, k), (c + h, 0.0)]
     up += [(AX + 0.33, 0.0)]
     ov = 0.33
-    m.roof("ROOF-SW", [along(W, S, L + ov, -ov)] + [P(a, b) for a, b in up] + [along(W, S, -ov, -ov)], (W, S), UND, ANG, RT, "tile")
-    m.roof("ROOF-NE", [along(E, N, L3 + ov, -ov)] + [P(a, -b) for a, b in up[::-1]] + [along(E, N, -ov, -ov)], (E, N), UND, ANG, RT, "tile")
+    m.roof("ROOF-SW", [along(W, S, L + ov, -ov)] + [P(a, b) for a, b in up] + [along(W, S, -ov, -ov)], (W, S), UND, ANG, RT, "tile", (), [along(W, S, L + ov, -ov), P(-ov, 0), P(AX + ov, 0), along(W, S, -ov, -ov)])
+    m.roof("ROOF-NE", [along(E, N, L3 + ov, -ov)] + [P(a, -b) for a, b in up[::-1]] + [along(E, N, -ov, -ov)], (E, N), UND, ANG, RT, "tile", (), [along(E, N, L3 + ov, -ov), P(AX + ov, 0), P(-ov, 0), along(E, N, -ov, -ov)])
     for nme, a, h, inn, zt, cr, wins, mat in DR:
         drum(m, nme, P(a, 0), u, h, inn, 10.75, zt, cr, wins, zt - 1.9, mat, 4.10)
 
-    # inside: piers, arcades, cross arches, slab under the drums, aisle vaults (PLAN places; arch crowns and vault heights ASSUMED)
+    # inside: piers, arcades, cross arches, slab under the drums, aisle vaults (PLAN places; arch crowns and vault heights ASSUMED).
+    # Ersoy 1988 pp. 61-62 + Res. 8: round barrel vaults along the aisles, cut into by the higher arcade arches and by the windows; round supporting arches pier to wall
     B0, STEM, SP, TOP = 4.75, 1.53, 5.60, 10.45
     a0, a1 = T["SE"], AX - T["NW"]
     for i, a in enumerate((11.29, 20.70)):
@@ -205,8 +206,37 @@ def ulu():
             m.prism("PILASTER-%s-%s" % (nme, k), [P(a, b - o), P(x, b - o), P(x, b + o), P(a, b + o)], 0.0, SP, "trim")
         ib = B0 + STEM / 2                                # aisle vault between arcade and side wall
         ob = HALF - (T["SW"] if b > 0 else T["NE"])
-        c = (ib + ob) / 2 * (1 if b > 0 else -1)
-        m.vault("VAULT-%s" % nme, P(a0, c), P(a1, c), (ob - ib) / 2, 8.1, 1.4, 0.20, "plain")
+        sg, hv, VT = (1 if b > 0 else -1), (ob - ib) / 2, 9.80
+        VS = 9.50 - hv                                    # crown level with the arcade arches
+        ax = lambda p: (p[0] - mS[0]) * u[0] + (p[1] - mS[1]) * u[1]
+        win = [(ax(along(W, S, c, 0)), w_ / 2 + 0.20, 7.95) for c, w_ in ((14.65, 1.10), (17.5, 1.20), (23.8, 1.05), (27.4, 1.05))] if b > 0 else [(ax(along(E, N, c, 0)), 0.80, 8.40) for c in (5.3, 11.5, 14.3, 20.95)]
+        cuts = sorted({a0, a1} | {x + (y - x) * (1 - math.cos(math.pi * k / 36)) / 2 for x, y in bays for k in range(37)} | {c + d * w_ for c, w_, _z in win for d in (-1, 1) if a0 < c + d * w_ < a1} | {a + d * STEM / 2 for a in (11.29, 20.70) for d in (-1, 1)})
+        g = H.G(*P(a0, 0))
+        for x, y in zip(cuts, cuts[1:]):
+            c = (x + y) / 2
+            if y - x < 0.01 or any(abs(c - a) < STEM / 2 for a in (11.29, 20.70)):
+                continue
+            hi = 0.0
+            for k, l in bays:
+                if k < c < l:
+                    hv2, rs = (l - k) / 2, 3.9            # same pointed arch as in the arcade
+                    R = (hv2 * hv2 + rs * rs) / (2 * hv2)
+                    hi = SP + math.sqrt(max(0.0, R * R - (abs(c - (k + l) / 2) + R - hv2) ** 2))
+            wz = max([z for w0, w_, z in win if abs(c - w0) < w_] or [0.0])
+            bot = []
+            for k in range(33):
+                q = hv * (1 - math.cos(math.pi * k / 32))      # 0 at the arcade, 2 hv at the side wall
+                bot.append((q, max(VS + math.sqrt(max(0.0, hv * hv - (q - hv) ** 2)), hi, wz)))
+            if hi and hi > VS:
+                bot[0] = (0.0, max(hi, VS))
+            left = sg < 0                                  # body towards growing a
+            e0, e1 = P(x if left else y, sg * ib), P(x if left else y, sg * ob)
+            g.face(e0, e1, y - x, bot + [(2 * hv, VT), (0.0, VT)], mat="plain")
+        m.part("VAULT-%s" % nme, g)
+        for i, a in enumerate((11.29, 20.70)):
+            p, q = P(a + (-1 if sg < 0 else 1) * STEM / 2, sg * ib), P(a + (-1 if sg < 0 else 1) * STEM / 2, sg * ob)
+            m.wall("AISLE-ARCH-%s-%d" % (nme, i + 1), p, q, SP, VT, STEM, "plain", [arch(hv, 2 * hv - 0.60, SP, SP + hv - 0.30, "round")])
+            m.prism("AISLE-PIER-%s-%d" % (nme, i + 1), [P(a - STEM / 2, sg * (ob - 0.30)), P(a + STEM / 2, sg * (ob - 0.30)), P(a + STEM / 2, sg * ob), P(a - STEM / 2, sg * ob)][::sg], 0.0, SP, "trim")
     for i, a in enumerate((11.29, 20.70)):
         w = 2 * (B0 - STEM / 2)
         p, q = P(a + STEM / 2, -(B0 - STEM / 2)), P(a + STEM / 2, B0 - STEM / 2)                                # body towards the mihrab side
