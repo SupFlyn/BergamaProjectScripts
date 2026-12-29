@@ -44,9 +44,24 @@ LAWN = {"spring": "83A04A", "summer": "869A4A", "autumn": "978F50", "winter": "8
 SOFT = {"lawn": ("pbr_GrassTexture_grass_25", 2.2, LAWN.get(BASE, LAWN["summer"]), .85), "soil": ("pbr_GroundTexture_ground_18", 2.0, "80664C", .7), "bank": ("pbr_GroundTexture_ground_08", 2.5, "8E7C62", .6)}
 PLAIN = {"canopy_steel": ("C9CBCB", .35, 1.0), "dark": ("2E3032", .45, 0), "steel": ("B9BBBC", .28, 1.0), "white": ("E9E8E4", .25, 0), "leather": ("8A5A38", .5, 0), "fabric": ("C9BDA6", .9, 0), "green": ("3C4733", .7, 0), "blue": ("5C7A86", .7, 0), "red": ("8B2D2D", .6, 0), "cut": ("171614", .9, 0)}      # as in the interior and outdoor renders
 # colours of the season for models that exist in the library in their summer dress only (start of the model name)
-TONES = {"spring": {"cgx_54": ("86A04E", .85)}, "autumn": {"cgx_54": ("B9782F", .95), "btq_Grass_Phalaris": ("B08A4A", .9), "btq_Grass_Calamagrostis": ("B08A4A", .9), "btq_Grass": ("9C9048", .85), "btq_Grass-Cut": ("978F50", .9)},
+TONES = {"long": {"btq_Tree_Olea": ("8F9C7C", .9), "cgx_67": ("8C9E74", .9)}, "spring": {"cgx_54": ("9DB35E", .85)}, "autumn": {"cgx_54": ("B9782F", .95), "btq_Grass_Phalaris": ("B08A4A", .9), "btq_Grass_Calamagrostis": ("B08A4A", .9), "btq_Grass": ("9C9048", .85), "btq_Grass-Cut": ("978F50", .9)},
          "winter": {"btq_Grass_Phalaris": ("A98E5C", .9), "btq_Grass_Calamagrostis": ("A98E5C", .9), "btq_Grass": ("83874F", .85), "btq_Grass-Cut": ("858A55", .9), "btq_Flower_Lavandula": ("8C8C72", .8)}}
+CROWN = .28                                                 # share of the height kept free of leaves below the crown of a plane tree, as on a pruned street tree: people and trunks stay visible
+# mean colour the material's own picture is brought to, written into a copy of the picture: the colour node of Octane stops at 1, so a factor above 1 (orbx_load, edit) changes nothing.
+# Set from the test pictures of 29 Dec, where a sunlit surface comes out about 1.5 times as bright as its picture
+EDIT = {"paving": "B1ADA8", "stones__paving": "B1ADA8", "stones__paving_2": "9F9B96", "stones__paving_3": "BDB9B4", "step": "BCC0C3", "stones__step": "BCC0C3", "out_roof": "BD9E78", "canopy_wood": "C4A882", "in_plaster": "D8D5CF"}
 MATS = {}
+
+
+def without(me, name, gone):
+    """copy of a library mesh without some of its faces; gone: true for each face that goes"""
+    import bmesh
+    c = me.copy(); c.name = me.name + name
+    bm = bmesh.new(); bm.from_mesh(c)
+    bmesh.ops.delete(bm, geom=[f for f, q in zip(bm.faces, gone) if q], context="FACES")
+    bm.to_mesh(c); bm.free()
+    log("%s%s: %d of %d faces left" % (me.name, name, len(c.polygons), len(me.polygons)))
+    return c
 
 
 def glass(n):
@@ -56,16 +71,33 @@ def glass(n):
     return m
 
 
+def bake(nt, lib, tag, hexa):
+    """the colour picture of a finished material as a copy brought to a mean colour; grain and stains stay"""
+    import bergama_orbx_v1 as OX, re, shutil
+    n = next((n for n in nt.nodes if n.bl_idname in OX.IMAGES and n.image and re.search("basecolor|albedo|diffuse|color", n.image.filepath + n.image.name, re.I)), None)
+    if n is None:
+        log("FLAG %s: no colour picture found, colour not changed" % tag)
+        return
+    src = bpy.path.abspath(n.image.filepath)
+    p = os.path.join(lib.dir, "small", "own_%s_%s" % (tag, os.path.basename(src)))
+    if not os.path.isfile(p):
+        os.makedirs(os.path.dirname(p), exist_ok=True); shutil.copyfile(src, p)
+    q = bpy.data.images.load(lib.toned(p, hexa, 1.0), check_existing=True)
+    q.colorspace_settings.name = n.image.colorspace_settings.name
+    n.image = q
+    log("%s: picture brought to %s" % (tag, hexa))
+
+
 def surf(role, lib):
     """material of an element, the one of the table every render uses"""
     import bergama_library_table_v1 as LT, bergama_orbx_v1 as OX
-    role = {"out_roof": "in_ceiling"}.get(role, role)
-    if role not in MATS:
+    key, role = role, {"out_roof": "in_ceiling"}.get(role, role)
+    if key not in MATS:
         if role == "glass":
-            MATS[role] = glass("asset_glass")
+            MATS[key] = glass("asset_glass")
         elif role in PLAIN:
             c, r, m = PLAIN[role]
-            MATS[role] = B_["plain"]("asset_%s_oct" % role, B_["srgb_lin"](c), r, m)
+            MATS[key] = B_["plain"]("asset_%s_oct" % role, B_["srgb_lin"](c), r, m)
         elif role in SOFT:
             k, _, c, f = SOFT[role]
             p = LT.pictures(lib.dir, lib.kit, k)
@@ -74,21 +106,23 @@ def surf(role, lib):
             if p["nor"]:
                 nt.links.new(B_["pic"](nt, p["nor"], True).outputs["Texture out"], u.inputs["Normal"])
             u.inputs["Roughness"].default_value, u.inputs["Specular"].default_value = .9, .1
-            MATS[role] = m
+            MATS[key] = m
         else:
             d = os.path.join(lib.dir, "gsg", LT.ORBX[role][0])
             if role == "canopy_wood" and not os.path.isdir(d):      # not in the kit: opened from the library itself, as in the outdoor renders
                 d = os.path.join(os.path.expanduser("~"), "Downloads", "Render Library", "GreyScale Gorilla - Octane Material Collection (12-03-2026) [.orbx]", "Greyscalegorilla", "Colorwash Pine Materials", "Natural Pine Wood 01.orbx")
             if os.path.exists(d):
-                m = MATS[role] = OX.orbx_load(d, None, 1, lift=0.0, edit=LT.GOAL.get(role), log=log)
+                m = MATS[key] = OX.orbx_load(d, None, 1, lift=0.0, edit=None if key in EDIT else LT.GOAL.get(role), log=log)
+                if key in EDIT:
+                    bake(m.node_tree, lib, os.path.splitext(os.path.basename(d))[0].replace(" ", "_"), EDIT[key])
                 if not m.name.endswith("_oct"):
                     m.name = m.name[:58] + "_oct"
                 if LONG:
                     lib.slim_all(m.node_tree, os.path.basename(d)[:30])
             else:
                 log("FLAG material %s missing: %s" % (role, d))
-                MATS[role] = B_["plain"]("asset_%s_oct" % role, B_["srgb_lin"](LT.GOAL[role][0]), .8)
-    return MATS[role]
+                MATS[key] = B_["plain"]("asset_%s_oct" % role, B_["srgb_lin"](LT.GOAL[role][0]), .8)
+    return MATS[key]
 
 
 def lay(me, role):
@@ -136,15 +170,17 @@ def assets(sc, lib, D):
         me = lib.load(m)
         if me is None:
             continue
-        if BASE == "winter" and m.startswith("cgx_54"):     # plane tree without its leaves
+        if m.startswith(("cgx_54", "cgx_67_40")):           # plane: bare in winter, pruned below its crown otherwise; big willow: every second bit of its leaves (15 cm), the card has 8 GB
             if m not in bare:
-                import bmesh
-                bare[m] = me.copy(); bare[m].name = me.name + "_bare"
-                leaf = {j for j, q in enumerate(lib.kit[m]["materials"].values()) if q.get("alpha")}
-                bm = bmesh.new(); bm.from_mesh(bare[m])
-                bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index in leaf], context="FACES")
-                bm.to_mesh(bare[m]); bm.free()
-                log("plane without leaves: %d of %d faces left" % (len(bare[m].polygons), len(me.polygons)))
+                mid, slot = np.empty(len(me.polygons) * 3, np.float32), np.empty(len(me.polygons), np.int32)
+                me.polygons.foreach_get("center", mid); me.polygons.foreach_get("material_index", slot)
+                mid = mid.reshape(-1, 3)
+                leaf = np.isin(slot, [j for j, q in enumerate(lib.kit[m]["materials"].values()) if q.get("alpha")])
+                if m.startswith("cgx_67"):
+                    e = np.floor(mid / .15).astype(np.int64)
+                    bare[m] = without(me, "_thin", leaf & ((e * (73856093, 19349663, 83492791)).sum(1) // 7 % 2 == 0))
+                else:
+                    bare[m] = without(me, "_bare", leaf) if BASE == "winter" else without(me, "_pruned", leaf & (mid[:, 2] < CROWN * lib.kit[m]["size"][2]))
             me = bare[m]
         P.setdefault(me.name, []).append(Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(deg), 4, "Z") @ Matrix.Diagonal((a, b, c, 1)))
     if D.get("stones"):                                     # bank: top of the scanned stone at the height of the old one; the big ones in the water have moss at the water line, as in the river blocks
@@ -637,12 +673,14 @@ def main():
     LT.TONE.update(TONES.get(BASE, {}))
     lib = LL.Lib(os.path.join(ROOT, "cached", "render_library_kit"), B_["tree"], B_["pic"], B_["plain"], log)
     D = json.load(open(os.path.join(HERE, "water_assets.json"), encoding="utf-8"))["long" if LONG else "season"]
+    gone = 0
     for q in D["remove"] + (D["bicycle"] if BASE == "spring" else []):
         o = sc.objects.get(q)
         if o:
             bpy.data.objects.remove(o)
         else:
-            log("FLAG old object %s not found" % q)
+            gone += 1
+    log("old objects: %d taken out, %d were already part of another one" % (len(D["remove"]) - gone, gone))
     if LONG:                                                # the last road dash ended 1.1 m behind the block
         for o in sc.objects:
             if o.type == "MESH" and o.data.materials and o.data.materials[0] and o.data.materials[0].name == "13":
