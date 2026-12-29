@@ -465,13 +465,14 @@ def hhh():
     sd, sw = arch(7.5, 1.10, 0.0, 2.2, "pointed"), arch(3.7, 0.80, 0.6, 2.4, "pointed")     # PLAN places, heights ASSUMED
     m.wall("WALL-SOUTH", P(22, 0), P(22, 11.1), B, H1, T, "stone", [sd, sw], "plain")
     m.wall("WALL-NORTH", P(0, 11.1), P(0, 0), B, H1, T, "stone", [arch(11.1 - 7.5, 0.95, 0.6, 2.4, "pointed"), arch(11.1 - 3.6, 0.80, 0.6, 2.4, "pointed")], "plain")
-    m.wall("WALL-CROSS", P(22, 11.1), P(0, 11.1), B, H1, 0.95, "stone", [arch(22 - x, 0.70, 0.0, 1.9, "pointed") for x in (2.65, 19.1)], "plain")
-    m.wall("WALL-BETWEEN-1", P(11.5, 0.98), P(11.5, 10.17), B, H1, 1.0, "stone", (), "plain")
+    m.wall("WALL-CROSS-TOP", P(22, 11.1), P(0, 11.1), H2, H1, 0.95, "stone", (), "plain")    # over the rear roof: outside
+    m.wall("WALL-CROSS", P(22, 11.1), P(0, 11.1), B, H2, 0.95, "plain", [arch(22 - x, 0.70, 0.0, 1.9, "pointed") for x in (2.65, 19.1)], "plain")
+    m.wall("WALL-BETWEEN-1", P(11.5, 0.98), P(11.5, 10.17), B, H1, 1.0, "plain", (), "plain")
     m.wall("WALL-R-SOUTH", P(21.75, 11.1), P(21.75, 25.4), B, H2, 0.55, "stone", (), "plain")
     m.wall("WALL-R-BACK", P(21.75, 25.4), P(0.2, 25.4), B, H2, 0.60, "stone", [rect(21.75 - 10.75, 1.9, 0.0, 2.2)], "plain")
     m.wall("WALL-R-NORTH", P(0.2, 25.4), P(0.2, 11.1), B, H2, 0.55, "stone", (), "plain")
-    m.wall("WALL-BETWEEN-2", P(11.35, 11.1), P(11.35, 22.6), B, 3.4, 0.80, "stone", (), "plain")
-    m.wall("WALL-TANK", P(21.2, 23.1), P(0.75, 23.1), B, 3.4, 0.50, "stone", (), "plain")
+    m.wall("WALL-BETWEEN-2", P(11.35, 11.1), P(11.35, 22.6), B, 3.4, 0.80, "plain", (), "plain")
+    m.wall("WALL-TANK", P(21.2, 23.1), P(0.75, 23.1), B, 3.4, 0.50, "plain", (), "plain")
     for n, c, x0, x1 in (("N", 5.6, 0.75, 10.55), ("S", 16.25, 11.35, 21.2)):               # PLAN, small angles of the walls left out
         w = lambda k, a, b, y, t, ops=(): m.wall("WALL-%s-%s" % (n, k), P(a, y), P(b, y), B, 3.4, t, "plain", ops)
         w("HOT", x0, x1, 14.7, 0.80, [arch(c - x0, 0.80, 0.0, 1.9, "pointed")])
@@ -554,6 +555,7 @@ def hhh():
     m.slab("FLOOR", [P(0.9, 0.9), P(21.1, 0.9), P(21.1, 24.9), P(0.9, 24.9)], 0.0, 0.30, "paving")
     for k, (p_, q_, t) in enumerate(((P(15.6, 25.4), P(15.6, 29.9), 0.7), (P(15.6, 29.9), P(7.0, 29.9), 0.9), (P(7.0, 29.9), P(7.0, 25.4), 0.8))):
         m.wall("WALL-WOOD-STORE-%d" % (k + 1), p_, q_, B, 3.0, t, "stone", [arch(2.2, 1.6, 0.0, 2.2, "flat")] if k == 0 else ())        # PLAN, height ASSUMED
+    m.slab("FLOOR-WOOD-STORE", [P(7.8, 25.4), P(14.9, 25.4), P(14.9, 29.0), P(7.8, 29.0)], 0.0, 0.30, "paving")      # level as the bath, ASSUMED
     m.slab("ROOF-WOOD-STORE", [P(15.8, 25.4), P(15.8, 30.1), P(6.8, 30.1), P(6.8, 25.4)], 3.12, 0.12, "tile", (), "roof")
     return m
 
@@ -653,11 +655,11 @@ def par():
     o = (29819.28, 32181.86)
     P = lambda x, y: (o[0] + e[0] * x + n[0] * y, o[1] + e[1] * x + n[1] * y)               # x from the west, y from the south
     W, D, G0, EV = 8.53, 8.64, -1.30, 5.55                                                  # PLAN Ersoy 1983; eaves 5.86 over the floor with the brick course
-    s_lo = [rect(a, 1.03, 0.68, 1.86) for a in (2.3, 6.3)]
+    s_lo = [rect(a, 0.75, 0.68, 1.86) for a in (2.3, 6.3)]
     s_hi = [rect(a, 0.72, 3.22, 4.08) for a in (2.3, 6.3)]
     m.wall("WALL-SOUTH", P(0, 0), P(7.75, 0), G0, EV, 1.04, "band", s_lo + s_hi, "plain")
     m.wall("WALL-CORNER", P(7.75, 0), P(W, 0.75), G0, EV, 0.90, "band", (), "plain")          # PLAN cut corner
-    e_lo = [rect(a - 0.75, 1.10, 0.62, 1.95) for a in (2.35, 5.6)]
+    e_lo = [rect(a - 0.75, 0.81, 0.62, 1.95) for a in (2.39, 5.64)]                         # PLAN Sek. 1, outer width; minaret base starts at 6.25
     m.wall("WALL-EAST", P(W, 0.75), P(W, D), G0, EV, 0.89, "band", e_lo, "plain")
     door = arch(W - 4.35, 1.19, 0.0, 1.85, "flat")
     n_lo = [rect(W - a, 0.85, 0.36, 1.45) for a in (6.6, 2.05)]
@@ -673,11 +675,11 @@ def par():
         g.ring(p, q, arch(a, 0.95, 4.10, 4.65, "pointed"), 0.20, "brick", 0.02)
     g.face(p, q, 0.06, [(4.3 + 0.35 * math.cos(math.radians(15 * i)), 2.3 + 0.35 * math.sin(math.radians(15 * i))) for i in range(24)], mat="plaster", proud=0.03)       # PUB marble medallion
     p, q = P(W, 0.75), P(W, D)
-    for k, a in zip(e_lo, (1.60, 4.85)):
+    for k, a in zip(e_lo, (1.64, 4.89)):
         g.window(p, q, 0.89, k, grille=False)
-        g.ring(p, q, arch(a, 1.50, 2.05, 2.85, "round"), 0.28, "brick", 0.02)                 # PLAN Sek. 4 brick arches with frames
-        g.face(p, q, 0.05, rect(a, 2.30, 2.00, 3.35), [grow(rect(a, 2.30, 2.00, 3.35), -0.08, False)], "brick", 0.02)
-    g.ring(p, q, arch(3.22, 0.75, 2.05, 2.85, "pointed"), 0.18, "brick", 0.02)
+        g.ring(p, q, arch(a, 1.38, 2.06, 2.78, "pointed"), 0.30, "brick", 0.02)               # PLAN Sek. 4: frame 2.06 x 1.15; the later minaret base covers the end of the second
+        g.face(p, q, 0.05, rect(a, 2.06, 2.00, 3.15), [grow(rect(a, 2.06, 2.00, 3.15), -0.05, False)], "brick", 0.02)
+    g.ring(p, q, arch(3.265, 0.60, 2.41, 2.95, "round"), 0.14, "brick", 0.02)               # PLAN Sek. 4 small arch between them, 1.19 wide panel
     p, q = P(0, D), P(0, 0)                                                                 # west: one pointed opening, walled up
     wb = arch(D - 4.3, 1.20, 0.30, 2.50, "pointed")
     g.face(p, q, 0.05, wb, mat="rubble", proud=0.01)
