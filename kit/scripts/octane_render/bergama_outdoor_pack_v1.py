@@ -14,14 +14,21 @@ F = P + "final_review_2026-12-23/master_fix/"
 # survey E, N, turn, height of floor 0; model -> .glb shift; surroundings with the paving cut to the building; its frame in model metres
 B = {"n6": ((30887.153, 31207.937, 325.1244, 50.20), (-7, 30), P + "building_context_2026-12-27/lists_n6_v20/CTX_N6.json", (4.9, -33.2, 123.7, 23.5))}
 B["n6_cafe"] = B["n6"]
+# whole places from site file 28c (29 Dec): the building's frame in the survey, no cut-out; canopies from the list of the building's surroundings
+L_ = P + "building_context_2026-12-27/lists/CTX_%s.json"
+PLACE = {"hub": ((29695.203, 32668.687, 310.094, 81.915), (-24, 2), L_ % "HUB", None), "begum": ((30523.937, 31516.079, 321.588, 54.479), (-54, 77), L_ % "BEGUM", None)}
+VIEWS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "outdoor_places_v1.json")))      # name -> place, camera of the paver blocks
+if sys.argv[1] in VIEWS:
+    B[sys.argv[1]] = PLACE[VIEWS[sys.argv[1]]["place"]] if VIEWS[sys.argv[1]]["place"] in PLACE else ((*VIEWS[sys.argv[1]]["survey"],), (0, 0), "", None)
 KEY, OUT = sys.argv[1:3]
 (E, N, TURN, Z0), (SX, SY), CTX, WIN = B[KEY]
 C, S = math.cos(math.radians(TURN)), math.sin(math.radians(TURN))
-CAM = {"n6": (58.0, 2.0, 72.0, 34.0, 50.0, 62.0), "n6_cafe": (22.6, 42.4, 9.0, 35.5, 48.0, 50.0)}[KEY]                  # eye, point looked at, half angle of the block field, how far it goes (m)
+CAM = {"n6": (58.0, 2.0, 72.0, 34.0, 50.0, 62.0), "n6_cafe": (22.6, 42.4, 9.0, 35.5, 48.0, 50.0)}.get(KEY) or (*VIEWS[KEY]["cam"], 58.0, 45.0)                  # eye, point looked at, half angle of the block field, how far it goes (m)
 NEAR, FAR = (170.0, 430.0) if KEY == "n6" else (330.0, 700.0)      # metres round the middle of the building: site, old town
 MID = np.array([50.0, 24.0] if KEY == "n6" else CAM[:2])
 SOUTH = -18.0 if KEY == "n6" else -1e9                      # the yard looks away from the river; the cafe sees over it
 ROOM = KEY != "n6"
+WHOLE = KEY in VIEWS
 ROLE = [("Bergama water", "river"), ("river bed", "riverbed"), ("rubble", "oldstone"), ("roadway", "asphalt"), ("cycle path", "cycle"), ("park green", "lawn"), ("kerb granite", "kerb"), ("concrete pavers", "pavers"), ("quay paving", "quay"), ("stepped terrace", "step"), ("timber deck", "timber"), ("ground", "ground"), ("retaining wall", "wall"),
         ("road surface", "asphalt"), ("bridge stone", "oldstone"), ("clay tile", "rooftile"), ("gravel", "gravelroof"), ("stair", "step"), ("historic red", "house_red"), ("traditional", "house_c"), ("apartment", "house_a"), ("large / public", "house_b"),
         ("planned low-rise", "house_a"), ("gecekondu", "house_b"), ("floor|Concrete - Structural", "concrete"), ("CLT", "canopy_wood"), ("Steel", "canopy_steel"), ("Glass", "glass")]
@@ -110,9 +117,12 @@ def lay_flat(i):
 
 
 # 1 surroundings of the building, paving cut to its outline, canopy 11
-J = json.load(open(CTX))
+J = json.load(open(CTX)) if CTX else {"covers": [], "plates": [], "wall_morphs": []}
+if WHOLE:
+    J = {"covers": [], "plates": [], "wall_morphs": [i for i in J["wall_morphs"] if re.match("CLT|Steel|Glass|Concrete - Structural", i["material"])]}
+    WIN = (1e6, 1e6, 1e6 + 1, 1e6 + 1)
 DEEP, LONG, WIDE, GAP = .03, .30, .15, .008
-flat = []                                                    # paving of the frame: (outline, corner points, triangles)
+quay, flat = [], []                                                    # paving of the frame: (outline, corner points, triangles)
 for i in J["covers"]:
     v, t = lay_flat(i)
     if "pavers" in i["material"]:
@@ -157,13 +167,39 @@ def out_of(v, t):
 
 X0, Y0, X1, Y1 = frame.bounds
 n = collections.Counter()
-for e in pickle.load(lzma.open(F + "site_ground_up27/geo_site_ground_up27.pkl.xz"))["el"]:
+for e in pickle.load(lzma.open(F + ("site_ground_up28c/geo_site_ground_up28c.pkl.xz" if WHOLE else "site_ground_up27/geo_site_ground_up27.pkl.xz")))["el"]:
     if re.search("Water - [123]|hidden|filled outside" if ROOM else "Water|River|hidden|filled outside", e["layer"]) or e["type"] == "Railing" or not e["mat"] or e["mat"] == "Glass" or re.search("GENERIC|marking|play|sport", e["mat"]):
         continue
     for v, t in bodies(e):
         if np.hypot(*(v[:, :2] - MID).T).min() < NEAR and v[:, 1].max() > SOUTH:
             t = [(q, []) for p in t for q in tri(v, *p)] if e["type"] == "Mesh" else t
+            if WHOLE and re.search("pavers|quay paving", e["mat"]):
+                t = [q for p in t for q in (tri(v, *p) if len(p[0]) != 3 or p[1] else [p[0]])]
+                up = np.array([q for q in t if np.cross(v[q[1]] - v[q[0]], v[q[2]] - v[q[0]])[2] > .02 * np.linalg.norm(np.cross(v[q[1]] - v[q[0]], v[q[2]] - v[q[0]]))])
+                if len(up) and np.hypot(*(v[:, :2] - CAM[:2]).T).min() < CAM[5] + 25:
+                    (flat if "pavers" in e["mat"] else quay).append((v.copy(), up)); v = v.copy(); v[np.unique(up), 2] -= DEEP
+                t = [(q, []) for q in t]
             add(e["mat"], *out_of(v, t)); n["site"] += 1
+
+if WHOLE and not CTX:                                        # open places: the canopies of the model export (survey metres, minus 30300 / 31800)
+    b = open(P + "archicad_rebuild_2026-12-25/canopies/export_3d/canopies_v04.glb", "rb").read()
+    k = int.from_bytes(b[12:16], "little"); g = json.loads(b[20:20 + k]); b = b[28 + k:]
+
+    def acc(i):
+        a = g["accessors"][i]; w = g["bufferViews"][a["bufferView"]]
+        d, c = {5126: "<f4", 5125: "<u4", 5123: "<u2"}[a["componentType"]], {"SCALAR": 1, "VEC3": 3}[a["type"]]
+        return np.frombuffer(b, d, a["count"] * c, w.get("byteOffset", 0) + a.get("byteOffset", 0)).reshape(-1, c)
+    for q in g["nodes"]:
+        if "mesh" not in q:
+            continue
+        assert not set(q) & {"matrix", "rotation", "scale"}, "canopy node is turned"
+        r_ = next((r for s, r in (("glass", "glass"), ("Pine|timber", "canopy_wood"), ("Concrete", "concrete"), ("facet white", "canopy_white"), (".", "canopy_steel")) if re.search(s, q["name"].replace("_", " "))))
+        for m in g["meshes"][q["mesh"]]["primitives"]:
+            v = acc(m["attributes"]["POSITION"]).astype(float) + q.get("translation", (0, 0, 0))
+            v, w = world(np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1)), acc(m["indices"]).reshape(-1, 3).astype(int)
+            w = w[np.hypot(*(v[w].mean(1)[:, :2] - MID).T) < NEAR]
+            if len(w):
+                V[r_].append(v); T[r_].append(w + NV[r_]); NV[r_] += len(v); n["canopy"] += len(w)
 
 # 2b single pavers in the picture
 from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
@@ -172,10 +208,12 @@ cx, cy, tx, ty, half, reach = CAM
 a0 = math.atan2(ty - cy, tx - cx)
 cone = Polygon([(cx - 3 * math.cos(a0), cy - 3 * math.sin(a0))] + [(cx + reach * math.cos(a0 + math.radians(w)), cy + reach * math.sin(a0 + math.radians(w))) for w in np.linspace(-half, half, 25)])
 from shapely.ops import unary_union
+if not flat:
+    flat.append((np.array([(1e5, 1e5, 0), (1e5 + 1, 1e5, 0), (1e5, 1e5 + 1, 0), (1e5 + 1, 1e5 + 1, 0.)]), np.array([(0, 1, 2)])))
 area = unary_union([Polygon(v[t][:, :2]).buffer(1e-3) for v, T_ in flat for t in T_]).buffer(-1e-3).intersection(cone)
-P_ = np.concatenate([v for v, _ in flat])
+P_ = np.concatenate([v[np.unique(t)] for v, t in flat])
 high, near = LinearNDInterpolator(P_[:, :2], P_[:, 2]), NearestNDInterpolator(P_[:, :2], P_[:, 2])
-x0, y0, x1, y1 = area.bounds
+x0, y0, x1, y1 = area.bounds if not area.is_empty else (0, 0, 1, 1)
 gx, gy = np.meshgrid(np.arange(math.floor(x0 / LONG) - 1, x1 / LONG + 1), np.arange(math.floor(y0 / WIDE), y1 / WIDE + 1))
 gx, gy = ((gx + .5 * (gy % 2)) * LONG).ravel(), (gy * WIDE).ravel()
 Q = shapely.box(gx, gy, gx + LONG, gy + WIDE)
@@ -183,7 +221,7 @@ shapely.prepare(area)
 Q = Q[shapely.intersects(area, Q)]
 whole = shapely.contains(area, Q)
 cut = [h for g in shapely.intersection(Q[~whole], area) for h in getattr(g, "geoms", [g]) if h.geom_type == "Polygon" and h.area > .0008]
-BL = {q: ([], [], [], [0]) for q in range(3)}                # tone -> points, picture places, triangles
+BL = {q: ([], [], [], [0]) for q in range(6)}                # tone -> points, picture places, triangles
 
 
 def blocks(tone, C_):
@@ -202,7 +240,7 @@ def blocks(tone, C_):
     T_.append((tr[None] + (np.arange(n) * 3 * k)[:, None, None]).reshape(-1, 3) + c[0]); c[0] += n * 3 * k
 
 
-full = np.array([shapely.get_coordinates(q)[:4] for q in shapely.orient_polygons(Q[whole])])
+full = np.array([shapely.get_coordinates(q)[:4] for q in shapely.orient_polygons(Q[whole])]).reshape(-1, 4, 2)
 pick = R.integers(0, 4, len(full)); pick = np.where(pick == 3, 0, pick)
 for q in range(3):
     blocks(q, full[pick == q])
@@ -211,7 +249,56 @@ for h in cut:                                                # cut pavers at ker
         c = shapely.get_coordinates(shapely.orient_polygons(w.convex_hull.simplify(.002)))[:-1]
         if len(c) > 2 and w.area > .0006:
             blocks(int(R.integers(0, 3)), c[None])
+if quay:                                                     # the same for the slabs of the quay, 100 x 50 cm (Aras 28 Dec 00:58: "Make ground 3d on every piece aswell")
+    area = unary_union([Polygon(v[t][:, :2]).buffer(1e-3) for v, T_ in quay for t in T_]).buffer(-1e-3).intersection(cone)
+    P_ = np.concatenate([v[np.unique(t)] for v, t in quay])
+    high, near = LinearNDInterpolator(P_[:, :2], P_[:, 2]), NearestNDInterpolator(P_[:, :2], P_[:, 2])
+    if not area.is_empty:
+        x0, y0, x1, y1 = area.bounds
+        qx, qy = np.meshgrid(np.arange(math.floor(x0) - 1, x1 + 1), np.arange(math.floor(y0 / .5), y1 / .5 + 1))
+        qx, qy = (qx + .5 * (qy % 2)).ravel(), (qy * .5).ravel()
+        Q = shapely.box(qx, qy, qx + 1.0, qy + .5); shapely.prepare(area); Q = Q[shapely.intersects(area, Q)]
+        w_ = shapely.contains(area, Q)
+        a_ = np.array([shapely.get_coordinates(q)[:4] for q in shapely.orient_polygons(Q[w_])]).reshape(-1, 4, 2)
+        pick = R.integers(3, 6, len(a_))
+        for q in (3, 4, 5):
+            blocks(q, a_[pick == q])
+        for g in shapely.intersection(Q[~w_], area):
+            for h in getattr(g, "geoms", [g]):
+                if h.geom_type == "Polygon" and h.area > .001:
+                    for w in ([h] if h.convex_hull.area < h.area * 1.02 else shapely.constrained_delaunay_triangles(h).geoms):
+                        c = shapely.get_coordinates(shapely.orient_polygons(w.convex_hull.simplify(.002)))[:-1]
+                        if len(c) > 2 and w.area > .0008:
+                            blocks(int(R.integers(3, 6)), c[None])
+        print("quay slabs: %d whole, %.0f m2" % (len(a_), area.area))
 print("pavers as blocks: %d whole, %d cut, %.0f m2" % (len(full), len(cut), area.area))
+
+# 2c water near the camera: a fine sheet with waves instead of flat faces
+if WHOLE and V["river"]:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import bergama_river_piece_v1 as RP
+    v, t = np.concatenate(V["river"]), np.concatenate(T["river"])
+    n_ = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); m = v[t].mean(1)
+    a_ = np.hypot(m[:, 0] - cx, m[:, 1] - cy)
+    top = (a_ < 75) & (n_[:, 2] > .5 * np.linalg.norm(n_, axis=1))
+    D_, N_ = .08, 1900
+    wave = .040 * RP.waves(20, .25, 1.0, shape=(N_, N_), d=D_) + .012 * RP.waves(22, .9, 2.6, focus=1.5, shape=(N_, N_), d=D_)
+    I_, J_ = np.meshgrid(np.arange(N_), np.arange(N_)); gX, gY = cx + (I_ - N_ / 2) * D_, cy + (J_ - N_ / 2) * D_
+    hold = np.zeros((N_ - 1, N_ - 1), bool); lev = np.zeros((N_, N_))
+    for z_ in np.unique(m[top][:, 2].round(2)):
+        k_ = top & (np.abs(m[:, 2] - z_) < .006)
+        g = unary_union([Polygon(v[q][:, :2]).buffer(.02) for q in t[k_]]).buffer(.06)
+        shapely.prepare(g)
+        on = shapely.contains_xy(g, gX[:-1, :-1] + D_ / 2, gY[:-1, :-1] + D_ / 2) & (np.hypot(gX[:-1, :-1] - cx, gY[:-1, :-1] - cy) < 70)
+        for a, b in ((0, 0), (0, 1), (1, 0), (1, 1)):
+            lev[a:N_ - 1 + a, b:N_ - 1 + b][on] = z_
+        hold |= on
+    j, i = np.nonzero(hold); q = j * N_ + i
+    if len(q):
+        use, F_ = np.unique(np.stack([q, q + 1, q + N_ + 1, q + N_], 1), return_inverse=True); F_ = F_.reshape(-1, 4)
+        V["water"].append(np.stack([gX.ravel()[use], gY.ravel()[use], (lev + wave).ravel()[use]], 1)); T["water"].append(np.concatenate([F_[:, [0, 1, 2]], F_[:, [0, 2, 3]]]))
+        V["river"], T["river"] = [v], [t[~(top & (a_ < 62))]]
+        print("water sheet: %d squares of 8 cm" % len(q))
 
 # 3 the old town
 gone = {q[k] for n_ in (24, 25) for q in json.load(open(F + "rebuild_guide_2026-12-25/CONTEXT_%d.json" % n_))["delete"] for k in ("id", "g", "guid") if q.get(k)}
@@ -229,7 +316,9 @@ for r in V:
     A[r + "__v"], A[r + "__t"] = np.concatenate(V[r]).astype(np.float32), np.concatenate(T[r]).astype(np.int32)
     print("%-18s %8d triangles" % (r, len(A[r + "__t"])))
 for q, (v, u, w, _c) in BL.items():
-    r = "stones_pavers" + ("", "_2", "_3")[q]
+    if not v:
+        continue
+    r = "stones_" + ("pavers", "quay")[q // 3] + ("", "_2", "_3")[q % 3]
     A[r + "__v"], A[r + "__t"], A[r + "__u"] = np.concatenate(v).astype(np.float32), np.concatenate(w).astype(np.int32), np.concatenate(u).astype(np.float32)
     print("%-18s %8d triangles" % (r, len(A[r + "__t"])))
 np.savez_compressed(os.path.join(OUT, "outdoor_%s.npz" % KEY), **A)
