@@ -250,10 +250,10 @@ def effects(sc):
     sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = W, HT, 100
     go = [(o, (math.cos(math.radians(f)), math.sin(math.radians(f)), 0), 1.2) for o, f, k in WALK if k.startswith("hg_")]      # the hg people of the outdoor pictures walk, the job people stand
     E = {"noise": [dict(names="in_lawn", size=5.0, colour=.10), dict(names="Paver|Travertine|Asphalt|Greige|Tan_Smooth|Plaster", size=4.0, colour=.05, rough=.06)],
-         "air": dict(mode="outdoor", per_m=V.get("haze", .0008), radius=350.0),
+         "air": dict(mode="outdoor", per_m=V.get("haze", .0006), radius=350.0),
          "specks": dict(number=300, size=(.003, .006), distance=(3.0, 14.0), sun=(math.sin(a) * math.cos(el), math.cos(a) * math.cos(el), math.sin(el)))}
     if go:
-        E["blur"] = dict(shutter=1 / 60, objects=go)
+        E["blur"] = dict(shutter=1 / 125, objects=go)
     FX.apply(sc, E, log)
 
 
