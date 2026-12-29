@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Bergama: ground, houses, canopy, trees and furniture around one building -> one small file for the outdoor renders.  v1, 28 Dec 2026.  Plain Python with numpy and shapely, runs beside the project files.
-Run     python bergama_outdoor_pack_v1.py n6|n6_cafe <out folder>        n6_cafe = what the windows of the cafe show: both banks, the river as in autumn
+Run     python bergama_outdoor_pack_v1.py n6|n6_cafe|hub_hall|begum_hall <out folder>        n6_cafe = what the windows of the cafe show: both banks, the river as in autumn
 Writes  <out>/outdoor_n6.npz (per surface: v = corner points, t = triangles) and outdoor_n6.json (places of trees, plants, furniture)
 Pavers near the camera are single blocks of 30 x 15 cm in running bond (Aras 28 Dec: "every single unit should be casting its own shadow"), 3 cm deep joints; the flat paving below them lies 3 cm lower.
 Works when it prints no FLAG line.
@@ -14,10 +14,13 @@ F = P + "final_review_2026-12-23/master_fix/"
 # survey E, N, turn, height of floor 0; model -> .glb shift; surroundings with the paving cut to the building; its frame in model metres
 B = {"n6": ((30887.153, 31207.937, 325.1244, 50.20), (-7, 30), P + "building_context_2026-12-27/lists_n6_v20/CTX_N6.json", (4.9, -33.2, 123.7, 23.5))}
 B["n6_cafe"] = B["n6"]
+_S = P + "building_context_2026-12-27/lists_small/"
+B["hub_hall"] = ((29695.203, 32668.687, 310.094, 81.915), (-24, 2), _S + "CTX_HUB.json", (20.9, -4.7, 109.6, 34.7))
+B["begum_hall"] = ((30523.937, 31516.079, 321.588, 54.479), (-54, 77), _S + "CTX_BEGUM.json", (49.3, -80.8, 144.8, -41.2))
 KEY, OUT = sys.argv[1:3]
 (E, N, TURN, Z0), (SX, SY), CTX, WIN = B[KEY]
 C, S = math.cos(math.radians(TURN)), math.sin(math.radians(TURN))
-CAM = {"n6": (58.0, 2.0, 72.0, 34.0, 50.0, 62.0), "n6_cafe": (22.6, 42.4, 9.0, 35.5, 48.0, 50.0)}[KEY]                  # eye, point looked at, half angle of the block field, how far it goes (m)
+CAM = {"n6": (58.0, 2.0, 72.0, 34.0, 50.0, 62.0), "n6_cafe": (22.6, 42.4, 9.0, 35.5, 48.0, 50.0), "hub_hall": (65.9, 18.3, 78.5, 8.0, 50.0, 40.0), "begum_hall": (6.8, 9.6, 30.0, 9.0, 50.0, 40.0)}[KEY]                  # eye, point looked at, half angle of the block field, how far it goes (m)
 NEAR, FAR = (170.0, 430.0) if KEY == "n6" else (330.0, 700.0)      # metres round the middle of the building: site, old town
 MID = np.array([50.0, 24.0] if KEY == "n6" else CAM[:2])
 SOUTH = -18.0 if KEY == "n6" else -1e9                      # the yard looks away from the river; the cafe sees over it
