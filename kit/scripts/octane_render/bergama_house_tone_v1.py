@@ -30,6 +30,7 @@ SET["river_winter"] = dict(SET["river_test"], bright=0.17)      # more dark wate
 for _q in ("begum_lounge", "begum_cafe", "hub_hall_lib", "hub_read", "hub_cafe"):      # rooms of bergama_octane_rooms_v1.py: the light of the cafe
     SET[_q] = dict(SET["n6_cafe_lib"])
 SET["begum_rest"] = {"ref": "", "wb": 3900.0, "bright": 0.24, "contrast": 1.06, "leaf": 0.76, "groups": {"lamps": (0.50, 2900.0), "fill": (0.28, 3100.0), "sky": (0.08, (0.85, 0.95, 1.05)), "seen": (0.14, (1.0, 1.0, 1.0))}}      # evening, lamps on
+SET["river_evening"] = SET["river_evening_high"] = {"ref": "", "wb": 5400.0, "bright": 0.15, "groups": {"sun": (0.45, 3800.0), "sky": (0.20, (0.95, 1.0, 1.08)), "seen": (0.60, (1.0, 1.0, 1.0))}}
 SET = SET[VIEW]
 Y = np.array([0.2126, 0.7152, 0.0722])
 

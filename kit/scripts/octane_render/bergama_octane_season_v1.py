@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""Bergama: season block of the water diagram with Octane and the river water V7.  v1, 26 Dec 2026; people by their job 28 Dec
+"""Bergama: season block of the water diagram with Octane and the river water V7.  v1, 26 Dec 2026; people by their job 28 Dec; trees, plants, paving, furniture and materials of the newest renders 29 Dec
 Needs   cached/water_diagram/<season>/ (scene.blend with flat colours, colour pictures, materials.json, water.json), output/bergama_octane/water/season_<season>_{prep,V7_surface}.npz,
-        cached/bergama_octane/blocks/b1_seating_steps/bake.json (light and tone of the river blocks), PEOPLE_WATER.json beside this script, people_cast.json and the models of the library kit, OctaneServer open and signed in
+        cached/bergama_octane/blocks/b1_seating_steps/bake.json (light and tone of the river blocks), PEOPLE_WATER.json beside this script, water_assets.npz + .json (bergama_water_assets_pack_v1.py) beside this script, people_cast.json and the models of the library kit, OctaneServer open and signed in
 Run     blender --background --python bergama_octane_season_v1.py -- spring [share of the full size, 1.0] [samples, 512]
 Writes  output/bergama_octane/water_diagram/<season>.png (transparent, size and camera of the scene), <season>_{sun,sky,mirror}.npy, <season>.txt.  Works when the .txt has no FLAG line."""
 import os, sys
@@ -39,8 +39,244 @@ LONG = SEASON == "long"                 # the long section: 153 x 28 m, river 35
 GROUND = ("30", "31", "32", "33", "35", "36") if LONG else ("1", "2", "3", "4", "5", "6", "7", "8", "10", "12")
 
 
-def materials(sc):
-    M, new = json.load(open(os.path.join(DIR, "materials.json"))), {}
+# elements of the season pictures that are no complete .orbx: (picture of the kit, width in metres, colour of its mean, how far)
+LAWN = {"spring": "83A04A", "summer": "869A4A", "autumn": "978F50", "winter": "858A55"}
+SOFT = {"lawn": ("pbr_GrassTexture_grass_25", 2.2, LAWN.get(BASE, LAWN["summer"]), .85), "soil": ("pbr_GroundTexture_ground_18", 2.0, "80664C", .7), "bank": ("pbr_GroundTexture_ground_08", 2.5, "8E7C62", .6)}
+PLAIN = {"canopy_steel": ("C9CBCB", .35, 1.0), "dark": ("2E3032", .45, 0), "steel": ("B9BBBC", .28, 1.0), "white": ("E9E8E4", .25, 0), "leather": ("8A5A38", .5, 0), "fabric": ("C9BDA6", .9, 0), "green": ("3C4733", .7, 0), "blue": ("5C7A86", .7, 0), "red": ("8B2D2D", .6, 0), "cut": ("171614", .9, 0)}      # as in the interior and outdoor renders
+# colours of the season for models that exist in the library in their summer dress only (start of the model name)
+TONES = {"long": {"btq_Tree_Olea": ("9EA08C", 1.0), "cgx_67": ("8C9E74", .9)}, "spring": {"cgx_54": ("9DB35E", .85)}, "autumn": {"cgx_54": ("B9782F", .95), "btq_Grass_Phalaris": ("B08A4A", .9), "btq_Grass_Calamagrostis": ("B08A4A", .9), "btq_Grass": ("9C9048", .85), "btq_Grass-Cut": ("978F50", .9)},
+         "winter": {"btq_Grass_Phalaris": ("A98E5C", .9), "btq_Grass_Calamagrostis": ("A98E5C", .9), "btq_Grass": ("83874F", .85), "btq_Grass-Cut": ("858A55", .9), "btq_Flower_Lavandula": ("8C8C72", .8)}}
+CROWN = .28                                                 # share of the height kept free of leaves below the crown of a plane tree, as on a pruned street tree: people and trunks stay visible
+# mean colour the material's own picture is brought to, written into a copy of the picture: the colour node of Octane stops at 1, so a factor above 1 (orbx_load, edit) changes nothing.
+# Set from the test pictures of 29 Dec, where a sunlit surface comes out about 1.5 times as bright as its picture
+EDIT = {"paving": "B1ADA8", "stones__paving": "B1ADA8", "stones__paving_2": "A39F9A", "stones__paving_3": "BAB6B1", "step": "C0BCB5", "stones__step": "C0BCB5", "in_timber": "A58A66", "out_roof": "BD9E78", "canopy_wood": "C4A882", "in_plaster": "D8D5CF", "river_sand": "6B6852"}
+# river since 29 Dec: the water of the river pictures (Aras 29 Dec on river_winter_sun_v12: "this watere looks pretty decent, the visibality changes according to the depth ig which how it should be"; on river_evening_sun_v1: "this is good"; here: "update the water")
+RIVER = {"swallow": (1.30, .86, 1.08), "scatter": (.034, .044, .042)}      # per metre, look "all" of bergama_river_piece_v1.py
+CURRENT = .06                                               # metres a second for the faint streaks of the flow; our choice
+DEEP = (122.6, .45)                                         # long section: near the middle of the river, between the people in the water, deep line 4 m wide and .45 m lower, sides 1:2 (Aras 28 Dec: "Deep line in the middle"); the season blocks end before it
+MATS = {}
+
+
+def without(me, name, gone):
+    """copy of a library mesh without some of its faces; gone: true for each face that goes"""
+    import bmesh
+    c = me.copy(); c.name = me.name + name
+    bm = bmesh.new(); bm.from_mesh(c)
+    bmesh.ops.delete(bm, geom=[f for f, q in zip(bm.faces, gone) if q], context="FACES")
+    bm.to_mesh(c); bm.free()
+    log("%s%s: %d of %d faces left" % (me.name, name, len(c.polygons), len(me.polygons)))
+    return c
+
+
+def glass(n):
+    m, nt, u = W_["mat"](n + "_oct", "OctaneSpecularMaterial")
+    u.inputs["Index of refraction"].default_value, u.inputs["Roughness"].default_value, u.inputs["Fake shadows"].default_value = 1.5, 0.0, True
+    u.inputs["Transmission"].default_value, u.inputs["Thin wall"].default_value = (.93, .96, .95), True
+    return m
+
+
+def bake(nt, lib, tag, hexa):
+    """the colour picture of a finished material as a copy brought to a mean colour; grain and stains stay"""
+    import bergama_orbx_v1 as OX, re, shutil
+    n = next((n for n in nt.nodes if n.bl_idname in OX.IMAGES and n.image and re.search("basecolor|albedo|diffuse|color", n.image.filepath + n.image.name, re.I)), None)
+    if n is None:
+        log("FLAG %s: no colour picture found, colour not changed" % tag)
+        return
+    src = bpy.path.abspath(n.image.filepath)
+    p = os.path.join(lib.dir, "small", "own_%s_%s" % (tag, os.path.basename(src)))
+    if not os.path.isfile(p):
+        os.makedirs(os.path.dirname(p), exist_ok=True); shutil.copyfile(src, p)
+    q = bpy.data.images.load(lib.toned(p, hexa, 1.0), check_existing=True)
+    q.colorspace_settings.name = n.image.colorspace_settings.name
+    n.image = q
+    log("%s: picture brought to %s" % (tag, hexa))
+
+
+def surf(role, lib):
+    """material of an element, the one of the table every render uses"""
+    import bergama_library_table_v1 as LT, bergama_orbx_v1 as OX
+    key, role = role, {"out_roof": "in_ceiling"}.get(role, role)
+    if key not in MATS:
+        if role == "glass":
+            MATS[key] = glass("asset_glass")
+        elif role in PLAIN:
+            c, r, m = PLAIN[role]
+            MATS[key] = B_["plain"]("asset_%s_oct" % role, B_["srgb_lin"](c), r, m)
+        elif role in SOFT:
+            k, _, c, f = SOFT[role]
+            p = LT.pictures(lib.dir, lib.kit, k)
+            m, nt, u = B_["tree"]("asset_%s_oct" % role)
+            nt.links.new(B_["pic"](nt, lib.toned(p["col"], c, f), False).outputs["Texture out"], u.inputs["Albedo"])
+            if p["nor"]:
+                nt.links.new(B_["pic"](nt, p["nor"], True).outputs["Texture out"], u.inputs["Normal"])
+            u.inputs["Roughness"].default_value, u.inputs["Specular"].default_value = .9, .1
+            MATS[key] = m
+        else:
+            d = os.path.join(lib.dir, "gsg", LT.ORBX[role][0])
+            if role == "canopy_wood" and not os.path.isdir(d):      # not in the kit: opened from the library itself, as in the outdoor renders
+                d = os.path.join(os.path.expanduser("~"), "Downloads", "Render Library", "GreyScale Gorilla - Octane Material Collection (12-03-2026) [.orbx]", "Greyscalegorilla", "Colorwash Pine Materials", "Natural Pine Wood 01.orbx")
+            if role == "river_sand" and not os.path.isdir(d):
+                d = os.path.join(os.path.expanduser("~"), "Downloads", "Render Library", "GreyScale Gorilla - Octane Material Collection (12-03-2026) [.orbx]", "Greyscalegorilla", "Sand Materials", "Riverbed Sand.orbx")
+            if os.path.exists(d):
+                m = MATS[key] = OX.orbx_load(d, None, 1, lift=0.0, edit=None if key in EDIT else LT.GOAL.get(role), log=log)
+                if key in EDIT:
+                    bake(m.node_tree, lib, os.path.splitext(os.path.basename(d))[0].replace(" ", "_"), EDIT[key])
+                if not m.name.endswith("_oct"):
+                    m.name = m.name[:58] + "_oct"
+                if LONG:
+                    lib.slim_all(m.node_tree, os.path.basename(d)[:30])
+            else:
+                log("FLAG material %s missing: %s" % (role, d))
+                MATS[key] = B_["plain"]("asset_%s_oct" % role, B_["srgb_lin"](LT.GOAL[role][0]), .8)
+    return MATS[key]
+
+
+def lay(me, role):
+    """places of the picture in its real size"""
+    import bergama_library_table_v1 as LT, bergama_orbx_v1 as OX
+    role = {"out_roof": "in_ceiling"}.get(role, role)
+    w = SOFT[role][1] if role in SOFT else LT.ORBX[role][1] if role in LT.ORBX else 0
+    if w:
+        OX.box_uv(me, 1)
+        q = np.empty(len(me.loops) * 2, np.float32)
+        me.uv_layers[0].data.foreach_get("uv", q); me.uv_layers[0].data.foreach_set("uv", q / w)
+
+
+def assets(sc, lib, D):
+    """what the pack adds: single stones, kerbs, the N6 piece, plants, trees, furniture (Aras 29 Dec 2026: "update the assets in those renders to fit with others")"""
+    from mathutils import Matrix
+    from mathutils.bvhtree import BVHTree
+    key, Z, n = "long" if LONG else "season", np.load(os.path.join(HERE, "water_assets.npz")), 0
+    for k in sorted(q[:-2] for q in Z.files if q.startswith(key + "|") and q.endswith("|v")):
+        role, v, t = k.split("|")[1], Z[k + "|v"], Z[k + "|t"]
+        me = bpy.data.meshes.new("asset_" + role)
+        me.vertices.add(len(v)); me.vertices.foreach_set("co", v.ravel())
+        me.loops.add(t.size); me.loops.foreach_set("vertex_index", t.ravel())
+        me.polygons.add(len(t)); me.polygons.foreach_set("loop_start", np.arange(0, t.size, 3, dtype=np.int32))
+        me.update(calc_edges=True)
+        me.attributes.new("sharp_face", "BOOLEAN", "FACE").data.foreach_set("value", np.ones(len(t), bool))
+        r = role if role.startswith("stones__") else role.replace("n6__", "")
+        me.materials.append(surf(r, lib))
+        if k + "|u" in Z.files:
+            me.uv_layers.new(name="lay").data.foreach_set("uv", Z[k + "|u"][t.ravel()].astype(np.float32).ravel())
+        else:
+            lay(me, r)
+        o = bpy.data.objects.new("asset__" + role, me)
+        sc.collection.objects.link(o); n += len(t)
+    log("assets: %d triangles of paving, kerbs, building" % n)
+    col = bpy.data.collections.new("library"); sc.collection.children.link(col)
+    skip, P, bare = set(D["winter_out"]) if BASE == "winter" else (), {}, {}
+    if BASE == "autumn":
+        skip = set(D["winter_out"][::2])
+    for i, (m, x, y, z, deg, a, b, c) in enumerate(D["put"]):
+        if i in skip:
+            continue
+        if BASE == "summer" and "Lolium-perenne" in m and "Cut" not in m and i % 3 == 0:      # some dry grass at the end of the summer
+            m = m.replace("btq_Grass_", "btq_Grass-Dry_")
+        me = lib.load(m)
+        if me is None:
+            continue
+        if m.startswith(("cgx_54", "cgx_67_40")):           # plane: bare in winter, pruned below its crown otherwise; big willow: every second bit of its leaves (15 cm), the card has 8 GB
+            if m not in bare:
+                mid, slot = np.empty(len(me.polygons) * 3, np.float32), np.empty(len(me.polygons), np.int32)
+                me.polygons.foreach_get("center", mid); me.polygons.foreach_get("material_index", slot)
+                mid = mid.reshape(-1, 3)
+                leaf = np.isin(slot, [j for j, q in enumerate(lib.kit[m]["materials"].values()) if q.get("alpha")])
+                if m.startswith("cgx_67"):
+                    e = np.floor(mid / .15).astype(np.int64)
+                    e -= e.min(0); k = e[:, 0] + 200 * (e[:, 1] + 200 * e[:, 2])
+                    bare[m] = without(me, "_thin", leaf & (np.random.default_rng(5).random(int(k.max()) + 1)[k] < .5))
+                else:
+                    bare[m] = without(me, "_bare", leaf) if BASE == "winter" else without(me, "_pruned", leaf & (mid[:, 2] < CROWN * lib.kit[m]["size"][2]))
+            me = bare[m]
+        P.setdefault(me.name, []).append(Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(deg), 4, "Z") @ Matrix.Diagonal((a, b, c, 1)))
+    if D.get("stones"):                                     # bank: top of the scanned stone at the height of the old one; the big ones in the water have moss at the water line, as in the river blocks
+        import bergama_octane_library_v1 as LL
+        tree = lambda o: BVHTree.FromPolygons([o.matrix_world @ v.co for v in o.data.vertices], [p.vertices[:] for p in o.data.polygons])
+        lib.water = [tree(sc.objects["water_river"])]
+        T_ = [tree(q) for q in D["ground_ob"]]
+        def level(x, y):
+            z = [q[0].z for q in (t.ray_cast(Vector((x, y, 100)), Vector((0, 0, -1))) for t in T_) if q[0] is not None]
+            return max(z) if z else None
+        moss = 0
+        for i, (m, x, y, top, deg, k, L) in enumerate(D["stones"]):
+            me = lib.load(m)
+            if me is None:
+                continue
+            lo, hi = LL.box(me)
+            R_ = Matrix.Rotation(math.radians(deg), 4, "Z")
+            c = R_ @ Vector(((lo[0] + hi[0]) / 2 * k, (lo[1] + hi[1]) / 2 * k, 0))
+            M = Matrix.Translation((x - c.x, y - c.y, top - float(hi[2]) * k)) @ R_ @ Matrix.Diagonal((k, k, k, 1))
+            if L >= LL.BIG and lib.mossy(me, M, level, "boulder_%d" % i, col):
+                moss += 1
+            else:
+                P.setdefault(me.name, []).append(M)
+        log("bank: %d stones, %d with moss at the water line" % (len(D["stones"]), moss))
+    for nm, L in P.items():
+        for M in L:
+            o = bpy.data.objects.new(nm, bpy.data.meshes[nm]); col.objects.link(o); o.matrix_world = M
+    log("library models: %d, %d different" % (sum(map(len, P.values())), len(P)))
+
+
+def dig(x):
+    """how much lower the bed lies in the deep line"""
+    return np.clip((2.0 - np.abs(np.asarray(x, float) - DEEP[0])) / 2, 0, DEEP[1]) if LONG else 0 * np.asarray(x, float)
+
+
+def river_bed(sc, lib):
+    """the bed seen through the water: sand of the river pictures, in the long section with the deep line, and loose pebbles of the library in drifts"""
+    import bergama_river_piece_v1 as RP, bergama_library_table_v1 as LT
+    from mathutils import Matrix
+    if LONG:
+        J = json.load(open(os.path.join(DIR, "water.json")))["water_river"]
+        for o in [o for o in sc.objects if o.name.startswith("site__quay_32")]:
+            bpy.data.objects.remove(o)
+        x = np.unique(np.r_[np.linspace(105.55, 140.67, 60), DEEP[0] + np.array([-2, -1.1, 1.1, 2])])
+        z = J["bed_z"] - dig(x)
+        n = len(x)
+        me = bpy.data.meshes.new("river_bed")
+        me.from_pydata([(a, y, c) for y in (0, 28) for a, c in zip(x, z)], [], [(i, i + 1, i + 1 + n, i + n) for i in range(n - 1)])
+        me.materials.append(surf("river_sand", lib)); lay(me, "river_sand")
+        bed = bpy.data.objects.new("site__riverbed", me); sc.collection.objects.link(bed)
+        box, many = (105.7, 140.4, .15, 27.85), 8
+    else:
+        bed = next(o for o in sc.objects if o.name.startswith("site__quay_6"))
+        box, many = (2.35, 11.85, -11.85, 11.85), 22
+    models = [RP.darker(None, me) for me in (lib.load(k) for k in LT.PEBBLES) if me]
+    from mathutils.bvhtree import BVHTree
+    r, M = np.random.default_rng(31), bed.matrix_world.copy()
+    floor = BVHTree.FromPolygons([M @ v.co for v in bed.data.vertices], [tuple(p.vertices) for p in bed.data.polygons])      # bed.ray_cast would recalculate the whole scene after every pebble
+    drift = RP.noise(91, .8, (1200, 1600), .025, stretch=1.0)
+    col, n = bpy.data.collections.new("pebbles"), 0
+    sc.collection.children.link(col)
+    for _ in range(int(many * 2 * (box[1] - box[0]) * (box[3] - box[2]))):
+        x, y = r.uniform(*box[:2]), r.uniform(*box[2:])
+        if r.uniform() > .15 + .85 * RP.sst(-.2, 1.1, float(drift[int((y - box[2]) * 40), int((x - box[0]) * 40)])):
+            continue
+        h = floor.ray_cast(Vector((x, y, 60)), Vector((0, 0, -1)))
+        if h[0] is None:
+            continue
+        z, me = h[0].z, models[r.integers(len(models))]
+        a, b = RP.box(me)
+        k = (.05 + .17 * r.uniform() ** 2.4) / float(max(b[:2] - a[:2]))
+        o = bpy.data.objects.new("pebble", me); col.objects.link(o); n += 1
+        o.matrix_world = Matrix.Translation((x, y, z - (float(a[2]) + .3 * float(b[2] - a[2])) * k)) @ Matrix.Rotation(r.uniform(0, 6.283), 4, "Z") @ Matrix.Scale(k, 4)
+    log("river bed: %d pebbles%s" % (n, ", deep line at x %.1f, %.2f m lower" % DEEP if LONG else ""))
+
+
+def river_waves(across, length, deep):
+    """height of the water in metres on 2.5 cm squares, rows along the river towards +y: wind ripples in gusts and faint streaks of the current, as in the river pictures; the current runs towards -y"""
+    import bergama_river_piece_v1 as RP
+    RP.OVER, RP.LEVEL = 0.0, deep
+    RP.NX, RP.NY = round(length / RP.DX), round(across / RP.DX)
+    h = np.full((RP.NY, RP.NX), deep, np.float32)
+    e = RP.ripples(h, np.full_like(h, CURRENT), np.zeros_like(h))
+    log("river waves: %.0f x %.0f m, highest %.1f cm" % (across, length, 100 * np.abs(e).max()))
+    return e.T[::-1].astype(np.float64)
+
+
+def materials(sc, lib, roles):
+    M, new, old = json.load(open(os.path.join(DIR, "materials.json"))), {}, {}
     def make(n):
         r = M.get(n)
         if not r:
@@ -74,10 +310,7 @@ def materials(sc):
                 u.inputs["Transmission type"].default_value = "Thin wall (diffuse)"
             return m
         if r["alpha"] < .9:                                 # roof panels: clear thin glass, as in the river blocks
-            m, nt, u = W_["mat"](n + "_oct", "OctaneSpecularMaterial")
-            u.inputs["Index of refraction"].default_value, u.inputs["Roughness"].default_value, u.inputs["Fake shadows"].default_value = 1.5, 0.0, True
-            u.inputs["Transmission"].default_value, u.inputs["Thin wall"].default_value = (.93, .96, .95), True
-            return m
+            return glass(n)
         if r.get("picture"):
             m, nt, u = B_["tree"](n + "_oct")
             nt.links.new(B_["pic"](nt, os.path.join(DIR, r["picture"]), False).outputs["Texture out"], u.inputs["Albedo"])
@@ -90,11 +323,19 @@ def materials(sc):
         names = [s.material.name for s in o.material_slots if s.material]
         if names and names[0] in GROUND:
             o.name = "site__quay_" + names[0]
+        role = roles.get(names[0]) if names else None
+        if role:                                            # the element's own material, laid on in metres; cut faces (second slot) stay
+            if o.data.users > 1:
+                o.data = o.data.copy()
+            lay(o.data, role)
+            o.data.materials[0] = surf(role, lib)
+            old[role] = old.get(role, 0) + 1
+            names[0] = "_oct"
         for i, n in enumerate(names):
             if not n.endswith("_oct"):
                 new[n] = new.get(n) or make(n)
                 o.data.materials[i] = new[n]
-    log("materials: %d" % len(new))
+    log("materials: %d of the scene; elements of the table on %s" % (len(new), old))
 
 
 def side(o, m):
@@ -113,14 +354,14 @@ def side(o, m):
 
 
 def wide_river(h, m, J):
-    """closed body of the long section's river: an open 24 m field of waves, 1.5 times as large, so it covers the whole width"""
+    """closed body of the long section's river, its floor follows the deep line"""
     x, y, z = np.arange(J["x"][0], J["x"][1], .035), np.arange(J["y"][0], J["y"][1] + .01, .035), J["bed_z"] + J["depth"]
     X, Y = np.meshgrid(x, y)
     c = (J["x"][0] + J["x"][1]) / 2, (J["y"][0] + J["y"][1]) / 2
     q = 1.5
-    T = z + q * W_["pick"](h, (X - c[0]) / q, (Y - c[1]) / q)
+    T = z + h[np.clip(((Y - y[0]) * 40).astype(int), 0, h.shape[0] - 1), np.clip(((X - x[0]) * 40).astype(int), 0, h.shape[1] - 1)]
     a, b = len(y), len(x)
-    V = np.concatenate([np.stack([X, Y, T], -1).reshape(-1, 3), np.stack([X, Y, np.full_like(X, J["bed_z"] - .02)], -1).reshape(-1, 3)]).astype(np.float32)
+    V = np.concatenate([np.stack([X, Y, T], -1).reshape(-1, 3), np.stack([X, Y, J["bed_z"] - .02 - dig(X)], -1).reshape(-1, 3)]).astype(np.float32)
     i = (np.arange(a - 1)[:, None] * b + np.arange(b - 1)).ravel()
     top = np.stack([i, i + 1, i + b + 1, i + b], 1)
     e = np.concatenate([np.arange(b - 1), np.arange(a - 1) * b + b - 1, (a - 1) * b + np.arange(b - 1, 0, -1), np.arange(a - 1, 0, -1) * b])
@@ -142,12 +383,12 @@ def wide_river(h, m, J):
 
 
 def water(sc):
-    q = np.load(os.path.join(ROOT, "output", "bergama_octane", "water", "season_%s_V7_surface.npz" % BASE))
-    h, live = q["h"].astype(np.float64), q["live"]
+    depth = float(-np.median(W_["REL"][W_["REL"] < -.02]))
+    J = json.load(open(os.path.join(DIR, "water.json")))["water_river"] if LONG else None
+    h = river_waves(J["x"][1] - J["x"][0], J["y"][1] - J["y"][0], J["depth"]) if LONG else river_waves(28, 28, depth)
+    log("river: %.0f cm deep" % (100 * (J["depth"] if LONG else depth)))
     g = (np.arange(1200) + .5) / 50 - 12
-    X, Y = np.meshgrid(g, g)
-    a = W_["up"](W_["pick"](live, X[::3, ::3], Y[::3, ::3]).astype(np.float32))
-    f = W_["FINE"] * W_["waves"](3, .022, .05, -65, 1, 1.0) * a
+    f = .022 * W_["waves"](3, .022, .05, -65, 1, 1.0)
     gy, gx = np.gradient(f, W_["SIZE"] / W_["PX"])
     nrm = np.stack([-gx, -gy, np.ones_like(f)], -1)
     nrm /= np.linalg.norm(nrm, axis=-1, keepdims=True)
@@ -160,26 +401,30 @@ def water(sc):
             nt.links.new(W_["tex"](nt, W_["picture"]("fine", nrm * .5 + .5)), u.inputs["Normal"])
         if name == "store_top":
             nt.links.new(W_["tex"](nt, W_["picture"]("still", still * .5 + .5)), u.inputs["Normal"])
-        u.inputs["Index of refraction"].default_value, u.inputs["Roughness"].default_value, u.inputs["Fake shadows"].default_value = W_["INDEX"] if fine else 1.33, 0.0, True
+        u.inputs["Index of refraction"].default_value, u.inputs["Roughness"].default_value, u.inputs["Fake shadows"].default_value = 1.333, 0.0, True
         u.inputs["Transmission"].default_value, u.inputs["Reflection"].default_value = (1.0, 1.0, 1.0), (1.0, 1.0, 1.0)
         s = nt.nodes.new("OctaneScattering")
-        for nm, c in (("Absorption", W_["BODY"]["swallow"]), ("Scattering", W_["BODY"]["scatter"])):
+        for nm, c in (("Absorption", (RIVER if fine else W_["BODY"])["swallow"]), ("Scattering", (RIVER if fine else W_["BODY"])["scatter"])):
             r = nt.nodes.new("OctaneRGBColor")
             r.a_value = tuple(x / 10.0 for x in c)
             nt.links.new(r.outputs[0], s.inputs[nm])
-        # the river of the season block is 15 to 40 cm deep, block e2 40 cm: cloudier by that ratio, so its colour stays the one of the river pictures
-        depth = float(-np.median(W_["REL"][W_["REL"] < -.02]))
-        s.inputs["Density"].default_value, s.inputs["Invert absorption"].default_value = 10.0 * (max(1.0, .40 / depth) if fine else CLEAR), False
+        s.inputs["Density"].default_value, s.inputs["Invert absorption"].default_value = 10.0 * (1.0 if fine else CLEAR), False
         nt.links.new(s.outputs[0], u.inputs["Medium"])
         out.append(m)
     cut = W_["mat"]("water_cut", "OctaneDiffuseMaterial")
     cut[2].inputs["Diffuse"].default_value = tuple(W_["lin"]("334546") * .9)
     river, store = sc.objects.get("water_river"), sc.objects.get("water_store")
     if LONG:
-        wide_river(h, out[0], json.load(open(os.path.join(DIR, "water.json")))["water_river"])
+        wide_river(h, out[0], J)
     else:
         W_["body"](h, W_["REL"], out[0])
-    side(river, cut[0])
+    if LONG:                                                # cut faces with the outline of the deep line
+        x = np.unique(np.r_[J["x"][0], J["x"][1], DEEP[0] + np.array([-2, -1.1, 1.1, 2])])
+        n, me = len(x), bpy.data.meshes.new("water_river_side")
+        me.from_pydata([(a, y, z) for y in J["y"] for z_ in (0, 1) for a, d in zip(x, dig(x)) for z in (J["bed_z"] - d if z_ == 0 else J["bed_z"] + J["depth"],)], [], [(k + i, k + i + 1, k + i + 1 + n, k + i + n) for k in (0, 2 * n) for i in range(n - 1)])
+        me.materials.append(cut[0]); sc.collection.objects.link(bpy.data.objects.new("water_river_side", me))
+    else:
+        side(river, cut[0])
     river.hide_render = True
     if store:                                               # as full as the accepted water figures say at the end of the season (Aras 28 Dec); room of bergama_water_seasonblocks_scene_v8.py: floor 37.6, 7.4 m high
         q = json.load(open(os.path.join(HERE, "water_river15_v15_97ha_real_mix.json"), encoding="utf-8"))
@@ -372,21 +617,6 @@ def tone(parts, B, paper, cut, top, walls):
     return clean(np.concatenate([p, al], -1))
 
 
-def same_river(p, mirror, m):
-    """the long section is seen from higher up, so its river mirrors less sky and turns darker than in the season blocks: the missing sky light is added in the pattern of its own reflections, up to their middle colour 3D5A59"""
-    ok = (m > .9) & (p[..., 3] > .9)
-    if ok.sum() < 500:
-        log("FLAG river not found, colour left as it is")
-        return p
-    a, r = p[..., :3] ** 2.2, mirror[..., :3] @ np.array([.2126, .7152, .0722])
-    miss = np.clip((np.array([61, 90, 89]) / 255) ** 2.2 - np.median(a[ok], axis=0), 0, None)
-    r = np.clip(r / max(np.median(r[ok]), 1e-9), 0, 2.5)
-    before = np.median(p[ok], axis=0)[:3]
-    p[..., :3] = np.clip(a + miss * (r * np.clip(m, 0, 1))[..., None], 0, 1) ** (1 / 2.2)
-    log("river: middle colour %s -> %s, 5-95 %% %s" % ((before * 255).round().tolist(), (np.median(p[ok], axis=0)[:3] * 255).round().tolist(), (np.percentile(p[ok][:, :3].mean(-1), [5, 95]) * 255).round().tolist()))
-    return p
-
-
 FAR = {"sit": "sit", "walk": "walk", "push": "walk", "wade": "wade", "talk": "stand"}     # act -> role of the cast; every other act is a standing one
 
 
@@ -490,9 +720,35 @@ def main():
         sun.data.size *= 10
         sun.location = Vector((76, 14, 0)) + d * 4000
     log("camera %s, %.3f m wide; sun %s" % (cam.data.type, cam.data.ortho_scale, [round(x, 3) for x in d]))
-    materials(sc)
-    import bergama_octane_library_v1 as LL
-    people(sc, LL.Lib(os.path.join(ROOT, "cached", "render_library_kit"), B_["tree"], B_["pic"], B_["plain"], log))
+    if LONG:
+        os.environ.setdefault("BGA_LEAN", "1")              # small pictures for clothes and surfaces: a person is about 40 pixels high here, the card has 8 GB
+    import bergama_octane_library_v1 as LL, bergama_library_table_v1 as LT
+    LT.TONE.update(TONES.get(BASE, {}))
+    lib = LL.Lib(os.path.join(ROOT, "cached", "render_library_kit"), B_["tree"], B_["pic"], B_["plain"], log)
+    D = json.load(open(os.path.join(HERE, "water_assets.json"), encoding="utf-8"))["long" if LONG else "season"]
+    gone = 0
+    for q in D["remove"] + (D["bicycle"] if BASE == "spring" else []):
+        o = sc.objects.get(q)
+        if o:
+            bpy.data.objects.remove(o)
+        else:
+            gone += 1
+    log("old objects: %d taken out, %d were already part of another one" % (len(D["remove"]) - gone, gone))
+    if LONG:                                                # the last road dash ended 1.1 m behind the block
+        for o in sc.objects:
+            if o.type == "MESH" and o.data.materials and o.data.materials[0] and o.data.materials[0].name == "13":
+                for v in o.data.vertices:
+                    q = o.matrix_world @ v.co
+                    if q.y > 27.99:
+                        q.y = 27.99; v.co = o.matrix_world.inverted() @ q
+    D["ground_ob"] = [sc.objects[q] for q in D.get("ground", ())]      # their names change with the materials
+    LT.ORBX["river_sand"] = ("gsg_Sand_Riverbed_Sand", 1.1)
+    if not LONG:
+        D["roles"]["6"] = "river_sand"
+    materials(sc, lib, D["roles"])
+    river_bed(sc, lib)
+    assets(sc, lib, D)
+    people(sc, lib)
     water(sc)
     wt = sc.world.node_tree
     out, env = (next(n for n in wt.nodes if n.bl_idname == q) for q in ("OctaneEditorWorldOutputNode", "OctaneTextureEnvironment"))
@@ -519,8 +775,6 @@ def main():
     else:
         M = [np.zeros((h, w))] * 4
     p = tone(P, B, *M)
-    if LONG:
-        p = same_river(p, P["mirror"], q("river", lambda o, m: m.startswith("water_real_river")))
     log("covered %.3f of the picture" % (p[..., 3] > .5).mean())
     im = bpy.data.images.new("out", w, h, alpha=True)
     im.alpha_mode = "STRAIGHT"
