@@ -53,6 +53,7 @@ def drum(m, name, c, u, half, inner, z0, zt, crown, wins, sill, mat, r, t=0.30, 
         for k in o:
             g.window(p, q, half - inner, k, voussoir=0.28, frame="yellow")
     hole = circle(c, r - 0.12)[::-1]
+    g.flat(octa(c, u, half - 0.05), zt - 0.12, 0.12, "plain", [circle(c, r - 0.22)[::-1]])      # closes the corners under the round dome foot
     g.flat(octa(c, u, half + 0.08), zt, 0.18, "trim", [hole])
     g.flat(octa(c, u, half + 0.20), zt + 0.18, 0.18, "trim", [hole])
     e = octa(c, u, half + 0.32)
@@ -209,9 +210,10 @@ def ulu():
         sg, hv, VT = (1 if b > 0 else -1), (ob - ib) / 2, 9.80
         VS = 9.50 - hv                                    # crown level with the arcade arches
         ax = lambda p: (p[0] - mS[0]) * u[0] + (p[1] - mS[1]) * u[1]
-        win = [(ax(along(W, S, c, 0)), w_ / 2 + 0.20, 7.95) for c, w_ in ((14.65, 1.10), (17.5, 1.20), (23.8, 1.05), (27.4, 1.05))] if b > 0 else [(ax(along(E, N, c, 0)), 0.80, 8.40) for c in (5.3, 11.5, 14.3, 20.95)]
-        cuts = sorted({a0, a1} | {x + (y - x) * (1 - math.cos(math.pi * k / 36)) / 2 for x, y in bays for k in range(37)} | {c + d * w_ for c, w_, _z in win for d in (-1, 1) if a0 < c + d * w_ < a1} | {a + d * STEM / 2 for a in (11.29, 20.70) for d in (-1, 1)})
+        win = [(ax(along(W, S, c, 0)), w_ / 2 + 0.20, 7.95) for c, w_ in ((14.65, 1.10), (17.5, 1.20), (23.8, 1.05), (27.4, 1.05))] if b > 0 else [(ax(along(E, N, c, 0)), 0.80, 8.00) for c in (6.56, 15.96, 25.2)]
+        cuts = sorted({a0, a1} | {x + (y - x) * (1 - math.cos(math.pi * k / 72)) / 2 for x, y in bays for k in range(73)} | {c + d * w_ for c, w_, _z in win for d in (-1, 1) if a0 < c + d * w_ < a1} | {a + d * STEM / 2 for a in (11.29, 20.70) for d in (-1, 1)})
         g = H.G(*P(a0, 0))
+        g.soft = True
         for x, y in zip(cuts, cuts[1:]):
             c = (x + y) / 2
             if y - x < 0.01 or any(abs(c - a) < STEM / 2 for a in (11.29, 20.70)):

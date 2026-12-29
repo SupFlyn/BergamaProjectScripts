@@ -88,6 +88,7 @@ class G(object):
     """GDL 3D text of one building in its own frame (x, y in survey metres minus origin; z above its floor)"""
     def __init__(self, ox, oy):
         self.o, self.s, self.m, self.n = (ox, oy), [], None, 0
+        self.soft = False                                # True: no edge lines on the faces
         self.cut = None                                  # solid that takes the ground away (hidden layer)
 
     def mat(self, k):
@@ -103,7 +104,7 @@ class G(object):
             for i, p in enumerate(c):
                 q = c[(i + 1) % k]
                 end = ends and c is out and abs(p[0] - q[0]) < 1e-6 and (abs(p[0] - lo) < 1e-6 or abs(p[0] - hi) < 1e-6)
-                rows.append("%.3f, %.3f, %d" % (p[0], p[1], 14 if end else 15))
+                rows.append("%.3f, %.3f, %d" % (p[0], p[1], 8 if self.soft else 14 if end else 15))
             rows.append("%.3f, %.3f, -1" % c[0])
         if not holes:
             rows.pop()
