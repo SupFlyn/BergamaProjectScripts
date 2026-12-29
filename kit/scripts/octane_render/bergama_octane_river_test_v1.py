@@ -33,8 +33,7 @@ V.update(pack="river_test", cam=(*EYE, 0.0, *AIM), lens=LENS, shift=0.0, sun=(20
 if EVENING:                                                  # y of the pack looks to compass 27: 275.5 - 27
     V.update(pack="river_whole", sun=(248.5, 11.0), sky=("qwantani_dusk_2_puresky_4k.hdr", 0.0), seen=("scythian_tombs_puresky", (1.0, 1.0, 1.0), None), glow=80)
     RP.WINDY = 1.8                                           # wind breaks the sun into sparkles; our choice
-    for q in ("tone", "all"):                                 # darker water than by day, so the sky shows and not the bed (Aras's photos)
-        RP.LOOK[q].update(swallow=(2.6, 1.55, 1.75), scatter=(.045, .062, .060))
+    # the water itself stays the one of the daytime views (Aras 29 Dec 00:31 UTC on river_winter_sun_v12: "the visibality changes according to the depth ig which how it should be")
 W, HT = (3200, 1800) if MODE == "final" else (1280, 720)
 SPP = {"test": 220, "final": 900}.get(MODE, 16)
 
