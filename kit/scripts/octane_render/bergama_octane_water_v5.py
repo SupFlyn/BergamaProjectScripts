@@ -35,8 +35,8 @@ RECIPE = dict(
     net=.24,                                                # light net of the sun on the bed: darkest share taken off
     strip=(.40, 1.10),                                      # stony strip between water and grass, metres
     pebbles=(40, 170), cobbles=(5.0, 22.0), rocks=48,           # stones per square metre far from and at the edge;  rocks 26 to 68 cm long, partly buried, that break the surface, whole block
-    sim=.90, calm=.02,                                      # share of the simulated waves, their short ripples blurred over this many metres
-    broad=.045, mid=.035, tail=.055, fine=.032,                       # mean steepness: broad pattern along the current, hand-wide ripples in patches, short tails behind rocks, ripples below 5 cm in the tails
+    sim=.45, calm=.03,                                      # share of the simulated waves, their short ripples blurred over this many metres
+    broad=.020, mid=.030, tail=.055, fine=.032,                       # mean steepness: broad pattern along the current, hand-wide ripples in patches, short tails behind rocks, ripples below 5 cm in the tails
     foam=.45,                                               # cover of the thin broken lines behind rocks
     wet=((.04, .20), (.08, .20), (.14, .18)))               # wet line in three layers: height above the water, cover
 RECIPE.update(json.loads(os.environ.get("BGA_WATER", "{}")))
