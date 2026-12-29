@@ -11,10 +11,10 @@ import os, sys
 _D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _D)
 _Q = (sys.argv[sys.argv.index("--") + 1:] + ["river_section", "test"][len(sys.argv[sys.argv.index("--") + 1:]):])[:2] if "--" in sys.argv else ["river_section", "test"]
-_P, sys.argv = sys.argv, sys.argv[:1] + ["--", "n6_yard", _Q[1]]
+_ARGV_KEEP, sys.argv = sys.argv, sys.argv[:1] + ["--", "n6_yard", _Q[1]]
 _T3 = open(os.path.join(_D, "bergama_octane_outdoor_v1.py"), encoding="utf-8").read()
 exec(compile(_T3[:_T3.index('\nif __name__ == "__main__":\n    try:')], "bergama_octane_outdoor_v1.py", "exec"), globals())
-sys.argv = _P
+sys.argv = _ARGV_KEEP
 
 import bergama_river_piece_v1 as RP
 

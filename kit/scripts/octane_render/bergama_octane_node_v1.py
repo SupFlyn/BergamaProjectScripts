@@ -9,10 +9,10 @@ import io, lzma, os, sys
 _D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _D)
 _Q = (sys.argv[sys.argv.index("--") + 1:] + ["test"])[:2]
-_P, sys.argv = sys.argv, sys.argv[:1] + ["--", "n6_yard", _Q[1]]
+_ARGV_KEEP, sys.argv = sys.argv, sys.argv[:1] + ["--", "n6_yard", _Q[1]]
 _T3 = open(os.path.join(_D, "bergama_octane_outdoor_v1.py"), encoding="utf-8").read()
 exec(compile(_T3[:_T3.index('\nif __name__ == "__main__":\n    try:')], "bergama_octane_outdoor_v1.py", "exec"), globals())
-sys.argv = _P
+sys.argv = _ARGV_KEEP
 
 NODE, MODE = _Q
 VIEW, W, SPP, FAR = "node_" + NODE, 2400, 96, 4000.0
