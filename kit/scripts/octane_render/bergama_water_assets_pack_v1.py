@@ -85,6 +85,14 @@ def blocks(key, role, top, along_y, long, wide, tile, tones, x0=0.0, raise_=.04,
     print("%s %s: %d blocks, %.0f m2" % (key, role, n, area.area))
 
 
+def levels(q, x0, gap):
+    """steps: every level surface laid on its own"""
+    for a in sorted({round(float(w), 2) for w in q[np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])[:, 2] / np.maximum(np.linalg.norm(np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]), axis=1), 1e-9) > .9].reshape(-1, 3)[:, 2]}):
+        k = (np.abs(q[..., 2] - a) < .012).all(1)
+        if k.any():
+            blocks(key, "step", q[k], True, 1.5, 9.0, 3.0, False, x0=x0, raise_=.03, gap=gap, half=False)
+
+
 def put(key, model, x, y, z, deg, sx, sy=None, sz=None):
     if model not in KIT:
         raise SystemExit("not in the kit: " + model)
@@ -98,16 +106,18 @@ def grow(key, L, x, y, z, h, rnd):
     put(key, m, x, y, z - .01, rnd.uniform(0, 360), k)
 
 
-def tree(key, o, L):
-    """library tree at the place, height and width of the old one"""
+def tree(key, o, L, ground):
+    """library tree at the place, height and width of the old one, its foot on the ground (the old ones had roots half a metre below it)"""
     v, _ = tris(o)
     foot = v[v[:, 2] < v[:, 2].min() + .3].mean(0)
-    h, w = np.ptp(v[:, 2]), (np.ptp(v[:, 0]) + np.ptp(v[:, 1])) / 2
+    z = [q for q in (g(foot[0], foot[1]) for g in ground) if q is not None]
+    z = max(z) if z else v[:, 2].min() + .47
+    h, w = v[:, 2].max() - z, (np.ptp(v[:, 0]) + np.ptp(v[:, 1])) / 2
     m = min(L, key=lambda q: abs(math.log(KIT[q]["size"][0] / KIT[q]["size"][2] / (w / h))))
     s = KIT[m]["size"]
     kz, kx = h / s[2], w / (s[0] + s[1]) * 2
     kx = min(max(kx, kz * .8), kz * 1.25)                   # not squeezed or stretched by more than a quarter
-    put(key, m, foot[0], foot[1], v[:, 2].min(), (hash_(o.name) * 137.5) % 360, kx, kx, kz)
+    put(key, m, foot[0], foot[1], z - .03, (hash_(o.name) * 137.5) % 360, kx, kx, kz)
     D[key]["remove"].append(o.name)
 
 
@@ -128,19 +138,19 @@ def ray(o):
 sc, key = open_("season_spring"), "season"
 ob = sc.objects
 D[key] = {"remove": ["o.%03d" % i for i in range(54, 70)], "bicycle": ["o.%03d" % i for i in range(126, 131)], "put": [], "winter_out": [],
-          "roles": {"1": "step", "2": "step", "3": "paving", "4": "kerb", "5": "lawn", "11": "canopy_wood", "12": "canopy_steel"}}
+          "roles": {"1": "step", "2": "step", "3": "paving", "4": "concrete", "5": "lawn", "11": "canopy_wood", "12": "canopy_steel"}}
 v, t = tris(ob["o.003"]); blocks(key, "paving", v[t], True, 1.0, .5, 3.0, True)
 v, t = tris(ob["o.006"]); q = v[t]
 c, up = q.mean(1), np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])[:, 2] > 1e-7
 flat = c[:, 0] < -.48
 blocks(key, "paving", q[up & flat], True, 1.0, .5, 3.0, True)
 for a, b in ((-.48, .42), (.42, 1.32), (1.32, 2.3)):
-    k = up & (c[:, 0] > a) & (c[:, 0] < b)
+    k = up & (c[:, 0] > a) & (c[:, 0] < b) & (c[:, 2] > 48.3)      # not the floor below the small stair
     if k.any():
         blocks(key, "step", q[k], True, 1.5, 9.0, 3.0, False, x0=-4.0, raise_=.03, gap=.012, half=False)
-v, t = tris(ob["o.001"]); blocks(key, "step", v[t], True, 1.5, 9.0, 3.0, False, x0=-4.0, raise_=.03, gap=.004, half=False)
+v, t = tris(ob["o.001"]); levels(v[t], -4.0, .004)          # the small stair, tread by tread
 for n in ("plane", "plane.001", "plane.002"):
-    tree(key, ob[n], ["cgx_54_32"])
+    tree(key, ob[n], ["cgx_54_32"], [ray(ob["o.%03d" % i]) for i in (3, 4)])
 rnd, z = random.Random(5), ray(ob["o.004"])
 grid = [(x + rnd.uniform(-.09, .09), y + rnd.uniform(-.09, .09)) for x in np.arange(-11.85, -9.8, .24) for y in np.arange(-11.8, 4.9, .24)]
 own = [ray(ob[n]) for n in ("o.002", "o.003")]
@@ -170,7 +180,7 @@ house = ["o.%03d" % i for i in range(196, 264) if ob.get("o.%03d" % i)]
 D[key] = {"remove": house + ["o.%03d" % i for i in list(range(273, 331)) + [183, 195]], "bicycle": [], "put": [], "winter_out": [], "stones": [], "ground": ["o.271", "o.272"],
           "roles": {"3": "soil", "10": "timber", "11": "lawn", "12": "asphalt", "15": "cycle", "21": "paving", "31": "step", "33": "bank", "34": "bank", "22": "canopy_wood", "29": "canopy_steel"}}
 HOUSE = (44.52, 0.0, 62.21, 11.31)                          # ground floor of N6: level floor of its own instead of the sloping paving
-v, t = tris(ob["o.195"])
+v, t = tris(ob["o.195"]); v0 = v
 base = []
 for c in shapely.constrained_delaunay_triangles(shapely.box(37.4, 0, 100, 28).difference(shapely.box(*HOUSE))).geoms:
     c = shapely.get_coordinates(shapely.orient_polygons(c))[:3]
@@ -179,11 +189,8 @@ base = np.array(base)
 add(key, "paving", base.reshape(-1, 3), np.arange(len(base) * 3).reshape(-1, 3))
 blocks(key, "paving", base, True, 1.0, .5, 3.0, True)
 v, t = tris(ob["o.270"]); blocks(key, "paving", v[t], True, 1.0, .5, 3.0, True)
-v, t = tris(ob["o.268"]); q = v[t]
-for a in sorted({round(float(w), 2) for w in q[np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])[:, 2] / np.maximum(np.linalg.norm(np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]), axis=1), 1e-9) > .9].reshape(-1, 3)[:, 2]}):
-    k = (np.abs(q[..., 2] - a) < .012).all(1)
-    if k.any():
-        blocks(key, "step", q[k], True, 1.5, 9.0, 3.0, False, x0=99.0, raise_=.03, gap=.012, half=False)
+v, t = tris(ob["o.268"]); levels(v[t], 99.0, .012)
+v, t = tris(ob["o.267"]); add(key, "canopy_wood", v, t); D[key]["remove"].append("o.267")      # timber of the canopy: the scene on the laptop holds it in one object with the timber of N6
 
 
 def bar(role, x0, x1, z0, z1, step, tile):
@@ -196,20 +203,20 @@ def bar(role, x0, x1, z0, z1, step, tile):
         add(key, "stones__" + role, p, [u for g in f for u in ((g[0], g[1], g[2]), (g[0], g[2], g[3]))], np.c_[p[:, 1], p[:, 0] + p[:, 2]] / tile + R.random(2) * 5)
 
 
-bar("kerb", 34.80, 35.05, -.30, .06, 1.0, 2.0)
-bar("kerb", 28.30, 28.42, -.30, .10, 1.0, 2.0)
-bar("kerb", 37.36, 37.48, -.30, -.01, 1.0, 2.0)
+bar("kerb", 34.80, 35.05, -.04, .06, 1.0, 2.0)
+bar("kerb", 28.30, 28.42, -.04, .10, 1.0, 2.0)
+bar("kerb", 37.36, 37.48, -.04, -.01, 1.0, 2.0)
 rnd = random.Random(5)
 for i in range(80, 91):                                     # soil in the planting beds of the greenhouse
     v, _ = tris(ob["o.%03d" % i]); lo, hi = v.min(0), v.max(0)
     add(key, "soil", np.array([(lo[0] + .04, lo[1] + .04, hi[2] + .004), (hi[0] - .04, lo[1] + .04, hi[2] + .004), (hi[0] - .04, hi[1] - .04, hi[2] + .004), (lo[0] + .04, hi[1] - .04, hi[2] + .004)]), [(0, 1, 2), (0, 2, 3)])
 for o in list(ob):
     if o.name.startswith("plane"):
-        tree(key, o, ["cgx_54_32"])
+        tree(key, o, ["cgx_54_32"], [lambda x, y: float(v0[:, 2].max() - np.ptp(v0[:, 2]) * (x - 37.4) / 62.6)])
     elif o.name.startswith("olive"):
-        tree(key, o, ["btq_Tree_Olea-europaea_D_summer", "btq_Tree_Olea-europaea_E_summer"])
+        tree(key, o, ["btq_Tree_Olea-europaea_D_summer", "btq_Tree_Olea-europaea_E_summer"], [lambda x, y: 0.0])
     elif o.name.startswith("willow"):
-        tree(key, o, ["cgx_67_37"])
+        tree(key, o, ["cgx_67_40"], [ray(ob["o.%03d" % i]) for i in (270, 271, 272)])
 for x in np.arange(27.68, 28.28, .2):                       # verge beside the road
     for y in np.arange(.15, 27.9, .22):
         grow(key, SHORT if rnd.random() < .6 else MID, x + rnd.uniform(-.06, .06), y + rnd.uniform(-.06, .06), .02, rnd.uniform(.08, .18), rnd)
