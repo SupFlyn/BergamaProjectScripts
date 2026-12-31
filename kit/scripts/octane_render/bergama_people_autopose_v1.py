@@ -187,10 +187,10 @@ _plain = posed_job
 
 
 def posed_job(key, rig, role, extra):
-    """people at work: feet, both hands and the look come from our own pose, AutoPose finds back, hips and arms for them"""
+    """only with BGA_AUTOPOSE_WORK=1: Aras 31 Dec preferred our own poses for people at work ("the ones on left are generally better").  Feet, both hands and the look come from our own pose, AutoPose finds back, hips and arms for them"""
     note = _plain(key, rig, role, extra)
     act, P = JOBS[key]["act"], Pose(rig)
-    if act not in WORKING or os.environ.get("BGA_AUTOPOSE") == "0" or act == "sit" and extra != "table":
+    if act not in WORKING or os.environ.get("BGA_AUTOPOSE_WORK") != "1" or act == "sit" and extra != "table":
         return note
     mine, rise = basis(rig), shoulders(P)
     hands = {q: P.b["hand." + q].matrix.copy() for q in "LR"}

@@ -78,31 +78,6 @@ def gaze(P, left, down):
     return math.degrees(fwd().angle(want))
 
 
-def wrap(P, s, C_, axis, r):
-    """closes fingers and thumb of hand s round an upright cup of radius r -> largest gap in metres"""
-    axis = Vector(axis).normalized()
-    flat = lambda v: v - axis * v.dot(axis)
-    worst = 0
-    chains = [["f_%s.%s.%s" % (f, j, s) for j in ("01", "02", "03")] for f in ("index", "middle", "ring", "pinky")] + [["thumb.02." + s, "thumb.03." + s]]
-    for ch in chains:
-        for i, n in enumerate(ch):
-            bpy.context.view_layer.update()
-            J, T_ = P.b[n].head.copy(), P.b[n].tail.copy()
-            v = T_ - J
-            def far(q):
-                return flat(J + Matrix.Rotation(q, 3, axis) @ v - C_).length
-            sgn = 1 if far(.05) < far(-.05) else -1
-            goal = r + (.011 if i < len(ch) - 1 else .008)
-            q = next((k * .02 for k in range(0, 70) if far(sgn * k * .02) <= goal), None)
-            if q is None:
-                q = min((k * .02 for k in range(0, 70)), key=lambda k: far(sgn * k))
-            P.turn(n, Matrix.Rotation(sgn * q, 3, axis))
-        bpy.context.view_layer.update()
-        gap = flat(P.b[ch[-1]].tail - C_).length - r
-        worst = max(worst, gap)
-    return worst
-
-
 def mirrored(P):
     """the pose with left and right exchanged"""
     S = Matrix.Diagonal((-1, 1, 1, 1))
