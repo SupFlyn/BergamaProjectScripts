@@ -410,14 +410,14 @@ def waves(seed, lo, hi, to=WIND, focus=3.0, shape=None, d=DX):
 WATER = dict(swallow=(1.30, .86, 1.08), scatter=(.034, .044, .042), index=1.333)      # light swallowed and scattered back per metre, red green blue; index as in the river picture Aras liked on 31 Dec (15:40, 15:50); 1.37 = a bit more reflection, waits for the choice between two pictures
 
 
-PRO = r"D:\Bergama\cached\water_pair\result\pro_water.json"      # result of the Pro Particles calculation; "use" in it is true only when the calculation passed its checks
+PRO_FILE = r"D:\Bergama\cached\water_pair\result\pro_water.json"      # result of the Pro Particles calculation; "use" in it is true only when the calculation passed its checks
 
 
-def pro_relief(shape, d, to):
-    """waves calculated by Pro Particles, height in metres, laid over any size: pieces of the calculated patch overlap, each from another place and moment, turned to the current.  to: direction of the current, degrees.  None = no usable result, then our own water"""
+def pro_load():
+    """the calculated waves (moments, rows, columns), where they are open water, size of a cell; None = our own water.  BGA_PRO_WATER = another json, or 0 = off"""
     import json, os
-    p = os.environ.get("BGA_PRO_WATER", PRO)
-    if not os.path.isfile(p):
+    p = os.environ.get("BGA_PRO_WATER") or PRO_FILE
+    if p == "0" or not os.path.isfile(p):
         return None
     try:
         with open(p, encoding="utf-8") as f:
@@ -425,7 +425,22 @@ def pro_relief(shape, d, to):
         if J.get("use") is not True:
             print("water: our own (%s)" % J.get("why", "")); return None
         z = np.load(J["file"])
-        h, ok, pd = np.asarray(z["h"], np.float32), np.asarray(z["ok"], bool), float(z["d"])
+        return np.asarray(z["h"], np.float32), np.asarray(z["ok"], bool), float(z["d"])
+    except Exception as e:
+        print("water: our own (result not readable: %s)" % e); return None
+
+
+PRO_DATA = pro_load()
+PRO = PRO_DATA is not None                                   # True = the calculated waves are in use; the edge blocks ask for it
+
+
+def pro_relief(shape, d, to):
+    """waves calculated by Pro Particles, height in metres, laid over any size: pieces of the calculated patch overlap, each from another place and moment, turned to the current.  to: direction of the current, degrees.  None = no usable result, then our own water"""
+    global PRO
+    if not PRO:
+        return None
+    try:
+        h, ok, pd = PRO_DATA
         S = np.pad(ok.astype(np.int64).cumsum(0).cumsum(1), ((1, 0), (1, 0)))
         n = int(1.0 / pd)                                    # side of a piece in cells: 1 m, less if the clear water is smaller
         while n * pd > .5:
@@ -434,7 +449,7 @@ def pro_relief(shape, d, to):
                 break
             n = int(n * .92)
         else:
-            print("water: our own (no clear piece of 0.5 m)"); return None
+            raise ValueError("no clear piece of 0.5 m")
         at = np.argwhere(full)
         if d > 1.5 * pd:
             h = np.stack([soft(q, .5 * d / pd) for q in h])
@@ -461,7 +476,8 @@ def pro_relief(shape, d, to):
         print("water: Pro Particles, pieces of %.2f m, %d moments" % (L, len(h)))
         return out - out.mean()
     except Exception as e:
-        print("water: our own (result not readable: %s)" % e); return None
+        PRO = False
+        print("water: our own (result not usable: %s)" % e); return None
 
 
 def wind_relief(shape=None, d=DX, to=WIND, seed=20):
