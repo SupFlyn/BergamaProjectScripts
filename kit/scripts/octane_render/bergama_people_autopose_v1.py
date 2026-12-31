@@ -195,14 +195,19 @@ def posed_job(key, rig, role, extra):
         basis(rig, mine)
         return note
     flat(P, "LR")                                           # fingers start flat
-    E, H_ = P.at("forearm." + s), P.at("hand." + s)
-    low = min((E.lerp(H_, i / 10).z - top for i in range(11) if E.lerp(H_, i / 10).y < hip.y - .22), default=1)
-    if low < .03:                                           # forearm in the table: the elbow goes out and up
+
+    def low(t):                                             # forearm over the table, height of its lowest point
+        E, H_ = P.at("forearm." + t), P.at("hand." + t)
+        return min((E.lerp(H_, i / 10).z - top for i in range(11) if E.lerp(H_, i / 10).y < hip.y - .22), default=1)
+    if low(s) < .03:                                        # forearm in the table: the elbow goes out and up
         P.reach("upper_arm." + s, "forearm." + s, "hand." + s, goal, (k, .1, -.3))
     w = P.at("hand." + q)                                   # the quiet hand lies on the table beside the plate, near where AutoPose left it
     lie, z = Vector((hip.x - k * min(max(-k * (w.x - hip.x), .22), .30), min(max(w.y, hip.y - .42), hip.y - .33), 0)), top + .030
-    for i in range(3):                                      # the lowest finger bone ends 8 mm above the table, the skin just touches it
-        m = P.reach("upper_arm." + q, "forearm." + q, "hand." + q, lie + Vector((0, 0, z)), (-k, .1, -.3))
+    pole = P.at("forearm." + q) - (P.at("upper_arm." + q) + P.at("hand." + q)) / 2      # the elbow stays on the side where AutoPose has it
+    for i in range(4):                                      # the lowest finger bone ends 8 mm above the table, the skin just touches it
+        m = P.reach("upper_arm." + q, "forearm." + q, "hand." + q, lie + Vector((0, 0, z)), pole)
+        if low(q) < .03:
+            pole = Vector((-k, .1, -.3))
         P.hand(q, (k * .06, -1, -.02), (0, 0, -1), 0 if i else 3)
         z += top + .008 - finger(P, q)
     miss = [m, (P.at("hand." + s) - goal).length]
