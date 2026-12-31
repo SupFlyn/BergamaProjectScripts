@@ -108,6 +108,20 @@ def fingers(P, J, s):
             P.turn(b.name, (b.tail - b.head).rotation_difference(q[j + 1] - q[j]).to_matrix())
 
 
+def at_plant(key, P, act):
+    """picking and kneeling: thumb and two fingers at a stalk in front of the body; the left hand of a kneeling person stays where the recording has it"""
+    todo = {"pick": {"L": (.04, -.50, -.86), "R": (.18, -.72, -.54)}, "kneel": {"R": (.16, -.62, -.72)}}[act]
+    for s, d in todo.items():
+        k = 1 if s == "L" else -1
+        S, E, W = (P.at(n + s) for n in ("upper_arm.", "forearm.", "hand."))
+        miss = P.reach("upper_arm." + s, "forearm." + s, "hand." + s, S + Vector(d).normalized() * ((E - S).length + (W - E).length) * .88, (k * .35, .5, -1))
+        flat(P, s)
+        P.hand(s, (-k * .12, -1, -.45), (-k * .75, .1, -.6), 0)
+        bend(P, s, (-k * .75, .1, -.6), pinch=True)
+        if miss > .02:
+            log("FLAG", key, "hand %s misses its place by %.3f m" % (s, miss))
+
+
 _drawn_job = posed_job
 
 
@@ -116,6 +130,8 @@ def posed_job(key, rig, role, extra):
         return _drawn_job(key, rig, role, extra)
     act, P = JOBS[key]["act"], Pose(rig)
     note = captured(key, rig, CAPTURED[key], role, extra)
+    if act in ("pick", "kneel"):
+        at_plant(key, P, act)
     if act in ("pipette", "sample"):                        # the hand closes round the tool where the recording holds it
         J = _CAP["poses"][CAPTURED[key]]
         look = {s: (Vector(J[s + " Finger2"]) - Vector(J[s + " Hand"]), _palm(J, s)) for s in "LR"}
