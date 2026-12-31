@@ -155,7 +155,7 @@ def flat(P, sides):
 
 
 AP_LIFT = dict(job_caf_front_w=.0, job_caf_front_m=.0, job_caf_mid_w=-.005, job_caf_mid_m=.009, job_caf_out_w=-.014, job_caf_out_m=.020)      # metres, table height for these poses, measured on the finished people at a table of .75 m
-QUIET = dict(job_caf_front_w=(.21, .47), job_caf_front_m=(.19, .52), job_caf_mid_w=None, job_caf_mid_m=(.22, .45), job_caf_out_w=(.18, .50), job_caf_out_m=None)      # the other hand: beside the plate (to the side, before the hip), None = on the thigh
+QUIET = dict(job_caf_front_w=(.21, .43), job_caf_front_m=(.19, .46), job_caf_mid_w=None, job_caf_mid_m=(.22, .45), job_caf_out_w=(.22, .40), job_caf_out_m=None)      # the other hand: beside the plate (to the side, before the hip), None = on the thigh
 _own = posed_job
 
 
@@ -177,7 +177,7 @@ def posed_job(key, rig, role, extra):
     r = .038
     if act == "cup":                                        # the cup stands beside the plate, the hand is round it
         d, n = Vector((-k * .35, -.93, -.06)).normalized(), Vector((-k * .93, .35, 0)).normalized()
-        at = Vector((hip.x + k * .20, hip.y - .55, top + .053))
+        at = Vector((hip.x + k * .20, hip.y - (.50 if key == "job_caf_out_w" else .55), top + .053))
         goals = [at - n * (r + .020) - d * .078]
     else:                                                   # speaks: the open hand low over the table; 20 cm above it, close to the chest, lifted the shoulders by 59 mm
         goals = [Vector((hip.x + k * x, hip.y - y, top + z)) for x, y, z in ((.20, .46, .11), (.24, .49, .08))]
@@ -217,7 +217,7 @@ def posed_job(key, rig, role, extra):
             z += top + .003 - finger(P, q)
     else:                                                   # hand on the thigh, under the table
         h, n_ = P.at("thigh." + q), P.at("shin." + q)
-        m = P.reach("upper_arm." + q, "forearm." + q, "hand." + q, h.lerp(n_, .38) + Vector((0, 0, .105)), (-k * .5, 1, -.3))
+        m = P.reach("upper_arm." + q, "forearm." + q, "hand." + q, h.lerp(n_, .30 if key == "job_caf_mid_w" else .38) + Vector((0, 0, .145 if key == "job_caf_mid_w" else .125)), (-k * .5, 1, -.3))
         P.hand(q, (k * .25, -1, (n_ - h).normalized().z - .12), (0, 0, -1), 10)
     miss = [m, (P.at("hand." + s) - goal).length]
     note = dict(autopose=True, shoulders_mm=round(1000 * up))
