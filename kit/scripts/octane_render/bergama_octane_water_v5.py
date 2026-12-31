@@ -732,7 +732,7 @@ def main2():
     cx, cy, fw, fh, full, spp = VIEW[VN]
     cam = sc.camera
     if PART:
-        i_, n_ = int(PART[0]), int(PART[2])
+        i_, n_ = int(PART[0]), int(PART[3])
         a_, b_ = max(full * (i_ - 1) // n_ - 64, 0), min(full * i_ // n_ + 64, full)
         cx, fw = (a_ + b_) / 2 / full, (b_ - a_) / full
         cam.data.sensor_fit = "HORIZONTAL"                  # a strip is higher than wide
