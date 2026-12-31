@@ -275,7 +275,7 @@ def riverside(eye):
             cell.setdefault(k, []).append((px, py, L_))
         elif rnd.random() > .10 + .25 * (math.sin(.7 * px + 1.3) * math.sin(.6 * py) > .35) or q[1] is not None and .65 * (.05 + .33 * L_) > q[1] - q[0] and rnd.random() > .04:      # on the bed in groups, nearly all of them under water
             continue
-        lay(big, px, py, q[0], L_, "stones on ramps" if q[2] else "stones", .35)
+        lay(big, px, py, q[0], L_, "stones on ramps" if q[2] else "stones", .10 if q[2] else .35)      # on the ramps the tops stand out of the water, as on the normal day of the river pictures
     had = []
     for _ in range(4000):                                    # new stones: they stand in shallow water, tops 5 to 25 cm above it
         if len(had) == 14:
