@@ -4,7 +4,7 @@ v2: water in the shade is measured against the sunlit water of the same picture
 Run: python bergama_water_tone_v2.py <block> <version>-<view> [mirror strength] [shade] [veil]"""
 import json, os, sys
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bergama_unreal_tone_v1 as U
 import bergama_block_tone_v1 as T
@@ -31,8 +31,12 @@ if not KEY.startswith("e2_"):                               # water in the shade
     a[..., :3] += SHADE * (lit * q[..., None])
     print("shade: %.1f %% of the water has less than half of the sun" % (100 * (q[k] > 0).mean()))
 a[..., :3] = np.maximum(a[..., :3] - VEIL * MIR * np.minimum(EVEN, mi), 0)
-c = Image.fromarray((m[..., 0] * 255 + .5).astype(np.uint8)).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(5))
-m = np.maximum(m, (np.asarray(c) / 255.0)[..., None])        # moss and leaves on the new stones left small holes in the mask
+c = m[..., 0]
+for g in (np.maximum, np.minimum):                          # 5 x 5 pixels, plain numpy: the small PIL inside Blender has no filters
+    for x in (0, 1):
+        e = np.pad(c, [(2, 2) if x == i else (0, 0) for i in (0, 1)], mode="edge")
+        c = g.reduce([np.take(e, range(j, j + c.shape[x]), x) for j in range(5)])
+m = np.maximum(m, c[..., None])        # moss and leaves on the new stones left small holes in the mask
 L = os.path.join(T.OUT, KEY + "_final.npy")
 if MODE.endswith(("full", "small")):
     b = np.load(L).astype(np.float64)
