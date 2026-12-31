@@ -78,9 +78,9 @@ SF, SM, DS = "HG_Leather_Sneakers_Female", "HG_Suede_Sneakers_Male", "HG_Suede_D
 # key: (row as in the cast, job, act, gear, season)
 P_ = {
     # long section first
-    "job_farmer_pick": (("male", "Jack", 46, 178, (), "Short Combed", "grey", "On the road", "brick", "offwhite", "stone", BM, "olive", "HG_Walking", "stand"), "farmer", "pick", ("rolled",)),
-    "job_farmer_kneel": (("female", "Lisa", 39, 166, (), "Ponytail", "chestnut", "Stylish_Casual", "slate", "offwhite", "denim", BF, "olive", "HG_Walking", "stand"), "farmer", "kneel", ("rolled", "gloves")),
-    "job_farmer_reach": (("male", "Liam", 31, 182, (), "Short Side Part", "black", "Stylish_Casual", "greygreen", "sand", "denim", BM, "brown", "HG_Walking", "stand"), "farmer", "reach", ("rolled",)),
+    "job_farmer_pick": (("male", "Jack", 46, 178, (), "Short Combed", "grey", "Summer_Lawyer", "brick", "offwhite", "stone", BM, "olive", "HG_Walking", "stand"), "farmer", "pick", ("rolled",)),
+    "job_farmer_kneel": (("female", "Lisa", 39, 166, (), "Ponytail", "chestnut", "Weekend_Warrior", "slate", "offwhite", "denim", BF, "olive", "HG_Walking", "stand"), "farmer", "kneel", ("rolled", "gloves")),
+    "job_farmer_reach": (("male", "Liam", 31, 182, (), "Short Side Part", "black", "Summer_Lawyer", "greygreen", "sand", "denim", BM, "brown", "HG_Walking", "stand"), "farmer", "reach", ("rolled",)),
     "job_greenhouse_pick": (("female", "Maya", 29, 164, (), "Bun", "black", "Weekend_Warrior", "sand", "sand", "denim", BF, "greygreen", "HG_Walking", "stand"), "greenhouse worker", "pick", ("gloves", "apron_green")),
     "job_lab_pipette": (("female", "Nova", 33, 168, (), "Ponytail", "dark", "Lab Tech", "white", "slate", "char", SF, "offwhite", "HG_Walking", "stand"), "lab staff", "pipette", ("pipette",)),
     "job_lab_sit": (("male", "Noah", 37, 179, (), "Short Combed", "dark", "Lab Tech", "white", "greygreen", "dark", SM, "offwhite", "HG_sitting_straight", "sit", "table"), "lab staff", "sit", ()),
@@ -93,8 +93,8 @@ P_ = {
     "job_sampler_clipboard": (("female", "Caucasian 1", 30, 169, (), "Ponytail Short", "light", "Weekend_Warrior", "slate", "slate", "olive", BF, "olive", "HG_Walking", "stand"), "water sampler", "clipboard", ("waders", "clipboard")),
     "job_bed_cleaner_rake": (("male", "Black 1", 43, 183, ("muscular", .2), "Buzzcut Fade", "black", "Weekend_Warrior", "offwhite", "offwhite", "olive", BM, "olive", "HG_Walking", "stand"), "bed cleaner", "rake", ("waders", "gloves", "rake")),
     "job_reed_sickle": (("female", "Caucasian 2", 48, 167, (), "Bun", "grey", "Weekend_Warrior", "rust", "rust", "olive", BF, "olive", "HG_Walking", "stand"), "reed gardener", "sickle", ("waders", "gloves", "sickle")),
-    "job_gardener_prune": (("male", "Mortimer", 52, 177, (), "Short Side Combed", "grey", "On the road", "grass", "char", "stone", BM, "brown", "HG_Walking", "stand"), "gardener", "prune", ("gloves", "shears")),
-    "job_gardener_kneel": (("female", "Black 2", 36, 170, (), "Bun", "black", "Stylish_Casual", "grass", "offwhite", "dark", BF, "grass", "HG_Walking", "stand"), "gardener", "kneel", ("gloves",)),
+    "job_gardener_prune": (("male", "Mortimer", 52, 177, (), "Short Side Combed", "grey", "Weekend_Warrior", "grass", "char", "stone", BM, "brown", "HG_Walking", "stand"), "gardener", "prune", ("gloves", "shears")),
+    "job_gardener_kneel": (("female", "Black 2", 36, 170, (), "Bun", "black", "Weekend_Warrior", "grass", "offwhite", "dark", BF, "grass", "HG_Walking", "stand"), "gardener", "kneel", ("gloves",)),
     "job_cleaner_broom": (("male", "Asian 2", 49, 172, (), "Short Combed", "black", "Weekend_Warrior", "navy", "navy", "char", SM, "brown", "HG_Walking", "stand"), "park cleaner", "broom", ("vest", "gloves", "broom")),
     "job_cyclist_push": (("female", "Asian 2", 27, 167, (), "Ponytail", "dark", "Skinny_Look", "offwhite", "offwhite", "denim", SF, "offwhite", "HG_walking_2", "walk"), "cyclist", "push", ()),
     "job_student_sit": (("female", "Black 3", 21, 165, (), "Curls High Top Fade", "black", "Weekend_Warrior", "olive", "olive", "denim", SF, "offwhite", "HG_sitting_straight", "sit"), "student", "sit", ("book",)),
@@ -177,8 +177,14 @@ def posed_job(key, rig, role, extra):
     def hand(s, x, y, z, d=(0, -1, -.1), palm=(0, 0, -1), curl=18, pole=None):
         k = 1 if s == "L" else -1
         m = P.reach("upper_arm." + s, "forearm." + s, "hand." + s, o + Vector((x, y, z)), pole or (k * .5, .4, -1))
-        P.hand(s, d, palm, curl)
+        P.hand(s, d, palm, 0)
+        look[s] = (d, palm)
+        if act in ("pick", "kneel"):
+            bend(P, s, palm, pinch=True)
+        else:
+            bend(P, s, palm, min(curl / 18, 1.5))
         return round(m, 2)
+    look = {}
     miss = []
     if act in ("push", "tray"):                             # walking legs, own arms
         A = {s: P.at("foot." + s) for s in "LR"}
@@ -212,7 +218,8 @@ def posed_job(key, rig, role, extra):
         P.leg("L", (o.x + .13, o.y - thigh * .92, zf), (.15, -.5, 1), (.12, -1, -.42))
         P.leg("R", (o.x - .12, o.y + shin * .95, o.z + .215), (-.05, -1, -.6), (0, .25, -1))
         P.bend(26, -4)
-        miss = [hand("L", .10, -.52, .30, (-.1, -.8, -.7), (-.6, 0, -.6), 24), hand("R", -.10, -.56, .24, (.1, -.8, -.7), (.6, 0, -.6), 28)]
+        miss = [hand("L", .11, -.49, .61, (-.25, -.9, -.35), (0, 0, -1), 20), hand("R", -.12, -.54, .20, (.1, -.8, -.7), (.6, 0, -.6), 28)]      # one arm rests on the knee, the other works at the ground
+        flat(P, "L"); bend(P, "L", (0, 0, -1), 1.2)
     elif act == "reach":
         P.bend(-6, -8)
         P.down("L")
@@ -237,9 +244,14 @@ def posed_job(key, rig, role, extra):
         miss = [hand("L", .10, -.56, .66, (-.3, -1, -.2), (-.8, 0, 0), 40), hand("R", -.16, -.50, .46, (.4, -.8, -.3), (.6, 0, -.7), 40)]
     elif act == "counter":
         P.bend(12, 6)
-        miss = [hand("L", .18, -.40, .97, (-.2, -1, 0), (0, 0, -1), 6), hand("R", -.16, -.42, .97, (.2, -1, 0), (0, 0, -1), 14)]
+        miss = [hand("L", .18, -.40, .965, (-.2, -1, -.15), (0, 0, -1), 6), hand("R", -.16, -.42, .965, (.2, -1, -.15), (0, 0, -1), 14)]
     else:
         raise RuntimeError("no pose for " + act)
+    if act in ("rake", "broom", "prune", "sickle", "pipette", "sample"):
+        return dict(short_by_m=miss, tool_gap_m=held_tools(key, P, act, look))
+    if act == "counter":
+        for s in "LR":
+            lay(P, s, o.z + .925)
     return dict(short_by_m=miss)
 
 
@@ -287,36 +299,6 @@ def weights(o, rx):
     return np.array([sum(g.weight for g in v.groups if g.group in ids) / max(sum(g.weight for g in v.groups), 1e-6) for v in o.data.vertices])
 
 
-def shell(name, srcs, test, off, skin, hexa, rough=.7):
-    """the outside of clothes once more, a little further out: faces whose middle passes test(middle, share of the arm)"""
-    V, F = [], []
-    for o in srcs:
-        me, w = o.data, weights(o, ARM)
-        me.update()
-        P, nor = np.array([v.co[:] for v in me.vertices]), np.array([v.normal[:] for v in me.vertices])
-        ids = {}
-        for p in me.polygons:
-            v = list(p.vertices)
-            if not test(p.center, float(w[v].mean())):
-                continue
-            q = skin.find_nearest(p.center) if skin else None
-            if q and (q[0] is None or q[1].dot(p.normal) < .1):
-                continue
-            F.append(tuple(ids.setdefault(i, len(V) + len(ids)) for i in v))
-        for i in sorted(ids, key=ids.get):
-            V.append(Vector(P[i]) + Vector(nor[i]) * off)
-    if not F:
-        log("FLAG no shell for", name)
-        return []
-    out = body(name, V, F, hexa, rough)
-    m = out[2].modifiers.new("s", "SMOOTH"); m.iterations, m.factor = 2, .4
-    out[2].data = bpy.data.meshes.new_from_object(out[2].evaluated_get(bpy.context.evaluated_depsgraph_get()))
-    out[2].modifiers.clear()
-    if tris(out[2].data) > 16000:
-        thin(out[2], 16000)
-    return [out]
-
-
 def before_tidy(key, parts, BN):
     """sleeves end above the elbow's lower third; trousers end inside the boots"""
     import bmesh
@@ -344,6 +326,13 @@ def before_tidy(key, parts, BN):
         t = (p - a).dot(b - a) / (b - a).length_squared
         return t, (p - a - (b - a) * t).length < far
     if "rolled" in g:
+        for o in [o for k, m, o in parts if k == "cloth" and not re.search("jeans|chinos|pants", m)]:      # first a straight cut through the faces, so the rolled edge has no teeth
+            b = bmesh.new(); b.from_mesh(o.data)
+            for s in "LR":
+                a, e = BN["forearm." + s]
+                F = [f for f in b.faces for t, ok in [along(f.calc_center_median(), "forearm." + s, .14)] if ok and .1 < t < .5]
+                bmesh.ops.bisect_plane(b, geom=list({q for f in F for q in list(f.verts) + list(f.edges)}) + F, plane_co=a + (e - a) * .28, plane_no=(e - a).normalized())
+            b.to_mesh(o.data); b.free()
         n = sum(drop(o, lambda p: any(t > .28 and ok for t, ok in (along(p, "forearm." + s, .14) for s in "LR"))) for k, m, o in parts if k == "cloth" and not re.search("jeans|chinos|pants", m))
         log("  %s: %d faces of the sleeves away" % (key, n))
     if "Garden_Boot" in (CAST[key][11] or ""):
@@ -363,28 +352,22 @@ def gear(key, parts, BN, skin, legs):
     ax = neck - hip
     high = lambda p: (p - hip).dot(ax) / ax.length_squared      # 0 = hips, 1 = neck
     palm = {s: BN["hand." + s][0].lerp(BN["f_middle.01." + s][0], .85) for s in "LR"}
+    palm.update(HOLD.get(key, {}))
     sole = min((v.co.z for k, _, o in parts if k in ("shoes", "skin") for v in o.data.vertices), default=0)
     if "waders" in G:
-        out += shell("wader_legs", low, lambda p, w: True, .006, skin, "4B5138", .55) + shell("wader_bib", ups, lambda p, w: -.35 < high(p) < .66 and w < .25, .008, skin, "4B5138", .55)
-        out += shell("wader_strap", ups, lambda p, w: .6 < high(p) < 1.05 and abs(abs((p - hip).x) - .095) < .022 and w < .75, .008, skin, "2B2D28", .6)
+        out += shell("wader_legs", low, lambda p, w: 1.0, .008, skin, "4B5138", .55) + shell("wader_bib", ups, lambda p, w: min(high(p) + .35, .66 - high(p), .25 - w), .009, skin, "4B5138", .55)
+        out += shell("wader_strap", ups, lambda p, w: min(high(p) - .6, 1.05 - high(p), .022 - abs(abs((p - hip).x) - .095), .75 - w), .017, skin, "2B2D28", .6, press=0)
     if "gloves" in G:
-        B = [o for k, m, o in parts if k == "skin"][:1]
-        for o in B:
-            w = weights(o, re.compile(r"(hand|palm|f_|thumb)"))
-            V, F, ids = [], [], {}
-            for p in o.data.polygons:
-                if w[list(p.vertices)].mean() > .45:
-                    F.append(tuple(ids.setdefault(i, len(ids)) for i in p.vertices))
-            V = [o.data.vertices[i].co + o.data.vertices[i].normal * .0035 for i in sorted(ids, key=ids.get)]
-            if F:
-                q = body("gloves", V, F, "7A6A4C", .8)
-                thin(q[2], 9000); out.append(q)
-            else:
-                log("FLAG no hands for gloves", key)
+        _arm = globals()["ARM"]
+        globals()["ARM"] = re.compile(r"(hand|palm|f_|thumb)")      # share of the hand instead of the arm
+        try:
+            out += shell("gloves", [o for k, m, o in parts if k == "skin"][:1], lambda p, w: w - .30, .0035, None, "7A6A4C", .8, press=.002)
+        finally:
+            globals()["ARM"] = _arm
     if "vest" in G:
-        out += shell("vest", ups, lambda p, w: -.05 < high(p) < 1.02 and w < .5, .011, skin, "D9822B", .75)
+        out += shell("vest", ups, lambda p, w: min(high(p) + .05, 1.02 - high(p), .45 - w), .011, skin, "D9822B", .75)
         for i, h in enumerate((.18, .52)):
-            out += shell("vest_band%d" % i, ups, lambda p, w: abs(high(p) - h) < .05 and w < .5, .014, skin, "D5D7D6", .35)
+            out += shell("vest_band%d" % i, ups, lambda p, w: min(.05 - abs(high(p) - h), .44 - w), .018, skin, "D5D7D6", .35, press=0)
     if "apron" in G or "apron_green" in G:
         out += apron(ups, low, hip, neck, "3C4733" if "apron_green" in G else "2E3032")
     L, R_ = palm["L"], palm["R"]
@@ -410,15 +393,15 @@ def gear(key, parts, BN, skin, legs):
         n = Vector((0, .35, 1)).normalized(); u, v, _ = axes(n)
         out.append(body("clipboard", *box(c, u * .11, v * .155, n * .003), "6B4A33", .6)); out.append(body("paper", *box(c + n * .004, u * .1, v * .14, n * .0012), "F2F0EA", .8))
     if "pipette" in G:
-        t = R_ + Vector((.03, -.05, -.02))
+        t = R_ + Vector((0, 0, -.055))
         out.append(body("pipette", *join(stick(t + Vector((0, 0, .11)), t, .011), stick(t, t + Vector((.005, -.01, -.13)), .006, 8, .0015)), "5C7A86", .4))
-        t = L + Vector((-.03, -.05, 0))
+        t = L
         out.append(body("tube", *stick(t + Vector((0, 0, .07)), t + Vector((0, 0, -.05)), .009), "A2B6B5", .15))
     if "bottle" in G:
-        t = R_ + Vector((.02, -.03, -.03))
+        t = R_ + Vector((0, 0, .065))
         out.append(body("bottle", *join(stick(t + Vector((0, 0, .02)), t + Vector((0, 0, -.15)), .035, 14), stick(t + Vector((0, 0, .05)), t + Vector((0, 0, .02)), .016)), "DCE6E8", .15))
     if "sickle" in G:
-        f = Vector((.35, -.9, 0)).normalized(); s_ = Vector((.9, .35, 0)).normalized(); t = R_ + down * .01
+        f = Vector((.35, -.9, 0)).normalized(); s_ = Vector((.9, .35, 0)).normalized(); t = R_
         out.append(body("handle", *stick(t - f * .07, t + f * .08, .014), "8A5F3A", .7))
         c = [t + f * (.08 + .16 * math.sin(a)) + s_ * (.16 - .16 * math.cos(a)) for a in np.linspace(0, 2.6, 14)]
         m = t + f * .08 + s_ * .16
@@ -426,7 +409,7 @@ def gear(key, parts, BN, skin, legs):
         out.append(body("blade", V, [(3 * i, 3 * i + 1, 3 * i + 4, 3 * i + 3) for i in range(13)] + [(3 * i + 1, 3 * i + 2, 3 * i + 5, 3 * i + 4) for i in range(13)] + [(3 * i + 2, 3 * i, 3 * i + 3, 3 * i + 5) for i in range(13)], "8E9396", .3, 1.0))
     if "shears" in G:
         m = (L + R_) / 2 + Vector((0, -.16, .17))
-        out.append(body("shear_grips", *join(stick(L, m, .012), stick(R_, m, .012)), "8B2D2D", .5))
+        out.append(body("shear_grips", *join(stick(L + (L - m).normalized() * .055, m, .012), stick(R_ + (R_ - m).normalized() * .055, m, .012)), "8B2D2D", .5))
         e = (m - (L + R_) / 2).normalized()
         out.append(body("shear_blade", *join(stick(m, m + e * .20 + Vector((.015, 0, 0)), .012, 6, .002), stick(m, m + e * .20 - Vector((.015, 0, 0)), .012, 6, .002)), "8E9396", .3, 1.0))
     if "book" in G:
@@ -471,12 +454,13 @@ def apron(ups, low, hip, neck, hexa):
     F = [(i * 23 + j, i * 23 + j + 1, (i + 1) * 23 + j + 1, (i + 1) * 23 + j) for i in range(41) for j in range(22)]
     out = [body("apron", V, F + [tuple(q + 966 for q in f)[::-1] for f in F], hexa, .85)]
     skin = None
-    out += shell("apron_band", ups + low, lambda p, w: abs(p.z - hip.z - .13) < .017 and w < .3, .009, skin, hexa, .85)
-    out += shell("apron_strap", ups, lambda p, w: p.z > chest - .04 and abs(abs(p.x - neck.x) - .085) < .014 and w < .7, .009, skin, hexa, .85)
+    out += shell("apron_band", ups + low, lambda p, w: min(.017 - abs(p.z - hip.z - .13), .3 - w), .009, skin, hexa, .85, press=0)
+    out += shell("apron_strap", ups, lambda p, w: min(p.z - chest + .04, .014 - abs(abs(p.x - neck.x) - .085), .7 - w), .009, skin, hexa, .85, press=0)
     return out
 
 
 exec(compile(open(os.path.join(_D, "bergama_people_autopose_v1.py"), encoding="utf-8").read().split("\n# CAFE\n")[0], "bergama_people_autopose_v1.py", "exec"), globals())      # natural posing (Aras 31 Dec)
+exec(compile(open(os.path.join(_D, "bergama_people_hands_v1.py"), encoding="utf-8").read(), "bergama_people_hands_v1.py", "exec"), globals())      # hands and clean edges (Aras 31 Dec)
 
 if MODE == "make":
     begin()
