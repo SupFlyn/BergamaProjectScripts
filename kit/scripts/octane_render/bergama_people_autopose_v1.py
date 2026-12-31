@@ -1,0 +1,206 @@
+# -*- coding: utf-8 -*-
+"""Bergama: natural posing with the add-on Blaze AutoPose (Aras 31 Dec 2026: "Human generator generates, blaze autopose for natural posing").  v1.  Runs inside bergama_people_cafe_v1.py
+A second hidden Blender holds only feet, seat, the busy hand and the look; AutoPose moves the rest.  Fingers, cup and the hand on the table come from our script afterwards.
+Our own pose stays when AutoPose fails or lifts the shoulders by more than 25 mm (as at railings).  Off: BGA_AUTOPOSE=0.  Separate Blender settings folder for the add-on: BGA_AUTOPOSE_USER
+Works when every person has a line "AutoPose used" and no line has FLAG."""
+import json, math, os, re, subprocess, sys
+
+_AP = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+
+
+def ap_solve(blend, job):
+    """inside the second Blender: solves one person, writes the bones"""
+    import importlib, time, addon_utils, bpy
+    from mathutils import Matrix, Vector
+    t0 = time.time()
+    say = lambda *a: print("AP %3.0f s" % (time.time() - t0), *a, flush=True)
+    J = json.load(open(job))
+    addon_utils.enable("bl_ext.user_default.blaze_autopose", default_set=True)
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    t = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "bergama_people_cast_v1.py"), encoding="utf-8").read()
+    i = t.index("class Pose:")
+    g = dict(bpy=bpy, math=math, re=re, Matrix=Matrix, Vector=Vector)
+    exec(t[i:t.index("\ndef ", i)], g)
+    Pose = g["Pose"]
+    import bl_ext.user_default.blaze_autopose as BA
+    m = lambda n: importlib.import_module(BA.__name__ + "." + n)
+    ctx, rig = bpy.context, bpy.data.objects[J["rig"]]
+    base = {b.name: b.matrix_basis.copy() for b in rig.pose.bones}
+    for o in ctx.view_layer.objects:
+        o.select_set(False)
+    rig.hide_viewport = False; rig.hide_set(False)
+    s = ctx.scene.blaze_autopose_settings; s.armature = rig
+    ctx.view_layer.objects.active = rig; rig.select_set(True)
+    ops, st = m("rigging.operators"), m("rigging.storage")
+    rd = (st if hasattr(st, "rig_data_for") else ops).rig_data_for(rig, create=True)
+    lists = {"spine_list": ["spine", "spine.001", "spine.002", "spine.003", "neck", "head"]}
+    for q in "LR":
+        lists["leg_%s_list" % q.lower()] = [n + "." + q for n in ("toe", "foot", "shin", "thigh")]
+        lists["hand_%s_list" % q.lower()] = [n + "." + q for n in ("hand", "forearm", "upper_arm", "shoulder")]
+    for lst, names in lists.items():
+        for n in names:
+            ops._initialize_recorded_item(rig, lst, getattr(rd, lst).add(), n)
+    rd.no_root_controller = True
+    bpy.ops.blaze_autopose.rig_setup_reconstruct("EXEC_DEFAULT")
+    T = Pose(s.tpose_armature)
+    for q, k in (("L", 1), ("R", -1)):
+        for n, c in (("upper_arm.", "forearm."), ("forearm.", "hand.")):
+            T.aim(n + q, c + q, T.at(n + q) + Vector((k, 0, 0)))
+        for n, c in (("thigh.", "shin."), ("shin.", "foot.")):
+            T.aim(n + q, c + q, T.at(n + q) + Vector((0, 0, -1)))
+    bpy.ops.blaze_autopose.confirm_tpose(); bpy.ops.blaze_autopose.confirm_tpose()
+    say("set up", s.status_message)
+    for b in rig.pose.bones:
+        b.matrix_basis = base[b.name]
+    ctx.view_layer.update()
+    P = Pose(rig)
+    L, B_, PI, TG = m("posing.lifecycle"), m("posing.live_bake"), m("posing.solve.pipeline"), m("posing.targets")
+    B_.begin_live_proxy_visibility_transaction(ctx, s)
+    try:
+        PI.initialize_overlay_session(ctx, s, warm_reentry=False)
+    except Exception:
+        L.commit_overlay_solve_base(ctx, s); B_.ensure_live_visual_bake_session(ctx, s)
+    B_.begin_live_proxy_visibility_transaction(ctx, s)
+    for j in J["hold"]:
+        L.activate_overlay_constraint(ctx, s, j, "POSITION")
+    W, wrist = rig.matrix_world, {q: Vector(v) for q, v in J["wrist"].items()}
+    for q, v in wrist.items():
+        j = {"L": "LeftWrist", "R": "RightWrist"}[q]
+        L.activate_overlay_constraint(ctx, s, j, "POSITION"); L.set_overlay_target(s, j, W @ v, mode="POSITION")
+    look = W @ (P.at("head") + Vector(J["look"]) * 1.5)
+    L.activate_overlay_constraint(ctx, s, "Head", "LOOK_AT"); L.set_overlay_target(s, "Head", look, mode="LOOK_AT")
+    build = PI._build_request                               # the add-on's own inner function: an update of it can break this line
+
+    def with_look(*a, **k):
+        k["look_at_target_positions"] = {"Head": look}
+        return build(*a, **k)
+    PI._build_request = with_look
+    want = {j: v.copy() for j, v in TG.overlay_target_positions(s).items()}
+    for i in range(8):                                      # each solve starts from the pose reached; two were enough in the tests
+        PI.solve_from_settings(ctx, use_live_apply_cache=True, target_positions=want)
+        ctx.view_layer.update()
+        B_.finish_live_visual_bake_session(ctx, s)
+        off = max((P.at("hand." + q) - v).length for q, v in wrist.items())
+        say("solve", i + 1, "hand off by %.0f mm" % (1000 * off))
+        if off < .003 or i == 7:
+            break
+        L.commit_overlay_pose(ctx, s); B_.begin_live_proxy_visibility_transaction(ctx, s)
+    B_.clear_live_proxy_visibility_transactions(s)
+    if ctx.object and ctx.object.mode != "OBJECT":
+        bpy.ops.object.mode_set(mode="OBJECT")
+    ctx.view_layer.update()
+    json.dump(dict(off=off, bones={b.name: [list(r) for r in b.matrix_basis] for b in rig.pose.bones}), open(job + ".done", "w"))
+    say("END good")
+
+
+if _AP and _AP[0] == "solve":
+    try:
+        ap_solve(*_AP[1:3])
+    except Exception:
+        import traceback
+        print("AP FLAG\n" + traceback.format_exc(), flush=True)
+    sys.stdout.flush(); os._exit(0)
+
+
+def basis(rig, B=None):
+    """reads the pose, or puts one back"""
+    if B is None:
+        return {b.name: b.matrix_basis.copy() for b in rig.pose.bones}
+    for b in rig.pose.bones:
+        b.matrix_basis = Matrix(B[b.name])
+    bpy.context.view_layer.update()
+
+
+def autopose(key, rig, wrist, look, hold=("LeftAnkle", "RightAnkle", "Hips")):
+    """AutoPose from the present pose: wrist = {"R": point}, look = direction, both in the rig's space -> True when the new pose is on the rig"""
+    f = os.path.join(WORK, "autopose_" + key)
+    if os.path.exists(f + ".json.done"):
+        os.remove(f + ".json.done")
+    bpy.ops.wm.save_as_mainfile(filepath=f + ".blend", copy=True, compress=False)
+    json.dump(dict(rig=rig.name, wrist={q: list(v) for q, v in wrist.items()}, look=list(look), hold=list(hold)), open(f + ".json", "w"))
+    env = dict(os.environ, CUDA_VISIBLE_DEVICES="")         # never the graphics card
+    if env.get("BGA_AUTOPOSE_USER"):
+        env["BLENDER_USER_RESOURCES"] = env["BGA_AUTOPOSE_USER"]
+    try:
+        out = subprocess.run([bpy.app.binary_path, "-b", "--python", os.path.join(_D2, "bergama_people_autopose_v1.py"), "--", "solve", f + ".blend", f + ".json"], env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300).stdout
+    except subprocess.TimeoutExpired:
+        out = "AP FLAG\nno answer in 300 s"
+    os.remove(f + ".blend")
+    if not os.path.exists(f + ".json.done"):
+        log("FLAG", key, "AutoPose gave no pose:", out[out.find("AP FLAG"):][-600:] if "AP FLAG" in out else out[-600:])
+        return False
+    R = json.load(open(f + ".json.done"))
+    if R["off"] > .01:
+        log("FLAG", key, "AutoPose leaves the hand %.0f mm off" % (1000 * R["off"]))
+        return False
+    basis(rig, R["bones"])
+    return True
+
+
+def shoulders(P):
+    """height of the higher shoulder joint against the neck joint"""
+    return max(P.at("upper_arm." + q).z for q in "LR") - P.at("neck").z
+
+
+_own = posed_job
+
+
+def posed_job(key, rig, role, extra):
+    act, P = JOBS[key]["act"], Pose(rig)
+    if role != "sit" or act not in ("cup", "speak") or os.environ.get("BGA_AUTOPOSE") == "0":
+        return _own(key, rig, role, extra)
+    start = basis(rig)
+    note = _own(key, rig, role, extra)
+    mine, rise = basis(rig), shoulders(P)
+    basis(rig, start)
+    _posed(key, rig, role, extra)                           # legs and seat; AutoPose starts from the library's sitting pose
+    left, down, s = LOOK[key]
+    q, k = "L" if s == "R" else "R", 1 if s == "L" else -1
+    a, b = math.radians(left), math.radians(down)
+    look = Vector((math.sin(a) * math.cos(b), -math.cos(a) * math.cos(b), -math.sin(b)))
+    hip = (P.at("thigh.L") + P.at("thigh.R")) / 2
+    top = min(P.at("heel.02." + t).z for t in "LR") - .02 + TABLE + LIFT.get(key, 0)
+    r = .038
+    if act == "cup":                                        # the cup stands beside the plate, the hand is round it
+        d, n = Vector((-k * .35, -.93, -.06)).normalized(), Vector((-k * .93, .35, 0)).normalized()
+        at = Vector((hip.x + k * .24, hip.y - .44, top + .053))
+        goal = at - n * (r + .020) - d * .078
+    else:
+        goal = Vector((hip.x + k * .20, hip.y - .33, top + .20))
+    if not autopose(key, rig, {s: goal}, look):
+        basis(rig, mine)
+        return note
+    up = shoulders(P) - rise
+    if up > .025:
+        log("FLAG", key, "AutoPose lifts the shoulders by %.0f mm, our own pose stays" % (1000 * up))
+        basis(rig, mine)
+        return note
+    for b_ in rig.pose.bones:                               # fingers start flat
+        if re.match(r"f_|thumb|palm", b_.name):
+            b_.matrix_basis = Matrix()
+    E, H_ = P.at("forearm." + s), P.at("hand." + s)
+    low = min((E.lerp(H_, i / 10).z - top for i in range(11) if E.lerp(H_, i / 10).y < hip.y - .22), default=1)
+    if low < .03:                                           # forearm in the table: the elbow goes out and up
+        P.reach("upper_arm." + s, "forearm." + s, "hand." + s, goal, (k, .1, -.3))
+    w = P.at("hand." + q)                                   # the quiet hand lies on the table beside the plate, near where AutoPose left it
+    miss = [P.reach("upper_arm." + q, "forearm." + q, "hand." + q, Vector((hip.x - k * min(max(-k * (w.x - hip.x), .22), .30), min(max(w.y, hip.y - .42), hip.y - .33), top + .030)), (-k, .1, -.3)), (P.at("hand." + s) - goal).length]
+    P.hand(q, (k * .06, -1, -.02), (0, 0, -1), 3)
+    note = dict(autopose=True, shoulders_mm=round(1000 * up))
+    if act == "cup":
+        P.hand(s, d, n, 0)
+        P.aim("thumb.01." + s, "thumb.02." + s, P.at("thumb.01." + s) + n * .8 + Vector((0, -.25, .1)))
+        gap = wrap(P, s, at, (0, 0, 1), r)
+        note["cup_gap_m"] = round(gap, 3)
+        if gap > .015:
+            log("FLAG", key, "a finger stands %.3f m off the cup" % gap)
+        CUP[key] = (P.r.matrix_world @ at, r)
+    else:
+        P.hand(s, (-k * .10, -1, .35), (-k * .75, 0, .65), 13)
+    rest = P.r.data.bones["head"].matrix_local.to_3x3().inverted()
+    fwd = (P.b["head"].matrix.to_3x3() @ rest @ Vector((0, -1, 0))).normalized()
+    note["look_off_deg"] = round(math.degrees(fwd.angle(look)), 1)
+    note["short_by_m"] = [round(m, 3) for m in miss]
+    if note["look_off_deg"] > 3 or max(miss) > .015:
+        log("FLAG", key, "look or hands off", note)
+    log(key, "AutoPose used", note)
+    return note
