@@ -247,11 +247,11 @@ def riverside(eye):
         w = down(sea, px, py) or down(far_, px, py)
         return b.z, w.z if w is not None and w.z > b.z else None, r is not None
 
-    def lay(L, px, py, z, size, what, sink=.3):
+    def lay(L, px, py, z, size, what, sink=.3, top=None):
         me, lo, hi = L[rnd.randrange(len(L))]
         k = size / max(float(hi[0] - lo[0]), float(hi[1] - lo[1]))
         h = k * min(1.0, (.05 + .33 * size) / (k * float(hi[2] - lo[2]))) if L is big else k      # flat rather than upright
-        P.setdefault(me.name, []).append(Matrix.Translation((px, py, z - (float(lo[2]) + sink * float(hi[2] - lo[2])) * h)) @ Matrix.Rotation(rnd.uniform(0, 6.283), 4, "Z") @ Matrix.Diagonal((k, k, h, 1))); n[what] = n.get(what, 0) + 1
+        P.setdefault(me.name, []).append(Matrix.Translation((px, py, top - float(hi[2]) * h if top is not None else z - (float(lo[2]) + sink * float(hi[2] - lo[2])) * h)) @ Matrix.Rotation(rnd.uniform(0, 6.283), 4, "Z") @ Matrix.Diagonal((k, k, h, 1))); n[what] = n.get(what, 0) + 1
 
     def spot(lo, hi, p=1.0):
         d, a = lo + (hi - lo) * rnd.random() ** p, a0 + rnd.uniform(-half, half)
@@ -262,23 +262,24 @@ def riverside(eye):
         if q:
             lay(small, px, py, q[0], rnd.uniform(.05, .13) * (1 + d / 40), "pebbles")
     cell = {}
-    for _ in range(70000):
+    for _ in range(200000):
         px, py, d = spot(3, 90, .7)
         q = floor(px, py)
-        if not q:
+        if not q or _ >= 70000 and not q[2]:
             continue
-        L_ = rnd.triangular(.25, .75, .40) if q[2] else rnd.triangular(.15, .50, .24)
+        up = rnd.random() < .03                              # Aras 31 Dec: "too much rocks are standing out from the river": his 20 cm stones, 2 to 6 cm under water, three in a hundred larger ones look out
+        L_ = (rnd.uniform(.30, .45) if up else rnd.triangular(.15, .27, .20)) if q[2] else rnd.triangular(.15, .50, .24)
         if q[2]:                                             # ramps: packed, side by side
             k = int(px // .6), int(py // .6)
-            if any(math.hypot(px - a, py - b) < .36 * (L_ + c) for i in (-1, 0, 1) for j in (-1, 0, 1) for a, b, c in cell.get((k[0] + i, k[1] + j), ())):
+            if any(math.hypot(px - a, py - b) < .43 * (L_ + c) for i in (-1, 0, 1) for j in (-1, 0, 1) for a, b, c in cell.get((k[0] + i, k[1] + j), ())):
                 continue
             cell.setdefault(k, []).append((px, py, L_))
         elif rnd.random() > .10 + .25 * (math.sin(.7 * px + 1.3) * math.sin(.6 * py) > .35) or q[1] is not None and .65 * (.05 + .33 * L_) > q[1] - q[0] and rnd.random() > .04:      # on the bed in groups, nearly all of them under water
             continue
-        lay(big, px, py, q[0], L_, "stones on ramps" if q[2] else "stones", .10 if q[2] else .35)      # on the ramps the tops stand out of the water, as on the normal day of the river pictures
+        lay(big, px, py, q[0], L_, "stones on ramps" if q[2] else "stones", .35, None if not q[2] or q[1] is None else q[1] + (rnd.uniform(.02, .06) if up else -rnd.uniform(.02, .06)))
     had = []
     for _ in range(4000):                                    # new stones: they stand in shallow water, tops 5 to 25 cm above it
-        if len(had) == 14:
+        if len(had) == 8:
             break
         px, py, d = spot(7, 45)
         q = floor(px, py)

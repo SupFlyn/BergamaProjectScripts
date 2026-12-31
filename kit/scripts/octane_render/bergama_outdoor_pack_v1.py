@@ -44,6 +44,22 @@ def world(p):
     return np.stack([x * C + y * S + SX, -x * S + y * C + SY, p[:, 2] - Z0], 1)
 
 
+def glb(path):
+    """(name, points with z up, triangles) of every piece of a model export"""
+    b = open(path, "rb").read(); k = int.from_bytes(b[12:16], "little"); g = json.loads(b[20:20 + k]); b = b[28 + k:]
+
+    def acc(i):
+        a = g["accessors"][i]; w = g["bufferViews"][a["bufferView"]]
+        d, c = {5126: "<f4", 5125: "<u4", 5123: "<u2"}[a["componentType"]], {"SCALAR": 1, "VEC3": 3}[a["type"]]
+        return np.frombuffer(b, d, a["count"] * c, w.get("byteOffset", 0) + a.get("byteOffset", 0)).reshape(-1, c)
+    for q in g["nodes"]:
+        if "mesh" in q:
+            assert not set(q) & {"matrix", "rotation", "scale"}, "node is turned: " + q["name"]
+            for m in g["meshes"][q["mesh"]]["primitives"]:
+                v = acc(m["attributes"]["POSITION"]).astype(float) + q.get("translation", (0, 0, 0))
+                yield q["name"], np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1), acc(m["indices"]).reshape(-1, 3).astype(int)
+
+
 def tri(v, ring, holes):
     """triangles of one polygon that keep its facing"""
     a = v[ring]
@@ -170,7 +186,23 @@ def out_of(v, t):
 
 X0, Y0, X1, Y1 = frame.bounds
 n = collections.Counter()
+own = []                                                     # railings of the building model: the site file's railing on the same edge is left out
+if WHOLE and VIEWS[KEY]["model"]:
+    from scipy.spatial import cKDTree
+    f_ = {"hub_v08": "hub_v08_export_3d/hub_v08.glb", "community_v15": "archicad_rebuild_2026-12-25/community/export_3d/community_v15.glb"}[VIEWS[KEY]["model"]]
+    own = [v for name, v, w in glb(P + f_) if name.startswith("RAILING")]
+    own = cKDTree(np.concatenate(own)) if own else []
 for e in pickle.load(lzma.open(F + ("site_ground_up28c/geo_site_ground_up28c.pkl.xz" if WHOLE else "site_ground_up27/geo_site_ground_up27.pkl.xz")))["el"]:
+    if WHOLE and e["type"] == "Railing" and "hidden" not in e["layer"]:      # glass railings on the river walls, left out until 31 Dec; the export names no material, only a surface number
+        for b in e["bodies"]:
+            v = world([(q["x"], q["y"], q["z"]) for q in b["vertices"]]) if b["vertices"] else None
+            if own and v is not None and own.query(v.mean(0))[0] < 1.3:
+                n["railings the building has itself"] += 1; continue
+            if v is not None and np.hypot(*(v[:, :2] - MID).T).min() < NEAR:
+                r_ = "glass" if b["polygons"][0]["surfaceId"]["guid"].startswith("4069EE0F") else "canopy_steel"
+                t = [q for p in b["polygons"] for q in tri(v, p["vertexIds"], [h.get("vertexIds") if isinstance(h, dict) else h for h in p.get("holes", [])])]
+                V[r_].append(v); T[r_].append(np.array(t) + NV[r_]); NV[r_] += len(v); n["railing pieces"] += 1
+        continue
     if re.search("Water - [123]|hidden|filled outside" if ROOM else "Water|River|hidden|filled outside", e["layer"]) or e["type"] == "Railing" or not e["mat"] or e["mat"] == "Glass" or re.search("GENERIC|marking|play|sport", e["mat"]):
         continue
     for v, t in bodies(e):
@@ -185,24 +217,14 @@ for e in pickle.load(lzma.open(F + ("site_ground_up28c/geo_site_ground_up28c.pkl
             add(e["mat"], *out_of(v, t)); n["site"] += 1
 
 if WHOLE and not CTX:                                        # open places: the canopies of the model export (survey metres, minus 30300 / 31800)
-    b = open(P + "archicad_rebuild_2026-12-25/canopies/export_3d/canopies_v04.glb", "rb").read()
-    k = int.from_bytes(b[12:16], "little"); g = json.loads(b[20:20 + k]); b = b[28 + k:]
-
-    def acc(i):
-        a = g["accessors"][i]; w = g["bufferViews"][a["bufferView"]]
-        d, c = {5126: "<f4", 5125: "<u4", 5123: "<u2"}[a["componentType"]], {"SCALAR": 1, "VEC3": 3}[a["type"]]
-        return np.frombuffer(b, d, a["count"] * c, w.get("byteOffset", 0) + a.get("byteOffset", 0)).reshape(-1, c)
-    for q in g["nodes"]:
-        if "mesh" not in q:
+    for name, v, w in glb(P + "archicad_rebuild_2026-12-25/canopies/export_3d/canopies_v04.glb"):
+        if "Canopy drains" in name:                          # the slot drains are straight bars 3 to 20 cm above the sloping paving (Aras 31 Dec: "There are such drawing errors")
             continue
-        assert not set(q) & {"matrix", "rotation", "scale"}, "canopy node is turned"
-        r_ = next((r for s, r in (("glass", "glass"), ("Pine|timber", "canopy_wood"), ("Concrete", "concrete"), ("facet white", "canopy_white"), (".", "canopy_steel")) if re.search(s, q["name"].replace("_", " "))))
-        for m in g["meshes"][q["mesh"]]["primitives"]:
-            v = acc(m["attributes"]["POSITION"]).astype(float) + q.get("translation", (0, 0, 0))
-            v, w = world(np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1)), acc(m["indices"]).reshape(-1, 3).astype(int)
-            w = w[np.hypot(*(v[w].mean(1)[:, :2] - MID).T) < NEAR]
-            if len(w):
-                V[r_].append(v); T[r_].append(w + NV[r_]); NV[r_] += len(v); n["canopy"] += len(w)
+        r_ = next((r for q, r in (("glass", "glass"), ("Pine|timber", "canopy_wood"), ("Concrete", "concrete"), ("facet white", "canopy_white"), (".", "canopy_steel")) if re.search(q, name.replace("_", " "))))
+        v = world(v)
+        w = w[np.hypot(*(v[w].mean(1)[:, :2] - MID).T) < NEAR]
+        if len(w):
+            V[r_].append(v); T[r_].append(w + NV[r_]); NV[r_] += len(v); n["canopy"] += len(w)
 
 # 2b single pavers in the picture
 from scipy.interpolate import NearestNDInterpolator
@@ -249,18 +271,30 @@ def faces_of(L):
     return shapely.STRtree(shapely.polygons(A_[..., :2])), n_, A_[:, 0]
 
 
-def level(C_):
-    """height of every corner on the plane of the face under the middle of its block; interpolation between all points pulled the stones up at the hub's terrace wall (29 Dec)"""
+def on_face(p, q):
+    """height at q (n x k x 2) on the plane of the face under p (n x 2), nan where no face lies there"""
     tree_, n_, p0 = FACES
-    m = C_.mean(1)
-    i, j = tree_.query(shapely.points(m), predicate="dwithin", distance=.03)
-    z = np.full(C_.shape[:2], np.nan)
+    i, j = tree_.query(shapely.points(p), predicate="dwithin", distance=.03)
+    z = np.full(q.shape[:2], np.nan)
     if len(i):
-        zz = p0[j, 2] - ((m[i] - p0[j, :2]) * n_[j, :2]).sum(1) / n_[j, 2]
+        zz = p0[j, 2] - ((p[i] - p0[j, :2]) * n_[j, :2]).sum(1) / n_[j, 2]
         o = np.argsort(zz, kind="stable"); i, j = i[o], j[o]      # the upper one wins where two lie over each other
-        f = np.full(len(C_), -1); f[i] = j; ok = f >= 0; j = f[ok]
-        z[ok] = p0[j, 2][:, None] - ((C_[ok] - p0[j, None, :2]) * n_[j, None, :2]).sum(2) / n_[j, 2][:, None]
-    return np.where(np.isnan(z), near(C_[..., 0], C_[..., 1]), z)
+        f = np.full(len(p), -1); f[i] = j; ok = f >= 0; j = f[ok]
+        z[ok] = p0[j, 2][:, None] - ((q[ok] - p0[j, None, :2]) * n_[j, None, :2]).sum(2) / n_[j, 2][:, None]
+    return z
+
+
+def level(C_):
+    """height of every corner on the face under that corner, so neighbours meet without steps (31 Dec); where that is over 6 cm off the plane under the middle (terrace walls), that plane. Interpolation between all points pulled the stones up at the hub's terrace wall (29 Dec)"""
+    z = on_face(C_.mean(1), C_)
+    own = on_face(C_.reshape(-1, 2), C_.reshape(-1, 1, 2)).reshape(C_.shape[:2])
+    z = np.where(np.abs(own - z) < .06, own, z)
+    z = np.where(np.isnan(z), near(C_[..., 0], C_[..., 1]), z)
+    if WHOLE and VIEWS[KEY]["place"] == "n3":                # the site file's paving dips up to 25 cm below the border of the timber deck here; filled until site 33 repairs it
+        x, y = C_[..., 0], C_[..., 1]
+        d = np.abs((x + 12) * 4.9 + (y - 38) * 1.9) / 5.255   # distance from the border, which runs (-12, 38) to (-13.9, 42.9)
+        z = z + np.interp(y, [36.5, 38, 38.9, 39.8, 41.2, 41.6, 42.9, 44.4], [0, .07, .15, .23, .25, .19, .09, 0]) * np.clip(1 - d / 2.5, 0, 1)
+    return z
 
 
 FACES = faces_of(flat)
@@ -273,7 +307,7 @@ def blocks(tone, C_):
     inn = (m - C_) / np.maximum(np.linalg.norm(m - C_, axis=2, keepdims=True), 1e-6)
     lo, up = C_ + inn * GAP * .7, C_ + inn * (GAP * .7 + .004 + .004 * R.random((n, k, 1)))
     z = level(C_)
-    tilt = ((C_ - m) * R.uniform(-.018, .018, (n, 1, 2))).sum(2) + R.uniform(-.0035, .0025, (n, 1))
+    tilt = ((C_ - m) * R.uniform(-.018, .018, (n, 1, 2))).sum(2) * (.2 if tone > 2 else 1) + R.uniform(-.0035, .0025, (n, 1)) * (.5 if tone > 2 else 1)
     pts = np.concatenate([np.dstack([lo, z - DEEP - .01]), np.dstack([lo, z + tilt - .004]), np.dstack([up, z + tilt])], 1)
     a = np.arange(k); b = (a + 1) % k
     tr = np.concatenate([np.concatenate([np.stack([a + i * k, b + i * k, b + (i + 1) * k], 1), np.stack([a + i * k, b + (i + 1) * k, a + (i + 1) * k], 1)]) for i in (0, 1)] + [np.stack([np.full(k - 2, 2 * k), 2 * k + a[1:-1], 2 * k + a[2:]], 1)])
@@ -316,13 +350,13 @@ if quay:                                                     # the same for the 
 print("pavers as blocks: %d whole, %d cut, %.0f m2" % (len(full), len(cut), area.area))
 
 # 2c water near the camera: a fine sheet with waves instead of flat faces
+top = np.zeros(0, bool)
 if WHOLE and V["river"]:
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    import bergama_river_piece_v1 as RP
     v, t = np.concatenate(V["river"]), np.concatenate(T["river"])
     n_ = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); m = v[t].mean(1)
     a_ = np.hypot(m[:, 0] - cx, m[:, 1] - cy)
     top = (a_ < 75) & (n_[:, 2] > .5 * np.linalg.norm(n_, axis=1))
+if top.any():
     # the direction of the river and its level; the surface is the one water of all renders (31 Dec)
     c_ = m[top][:, :2] - m[top][:, :2].mean(0); w_ = np.linalg.norm(n_[top], axis=1)
     ax = np.linalg.eigh((c_ * w_[:, None]).T @ c_)[1][:, 1]
