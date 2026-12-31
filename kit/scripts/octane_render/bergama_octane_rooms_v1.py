@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Bergama: rooms of Begum's building and of the hub with the render library, in Octane.  v1, 29 Dec 2026 (first pictures for Aras's feedback)
-Run     blender.exe --background --python bergama_octane_rooms_v1.py -- begum_rest|begum_lounge|begum_cafe|hub_hall_lib|hub_read|hub_cafe|hub_lounge|begum_carpet|cafe_evening_n6|hub_read_evening|begum_dining build|test|480        test = 1600 px wide, 480 = 480 px high
+Run     blender.exe --background --python bergama_octane_rooms_v1.py -- begum_rest|begum_lounge|begum_cafe|hub_hall_lib|hub_read|hub_cafe|hub_lounge|begum_carpet|cafe_evening_n6|hub_read_evening|begum_dining build|test|480|720        test = 1600 px wide, 480 and 720 = that many px high
 Then    python bergama_house_tone_v1.py <view> <mode>
 Needs   bergama_octane_house_v2.py and bergama_octane_outdoor_v1.py beside it (all functions and the light come from there), cached/bergama_ue5/ifc/<model>.glb + .rooms.json, cached/render_outdoor/outdoor_begum_hall and outdoor_hub_hall (.npz + .json), the library kit
 Works when output/bergama_octane/house/<view>_<mode>.txt has no FLAG line.
@@ -58,8 +58,8 @@ VIEW, MODE = _B
 V = ROOMS[VIEW]
 N6 = V["model"].startswith("Guideline_N6")                  # N6 keeps the surface and furniture tables of house_v2
 W, HT = (1600, round(1600 * V["px"][1] / V["px"][0])) if MODE != "final" else V["px"]
-if MODE == "480":
-    W, HT, SPP = round(480 * V["px"][0] / V["px"][1]), 480, 256
+if MODE in ("480", "720"):
+    W, HT, SPP = round(int(MODE) * V["px"][0] / V["px"][1]), int(MODE), 256
 
 RULES2[:0] = [] if N6 else [(".*", r"^cam\b|roof glass|railing glass", "glass"), ("CEILING", ".*", "in_ceiling"), ("SLAB", ".*", "in_floor"), (".*", "shading facet", "white"), ("BEAM", "canopy timber|yatay", "in_timber"), ("BEAM", ".*", "dark"),
               ("WALL|COLUMN", "aerated|cement plaster|insulation|light gray|açık gri", "in_plaster"), ("STAIR", "beton|concrete|stone", "step"), (".*", "retaining", "concrete"), (".*", "granite", "terrace"),
