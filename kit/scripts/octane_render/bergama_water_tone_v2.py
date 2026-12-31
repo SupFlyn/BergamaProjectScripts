@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Bergama: light of the water render -> picture; the land of a full view comes from this render (31 Dec: its rocks and soil changed); BGA_LAND=final takes it from the finished block picture.  v2, 26 Dec 2026
 v2: water in the shade is measured against the sunlit water of the same picture
-Run: python bergama_water_tone_v2.py <block> <version>-<view> [mirror strength] [shade] [veil]"""
+Run: python bergama_water_tone_v2.py <block> <version>-<view> [mirror strength] [shade] [veil] [light in the water]"""
 import json, os, sys
 import numpy as np
 from PIL import Image
@@ -12,6 +12,7 @@ KEY, MODE = sys.argv[1:3]
 SHADE = float(sys.argv[4]) if len(sys.argv) > 4 else .28      # clear water (v5): about .05, its shadows are real
 MIR = float(sys.argv[3]) if len(sys.argv) > 3 else 2.0
 VEIL = float(sys.argv[5]) if len(sys.argv) > 5 else 0.0      # share of the even part of the mirror taken off, as a polarising filter does: deeper colour, the bright folds stay
+GAIN = float(sys.argv[6]) if len(sys.argv) > 6 else 1.0      # light that comes out of the water (bed and stones) times this; the mirror stays: the bed of the river pictures is about as bright as their dry stones
 W = os.path.join(T.ROOT, "output", "bergama_octane", "water")
 f = lambda n: np.load(os.path.join(W, "%s_%s_%s.npy" % (KEY, MODE, n))).astype(np.float64)
 B = json.load(open(os.path.join(T.ROOT, "cached", "bergama_octane", "blocks", KEY, "bake.json")))
@@ -21,7 +22,7 @@ mi = f("mirror")[..., :3]
 if os.path.isfile(os.path.join(W, "%s_%s_open.npy" % (KEY, MODE))):      # high decks and walls mirror as one dark flat field: half of the open sky is mixed in, so the ripples stay visible
     mi += .5 * np.clip(f("open")[..., :3] - mi, 0, None)
 land = a.copy(); land[..., :3] += f("sky")[..., :3] + f("mirror")[..., :3]      # the land of this render, with its own rocks and soil
-a[..., :3] += f("sky")[..., :3] + mi * MIR
+a[..., :3] = GAIN * (a[..., :3] + f("sky")[..., :3]) + mi * MIR
 EVEN = np.median(mi[m[..., 0] > .5 * m.max()], 0)
 m = np.clip(m / (np.percentile(m, 99.5) if (m > .5 * m.max()).mean() > .01 else np.percentile(m[m > .5 * m.max()], 50)), 0, 1)      # small water: middle value of the lit pixels
 if not KEY.startswith("e2_"):                               # water in the shade of decks and walls keeps its colour instead of going black: a share of the sunlit water of e2 (the picture Aras picked)
@@ -66,5 +67,5 @@ o = os.path.join(W, "%s_%s.png" % (KEY, MODE))
 Image.fromarray((p * 255 + 0.5).astype(np.uint8)).save(o)
 k = m[..., 0] > .99
 q = p[k]
-print(MODE, "mirror", MIR, "water mean", q.mean(0).round(3).tolist(), "darkest / lightest 5 %", np.percentile(q.mean(1), [5, 95]).round(3).tolist(),
+print(MODE, "mirror", MIR, "light in the water", GAIN, "water mean", q.mean(0).round(3).tolist(), "darkest / lightest 5 %", np.percentile(q.mean(1), [5, 95]).round(3).tolist(),
       "light shares sun %.4f sky %.4f mirror %.4f" % tuple(f(n)[..., :3][k].mean() for n in ("sun", "sky", "mirror")))

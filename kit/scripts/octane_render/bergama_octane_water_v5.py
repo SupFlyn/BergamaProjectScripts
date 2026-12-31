@@ -48,6 +48,8 @@ RECIPE = dict(
     foam=0.0,                                               # cover of the thin broken lines behind rocks
     wet=((.04, .20), (.08, .20), (.14, .18)))               # wet line in three layers: height above the water, cover
 RECIPE.update(pebbles=(20, 150), cobbles=(1.0, 20.0), size=(.04, .16, .16, .45), deep=.6, wind=.8, calm=.03, scatter=(.14, .18, .20), swallow=(1.3, .85, .80))      # after e2_calc_9 beside the picture of 27 Dec: bed clear at the bank only, grey-blue further out, crisper waves
+RECIPE.update(boulders=0.0, boulder=(.45, 1.10), swell=0.0, cloud=16, uneven=False)
+RECIPE.update(scatter=RP.WATER["scatter"], swallow=RP.WATER["swallow"], deep=.30, lift=(.62, .64, .56), pebbles=(70, 150), cobbles=(7.0, 20.0), size=(.05, .16, .18, .50), boulders=.45, wind=.8, calm=.05, swell=.03, cloud=7, uneven=True)      # Aras 31 Dec 16:26 on calc_9: "Those look like older water".  Clear water of the river picture he praised: 4 times less scattered light, half the density, a bright bed of gravel, stones and big mossy stones to the far edge, long soft waves in place of even ripples, clouds with edges in the mirror
 RECIPE.update(rounded=True, earth=(.45, .43, .46))          # the bank of 27 Dec that Aras called good: rounded boulders, dark brown soil (factor on the sandy ground picture; None = off)
 RECIPE.update(json.loads(os.environ.get("BGA_WATER", "{}")))
 if RECIPE["rounded"]:                                       # the library's round river stones and its granite as boulders, in place of the sharp yellow sandstone
@@ -272,36 +274,43 @@ def scatter(sc, D, w):
     wetm, PUT, n = {}, {}, [0, 0, 0]
     old = set(sc.objects)
 
-    def matrix(me, L, x, y, top=None, sink=.3):
+    def matrix(me, L, x, y, top=None, sink=.3, under=None):
         a, b = LL.box(me)
         s = L / float(max(b[0] - a[0], b[1] - a[1]))
         q = Matrix.Rotation(r.uniform(0, 2 * math.pi), 4, "Z") @ Matrix.Diagonal((s, s * r.uniform(.8, 1.1), s * r.uniform(.8, 1.1), 1))
         c, hz = q @ Vector((*((a + b) / 2)[:2], 0)), q[2][2]
         g_ = float(at(LEVEL + REL, x, y))
+        if under is not None:                               # stays below the water: flatter where it is shallow
+            q[2][2] = hz = min(hz, under / (float(b[2] - a[2]) * (1 - sink)))
         z = g_ - float(a[2]) * hz - sink * float(b[2] - a[2]) * hz
         if top is not None:                                 # stands on the ground and breaks the surface: taller where the water is deeper
             q[2][2] = hz = float(np.clip((top - g_ + .03) / float(b[2] - a[2]), hz * .8, hz * 2.2))
             z = g_ - .03 - float(a[2]) * hz
         return Matrix.Translation((x - c.x, y - c.y, z)) @ q
 
-    for kind, (far, near), lo, hi, L_ in ((0, RECIPE["pebbles"], *RECIPE["size"][:2], small), (1, RECIPE["cobbles"], *RECIPE["size"][2:], small)):
-        P = r.uniform(-11.85, 11.85, (int(576 * near * 1.8), 2))
+    for kind, (far, near), lo, hi, L_ in ((0, RECIPE["pebbles"], *RECIPE["size"][:2], small), (1, RECIPE["cobbles"], *RECIPE["size"][2:], small), (2, (RECIPE["boulders"], .5 * RECIPE["boulders"] + .01), *RECIPE["boulder"], small)):
+        P = r.uniform(-11.85, 11.85, (int(576 * max(near, far) * 1.8), 2))
         d, w_, q = at(D, P[:, 0], P[:, 1]), at(w, P[:, 0], P[:, 1]), at(lump, P[:, 0], P[:, 1])
-        dens = np.where(d < 0, far + (near - far) * np.exp(d / .7), near * np.clip(1 - d / np.maximum(w_, .01), 0, 1)) * (.2 + 1.6 * q)
+        dens = np.where(d < 0, far + (near - far) * np.exp(d / .7), near * np.clip(1 - d / np.maximum(w_, .01), 0, 1)) * (.1 + 2.1 * q ** 1.6 if RECIPE["uneven"] else .2 + 1.6 * q)
         if B_HARD:
             dens = np.where((d < -.12) & (at(REL, P[:, 0], P[:, 1]) < -.05), dens, 0)
-        P = P[(r.uniform(0, near * 1.8, len(P)) < dens)]
+        P = P[(r.uniform(0, max(near, far) * 1.8, len(P)) < dens)]
         for x_, y_ in P:
             me = L_[r.integers(len(L_))]
+            under = None
+            if kind == 2:                                   # big stones on the bed, their tops 5 cm or more under the water
+                under = -float(at(REL, x_, y_)) - .05
+                if under < .10 or at(D, x_, y_) > -.5:
+                    continue
             if at(REL, x_, y_) < .10:
-                k_ = me.name, int(r.choice(4, p=(.4, .3, .15, .15)))
+                k_ = me.name, 4 if kind == 2 and r.uniform() < .6 else int(r.choice(4, p=(.4, .3, .15, .15)))
                 if k_ not in wetm:
-                    wetm[k_] = wet_copy(me, tuple(RECIPE["stones"] * c for c in ((.74, .72, .68), (.56, .62, .68), (1.0, .96, .86), (.40, .43, .44))[k_[1]]))      # grey, blue-grey, pale, dark: river gravel of several stones
+                    wetm[k_] = wet_copy(me, tuple(RECIPE["stones"] * c for c in ((.74, .72, .68), (.56, .62, .68), (1.0, .96, .86), (.40, .43, .44), (.50, .58, .34))[k_[1]]))      # grey, blue-grey, pale, dark: river gravel of several stones
                 me = wetm[k_]
             s_ = lo * (hi / lo) ** (r.uniform() ** 1.5)
             if max(abs(x_), abs(y_)) + .62 * s_ > 11.97:    # nothing pokes through the cut faces
                 continue
-            PUT.setdefault(me.name, []).append(matrix(me, s_, x_, y_))
+            PUT.setdefault(me.name, []).append(matrix(me, s_, x_, y_, under=under))
             n[kind] += 1
     for nm, Q in PUT.items():
         _H["spread"](col, bpy.data.meshes[nm], Q)
@@ -321,7 +330,7 @@ def scatter(sc, D, w):
             o.data.transform(matrix(me, L, x_, y_, float(at(LEVEL, x_, y_)) + r.uniform(.03, .15)))
             col.objects.link(o)
             R_.append((x_, y_, L))
-    log("river stones: %d pebbles, %d cobbles, %d rocks at the edge" % (n[0], n[1], len(R_)))
+    log("river stones: %d pebbles, %d cobbles, %d big stones under water, %d rocks at the edge" % (*n, len(R_)))
     return [o for o in col.objects], R_
 
 
@@ -531,7 +540,7 @@ def photo_sky():
     a *= 2.6 / float(np.median(y[up_[:, 0]]))                 # middle of the painted sky above 17 degrees
     y = a @ np.array([.2126, .7152, .0722])
     a *= np.minimum(1, GLINT[2] / np.maximum(y, 1e-6))[..., None]
-    soft = np.stack([blur(np.minimum(a[..., c], 6).astype(np.float32), 16) for c in range(3)], -1)      # clouds without hard edges (6 degrees): with sharp ones every ripple showed a white scratch
+    soft = np.stack([blur(np.minimum(a[..., c], 6 if RECIPE["cloud"] > 10 else 10).astype(np.float32), RECIPE["cloud"]) for c in range(3)], -1)      # clouds without hard edges (6 degrees): with sharp ones every ripple showed a white scratch
     a = np.where((y > 20)[..., None], a, soft)              # the sun stays a point: glints
     a = y_grey(a, .35)                                      # the blue of the sky made the water bluer than the colour Aras chose (test of 29 Dec)
     a = np.where(el[:, None, None] < 0, np.array([.30, .33, .33]), a)
@@ -611,6 +620,8 @@ def main2():
     stand = CU.standing(dry.astype(np.float32), 28.0, (fx, fy), sp, RECIPE["speed"])
     log("waves around stones: highest %.1f cm, current %.2f %.2f" % (100 * np.abs(stand[dry < .1]).max(), fx, fy))
     h = RECIPE["wind"] * blur(RP.open_water((2048, 2048), 28 / 2048, (fx, fy)), RECIPE["calm"] / (28 / 2048)) + stand      # the same wind waves as in every other render
+    if RECIPE["swell"]:                                     # long soft faces that mirror the sky in large pieces
+        h = h + RECIPE["swell"] * RP.waves(31, .55, 2.0, math.degrees(math.atan2(fy, fx)) + RP.WIND, focus=1.0, shape=(2048, 2048), d=28 / 2048)
     e_ = (np.arange(2400) + .5) / 100 - 12
     EX, EY = np.meshgrid(e_, e_)
     light = CU.caustic(pick(h, EX, EY), np.clip(-CU.up(Z.astype(np.float32), 2400), .04, .5), json.load(open(os.path.join(ROOT, "cached", "edge_blocks", KEY, "scene.json"), encoding="utf-8"))["sun"]["to_sun_local"], 24.0, 2048)
