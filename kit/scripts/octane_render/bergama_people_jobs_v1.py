@@ -296,7 +296,8 @@ ARM = re.compile(r"(shoulder|upper_arm|forearm|hand|palm|f_|thumb)")
 
 def weights(o, rx):
     ids = {g.index for g in o.vertex_groups if rx.match(re.sub("^DEF-", "", g.name))}
-    return np.array([sum(g.weight for g in v.groups if g.group in ids) / max(sum(g.weight for g in v.groups), 1e-6) for v in o.data.vertices])
+    off = {g.index for g in o.vertex_groups if re.match(r"(mask_|lip_|Hair_|Head$|eyeball_)", g.name)}      # helper groups that move nothing, they halved the arm's share
+    return np.array([sum(g.weight for g in v.groups if g.group in ids) / max(sum(g.weight for g in v.groups if g.group not in off), 1e-6) for v in o.data.vertices])
 
 
 def before_tidy(key, parts, BN):
@@ -338,7 +339,12 @@ def before_tidy(key, parts, BN):
         for o in [o for k, m, o in parts if k == "cloth" and not re.search("jeans|chinos|pants", m)]:
             for s in "LR":
                 cut(o, "forearm." + s, end, .14, end - .2, end + .2)
-            n += drop(o, lambda p: any(end < t < 1.5 and ok for t, ok in (along(p, "forearm." + s, .14) for s in "LR")))
+            fw = weights(o, re.compile(r"(forearm|hand|palm|f_|thumb)"))      # only faces that follow the forearm: the chest behind a raised hand stays
+            b = bmesh.new(); b.from_mesh(o.data)
+            F = [f for f in b.faces if sum(fw[v.index] for v in f.verts) / len(f.verts) > .5 and any(end < t < 1.5 and ok for t, ok in (along(f.calc_center_median(), "forearm." + s, .14) for s in "LR"))]
+            n += len(F)
+            bmesh.ops.delete(b, geom=F, context="FACES")
+            b.to_mesh(o.data); b.free()
         log("  %s: %d faces of the sleeves away" % (key, n))
     if "rolled" in g:                                       # skin inside the sleeve stays away (cast script shows the whole arm)
         o = next(o for k, m, o in parts if k == "skin")
@@ -349,15 +355,18 @@ def before_tidy(key, parts, BN):
             T = [along(v.co, "shin." + s, .13) for o in shoes for v in o.data.vertices]
             top = min((t for t, ok in T if ok), default=1.0)
             a, e = BN["shin." + s]
-            wide = sorted((v.co - a - (e - a) * along(v.co, "shin." + s, 1)[0]).length for o in shoes for v in o.data.vertices for t, ok in [along(v.co, "shin." + s, .13)] if ok and t < top + .05)
-            wide = wide[len(wide) // 2] - .006 if wide else 1.0
+            rim = [v.co - a - (e - a) * t for o in shoes for v in o.data.vertices for t, ok in [along(v.co, "shin." + s, .13)] if ok and t < top + .05]      # the boot's own middle, not the shin's
+            mid = sum(rim, Vector()) / len(rim) if rim else Vector()
+            wide = sorted((q - mid).length for q in rim)
+            wide = wide[int(len(wide) * .2)] - .010 if wide else 1.0
             for o in [o for k, m, o in parts if k == "cloth" and re.search("jeans|chinos|pants", m)]:      # the trouser leg narrows into the boot
                 for v in o.data.vertices:
                     t, ok = along(v.co, "shin." + s, .16)
                     if ok and t > top - .3:
-                        c = a + (e - a) * t
-                        v.co = c + (v.co - c) * min(1.0, (wide + max(0, top - t) * (e - a).length * .6) / max((v.co - c).length, 1e-6))
-            n = sum(drop(o, lambda p: (lambda t, ok: ok and t > top + .06)(*along(p, "shin." + s, .16))) for k, m, o in parts if k == "cloth" and re.search("jeans|chinos|pants", m))
+                        c = a + (e - a) * t + mid * min(1.0, (t - top + .3) / .3)
+                        v.co = c + (v.co - c) * min(1.0, (wide + max(0, top - .03 - t) * (e - a).length * .6) / max((v.co - c).length, 1e-6))
+                cut(o, "shin." + s, top + .10, .16, top - .1, top + .3)
+            n = sum(drop(o, lambda p: (lambda t, ok: ok and t > top + .10)(*along(p, "shin." + s, .16))) for k, m, o in parts if k == "cloth" and re.search("jeans|chinos|pants", m))
             log("  %s: boot %s begins at %.2f of the shin, %d faces of the trousers inside it away" % (key, s, top, n))
 
 
@@ -384,13 +393,18 @@ def gear(key, parts, BN, skin, legs):
         for s in "LR":                                      # cuff: a short tube over sleeve and wrist
             a, e = BN["forearm." + s]
             ln, d = (e - a).length, (e - a).normalized()
-            D_ = sorted(q for k, _, o in parts if k in ("skin", "cloth") for v in o.data.vertices for u in [(v.co - a).dot(d) / ln] if .74 < u < .86 for q in [(v.co - a - d * u * ln).length] if q < .075)
-            wide = D_[int(len(D_) * .97)] + .004 if D_ else .045
-            out.append(body("glove_cuff_" + s, *stick(a + d * ln * .80, e + d * .012, wide, 28, .038), "7A6A4C", .8))
+            fore = {o: weights(o, re.compile(r"(forearm|hand|palm|f_|thumb)")) for k, _, o in parts if k in ("skin", "cloth")}      # nothing of chest or hip
+            D_ = sorted(q for k, _, o in parts if k in ("skin", "cloth") for v in o.data.vertices if fore[o][v.index] > .5 for u in [(v.co - a).dot(d) / ln] if .74 < u < .86 for q in [(v.co - a - d * u * ln).length] if q < .075)
+            wide = min(D_[int(len(D_) * .9)] + .003, .046) if D_ else .045
+            out.append(body("glove_cuff_" + s, *stick(a + d * ln * .80, e + d * .012, wide, 28, .036), "7A6A4C", .8))
+            out[-1][2].data.shade_smooth()
     if "vest" in G:
-        out += shell("vest", ups, lambda p, w: min(high(p) + .05, 1.02 - high(p), .22 - w), .011, skin, "D9822B", .75)
+        _arm = globals()["ARM"]
+        globals()["ARM"] = re.compile(r"(upper_arm|forearm|hand|palm|f_|thumb)")      # the shoulder itself belongs to the vest
+        out += shell("vest", ups, lambda p, w: min(high(p) + .05, 1.02 - high(p), .36 - w), .011, skin, "D9822B", .75)
         for i, h in enumerate((.18, .52)):
-            out += shell("vest_band%d" % i, ups, lambda p, w: min(.05 - abs(high(p) - h), .20 - w), .018, skin, "D5D7D6", .35, press=0)
+            out += shell("vest_band%d" % i, ups, lambda p, w: min(.05 - abs(high(p) - h), .34 - w), .018, skin, "D5D7D6", .35, press=0)
+        globals()["ARM"] = _arm
     if "apron" in G or "apron_green" in G:
         out += apron(ups, low, hip, neck, "3C4733" if "apron_green" in G else "2E3032")
     L, R_ = palm["L"], palm["R"]

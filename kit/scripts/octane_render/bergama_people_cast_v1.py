@@ -110,6 +110,31 @@ def frozen(o, name):
     return new
 
 
+def spikes(o, only=None):
+    """a point of the cloth pulled out to a needle goes back between its neighbours"""
+    me, n = o.data, 0
+    nb = [[] for _ in me.vertices]
+    ok = {v for q in me.polygons if only is None or q.material_index in only for v in q.vertices}
+    for e in me.edges:
+        a, b = e.vertices
+        nb[a].append(b); nb[b].append(a)
+    for _ in range(5):
+        P = [v.co.copy() for v in me.vertices]
+        hit = {}
+        for i in ok:
+            if len(nb[i]) > 2:
+                D = [P[j] - P[i] for j in nb[i]]
+                if min(d.length for d in D) > .006 and (sum((d.normalized() for d in D), Vector()) / len(D)).length > .8:
+                    hit[i] = sum((P[j] for j in nb[i]), Vector()) / len(D)
+        for i, p in hit.items():
+            me.vertices[i].co = p
+        n += len(hit)
+        if not hit:
+            break
+    me.update()
+    return n
+
+
 def thin(o, most):
     n = tris(o.data)
     if n <= most:
@@ -547,6 +572,8 @@ def make(key, row):
             bmesh.ops.delete(b, geom=[q for q in b.faces if q.material_index != i], context="FACES")
             b.to_mesh(me); b.free()
         thin(o, LIMIT[kind] if kind != "cloth" else LIMIT["low" if legs.search(o.name) else "top"])
+        if kind == "cloth":
+            log("  %s: %d needle points in %s put back" % (key, spikes(o), name))
     gone += sum(cut(o, [q for q in ups if q not in inner_], trunk) for o in inner_)
     log("  %s: %d points under the cloth, %d covered faces away, bones %.2f m tall for %d cm, %s" % (key, moved, gone, tall, cm, note))
     for kind, name, o in parts:
