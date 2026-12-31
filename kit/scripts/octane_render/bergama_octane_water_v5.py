@@ -482,15 +482,18 @@ def main2():
     REL = Z = np.where((Z < -.15) & (D < -.8), np.maximum(Z, np.minimum(blur(Z, 35), -.12)), Z).astype(np.float32)      # the bed of the model has a straight step of 11 cm: here a slope of gravel, in the picture only
     if RECIPE["dig"]:                                       # the bed falls away from the bank, as in the river picture: clear stones at the edge, deep blue-green in the middle
         REL = Z = (Z - RECIPE["dig"] * sst(1.6, 6.0, -D)).astype(np.float32)
-        gone = 0
-        for o in sc.objects:                                # the older, higher bed goes
-            if o.type == "MESH" and re.match("site__(bank|soil|riverbed|ground|path|rock)", o.name):
-                b = bmesh.new(); b.from_mesh(o.data)
-                out = [f for f in b.faces if (lambda c: abs(c.x) < 11.99 and abs(c.y) < 11.99 and at(D, c.x, c.y) < -1.5 and abs(f.normal.z) > .5 and c.z < plane(c.x, c.y) - .10)(f.calc_center_median())]
-                if out:
-                    bmesh.ops.delete(b, geom=out, context="FACES"); b.to_mesh(o.data); gone += len(out)
-                b.free()
-        log("bed lowered by up to %.0f cm, %d older faces taken out" % (100 * RECIPE["dig"], gone))
+        n_ = 0
+        for o in sc.objects:                                # the older bed and the top of the cut faces go down with it, 6 cm more, so nothing stands above the new bed
+            if o.type == "MESH" and o.name.startswith("site__"):
+                v = points(o.data)
+                if not len(v) or np.abs(v[:, :2]).max() > 60:
+                    continue
+                d_, up_ = at(D, v[:, 0], v[:, 1]), v[:, 2] - plane(v[:, 0], v[:, 1])
+                q_ = (d_ < -.6) & (up_ < -.08) & (up_ > -.75)
+                if q_.any():
+                    v = v.copy(); v[q_, 2] -= (RECIPE["dig"] * sst(1.6, 6.0, -d_) + .06 * sst(.6, 1.2, -d_))[q_]
+                    o.data.vertices.foreach_set("co", v.astype(np.float32).ravel()); o.data.update(); n_ += int(q_.sum())
+        log("bed lowered by up to %.0f cm, %d points of the older bed moved" % (100 * RECIPE["dig"], n_))
     lo_, hi_ = RECIPE["strip"]
     w_ = np.zeros((1200, 1200), np.float32) if B_HARD else (lo_ + (hi_ - lo_) * up(patches(31, .7, 2.4, 1.0), 1200)).astype(np.float32)
     thin_grass(sc, D, w_)
