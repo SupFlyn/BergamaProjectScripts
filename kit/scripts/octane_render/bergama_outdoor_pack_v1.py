@@ -189,7 +189,8 @@ n = collections.Counter()
 own = []                                                     # railings of the building model: the site file's railing on the same edge is left out
 if WHOLE and VIEWS[KEY]["model"]:
     from scipy.spatial import cKDTree
-    f_ = {"hub_v08": "hub_v08_export_3d/hub_v08.glb", "community_v15": "archicad_rebuild_2026-12-25/community/export_3d/community_v15.glb"}[VIEWS[KEY]["model"]]
+    f_ = {"hub_v08": "hub_v08_export_3d/hub_v08.glb", "community_v15": "archicad_rebuild_2026-12-25/community/export_3d/community_v15.glb",
+          "community_v14_outside": "building_context_2026-12-27/begum_v14_wide/export_3d/community_v14_outside.glb"}[VIEWS[KEY]["model"]]
     own = [v for name, v, w in glb(P + f_) if name.startswith("RAILING")]
     own = cKDTree(np.concatenate(own)) if own else []
 for e in pickle.load(lzma.open(F + ("site_ground_up28c/geo_site_ground_up28c.pkl.xz" if WHOLE else "site_ground_up27/geo_site_ground_up27.pkl.xz")))["el"]:
@@ -216,6 +217,10 @@ for e in pickle.load(lzma.open(F + ("site_ground_up28c/geo_site_ground_up28c.pkl
                 t = [(q, []) for q in t]
             add(e["mat"], *out_of(v, t)); n["site"] += 1
 
+if VIEWS.get(KEY, {}).get("model") == "community_v14_outside":      # the west block moved 3 m west after site 29: its old hole in the paving lies open under the deck; closed 1 cm below the paving around it until a newer site export
+    v = np.array([(.5, 4, -.06), (31.5, 4, -.06), (31.5, 22.6, -.06), (.5, 22.6, -.06)]); t = np.array([(0, 1, 2), (0, 2, 3)])
+    flat.append((v.copy(), t)); v[:, 2] -= DEEP
+    V["pavers"].append(v); T["pavers"].append(t + NV["pavers"]); NV["pavers"] += 4; n["old hole closed"] += 1
 if WHOLE and not CTX:                                        # open places: the canopies of the model export (survey metres, minus 30300 / 31800)
     for name, v, w in glb(P + "archicad_rebuild_2026-12-25/canopies/export_3d/canopies_v04.glb"):
         if "Canopy drains" in name:                          # the slot drains are straight bars 3 to 20 cm above the sloping paving (Aras 31 Dec: "There are such drawing errors")
@@ -368,7 +373,23 @@ if top.any():
     far = np.hypot(bx - cx, by - cy); lev = np.full((M_, M_), np.nan, np.float32)
     for z_, g in lv.items():
         shapely.prepare(g); k_ = far < 70; k_[k_] = shapely.contains_xy(g, bx[k_], by[k_]); lev[k_] = z_
-    if not np.isnan(lev).all():
+    if not np.isnan(lev).all():                              # sloping water: every square takes the height of its own triangle (one level per triangle left steps along the edges, they looked like cracked slabs), then folds rounded over 45 cm
+        from scipy.ndimage import distance_transform_edt, gaussian_filter
+        on, z = ~np.isnan(lev), np.full((M_, M_), np.nan)
+        for q in t[top & (a_ < 75)]:
+            A_, B_, C_ = v[q]; e1, e2 = B_ - A_, C_ - A_; det = e1[0] * e2[1] - e1[1] * e2[0]
+            if abs(det) < 1e-6:
+                continue
+            lo, hi = v[q].min(0), v[q].max(0)
+            i0, i1 = (int(np.clip(k, 0, M_)) for k in ((lo[0] - cx) / D_ + M_ / 2 - 1, (hi[0] - cx) / D_ + M_ / 2 + 2))
+            j0, j1 = (int(np.clip(k, 0, M_)) for k in ((lo[1] - cy) / D_ + M_ / 2 - 1, (hi[1] - cy) / D_ + M_ / 2 + 2))
+            px, py = bx[j0:j1, i0:i1] - A_[0], by[j0:j1, i0:i1] - A_[1]
+            f, g = (px * e2[1] - py * e2[0]) / det, (py * e1[0] - px * e1[1]) / det
+            k_ = (f >= -1e-6) & (g >= -1e-6) & (f + g <= 1 + 1e-6); z[j0:j1, i0:i1][k_] = (A_[2] + f * e1[2] + g * e2[2])[k_]
+        z = z[tuple(distance_transform_edt(np.isnan(z), return_distances=False, return_indices=True))]
+        w_ = np.maximum(gaussian_filter(on.astype(float), 6), 1e-3)
+        lev = np.where(on, gaussian_filter(np.where(on, z, 0), 6) / w_, np.nan).astype(np.float32)
+        g = np.hypot(*np.gradient(lev, D_)); print("water slope: middle %.4f, most %.3f" % (np.nanmedian(g), np.nanmax(g)))
         V["river"], T["river"] = [v], [t[~(top & (a_ < 62))]]
         os.makedirs(OUT, exist_ok=True)
         np.savez_compressed(os.path.join(OUT, "outdoor_%s_water.npz" % KEY), lev=lev, at=np.array([cx, cy, D_]), flow=ax)
