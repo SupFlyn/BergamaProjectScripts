@@ -37,8 +37,9 @@ for _q in ("hub_lounge","begum_carpet","begum_dining"): SET[_q] = dict(SET["n6_c
 for _q in ("cafe_evening_n6","hub_read_evening"): SET[_q] = dict(SET["begum_rest"])
 if os.path.isfile(os.path.join(os.path.dirname(os.path.abspath(__file__)), "outdoor_places_v1.json")):
     import json
-    if VIEW == "n6_yard" or VIEW in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "outdoor_places_v1.json"))):
-        SET[VIEW] = dict(SET[VIEW], sky_want=1.6, corners=.55, grade=True, bright=.28)      # Aras 29 Dec: "Apply these to all renders ... ambient occlusion ... color grade"
+    _v = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "outdoor_places_v1.json")))
+    if VIEW == "n6_yard" or VIEW in _v:
+        SET[VIEW] = dict(SET[VIEW], sky_want=_v.get(VIEW, {}).get("sky_want", 1.6), corners=.55, grade=True, bright=.28)      # Aras 29 Dec: "Apply these to all renders ... ambient occlusion ... color grade"
 SET = SET[VIEW]
 import bergama_tone_effects_v1 as FX
 Y = np.array([0.2126, 0.7152, 0.0722])

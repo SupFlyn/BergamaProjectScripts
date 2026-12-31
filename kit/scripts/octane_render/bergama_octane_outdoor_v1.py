@@ -30,7 +30,7 @@ OUTDOOR = {"n6_yard": {"model": "Guideline_N6_v18", "pack": "n6", "eye": 1.60, "
 _P = os.path.join(_D, "outdoor_places_v1.json")            # further places: name -> model or null, survey turn, camera, lens, sun; one pack per view (bergama_outdoor_pack_v1.py)
 if os.path.isfile(_P):
     for _k, _v in json.load(open(_P)).items():
-        OUTDOOR[_k] = dict(OUTDOOR["n6_yard"], model=_v.get("model"), pack=_k, cam=tuple(_v["cam"]), lens=_v["lens"], shift=_v.get("shift", .06), sun=tuple(_v["sun"]), px=tuple(_v.get("px", (3840, 2160))), z=_v.get("z"), tz=_v.get("tz"), sit=_v.get("sit", []), no_tree=_v.get("no_tree", []), people=[tuple(q) for q in _v["people"]] if "people" in _v else "auto", rooms_at=tuple(map(tuple, _v.get("rooms_at", ()))), floors=tuple(_v.get("floors", (0.0,))))
+        OUTDOOR[_k] = dict(OUTDOOR["n6_yard"], model=_v.get("model"), pack=_k, cam=tuple(_v["cam"]), lens=_v["lens"], shift=_v.get("shift", .06), sun=tuple(_v["sun"]), px=tuple(_v.get("px", (3840, 2160))), z=_v.get("z"), tz=_v.get("tz"), near=_v.get("near", 70.0), sit=_v.get("sit", []), no_tree=_v.get("no_tree", []), people=[tuple(q) for q in _v["people"]] if "people" in _v else "auto", rooms_at=tuple(map(tuple, _v.get("rooms_at", ()))), floors=tuple(_v.get("floors", (0.0,))))
 if __name__ == "__main__":
     VIEW, MODE = _B
     V = OUTDOOR[VIEW]
@@ -304,10 +304,11 @@ def green(eye):
     a0, m = math.atan2(uy, ux), 0
     bpy.context.view_layer.update()
     sc, dg = bpy.context.scene, bpy.context.evaluated_depsgraph_get()
-    for _ in range(30000):                                   # lawn tufts, denser near the camera
-        d, a = 1.2 + 45 * rnd.random() ** 1.6, a0 + rnd.uniform(-.85, .85)
+    high = eye[2] - (ground_at(*eye[:2]) or 0) > 5           # seen from above the edge of the tufts showed as a line across the lawn: even over the whole lawn in the picture
+    for _ in range(160000 if high else 30000):               # lawn tufts, denser near the camera
+        d, a = 110 * rnd.random() ** .5 if high else 1.2 + 45 * rnd.random() ** 1.6, a0 + rnd.uniform(-.85, .85)
         px, py = eye[0] + d * math.cos(a), eye[1] + d * math.sin(a)
-        hit, p, _nz, _i, o, _m = sc.ray_cast(dg, Vector((px, py, eye[2] + 1.2)), Vector((0, 0, -1)), distance=30)
+        hit, p, _nz, _i, o, _m = sc.ray_cast(dg, Vector((px, py, eye[2] + 1.2)), Vector((0, 0, -1)), distance=60 if high else 30)
         if hit and o.name.startswith("SITE_lawn"):
             place(G_, (0, px, py, p.z + .02), rnd.uniform(.07, .12)); m += 1
     n["tufts"] = m
