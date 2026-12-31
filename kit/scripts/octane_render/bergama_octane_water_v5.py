@@ -33,12 +33,12 @@ RECIPE = dict(
     swallow=(1.65, .85, 1.00), scatter=(.035, .050, .051),       # light in the water per metre (red, green, blue): swallowed, scattered back; the same at every depth
     bed="84735E", bed_m=5.0,                                           # mean colour of the gravel inside the .orbx and width of its picture in metres (stones of about 25 mm); the water makes it darker and greener
     lift=(1.20, 1.30, 1.40),                                   # factor on the finished bed colour (red, green, blue), may be above 1: at 84735E the bed stayed so dark that the water looked like mud (quay test, 29 Dec)
-    speed=.55,                                              # middle of the current, metres a second: sets the waves behind stones; look choice
-    mounds=.12,                                             # the bed rises in soft banks by up to this, metres: light and dark water
+    speed=.80,                                              # middle of the current, metres a second: sets the waves behind stones; look choice
+    mounds=.04,                                             # the bed rises in soft banks by up to this, metres: light and dark water
     net=.60,                                                # light net of the sun on the bed: darkest share taken off
     strip=(.40, 1.10),                                      # stony strip between water and grass, metres
     pebbles=(16, 170), cobbles=(2.0, 22.0), rocks=48,           # stones per square metre far from and at the edge;  rocks 26 to 68 cm long, partly buried, that break the surface, whole block
-    sim=.12, calm=.03,                                      # share of the simulated waves, their short ripples blurred over this many metres
+    sim=.35, calm=.03,                                      # share of the simulated waves, their short ripples blurred over this many metres
     foam=0.0,                                               # cover of the thin broken lines behind rocks
     wet=((.04, .20), (.08, .20), (.14, .18)))               # wet line in three layers: height above the water, cover
 RECIPE.update(json.loads(os.environ.get("BGA_WATER", "{}")))
@@ -151,7 +151,7 @@ def bed_skin(sc, D, w, sunlight):
     else:                                                   # light net and large soft patches, laid over the maker's colour
         net = up(sunlight, 2048)                            # reckoned from the surface of the water
         gravel, algae = (sst(a_, b_, MARK.grain(n_, z_, 2048))[..., None] for n_, z_, a_, b_ in ((43, 1.1, -.6, .9), (44, .7, .2, 1.5)))
-        a = (1 - RECIPE["net"] + RECIPE["net"] * np.clip(net, 0, 3.5))[..., None] * (1.08 * (1 - gravel) + .75 * gravel) * (1 - algae * np.array([.60, .48, .62])) * np.array(RECIPE["lift"])
+        a = (1 - RECIPE["net"] + RECIPE["net"] * np.clip(net, 0, 3.5))[..., None] * (1.08 * (1 - gravel) + .75 * gravel) * (1 - algae * np.array([.25, .20, .26])) * np.array(RECIPE["lift"])
         t = tex(nt, picture("bed_light", a.astype(np.float32)))
         u2 = nt.nodes.new("OctaneMeshUVProjection"); u2.inputs["UV set"].default_value = 2
         nt.links.new(u2.outputs[0], t.node.inputs["Projection"])
@@ -268,11 +268,11 @@ def new_things(sc, D, fx, fy, rocks):
         if len(S_) >= 5:
             break
         x, y = r.uniform(-10.5, 10.5, 2)
-        L = r.uniform(.65, 1.05)
-        if not (-2.4 < at(D, x, y) < -.6 and -.32 < at(REL, x, y) < -.10) or any(math.hypot(x - a, y - b) < 2.2 for a, b, *_ in S_) or any(math.hypot(x - a, y - b) < .6 * (L + c) for a, b, c in rocks):
+        L = r.uniform(.90, 1.40)
+        if not (-4.5 < at(D, x, y) < -.9 and -.42 < at(REL, x, y) < -.10) or any(math.hypot(x - a, y - b) < 2.6 for a, b, *_ in S_) or any(math.hypot(x - a, y - b) < .6 * (L + c) for a, b, c in rocks):
             continue
         lev, gr = float(at(LEVEL, x, y)), float(at(LEVEL + REL, x, y))
-        q = N.stone("ABCDE"[len(S_)], x, y, L, r.uniform(.10, .20), lev, gr + .05, r.uniform(0, 6.28))
+        q = N.stone("ABCDE"[len(S_)], x, y, L, r.uniform(.20, .36), lev, gr + .05, r.uniform(0, 6.28))
         N.moss(q, lev)
         S_.append((x, y, L, float(q[0][:, 2].max())))
         rocks.append((x, y, L))
@@ -503,6 +503,7 @@ def main2():
         dry = np.maximum(dry, 1 - sst(.32 * L, .42 * L, np.hypot(XW - x_, YW - y_)))
     sp = np.hypot(us, vs)
     sp = CU.up((sp / max(np.median(pick(sp, X, Y)[REL < -.1]), 1e-6)).astype(np.float32), 2048)
+    sp = np.clip(sp, .75, 1.3)                              # slack water near the bank would show no wave at all (trial of 31 Dec: 3 mm)
     stand = CU.standing(dry.astype(np.float32), 28.0, (fx, fy), sp, RECIPE["speed"])
     log("waves around stones: highest %.1f cm, current %.2f %.2f" % (100 * np.abs(stand[dry < .1]).max(), fx, fy))
     h = RECIPE["sim"] * pick(blur(h.astype(np.float32), RECIPE["calm"] / .0175), XW, YW) + stand
