@@ -9,7 +9,7 @@ import numpy as np
 Y = np.array([0.2126, 0.7152, 0.0722])
 
 
-GOT = {}
+GOT, FRAMES = {}, {}                                         # passes of the newest picture; the same per frame while raw_frames() runs
 
 
 def catch():
@@ -30,6 +30,8 @@ def catch():
             except Exception:
                 z = np.array(p.rect, np.float32).ravel()
             GOT[p.name] = z.reshape(h, w, p.channels)[::-1].copy()
+        if FRAMES:
+            FRAMES[scene.frame_current] = dict(GOT)
         return old(self, depsgraph, scene, layer, render_layer, *a, **q)
     C.export_render_pass, C._bga = new, True
 
@@ -64,6 +66,63 @@ def raw(sc, path, w, h, spp, kernel, denoise=True, log=print):
     log("raw %s: %d x %d, %d samples, %.0f s, mean %s, largest %.3f, denoised against beauty mean %.4f / %.4f" % (
         os.path.basename(path), w, h, spp, time.time() - t, out.mean((0, 1)).round(4).tolist(), out[..., :3].max(), out[..., :3].mean(), b[..., :3].mean()))
     return out
+
+
+def raw_frames(sc, paths, w, h, spp, kernel, sockets, at, step=10, log=print):
+    """as raw(), all light groups in one go: one short animation, one frame per group, so that Octane keeps the scene on the card (single pictures load it again each time).
+    paths {group: path without extension};  sockets {group: [(power socket, value)]};  at: first frame, the next ones `step` later;  returns {group: passes}"""
+    import shutil
+    catch()
+    names, tmp = list(sockets), os.path.join(os.path.dirname(next(iter(paths.values()))), "_frames_tmp")
+    when = {g: at + step * i for i, g in enumerate(names)}
+    trees = []
+    for h_, L in sockets.items():
+        for q, v in L:
+            for g, f in when.items():
+                q.default_value = v if h_ == g else 0.0
+                q.keyframe_insert("default_value", frame=f)
+            if q.id_data not in trees:
+                trees.append(q.id_data)
+    curves = lambda i: [c for l in i.animation_data.action.layers for s in l.strips for b in s.channelbags for c in b.fcurves]
+    for t in trees:
+        for c in curves(t):
+            for k in c.keyframe_points:
+                k.interpolation = "CONSTANT"
+    for o in sc.objects:                                     # moving people start again at the same place in every frame
+        if o.animation_data and o.animation_data.action:
+            for c in curves(o):
+                if len(c.keyframe_points) == 2 and not c.modifiers:
+                    c.modifiers.new("CYCLES")
+    sc.octane.resource_cache_type = "All"
+    sc.octane.prefer_image_type = "HDR"
+    L = sc.view_layers[0].octane
+    L.render_pass_style, L.use_pass_denoise_beauty = "RENDER_PASSES", True
+    sc.camera.data.octane.imager.denoiser = True
+    sc.view_layers[0].update_render_passes()
+    sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = w, h, 100
+    kernel.inputs["Max. samples"].default_value = spp
+    f = sc.render.image_settings
+    if hasattr(f, "media_type"):
+        f.media_type = "MULTI_LAYER_IMAGE"
+    f.file_format, f.color_depth, sc.render.filepath = "OPEN_EXR_MULTILAYER", "32", os.path.join(tmp, "f_")
+    sc.frame_start, sc.frame_end, sc.frame_step = at, max(when.values()), step
+    FRAMES.clear(); FRAMES[None] = {}
+    t = time.time()
+    bpy.ops.render.render(animation=True)
+    took, res, seen = time.time() - t, dict(FRAMES), []
+    FRAMES.clear()
+    shutil.rmtree(tmp, ignore_errors=True)
+    for g, n in when.items():
+        b, d = res.get(n, {}).get("Combined"), res.get(n, {}).get("DenoisedBeauty")
+        if b is None or d is None or not d[..., :3].any():
+            raise RuntimeError("light %s, frame %d: pass missing or empty, frames %s" % (g, n, [q for q in res if q is not None]))
+        out = np.concatenate([d[..., :3], b[..., 3:]], -1)
+        np.save(paths[g] + ".npy", out)
+        m = out[..., :3].mean((0, 1))
+        log("raw %s: %sframe %d, mean %s" % (os.path.basename(paths[g]), "FLAG same picture as another light, " if any(np.allclose(m, q, rtol=1e-3) for q in seen) else "", n, m.round(4).tolist()))
+        seen.append(m)
+    log("raw, %d lights in one go: %d x %d, %d samples, %.0f s together" % (len(names), w, h, spp, took))
+    return {g: res[n] for g, n in when.items()}
 
 
 def measure(sc, cam, kernel, lamps, folder, ev, log=print):
