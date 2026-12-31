@@ -200,7 +200,7 @@ strip_, deck_, near_ = [], [], []                            # top of the river 
 own = []                                                     # railings of the building model: the site file's railing on the same edge is left out
 if WHOLE and VIEWS[KEY]["model"]:
     from scipy.spatial import cKDTree
-    f_ = {"hub_v08": "hub_v08_export_3d/hub_v08.glb", "community_v15": "archicad_rebuild_2026-12-25/community/export_3d/community_v15.glb",
+    f_ = {"hub_v08": "hub_v08_export_3d/hub_v08.glb", "hub_v13": "building_context_2026-12-27/hub_v13/export_3d/hub_v13.glb", "community_v15": "archicad_rebuild_2026-12-25/community/export_3d/community_v15.glb",
           "community_v14_outside": "building_context_2026-12-27/begum_v14_wide/export_3d/community_v14_outside.glb"}[VIEWS[KEY]["model"]]
     own = [v for name, v, w in glb(P + f_) if name.startswith("RAILING")]
     own = cKDTree(np.concatenate(own)) if own else []
