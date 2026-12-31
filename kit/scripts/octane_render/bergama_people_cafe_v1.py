@@ -231,7 +231,7 @@ def apron(ups, low, hip, neck, hexa):
     return out + [body("apron_strap", V, F, hexa, .85)]
 
 
-exec(compile(open(os.path.join(_D2, "bergama_people_autopose_v1.py"), encoding="utf-8").read(), "bergama_people_autopose_v1.py", "exec"), globals())      # natural posing (Aras 31 Dec)
+exec(compile(open(os.path.join(_D2, "bergama_people_autopose_v1.py"), encoding="utf-8").read().split("\n# CAFE\n")[1], "bergama_people_autopose_v1.py", "exec"), globals())      # natural posing (Aras 31 Dec)
 WRIST, _hidden, _pose_all, _tint2 = [], hidden, posed_job, tint
 
 
