@@ -30,7 +30,7 @@ OUTDOOR = {"n6_yard": {"model": "Guideline_N6_v18", "pack": "n6", "eye": 1.60, "
 _P = os.path.join(_D, "outdoor_places_v1.json")            # further places: name -> model or null, survey turn, camera, lens, sun; one pack per view (bergama_outdoor_pack_v1.py)
 if os.path.isfile(_P):
     for _k, _v in json.load(open(_P)).items():
-        OUTDOOR[_k] = dict(OUTDOOR["n6_yard"], model=_v.get("model"), pack=_k, cam=tuple(_v["cam"]), lens=_v["lens"], shift=_v.get("shift", .06), sun=tuple(_v["sun"]), px=(3840, 2160), people="auto", rooms_at=(), floors=tuple(_v.get("floors", (0.0,))))
+        OUTDOOR[_k] = dict(OUTDOOR["n6_yard"], model=_v.get("model"), pack=_k, cam=tuple(_v["cam"]), lens=_v["lens"], shift=_v.get("shift", .06), sun=tuple(_v["sun"]), px=tuple(_v.get("px", (3840, 2160))), z=_v.get("z"), tz=_v.get("tz"), sit=_v.get("sit", []), no_tree=_v.get("no_tree", []), people=[tuple(q) for q in _v["people"]] if "people" in _v else "auto", rooms_at=tuple(map(tuple, _v.get("rooms_at", ()))), floors=tuple(_v.get("floors", (0.0,))))
 if __name__ == "__main__":
     VIEW, MODE = _B
     V = OUTDOOR[VIEW]
@@ -49,6 +49,24 @@ def strip():
 LIBRARY = os.path.join(os.path.expanduser("~"), "Downloads", "Render Library", "GreyScale Gorilla - Octane Material Collection (12-03-2026) [.orbx]", "Greyscalegorilla")
 NEW_ORBX = {"out_plaster": "Textured Plaster Materials/Plaster Sand.orbx", "canopy_wood": "Colorwash Pine Materials/Natural Pine Wood 01.orbx"}      # not in the kit folder: opened from the library itself
 PLAIN.update({"canopy_white": ("F2F2F0", .45, 0), "canopy_steel": ("C9CBCB", .35, 1.0), "house_a": ("D8CDBB", .9, 0), "house_b": ("CFC6BC", .9, 0), "house_c": ("C4B49C", .95, 0), "house_red": ("8B2D2D", .9, 0), "rooftile": ("93503A", .9, 0), "gravelroof": ("A9A49A", .95, 0), "oldstone": ("9A8F80", .95, 0)})
+if __name__ == "__main__" and (V["model"] or "").startswith("community_v1") and V["model"] != "community_v15":      # exports with Turkish surface names and the canopies on the deck; table of the interior script (bergama_octane_rooms_v1.py), canopy parts as on the site
+    RULES2[:0] = [("BEAM|ROOF", "roof glass", "glass"), ("ROOF", "shading facet", "canopy_white"), ("BEAM", "canopy timber|yatay|horizontal", "canopy_wood"), ("BEAM", ".*", "canopy_steel"),
+                  (".*", r"^cam\b|railing glass", "glass"), ("CEILING", ".*", "in_ceiling"), ("SLAB", ".*", "in_floor"), ("WALL|COLUMN", "aerated|cement plaster|insulation|light gray|açık gri", "in_plaster"),
+                  ("STAIR", "beton|concrete|stone", "step"), (".*", "retaining", "concrete"), (".*", "granite", "terrace"), (".*", "ahşap|kereste|laminat|wood|timber", "in_timber"), (".*", "krom|çelik|nickel|stainless", "steel"),
+                  (".*", "demir|çinko|siyah|koyu", "dark"), (".*", "seramik|porselen|beyaz", "white"), (".*", "deri", "leather"), (".*", "kum beji|şeftali|peach|yellow", "fabric")]
+    for _f in json.load(open(os.path.join(IFC, V["model"] + ".rooms.json"), encoding="utf-8"))["furniture"]:      # Turkish furniture names, lib_en holds the English one
+        _k = {"Chair 02": "chair", "Dining Chair 01": "chair", "Round Table 01": "round", "Dining Table 01": "table", "Office Table": "table", "Coffee Table 02": "low", "Sofa 02": "cgx_68_07", "Sofa": "cgx_68_07", "Armchair 02": "cgx_78_15", "Bar Stool": "cgx_99_11", "Office Chair 02": "cgx_80_05"}.get(_f.get("lib_en") or _f["lib"])
+        if _k:
+            SWAP[_f["lib"]] = _k
+    _load = C1["load"]
+
+    def _clean(path):
+        """building without the flower shapes of its file and without the drain bars that stood above the floor (Aras 31 Dec: "There are such drawing errors")"""
+        L = _load(path)
+        for o in [o for o in L if re.search("BGA flower|Canopy drains", o.name)]:
+            L.remove(o); bpy.data.objects.remove(o)
+        return L
+    C1["load"] = _clean
 SAME = {"ground": "lawn"}                                   # roles of the pack that share an element
 
 _surf = surf
@@ -82,6 +100,35 @@ def outer_walls(J):
         me.polygons.foreach_set("material_index", out)
         n[0] += len(out) - sum(out); n[1] += sum(out)
     log(("" if min(n) else "FLAG ") + "wall faces inside %d, outside %d" % tuple(n))
+
+
+def open_floors(J):
+    """floor faces above the ground floor that lie in no room are the open deck: concrete as in the Archicad file, not the tile of the rooms"""
+    n = 0
+    for o in bpy.context.scene.objects:
+        if o.type == "MESH" and o.name.startswith("SLAB") and max(v.co.z for v in o.data.vertices) > 2.5:
+            me = o.data; me.materials.append(surf("concrete")); k = len(me.materials) - 1
+            for p in me.polygons:
+                if p.center.z > 2 and not any(abs(r["z0"] - 3.0) < .6 and inside(p.center[:2], r["poly"]) for r in J["rooms"]):
+                    p.material_index = k; n += 1
+    log("deck: %d open floor faces" % n)
+
+
+def seated(chairs):
+    """people of the view's list on the chair nearest to their place"""
+    n = 0
+    for x, y, key in V["sit"]:
+        c = min(chairs, key=lambda c: math.hypot(c[0] - x, c[1] - y), default=None)
+        me = LIB.load(key)
+        if c is None or me is None or math.hypot(c[0] - x, c[1] - y) > .5:
+            log("FLAG no chair or person %s at %.1f, %.1f" % (key, x, y)); continue
+        turn, h, z = chairs[c]
+        if key.startswith("job_caf_"):                       # their hands meet a table of .75 m on a seat of .525 m; the chair is made that high, as in the interiors
+            for o in [o for o in bpy.context.scene.objects if o.name.startswith(V["chair"]) and math.hypot(o.matrix_world.translation.x - c[0], o.matrix_world.translation.y - c[1]) < .02 and abs(o.matrix_world.translation.z - z) < .1]:
+                o.matrix_world = o.matrix_world @ Matrix.Diagonal((1, 1, .525 / h, 1))
+            h = .525
+        put(me, c[0], c[1], z + h, turn - 180, name="person_" + key); n += 1
+    log("seated on chairs: %d of %d" % (n, len(V["sit"])))
 
 
 def around():
@@ -139,6 +186,8 @@ def in_half(x, y, r):
     cx, cy, _z, tx, ty = V["cam"]
     a = math.atan2(ty - cy, tx - cx); dx, dy = x - cx, y - cy
     f, s = dx * math.cos(a) + dy * math.sin(a), dx * math.sin(a) - dy * math.cos(a)      # forward, to the right
+    if V.get("tz") is not None:                              # camera looks up or down: a high or low thing lies elsewhere in the picture than its foot, so everything between 4 m below and 14 m above the eye counts
+        t = math.atan2(V["tz"] - V["z"], math.hypot(tx - cx, ty - cy)); r = r + abs(math.sin(t)) * 14 * 18 / V["lens"]
     u0, u1 = ((q + m - FULL / 2) / FULL * 36.0 / V["lens"] for q, m in zip(strip(), (-30, 30)))
     return (f > -r) & (s + r * math.hypot(1, u0) >= u0 * f) & (s - r * math.hypot(1, u1) <= u1 * f)
 
@@ -229,6 +278,8 @@ def green(eye):
         lib, sp = (q[0].split("|") + [""])[:2]
         a, b = q[1] - eye[0], q[2] - eye[1]
         d, front = math.hypot(a, b), a * ux + b * uy
+        if "Tree" in lib and any(math.hypot(q[1] - t[0], q[2] - t[1]) < 1.0 for t in V["no_tree"]):
+            n["left out before the building"] = n.get("left out before the building", 0) + 1; continue
         if front < -25 or d < 1.2 or front < 0 and "Tree" not in lib:
             continue
         if "Tree" in lib:
@@ -577,7 +628,7 @@ def effects(sc):
     import bergama_octane_effects_v1 as FX
     a, el = (math.radians(q) for q in V["sun"])
     sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = W, HT, 100
-    go = [(o, (math.cos(math.radians(f)), math.sin(math.radians(f)), 0), 1.2) for o, f, k in WALK if k.startswith("hg_")]      # the hg people of the outdoor pictures walk, the job people stand
+    go = [(o, (math.cos(math.radians(f)), math.sin(math.radians(f)), 0), 1.2) for o, f, k in WALK if re.match("hg_(w0[1-5]|w1[35]|m0[1-4]|m1[34])", k)]      # only the walkers move
     E = {"noise": [dict(names="in_lawn", size=5.0, colour=.10), dict(names="Paver|Travertine|Asphalt|Greige|Tan_Smooth|Plaster", size=4.0, colour=.05, rough=.06)],
          "air": dict(mode="outdoor", per_m=V.get("haze", .0006), radius=350.0),
          "specks": dict(number=300, size=(.0008, .002), distance=(3.0, 14.0), sun=(math.sin(a) * math.cos(el), math.cos(a) * math.cos(el), math.sin(el)))}
@@ -606,22 +657,27 @@ def main():
     if V["model"]:
         building(J)
         outer_walls(J)
+        open_floors(J)
     around()
     bpy.context.view_layer.update()
     z = ground_at(*eye[:2])
     if z is None:
         raise RuntimeError("no ground under the camera")
-    z += V["eye"]
+    z = V["z"] if V.get("z") is not None else z + V["eye"]     # a camera set in Archicad keeps its own height
+    if V.get("tz") is not None:
+        sc.camera.rotation_euler.x += math.atan2(V["tz"] - z, math.hypot(V["cam"][3] - eye[0], V["cam"][4] - eye[1]))
     sc.camera.location.z, eye = z, (eye[0], eye[1], z)
-    log("camera %.2f m above floor 0, %.2f m above the ground there" % (z, V["eye"]))
-    left = J["furniture"]
+    log("camera %.2f m above floor 0, %.2f m above the ground there" % (z, z - (ground_at(*eye[:2]) or 0)))
+    left, chairs = J["furniture"], {}
     for q in (eye, *V["rooms_at"]):                          # chairs and tables on both floors; furniture() takes what stands within 34 m of a point
         now = [f for f in left if math.hypot(f["at"][0] - q[0], f["at"][1] - q[1]) <= 34]
         left = [f for f in left if f not in now]
         for Z0 in V["floors"]:
-            furniture(dict(J, furniture=now), q)
+            chairs.update(furniture(dict(J, furniture=now), q)[1])
+    if V["sit"]:
+        seated(chairs)
     crowd_auto() if V["people"] == "auto" else crowd()
-    if "full" in WORD:
+    if "full" in WORD and V["people"] == "auto":
         crowd_full()
     riverside(eye)
     green(eye)
