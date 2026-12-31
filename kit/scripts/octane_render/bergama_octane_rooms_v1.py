@@ -2,6 +2,8 @@
 """Bergama: rooms of Begum's building and of the hub with the render library, in Octane.  v1, 29 Dec 2026 (first pictures for Aras's feedback)
 Run     blender.exe --background --python bergama_octane_rooms_v1.py -- begum_rest|begum_lounge|begum_cafe|hub_hall_lib|hub_read|hub_cafe|hub_lounge|begum_carpet|cafe_evening_n6|hub_read_evening|begum_dining build|test|480|720        test = 1600 px wide, 480 and 720 = that many px high
 Then    python bergama_house_tone_v1.py <view> <mode>
+Words   after the mode: 1of2, then 2of2 = one upright strip of the picture, only its own models loaded; then python bergama_join_halves_v1.py <view> <mode> and the tone step with mode "joined"
+        plain = without the added people, plants and glasses;  ooc = surface pictures may lie in normal memory
 Needs   bergama_octane_house_v2.py and bergama_octane_outdoor_v1.py beside it (all functions and the light come from there), cached/bergama_ue5/ifc/<model>.glb + .rooms.json, cached/render_outdoor/outdoor_begum_hall and outdoor_hub_hall (.npz + .json), the library kit
 Works when output/bergama_octane/house/<view>_<mode>.txt has no FLAG line.
 Walls, furniture and surroundings stand where the Archicad files have them.  Choices of this script, not in Archicad: people, table things, books, hanging lamps in the evening picture.
@@ -10,6 +12,11 @@ import os, sys
 _D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _D)
 _B = (sys.argv[sys.argv.index("--") + 1:] + ["begum_rest", "test"])[:2] if "--" in sys.argv else ["begum_rest", "test"]
+import re
+WORDS = sys.argv[sys.argv.index("--") + 3:] if "--" in sys.argv else []
+HALF = next((q for q in WORDS if re.fullmatch(r"\d+of\d+", q)), "")      # names as in bergama_octane_outdoor_v1.py, whose functions use them
+STRIP = tuple(int(q) for q in HALF.split("of")) if HALF else (1, 1)
+WORD = {q: "" for q in WORDS if q != HALF}
 _O, sys.argv = sys.argv, sys.argv[:1] + ["--", "n6_cafe_lib", _B[1]]
 _T2 = open(os.path.join(_D, "bergama_octane_house_v2.py"), encoding="utf-8").read()
 exec(compile(_T2[:_T2.index("\ntry:\n    main()")], "bergama_octane_house_v2.py", "exec"), globals())
@@ -52,14 +59,23 @@ ROOMS["begum_dining"] = dict(BEG, hall="03", cam=(20.8194, 3.8649, 1.8260, 16.66
     hangings=[(15.0, 1.3, "gsg_ArchitecturalCarpet_Deep_Earth_Orange"), (9.0, 1.3, "gsg_ArchitecturalCarpet_Linear_Patch_Green"), (6.4, 1.3, "gsg_ArchitecturalCarpet_Geometric_Patch_Beige")])      # woven pieces on the long wall, as from the building's own carpet workshop: an addition, not in Archicad
 ROOMS["begum_dining"]["plates"] = tuple(q[2] for q in ROOMS["begum_dining"]["sit"])
 DUSK = {k: ROOMS["begum_rest"][k] for k in ("sun", "sky", "seen", "lamps_on")}      # the evening of begum_rest in two rooms that are also shown by day
+for _k in ("n6_cafe_lib", "n6_library_lib"):                # the two day views of house_v2, here for the strips
+    ROOMS[_k] = dict(NEW[_k])
 ROOMS["cafe_evening_n6"] = dict(NEW["n6_cafe_lib"], **DUSK)
 ROOMS["hub_read_evening"] = dict(ROOMS["hub_read"], lamps=[(7.6, 21.6), (8.8, 21.6), (10.4, 21.6), (11.6, 21.6), (13.2, 21.6), (14.4, 21.6), (16.3, 23.0), (17.4, 23.0), (18.5, 23.0)], **DUSK)
+MORE = {"begum_rest": 10, "begum_cafe": 7, "begum_lounge": 0, "begum_carpet": 0, "hub_hall_lib": 5, "hub_read": 4, "hub_cafe": 7, "hub_lounge": 0, "cafe_evening_n6": 6, "hub_read_evening": 4, "n6_cafe_lib": 6, "n6_library_lib": 4}      # further people on free chairs (Aras 31 Dec: "make the scenes more detailed")
 VIEW, MODE = _B
 V = ROOMS[VIEW]
+V.setdefault("no_tree", [])
+if "plain" not in WORD and VIEW in MORE:
+    V.update(more=MORE[VIEW], corner_plants=3, more_walk=2, fit=True, sit=V["sit"] if V["sit"] == "auto" else list(V["sit"]), walk=list(V["walk"]))
+    if not V.get("study"):
+        V.update(glasses=True, bread=True, food=("cgx_58_20", "cgx_29_26", "cgx_56_39", "cgx_29_27"), plate=.22)
 N6 = V["model"].startswith("Guideline_N6")                  # N6 keeps the surface and furniture tables of house_v2
 W, HT = (1600, round(1600 * V["px"][1] / V["px"][0])) if MODE != "final" else V["px"]
 if MODE in ("480", "720"):
-    W, HT, SPP = round(int(MODE) * V["px"][0] / V["px"][1]), int(MODE), 256
+    W, HT, SPP = 2 * round(int(MODE) * V["px"][0] / V["px"][1] / 2), int(MODE), 256
+FULL = W
 
 RULES2[:0] = [] if N6 else [(".*", r"^cam\b|roof glass|railing glass", "glass"), ("CEILING", ".*", "in_ceiling"), ("SLAB", ".*", "in_floor"), (".*", "shading facet", "white"), ("BEAM", "canopy timber|yatay", "in_timber"), ("BEAM", ".*", "dark"),
               ("WALL|COLUMN", "aerated|cement plaster|insulation|light gray|açık gri", "in_plaster"), ("STAIR", "beton|concrete|stone", "step"), (".*", "retaining", "concrete"), (".*", "granite", "terrace"),
@@ -74,12 +90,12 @@ for f in _J["furniture"]:                                    # Begum's file has 
     if k and not N6:
         SWAP[f["lib"]] = k
 BOARDS = []
-_load = C1["load"]
+_load0 = C1["load"]                                        # not _load: the outdoor script uses that name
 
 
 def load(path):
     """building without the flower shapes of its file (the surroundings bring real plants); notes the shelf boards of the room"""
-    L = _load(path)
+    L = _load0(path)
     if N6 or not path.endswith(V["model"] + ".glb"):
         return L
     for o in list(L):
@@ -98,7 +114,16 @@ def load(path):
 C1["load"] = load
 
 
+_study = study
+
+
 def study(J, chairs, sat):
+    if V.get("shelf"):
+        return _study(J, chairs, sat)
+    return study_here(J, chairs, sat)
+
+
+def study_here(J, chairs, sat):
     """reading room: books on the shelf boards of the file, an open book before every reader at a table; no food"""
     rnd, n = random.Random(7), [0, 0]
     mx, my = (sum(p[i] for p in ROOM["poly"]) / len(ROOM["poly"]) for i in (0, 1))
@@ -132,12 +157,118 @@ if V["sit"] == "auto":                                      # both chairs that f
         P_ = next(((a, b) for a in C_ for b in C_ if math.hypot(a[0] + b[0] - 2 * x, a[1] + b[1] - 2 * y) < .25), None)
         if P_ and WHO and min(math.hypot(p[0] - V["cam"][0], p[1] - V["cam"][1]) for p in P_) > 1.6:
             V["sit"] += [(round(p[0], 2), round(p[1], 2), *([k] if k else [])) for p, k in zip(P_, WHO.pop(0))]
-_camera, _building, _furniture, _lights = camera, building, furniture, lights
+def sees(x, y, near, far=99):
+    """does the camera look at this place of the floor plan?"""
+    c = V["cam"]; dx, dy = V["offset"]
+    a = math.atan2(c[4] - c[1], c[3] - c[0]); u, v = x - (c[0] - dx), y - (c[1] - dy)
+    f, s_ = u * math.cos(a) + v * math.sin(a), u * math.sin(a) - v * math.cos(a)
+    return near < f < far and abs(s_) < f * 18 / V["lens"] * .97
+
+
+def edge_gap(p, r):
+    """metres to the nearest wall of the room"""
+    best = 99.0
+    for i in range(len(r)):
+        (ax, ay), (bx, by) = r[i - 1][:2], r[i][:2]
+        L = max((bx - ax) ** 2 + (by - ay) ** 2, 1e-9)
+        t = max(0, min(1, ((p[0] - ax) * (bx - ax) + (p[1] - ay) * (by - ay)) / L))
+        best = min(best, math.hypot(p[0] - ax - t * (bx - ax), p[1] - ay - t * (by - ay)))
+    return best
+
+
+def fuller():
+    """more people on free chairs that face a table, two more walkers, plants in free corners; places by rule, the same in every strip"""
+    rnd, F, poly, z = random.Random(VIEW), [f for f in _J["furniture"] if abs(f["z"] - ROOM["z0"]) < .3], ROOM["poly"], ROOM["z0"]
+    here = [f for f in F if inside(f["at"], poly)]
+    chairs = [f for f in here if SWAP.get(f["lib"]) == "chair"]
+    tables = [f for f in here if SWAP.get(f["lib"]) in ("round", "table")]
+    taken = {(round(q[0], 1), round(q[1], 1)) for q in V["sit"]}
+    who = [k for k in ("hg_w10", "hg_m09", "hg_w20", "hg_m19", "hg_w11", "hg_m20", "hg_w19", "hg_m18", "hg_w09", "hg_m08", "hg_m11") if k not in [q[2] for q in V["sit"] if len(q) == 3]]
+    free = []
+    for c in chairs:
+        (x, y), a = c["at"], math.radians(c["turn"] - 90)
+        if any(math.hypot(x - q[0], y - q[1]) < .2 for q in taken) or not sees(x, y, 3.6):
+            continue
+        px, py = x + .62 * math.cos(a), y + .62 * math.sin(a)      # the table must lie before the chair
+        if not any(abs(px - t["at"][0]) < max(t["size"][:2]) / 2 and abs(py - t["at"][1]) < max(t["size"][:2]) / 2 for t in tables):
+            continue
+        company = min([math.hypot(x - q[0], y - q[1]) for q in V["sit"]] + [9])
+        free.append((company > 2.0, math.hypot(x - V["cam"][0] + V["offset"][0], y - V["cam"][1] + V["offset"][1]), round(x, 2), round(y, 2)))
+    new = [(x, y, k) for (_a, _b, x, y), k in zip(sorted(free), who[:V["more"]])]
+    V["sit"] = list(V["sit"]) + new
+    if not V.get("study"):
+        V["plates"] = tuple(V.get("plates", ())) + tuple(q[2] for q in new)
+    clear = lambda x, y, r: all(math.hypot(x - f["at"][0], y - f["at"][1]) > max(f["size"][:2]) / 2 + r for f in F) and all(math.hypot(x - q[0], y - q[1]) > r + .6 for q in V["walk"])
+    xs, ys, steps, tries = [p[0] for p in poly], [p[1] for p in poly], [k for k in ("hg_w13", "hg_m13", "hg_w01", "hg_m04") if k not in [q[3] for q in V["walk"] if len(q) > 3]], 0
+    base = math.degrees(math.atan2(V["cam"][4] - V["cam"][1], V["cam"][3] - V["cam"][0]))
+    while steps and V["more_walk"] and tries < 4000:
+        tries += 1
+        x, y = rnd.uniform(min(xs), max(xs)), rnd.uniform(min(ys), max(ys))
+        if inside((x, y), poly) and edge_gap((x, y), poly) > .9 and sees(x, y, 6.0, 16.0) and clear(x, y, .55):
+            V["walk"].append((round(x, 2), round(y, 2), base + rnd.choice((-65, 65, 150, 30)), steps.pop(0))); V["more_walk"] -= 1
+    pots = []
+    for i in range(len(poly)):
+        (ax, ay), (bx, by), (cx, cy) = poly[i - 2][:2], poly[i - 1][:2], poly[i][:2]
+        u, v = Vector((ax - bx, ay - by)), Vector((cx - bx, cy - by))
+        if min(u.length, v.length) < 1.5:
+            continue
+        q = Vector((bx, by)) + (u.normalized() + v.normalized()) * .6
+        if inside(q, poly) and sees(q.x, q.y, 3.0) and clear(q.x, q.y, .45) and len(pots) < V["corner_plants"]:
+            pots.append((("cgx_60_12", "cgx_60_14")[len(pots) % 2], q.x, q.y, z, rnd.uniform(0, 360)))
+    V["plants"] = list(V.get("plants", [])) + pots
+    log("fuller scene: %d more seated, %d walking now, %d plants in corners" % (len(new), len(V["walk"]), len(pots)))
+
+
+if V.get("more") is not None:
+    fuller()
+if VIEW == "begum_dining" and "plain" not in WORD:          # a fuller lunch: all far tables in use, a sideboard with bread and vases, more people upstairs
+    V["sit"] += [(7.02, 7.63, "hg_m18"), (5.91, 10.23, "hg_w19"), (8.78, 11.43, "hg_w10"), (4.42, 8.83, "hg_m08"), (5.54, 6.42, "hg_m11"), (6.74, 5.21, "hg_w11")]
+    V["upper"] += [(11.7, 12.95, 180.0, "hg_m02"), (1.3, 11.0, 300.0, "hg_w04")]
+    V["things"] = [("cgx_96_16", 3.27, 7.3, 0.0, 90), ("cgx_65_24", 3.27, 7.62, .772, 90), ("cgx_71_12", 3.27, 7.12, .772, 0)]
+
+
+_camera, _building, _furniture, _lights, _effects = camera, building, furniture, lights, effects
+
+
+def effects(J, sc):
+    """as in house_v2; the picture of walls and people is made for the whole picture, then the camera is cut to the strip"""
+    global MODE, W
+    mode = MODE
+    if HALF:
+        MODE = "joined"
+    fx = _effects(J, sc)
+    MODE = mode
+    if "ooc" in WORD:
+        sc.octane.out_of_core_enable, sc.octane.out_of_core_limit, sc.octane.out_of_core_gpu_headroom = True, 24576, 600
+    if HALF:
+        halve_people(sc)
+        W, MODE = half_camera(sc.camera.data), MODE + "_" + HALF
+        log("strip %s: %d x %d pixels" % (HALF, W, HT))
+    return fx
+
+
+def halve_people(sc):
+    """people outside the strip only throw shadow: they wear the body of somebody inside it, so that their own model is not loaded"""
+    sitters = {q[0] for q in SIT_AT.values()}
+    who = [o for o in sc.objects if o.name.startswith("person_")]
+    key = lambda o: o.data.name[4:] in sitters
+    seen = {o: in_half(o.matrix_world.translation.x, o.matrix_world.translation.y, 1.2) for o in who}
+    n = 0
+    for kind in (True, False):
+        L = sorted({o.data.name for o in who if seen[o] and key(o) == kind})
+        have = set(L)
+        todo = [o for o in who if not seen[o] and key(o) == kind and o.data.name not in have]
+        for i, o in enumerate(todo):
+            if L:
+                o.data = bpy.data.meshes[L[i % len(L)]]; n += 1
+    log("strip %s: %d people outside it wear another body" % (HALF, n))
 
 
 def camera(sc):
     """the saved Archicad camera is not quite level"""
     k, eye = _camera(sc)
+    c, (dx, dy) = V["cam"], V["offset"]
+    V.update(cam=(c[0] - dx, c[1] - dy, c[2], c[3] - dx, c[4] - dy), offset=(0, 0), z=c[2])      # from here on metres of the model file, as the outdoor functions want them
     if V.get("tz"):
         c = V["cam"]
         sc.camera.rotation_euler = Vector((c[3] - c[0], c[4] - c[1], V["tz"] - c[2])).to_track_quat("-Z", "Y").to_euler()
@@ -192,10 +323,10 @@ def furniture(J, eye):
         Z0 = V["up"]; V.update(lighter=None, pots=[])
         _furniture(J, eye)
         Z0 = z; V.update(keep)
-    for k, x, y, z, t in V.get("plants", []):
+    for k, x, y, z, t in V.get("plants", []) + V.get("things", []):
         me = LIB.load(k)
         if me:
-            put(me, x, y, z, t, name=k)
+            put(me, x, y, z - box_of(me)[0][2], t, name=k)
     for x, y, a, k in V.get("upper", []):
         me = LIB.load(k)
         if me:
@@ -237,4 +368,4 @@ if __name__ == "__main__":
         log("FLAG stopped: " + traceback.format_exc())
     finally:
         os.makedirs(OUT, exist_ok=True)
-        open(os.path.join(OUT, "%s_%s.txt" % (VIEW, MODE)), "w", encoding="utf-8").write("\n".join(LOG))
+        open(os.path.join(OUT, "%s_%s%s.txt" % (VIEW, MODE, "_plain" if "plain" in WORD else "")), "w", encoding="utf-8").write("\n".join(LOG))

@@ -28,7 +28,7 @@ def slide(a, b):
 TAG = "_".join([MODE] + sorted(q.replace("=", "") for q in sys.argv[3:]))      # the same words as for the strips
 found = sorted(glob.glob(os.path.join(D, "%s_%s_1of*_*.npy" % (VIEW, TAG))))
 N = max((int(os.path.basename(f)[len("%s_%s_1of" % (VIEW, TAG)):].split("_")[0]) for f in found), default=0)      # number of strips
-names = sorted(os.path.basename(f)[len("%s_%s_1of%d_" % (VIEW, TAG, N)):-4] for f in found if "_1of%d_" % N in f)
+names = sorted(os.path.basename(f)[len("%s_%s_1of%d_" % (VIEW, TAG, N)):-4] for f in found if "_1of%d_" % N in f and not f.endswith("_mask.npy"))
 if not names:
     print("FLAG no first strip of %s %s" % (VIEW, TAG))
 LAP = 128                                                   # twice the LAP of the render script
@@ -52,4 +52,7 @@ for g in names:
         o = np.load(f); d = np.abs(np.exp(light(out)) - np.exp(light(o))) / max(float(np.exp(light(o)).mean()), 1e-9)
         W = out.shape[1]; S = [slice(int(W * i / N) - 64, int(W * i / N) + 64) for i in range(1, N)]
         print("      against the whole picture: brightness x %.3f, difference in the seam strips %.3f, everywhere %.3f" % (out[..., :3].mean() / o[..., :3].mean() if out.ndim == 3 else out.mean() / o.mean(), np.mean([d[:, q].mean() for q in S]), d.mean()))
+f = os.path.join(D, "%s_%s_air.npy" % (VIEW, OUT_))
+if os.path.isfile(f):
+    os.utime(f)                                              # rooms: the tone step takes the rays in the air only when they are newer than the sky
 print("joined: %d light layers of %s from %d strips; now: python bergama_house_tone_v1.py %s %s" % (len(names), VIEW, N, VIEW, OUT_))
