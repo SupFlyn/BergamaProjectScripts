@@ -31,6 +31,9 @@ VIEW["shore2"] = (.43, .62, .36, .36, 3840, 500)
 VIEW["edge2"] = (.36, .64, .20, .20, 5760, 500)
 VIEW["close"] = (.62, .70, .36, .36, 3840, 300)         # lawn seats: grass, edge, open water, a piece of the cut
 RECIPE = dict(
+    dig=.30,                                                # the middle of the river lies this much lower, metres (the built deep line is 60 cm deep); its place in the block is a look choice
+    stones=1.0, calm=.045,                                      # gain on the tones of the wet river stones;  wind waves smoothed over this many metres: the bed stays readable from above
+    size=(.05, .16, .14, .36),                              # river stones, smallest and largest pebble and cobble, metres
     swallow=RP.WATER["swallow"], scatter=RP.WATER["scatter"],       # light in the water per metre (red, green, blue): swallowed, scattered back; the same at every depth
     bed="84735E", bed_m=5.0,                                           # mean colour of the gravel inside the .orbx and width of its picture in metres (stones of about 25 mm); the water makes it darker and greener
     lift=(.26, .36, .30),                                   # factor on the finished bed colour (red, green, blue), may be above 1: at 84735E the bed stayed so dark that the water looked like mud (quay test, 29 Dec)
@@ -38,9 +41,9 @@ RECIPE = dict(
     mounds=.04,                                             # the bed rises in soft banks by up to this, metres: light and dark water
     net=.60,                                                # light net of the sun on the bed: darkest share taken off
     strip=(.40, 1.10),                                      # stony strip between water and grass, metres
-    pebbles=(80, 150), cobbles=(26.0, 34.0), rocks=48,           # stones per square metre far from and at the edge;  rocks 26 to 68 cm long, partly buried, that break the surface, whole block
-    deep=.60,                                               # the water looks as deep as this, metres: the deep line in the accepted river picture
-    wind=.60,                                               # share of the wind waves that all renders have in common
+    pebbles=(80, 150), cobbles=(30.0, 34.0), rocks=48,           # stones per square metre far from and at the edge;  rocks 26 to 68 cm long, partly buried, that break the surface, whole block
+    deep=.30,                                               # the water looks as deep as this, metres: the deep line in the accepted river picture
+    wind=.35,                                               # share of the wind waves that all renders have in common
     foam=0.0,                                               # cover of the thin broken lines behind rocks
     wet=((.04, .20), (.08, .20), (.14, .18)))               # wet line in three layers: height above the water, cover
 RECIPE.update(json.loads(os.environ.get("BGA_WATER", "{}")))
@@ -204,7 +207,7 @@ def scatter(sc, D, w):
             z = g_ - .03 - float(a[2]) * hz
         return Matrix.Translation((x - c.x, y - c.y, z)) @ q
 
-    for kind, (far, near), lo, hi, L_ in ((0, RECIPE["pebbles"], .04, .13, small + big), (1, RECIPE["cobbles"], .12, .32, small * 2 + big)):
+    for kind, (far, near), lo, hi, L_ in ((0, RECIPE["pebbles"], *RECIPE["size"][:2], small), (1, RECIPE["cobbles"], *RECIPE["size"][2:], small)):
         P = r.uniform(-11.85, 11.85, (int(576 * near * 1.8), 2))
         d, w_, q = at(D, P[:, 0], P[:, 1]), at(w, P[:, 0], P[:, 1]), at(lump, P[:, 0], P[:, 1])
         dens = np.where(d < 0, far + (near - far) * np.exp(d / .7), near * np.clip(1 - d / np.maximum(w_, .01), 0, 1)) * (.2 + 1.6 * q)
@@ -216,7 +219,7 @@ def scatter(sc, D, w):
             if at(REL, x_, y_) < .10:
                 k_ = me.name, int(r.choice(4, p=(.4, .3, .15, .15)))
                 if k_ not in wetm:
-                    wetm[k_] = wet_copy(me, ((.56, .57, .55), (.43, .46, .47), (.72, .71, .64), (.36, .38, .37))[k_[1]])      # grey, blue-grey, pale, dark: river gravel of several stones
+                    wetm[k_] = wet_copy(me, tuple(RECIPE["stones"] * c for c in ((.74, .72, .68), (.56, .62, .68), (1.0, .96, .86), (.40, .43, .44))[k_[1]]))      # grey, blue-grey, pale, dark: river gravel of several stones
                 me = wetm[k_]
             PUT.setdefault(me.name, []).append(matrix(me, lo * (hi / lo) ** (r.uniform() ** 1.5), x_, y_))
             n[kind] += 1
@@ -477,6 +480,17 @@ def main2():
     flat = -np.median(Z[Z < -.02])                          # middle depth before the banks
     REL = Z = (Z + RECIPE["mounds"] * sst(.3, 1.6, -D) * sst(-1.3, 1.3, up(MARK.grain(45, 1.6, 600), 1200)) * (Z < -.20)).astype(np.float32)      # raised only, nothing is dug
     REL = Z = np.where((Z < -.15) & (D < -.8), np.maximum(Z, np.minimum(blur(Z, 35), -.12)), Z).astype(np.float32)      # the bed of the model has a straight step of 11 cm: here a slope of gravel, in the picture only
+    if RECIPE["dig"]:                                       # the bed falls away from the bank, as in the river picture: clear stones at the edge, deep blue-green in the middle
+        REL = Z = (Z - RECIPE["dig"] * sst(1.6, 6.0, -D)).astype(np.float32)
+        gone = 0
+        for o in sc.objects:                                # the older, higher bed goes
+            if o.type == "MESH" and re.match("site__(bank|soil|riverbed|ground|path|rock)", o.name):
+                b = bmesh.new(); b.from_mesh(o.data)
+                out = [f for f in b.faces if (lambda c: abs(c.x) < 11.99 and abs(c.y) < 11.99 and at(D, c.x, c.y) < -1.5 and abs(f.normal.z) > .5 and c.z < plane(c.x, c.y) - .10)(f.calc_center_median())]
+                if out:
+                    bmesh.ops.delete(b, geom=out, context="FACES"); b.to_mesh(o.data); gone += len(out)
+                b.free()
+        log("bed lowered by up to %.0f cm, %d older faces taken out" % (100 * RECIPE["dig"], gone))
     lo_, hi_ = RECIPE["strip"]
     w_ = np.zeros((1200, 1200), np.float32) if B_HARD else (lo_ + (hi_ - lo_) * up(patches(31, .7, 2.4, 1.0), 1200)).astype(np.float32)
     thin_grass(sc, D, w_)
@@ -507,7 +521,7 @@ def main2():
     sp = np.clip(sp, .75, 1.3)                              # slack water near the bank would show no wave at all (trial of 31 Dec: 3 mm)
     stand = CU.standing(dry.astype(np.float32), 28.0, (fx, fy), sp, RECIPE["speed"])
     log("waves around stones: highest %.1f cm, current %.2f %.2f" % (100 * np.abs(stand[dry < .1]).max(), fx, fy))
-    h = RECIPE["wind"] * RP.open_water((2048, 2048), 28 / 2048, (fx, fy)) + stand      # the same wind waves as in every other render
+    h = RECIPE["wind"] * blur(RP.open_water((2048, 2048), 28 / 2048, (fx, fy)), RECIPE["calm"] / (28 / 2048)) + stand      # the same wind waves as in every other render
     e_ = (np.arange(2400) + .5) / 100 - 12
     EX, EY = np.meshgrid(e_, e_)
     light = CU.caustic(pick(h, EX, EY), np.clip(-CU.up(Z.astype(np.float32), 2400), .04, .5), json.load(open(os.path.join(ROOT, "cached", "edge_blocks", KEY, "scene.json"), encoding="utf-8"))["sun"]["to_sun_local"], 24.0, 2048)
