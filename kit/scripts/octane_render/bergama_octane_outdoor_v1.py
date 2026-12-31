@@ -236,8 +236,7 @@ def riverside(eye):
     N, rnd, P, n = NP.New(BL["tree"], BL["pic"], log, V["sun"][0]), random.Random(VIEW + "river"), BL["PUT"], {}
     a0, half = math.atan2(ty - y, tx - x), math.atan(18 / V["lens"]) + .06
     small = [(me, *box_of(me)) for me in (LIB.load(k) for k in LT.PEBBLES) if me]
-    N.load(list(NP.STONES.values()), "MB")                   # the sandstones of the older library came out yellow and creased here
-    big = [(me, *box_of(me)) for me in (NP.build("new_rock_" + k, *N.raw[NP.STONES[k]], [N.material("stone")]) for k in "ABCDE" if NP.STONES[k] in N.raw)]
+    big = [(me, *box_of(me)) for me in (RP.darker(globals(), RP.slim(bpy, q, 1500), tuple(.95 * c for c in RP.TINT["stone"]), "bed_", .45) for q in (LIB.load(k) for k in LT.STONES) if q)]      # rounded and tinted as in the river pictures; untouched they came out yellow and creased
 
     def floor(px, py):
         """(bed, water or None, on a ramp) where the river bed lies open, else None"""
@@ -251,7 +250,8 @@ def riverside(eye):
     def lay(L, px, py, z, size, what, sink=.3):
         me, lo, hi = L[rnd.randrange(len(L))]
         k = size / max(float(hi[0] - lo[0]), float(hi[1] - lo[1]))
-        P.setdefault(me.name, []).append(Matrix.Translation((px, py, z - (float(lo[2]) + sink * float(hi[2] - lo[2])) * k)) @ Matrix.Rotation(rnd.uniform(0, 6.283), 4, "Z") @ Matrix.Scale(k, 4)); n[what] = n.get(what, 0) + 1
+        h = k * min(1.0, (.05 + .33 * size) / (k * float(hi[2] - lo[2]))) if L is big else k      # flat rather than upright
+        P.setdefault(me.name, []).append(Matrix.Translation((px, py, z - (float(lo[2]) + sink * float(hi[2] - lo[2])) * h)) @ Matrix.Rotation(rnd.uniform(0, 6.283), 4, "Z") @ Matrix.Diagonal((k, k, h, 1))); n[what] = n.get(what, 0) + 1
 
     def spot(lo, hi, p=1.0):
         d, a = lo + (hi - lo) * rnd.random() ** p, a0 + rnd.uniform(-half, half)
@@ -273,7 +273,7 @@ def riverside(eye):
             if any(math.hypot(px - a, py - b) < .36 * (L_ + c) for i in (-1, 0, 1) for j in (-1, 0, 1) for a, b, c in cell.get((k[0] + i, k[1] + j), ())):
                 continue
             cell.setdefault(k, []).append((px, py, L_))
-        elif rnd.random() > .10 + .25 * (math.sin(.7 * px + 1.3) * math.sin(.6 * py) > .35) or q[1] is not None and .45 * L_ > q[1] - q[0] and rnd.random() > .05:      # on the bed in groups, nearly all of them under water
+        elif rnd.random() > .10 + .25 * (math.sin(.7 * px + 1.3) * math.sin(.6 * py) > .35) or q[1] is not None and .65 * (.05 + .33 * L_) > q[1] - q[0] and rnd.random() > .04:      # on the bed in groups, nearly all of them under water
             continue
         lay(big, px, py, q[0], L_, "stones on ramps" if q[2] else "stones", .35)
     had = []
