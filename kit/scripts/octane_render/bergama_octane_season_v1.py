@@ -49,7 +49,7 @@ TONES = {"long": {"btq_Tree_Olea": ("9EA08C", 1.0), "cgx_67": ("8C9E74", .9)}, "
 CROWN = .28                                                 # share of the height kept free of leaves below the crown of a plane tree, as on a pruned street tree: people and trunks stay visible
 # mean colour the material's own picture is brought to, written into a copy of the picture: the colour node of Octane stops at 1, so a factor above 1 (orbx_load, edit) changes nothing.
 # Set from the test pictures of 29 Dec, where a sunlit surface comes out about 1.5 times as bright as its picture
-EDIT = {"paving": "B1ADA8", "stones__paving": "B1ADA8", "stones__paving_2": "A39F9A", "stones__paving_3": "BAB6B1", "step": "C0BCB5", "stones__step": "C0BCB5", "in_timber": "A58A66", "out_roof": "BD9E78", "canopy_wood": "C4A882", "in_plaster": "D8D5CF", "river_sand": "8E897D"}
+EDIT = {"paving": "B1ADA8", "stones__paving": "B1ADA8", "stones__paving_2": "A39F9A", "stones__paving_3": "BAB6B1", "step": "C0BCB5", "stones__step": "C0BCB5", "in_timber": "A58A66", "out_roof": "BD9E78", "canopy_wood": "C4A882", "in_plaster": "D8D5CF", "river_sand": "47493C"}      # river_sand: dark wet river bed as in the edge blocks (31 Dec)
 # river since 29 Dec: the water of the river pictures (Aras 29 Dec on river_winter_sun_v12: "this watere looks pretty decent, the visibality changes according to the depth ig which how it should be"; on river_evening_sun_v1: "this is good"; here: "update the water")
 sys.path.insert(0, HERE)
 from bergama_river_piece_v1 import WATER as RIVER             # colour of the one water of all renders (Aras 31 Dec)
@@ -238,11 +238,11 @@ def river_bed(sc, lib):
         me.from_pydata([(a, y, c) for y in (0, 28) for a, c in zip(x, z)], [], [(i, i + 1, i + 1 + n, i + n) for i in range(n - 1)])
         me.materials.append(surf("river_sand", lib)); lay(me, "river_sand")
         bed = bpy.data.objects.new("site__riverbed", me); sc.collection.objects.link(bed)
-        box, many = (105.7, 140.4, .15, 27.85), 8
+        box, many = (105.7, 140.4, .15, 27.85), 16
     else:
         bed = next(o for o in sc.objects if o.name.startswith("site__quay_6"))
-        box, many = (2.35, 11.85, -11.85, 11.85), 9
-    models = [RP.darker(None, me, (.85, .86, .86)) for me in (lib.load(k) for k in LT.PEBBLES) if me]
+        box, many = (2.35, 11.85, -11.85, 11.85), 45
+    models = [RP.darker(None, me, (.56, .57, .55)) for me in (lib.load(k) for k in LT.PEBBLES) if me]
     from mathutils.bvhtree import BVHTree
     r, M = np.random.default_rng(31), bed.matrix_world.copy()
     floor = BVHTree.FromPolygons([M @ v.co for v in bed.data.vertices], [tuple(p.vertices) for p in bed.data.polygons])      # bed.ray_cast would recalculate the whole scene after every pebble
@@ -405,7 +405,7 @@ def water(sc):
             r = nt.nodes.new("OctaneRGBColor")
             r.a_value = tuple(x / 10.0 for x in c)
             nt.links.new(r.outputs[0], s.inputs[nm])
-        s.inputs["Density"].default_value, s.inputs["Invert absorption"].default_value = 10.0 * (.30 / max(J["depth"] if LONG else depth, .05) if fine else CLEAR), False      # look choice: the thin water of these scenes (15 cm) gets the colour of the 30 cm in the edge blocks
+        s.inputs["Density"].default_value, s.inputs["Invert absorption"].default_value = 10.0 * (float(np.clip(.60 / max(J["depth"] if LONG else depth, .05), 1, 4)) if fine else CLEAR), False      # look choice: the thin water of these scenes (15 cm) gets the colour of the 30 cm in the edge blocks
         nt.links.new(s.outputs[0], u.inputs["Medium"])
         out.append(m)
     cut = W_["mat"]("water_cut", "OctaneDiffuseMaterial")
