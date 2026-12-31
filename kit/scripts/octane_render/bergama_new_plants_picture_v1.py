@@ -1,19 +1,20 @@
 # -*- coding: utf-8 -*-
-"""Bergama: view river_winter with our own water and the new plants, stones and dead wood (bergama_new_plants_v1.py).  v1, 31 Dec 2026.  New file; runs the older scripts unchanged and writes under its own names.
-Run     blender.exe --background --python bergama_new_plants_picture_v1.py -- build|test [sky=<file .hdr>] [foam=old|<white_...npz of bergama_pro_particles_river_v1.py>]
-Then    python bergama_house_tone_v1.py river_winter plants_test like=sun_test        with a sky of its own: ... river_winter plantsky_test
+"""Bergama: river views (river_winter, river_test, river_evening, river_evening_high) with our own water and the new plants, stones and dead wood (bergama_new_plants_v1.py).  v1, 31 Dec 2026, all river views since the afternoon.  Runs the older scripts unchanged and writes under its own names.
+Run     blender.exe --background --python bergama_new_plants_picture_v1.py -- [view, else river_winter] build|test [sky=<file .hdr>] [foam=old|<white_...npz of bergama_pro_particles_river_v1.py>]
+Then    python bergama_house_tone_v1.py <view> plantsnofoam_test        with a sky of its own: ... river_winter plantsky_test
 Foam    none unless asked for (Aras 31 Dec);  foam=old: the older foam;  foam=<file>: spray, foam and bubbles of Pro Particles, set down on our water surface.  One foam particle = 16 bubbles of 1 to 6 mm, drawn out along the current of the solver
-Places  the soil pockets of the ramp from the site file; there the rushes replace the older reed models.  Stones and wood stand at the edge of three pockets: our choice, only for this test"""
+Places  the soil pockets of the ramp from the site file; there the rushes replace the older reed models.  Stones and wood stand at the edge of three pockets: our choice.  The normal day and the high-water day have the same pieces in the same places"""
 import os, sys, shutil
 _D9 = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _D9)
 _A9 = sys.argv[sys.argv.index("--") + 1:]
+_V9 = _A9.pop(0) if _A9[0].startswith("river_") else "river_winter"
 _MODE9, _SKY9 = _A9[0], next((q[4:] for q in _A9 if q[:4] == "sky="), None)
 _FOAM9 = next((q[5:] for q in _A9 if q[:5] == "foam="), "none")      # Aras 31 Dec: river pictures without foam
 if _FOAM9 == "old":
     _FOAM9 = None
 _TAG9 = "plantsky" if _SKY9 else "plantsnofoam" if _FOAM9 == "none" else "plantsfoam" if _FOAM9 else "plants"
-sys.argv = sys.argv[:1] + ["--", "river_winter", _MODE9, "sun"]
+sys.argv = sys.argv[:1] + ["--", _V9, _MODE9, "sun"]
 __file__ = os.path.join(_D9, "bergama_octane_river_test_v1.py")
 _S9 = open(__file__, encoding="utf-8").read()
 exec(compile(_S9[:_S9.index('\nif __name__ == "__main__":')], "bergama_octane_river_test_v1.py", "exec"), globals())
@@ -89,12 +90,26 @@ def white_water(r):
     log("white water: %s; used %d spray, %d foam, %d bubbles" % (os.path.basename(_FOAM9), *n))
 
 
-def _at(x, y, r=.45):
-    """height of the water around a place (middle value) and of the bed there"""
+def _up(x):
+    """number of the copy of the river that lies at x (evening views: the piece is repeated upstream) and its shift"""
+    n = max(0, math.ceil((-26 - x) / 52)) if EVENING else 0
+    return n, (-52.0 * n, 3.6 * (n - 1) if n else 0.0, RP.DROP * n)
+
+
+def _at(x, y, r=.45, dry=False):
+    """height of the water around a place (middle value; dry: None where there is none) and of the bed there"""
+    n, (a, b, c) = _up(x)
+    x, y = x - a, y - b
     i, j, n = int((x - RP.X0) / RP.DX), int((y - RP.Y0) / RP.DX), max(1, int(r / RP.DX))
     s = np.s_[max(0, j - n):j + n + 1, max(0, i - n):i + n + 1]
     w = _KEEP["h"][s] > .03
-    return (float(np.median(_KEEP["E"][s][w])) if w.any() else RP.LEVEL), float(np.percentile(_KEEP["Z"][s], 25))
+    return (float(np.median(_KEEP["E"][s][w])) + c if w.any() else None if dry else RP.LEVEL + c), float(np.percentile(_KEEP["Z"][s], 25)) + c
+
+
+def _high(x, y):
+    """height the pieces are set by: the water of the high-water day, 36 cm above the concrete of the ramp; on the level parts the water of the day"""
+    n, (a, _b, c) = _up(x)
+    return _at(x, y)[0] if RP.OVER or not RP.TOP < x - a < RP.FOOT else float(RP.concrete(x - a)) + .36 + c
 
 
 # around a pocket: s = metres to the right in the picture, t = metres towards the camera.  stones: model, s, t, length, top above the water, turn;  wood: model, root s t z, tip s t z (z above the water), thickness, roll
@@ -106,32 +121,45 @@ GROUPS = {0: {"stones": [("A", -1.05, .05, 1.35, .30, .4), ("D", 1.05, .30, .85,
               "wood": [("branch_b", (.0, 1.0, -.05), (.80, .50, .26), 1.0, .4)]}}
 
 
+# one more group in the shallow water of the evening views: place, which of the groups above
+FREE = {"river_evening": ((-23.3, 4.7), 0), "river_evening_high": ((14.8, 4.4), 1)}
+
+
 def green():
     """trees and lawn as before; the reeds in the pockets are the new rushes and sedges"""
     N, r = NP.New(BL["tree"], BL["pic"], log, V["sun"][0]), random.Random(8)
     P, pockets = BL["PUT"], F_["pockets"]
     a = math.atan2(AIM[1] - EYE[1], AIM[0] - EYE[0])
+    if EVENING:                                              # the pockets of the copies upstream too; only those before the eye and not under steps or quay
+        C = [(x - 52 * n, y + (3.6 * (n - 1) if n else 0), q) for n in (0, 1, 2) for x, y, q in pockets]
+        near_ = [q for q in C if abs((math.degrees(math.atan2(q[1] - EYE[1], q[0] - EYE[0]) - a) + 180) % 360 - 180) < 40]
+        pockets_ = [q for q in near_ if not top_at(q[0], q[1])[1].startswith(("SITE_step", "SITE_quay", "SITE_stones", "SITE_lawn", "SITE_wall", "SITE_ground"))]
+        log("soil pockets before the eye: %d of %d, %d of them free" % (len(near_), len(C), len(pockets_)))
+    else:
+        pockets_ = pockets
     R_, C_ = np.array([math.sin(a), -math.cos(a)]), -np.array([math.cos(a), math.sin(a)])      # to the right in the picture, towards the camera
-    near = sorted(pockets, key=lambda q: math.hypot(q[0] - EYE[0], q[1] - EYE[1]) if abs((math.degrees(math.atan2(q[1] - EYE[1], q[0] - EYE[0]) - a) + 180) % 360 - 180) < 36 else 1e3)
-    for k, G in GROUPS.items():
-        p = np.array(near[k][:2]); at = lambda s, t: p + s * R_ + t * C_
-        log("group %d at pocket %.1f %.1f, %.1f m from the eye" % (k, p[0], p[1], math.hypot(p[0] - EYE[0], p[1] - EYE[1])))
+    near = sorted(pockets_, key=lambda q: math.hypot(q[0] - EYE[0], q[1] - EYE[1]) if abs((math.degrees(math.atan2(q[1] - EYE[1], q[0] - EYE[0]) - a) + 180) % 360 - 180) < 36 else 1e3)
+    for p, G in [(near[k][:2], G) for k, G in GROUPS.items()] + [(p, GROUPS[k]) for v, (p, k) in FREE.items() if v == VIEW]:
+        p = np.array(p); at = lambda s, t: p + s * R_ + t * C_
+        log("group at %.1f %.1f, %.1f m from the eye" % (p[0], p[1], math.hypot(p[0] - EYE[0], p[1] - EYE[1])))
         for key, s, t, long, top, yaw in G["stones"]:
-            x, y = at(s, t); lev, bed_ = _at(x, y)
-            st = N.stone(key, x, y, long, top, lev, bed_ + .05, yaw)
-            N.moss(st, lev)
+            x, y = at(s, t); wet, bed_ = _at(x, y, dry=True); lev = _high(x, y)
+            st = N.stone(key, x, y, long, top, lev, bed_ + .05, yaw, -99 if wet is None else wet)
+            if wet is not None:                              # dry stones stay without moss
+                N.moss(st, wet)
             if long > 1:
                 N.fern(st, lev)
         for key, A, B, thick, roll in G["wood"]:
-            lev = _at(*at(*A[:2]))[0], _at(*at(*B[:2]))[0]
-            N.wood(key, (*at(*A[:2]), lev[0] + A[2]), (*at(*B[:2]), lev[1] + B[2]), thick, sum(lev) / 2, roll)
+            lev = _high(*at(*A[:2])), _high(*at(*B[:2])); wet = _at(*at(*A[:2]), dry=True)[0]
+            N.wood(key, (*at(*A[:2]), lev[0] + A[2]), (*at(*B[:2]), lev[1] + B[2]), thick, -99 if wet is None else sum(lev) / 2 if RP.OVER else wet, roll)
     n = {"rush": 0, "sedge": 0}
-    for x, y, rad in pockets:
+    for x, y, rad in pockets_:
         far = math.hypot(x - EYE[0], y - EYE[1])
         for kind, many, tall, out in (("rush", round(7 * rad * rad) + 3, (.72, .98), (0, .62)), ("sedge", round(12 * rad) + 3, (.72, .92), (.45, 1.0))):
             for _ in range(many):
                 w, d = r.uniform(0, 6.283), rad * r.uniform(*out)
-                px, py = x + d * math.cos(w), max(.15, y + d * math.sin(w))
+                px, py = x + d * math.cos(w), y + d * math.sin(w)
+                py = py if EVENING else max(.15, py)
                 key = r.choice([q for q in NP.PLANTS if q.startswith(kind)] if far < 30 else [kind + "_a"])
                 me = N.mesh(key); lo, hi = box_of(me)
                 s = r.uniform(*tall) / float(hi[2] - lo[2])
@@ -148,7 +176,7 @@ def green():
 
 def _sky(kind):
     """the chosen sky turned so that its sun stands where the lamp stands; light: without its sun; seen: with a soft bright spot"""
-    dst = os.path.join(ROOT, "cached", "bergama_octane", "house", "%s_%s_river_winter.exr" % (os.path.splitext(os.path.basename(_SKY9))[0], kind))
+    dst = os.path.join(ROOT, "cached", "bergama_octane", "house", "%s_%s_%s.exr" % (os.path.splitext(os.path.basename(_SKY9))[0], kind, VIEW))
     i = bpy.data.images.load(_SKY9); i.colorspace_settings.name = "Non-Color"
     w, h = i.size
     a = np.empty(w * h * 4, np.float32); i.pixels.foreach_get(a); a = a.reshape(h, w, 4)
@@ -174,11 +202,11 @@ if _SKY9:
 try:
     main()
     for g in SOCK if MODE != "build" else ():
-        shutil.copy2(os.path.join(OUT, "river_winter_sun_%s_%s.npy" % (MODE, g)), os.path.join(_HOUSE, "river_winter_%s_%s_%s.npy" % (_TAG9, MODE, g)))
+        shutil.copy2(os.path.join(OUT, "%s_sun_%s_%s.npy" % (VIEW, MODE, g)), os.path.join(_HOUSE, "%s_%s_%s_%s.npy" % (VIEW, _TAG9, MODE, g)))
 except Exception:
     import traceback
     log("FLAG stopped: " + traceback.format_exc())
 os.makedirs(OUT, exist_ok=True)
-open(os.path.join(OUT, "river_winter_%s.txt" % MODE), "w", encoding="utf-8").write("\n".join(LOG))
+open(os.path.join(OUT, "%s_%s.txt" % (VIEW, MODE)), "w", encoding="utf-8").write("\n".join(LOG))
 sys.stdout.flush()
 os._exit(0)                                                  # everything is saved; Blender sometimes hangs when it closes after an Octane render
