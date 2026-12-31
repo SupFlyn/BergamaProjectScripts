@@ -15,6 +15,7 @@ import bpy, bmesh, random, re
 from mathutils import Matrix
 import bergama_water_streaks_v1 as MARK
 import bergama_water_current_v1 as CU
+import bergama_river_piece_v1 as RP
 import bergama_library_table_v1 as LT
 import bergama_octane_library_v1 as LL
 import bergama_orbx_v1 as OX
@@ -30,20 +31,20 @@ VIEW["shore2"] = (.43, .62, .36, .36, 3840, 500)
 VIEW["edge2"] = (.36, .64, .20, .20, 5760, 500)
 VIEW["close"] = (.62, .70, .36, .36, 3840, 300)         # lawn seats: grass, edge, open water, a piece of the cut
 RECIPE = dict(
-    swallow=(1.65, .85, 1.00), scatter=(.035, .050, .051),       # light in the water per metre (red, green, blue): swallowed, scattered back; the same at every depth
+    swallow=RP.WATER["swallow"], scatter=RP.WATER["scatter"],       # light in the water per metre (red, green, blue): swallowed, scattered back; the same at every depth
     bed="84735E", bed_m=5.0,                                           # mean colour of the gravel inside the .orbx and width of its picture in metres (stones of about 25 mm); the water makes it darker and greener
-    lift=(1.20, 1.30, 1.40),                                   # factor on the finished bed colour (red, green, blue), may be above 1: at 84735E the bed stayed so dark that the water looked like mud (quay test, 29 Dec)
+    lift=(.60, .66, .60),                                   # factor on the finished bed colour (red, green, blue), may be above 1: at 84735E the bed stayed so dark that the water looked like mud (quay test, 29 Dec)
     speed=.80,                                              # middle of the current, metres a second: sets the waves behind stones; look choice
     mounds=.04,                                             # the bed rises in soft banks by up to this, metres: light and dark water
     net=.60,                                                # light net of the sun on the bed: darkest share taken off
     strip=(.40, 1.10),                                      # stony strip between water and grass, metres
-    pebbles=(16, 170), cobbles=(2.0, 22.0), rocks=48,           # stones per square metre far from and at the edge;  rocks 26 to 68 cm long, partly buried, that break the surface, whole block
-    sim=.35, calm=.03,                                      # share of the simulated waves, their short ripples blurred over this many metres
+    pebbles=(110, 190), cobbles=(14.0, 26.0), rocks=48,           # stones per square metre far from and at the edge;  rocks 26 to 68 cm long, partly buried, that break the surface, whole block
+    wind=1.0,                                               # share of the wind waves that all renders have in common
     foam=0.0,                                               # cover of the thin broken lines behind rocks
     wet=((.04, .20), (.08, .20), (.14, .18)))               # wet line in three layers: height above the water, cover
 RECIPE.update(json.loads(os.environ.get("BGA_WATER", "{}")))
 WET = RECIPE["wet"]
-INDEX = 1.36                            # real water 1.333; a little more, so the bank mirrors as clearly as in photos from lower down (look choice)
+INDEX = RP.WATER["index"]                            # as in every other render
 GLINT = (51.0, 53.0, 60.0)              # bright ring in the mirror sky, seen only by the steepest crests: few small sun glints (look choice)
 S = 24.0
 B_HARD = KEY.startswith(("c1_", "j_", "i2_", "g_", "b1_", "d2_"))      # straight walls and steps: no plants over the water
@@ -505,9 +506,7 @@ def main2():
     sp = np.clip(sp, .75, 1.3)                              # slack water near the bank would show no wave at all (trial of 31 Dec: 3 mm)
     stand = CU.standing(dry.astype(np.float32), 28.0, (fx, fy), sp, RECIPE["speed"])
     log("waves around stones: highest %.1f cm, current %.2f %.2f" % (100 * np.abs(stand[dry < .1]).max(), fx, fy))
-    gust = .55 + .60 * CU.up(sst(-1.2, 1.4, CU.noise(9, 3.0, 9.0, 28.0, 512)).astype(np.float32), 2048)      # light wind in patches, calm water between
-    h = pick(blur(h.astype(np.float32), RECIPE["calm"] / .0175), XW, YW)
-    h = RECIPE["sim"] * gust * (.85 * h + .50 * h[:, ::-1]) + stand      # a second, weaker train of the same waves from the other side: crests cross and break up, no parallel strokes
+    h = RECIPE["wind"] * RP.open_water((2048, 2048), 28 / 2048, (fx, fy)) + stand      # the same wind waves as in every other render
     e_ = (np.arange(2400) + .5) / 100 - 12
     EX, EY = np.meshgrid(e_, e_)
     light = CU.caustic(pick(h, EX, EY), np.clip(-CU.up(Z.astype(np.float32), 2400), .04, .5), json.load(open(os.path.join(ROOT, "cached", "edge_blocks", KEY, "scene.json"), encoding="utf-8"))["sun"]["to_sun_local"], 24.0, 2048)

@@ -51,8 +51,8 @@ CROWN = .28                                                 # share of the heigh
 # Set from the test pictures of 29 Dec, where a sunlit surface comes out about 1.5 times as bright as its picture
 EDIT = {"paving": "B1ADA8", "stones__paving": "B1ADA8", "stones__paving_2": "A39F9A", "stones__paving_3": "BAB6B1", "step": "C0BCB5", "stones__step": "C0BCB5", "in_timber": "A58A66", "out_roof": "BD9E78", "canopy_wood": "C4A882", "in_plaster": "D8D5CF", "river_sand": "8E897D"}
 # river since 29 Dec: the water of the river pictures (Aras 29 Dec on river_winter_sun_v12: "this watere looks pretty decent, the visibality changes according to the depth ig which how it should be"; on river_evening_sun_v1: "this is good"; here: "update the water")
-RIVER = {"swallow": (1.65, .85, 1.00), "scatter": (.035, .050, .051)}      # per metre, halfway between grey-green and blue-green (Aras on the card, 29 Dec), as in the edge blocks
-CURRENT = .06                                               # metres a second for the faint streaks of the flow; our choice
+sys.path.insert(0, HERE)
+from bergama_river_piece_v1 import WATER as RIVER             # colour of the one water of all renders (Aras 31 Dec)
 DEEP = (122.6, .45)                                         # long section: near the middle of the river, between the people in the water, deep line 4 m wide and .45 m lower, sides 1:2 (Aras 28 Dec: "Deep line in the middle"); the season blocks end before it
 MATS = {}
 
@@ -265,12 +265,9 @@ def river_bed(sc, lib):
 
 
 def river_waves(across, length, deep):
-    """height of the water in metres on 2.5 cm squares, rows along the river towards +y: wind ripples in gusts and faint streaks of the current, as in the river pictures; the current runs towards -y"""
+    """height of the water in metres on 2.5 cm squares, rows along the river towards +y: the wind waves that all renders have in common; the current runs towards -y"""
     import bergama_river_piece_v1 as RP
-    RP.OVER, RP.LEVEL, RP.WINDY = 0.0, deep, 1.0              # small ripples only (Aras 29 Dec on stronger ones: "isnt this too wavy ?")
-    RP.NX, RP.NY = round(length / RP.DX), round(across / RP.DX)
-    h = np.full((RP.NY, RP.NX), deep, np.float32)
-    e = RP.ripples(h, np.full_like(h, CURRENT), np.zeros_like(h))
+    e = RP.open_water((round(across / RP.DX), round(length / RP.DX)), RP.DX)
     log("river waves: %.0f x %.0f m, highest %.1f cm" % (across, length, 100 * np.abs(e).max()))
     return e.T[::-1].astype(np.float64)
 

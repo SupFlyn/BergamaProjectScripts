@@ -38,7 +38,7 @@ def deep_line(winter=False, cut=False, whole=False):
         gy = Y0 + (np.arange(NY) + .5) * DX
         SIM = slice(0, 1800) if winter else slice(900, 1180), slice(480, 1680)
     for k in ("tone", "all"):
-        LOOK[k].update(swallow=(1.30, .86, 1.08), scatter=(.034, .044, .042))      # per metre; lighter than for 15 cm, so the floor of the deep line still shows
+        LOOK[k].update(swallow=WATER["swallow"], scatter=WATER["scatter"])      # per metre; lighter than for 15 cm, so the floor of the deep line still shows
 
 
 def dig(x, y):
@@ -406,6 +406,27 @@ def waves(seed, lo, hi, to=WIND, focus=3.0, shape=None, d=DX):
     return (z / math.sqrt((x * x + y * y).mean())).astype(np.float32)
 
 
+# ONE WATER FOR EVERY RENDER.  Aras 31 Dec 2026: "update all waters to be created in the same way so renders looks a like troughout the every single render"
+WATER = dict(swallow=(1.30, .86, 1.08), scatter=(.034, .044, .042), index=1.333)      # light swallowed and scattered back per metre, red green blue; the river picture Aras accepted on 31 Dec
+
+
+def wind_relief(shape=None, d=DX, to=WIND, seed=20):
+    """light wind on the water, height in metres: waves of one direction in gusts, smooth water between"""
+    gust = min(.10 * WINDY ** 2, .5) + .90 * sst(-.25, 1.25, noise(seed + 3, 2.4, shape, d, 1.6) + .35 * noise(seed + 7, .7, shape, d, 1.6))
+    return WINDY * (.060 * waves(seed, .075, .32, to, shape=shape, d=d) * gust + .014 * waves(seed + 2, .45, 1.3, to, focus=1.5, shape=shape, d=d))
+
+
+def open_water(shape, d, flow=(1.0, 0.0), solid=None, speed=None, mean=.80, seed=20):
+    """surface of open river water where no flow simulation runs, height in metres, rows along y.  No Blender needed.
+    shape, d: rows and columns, size of a cell;  flow: direction of the current (x, y);  solid: share of each cell that is stone 0 to 1, square field, or None: then no waves behind stones;  speed: map of the speed, middle 1;  mean: metres a second (look choice)"""
+    e = wind_relief(shape, d, math.degrees(math.atan2(flow[1], flow[0])) + WIND, seed)
+    if solid is not None and np.any(solid):
+        import bergama_water_current_v1 as CU
+        k = math.hypot(*flow)
+        e = e + CU.standing(np.asarray(solid, np.float32), shape[0] * d, (flow[0] / k, flow[1] / k), np.ones(shape, np.float32) if speed is None else speed, mean)
+    return e.astype(np.float32)
+
+
 def along(a, u, v, n=14):
     """the field a smeared along the calculated current, n cells each way: streaks that bend with the water"""
     y0, x0 = np.mgrid[0:NY, 0:NX].astype(np.float32)
@@ -429,8 +450,7 @@ def ripples(h, u, v, seed=20, calm_=1.0, quick_=1.0, stir=1.0):
     def steep(a, s):
         y, x = np.gradient(a, DX)
         return a * s / math.sqrt((x * x + y * y).mean())
-    gust = min(.10 * WINDY ** 2, .5) + .90 * sst(-.25, 1.25, noise(seed + 3, 2.4, stretch=1.6) + .35 * noise(seed + 7, .7, stretch=1.6))
-    wind = WINDY * (.060 * waves(seed, .075, .32) * gust + .014 * waves(seed + 2, .45, 1.3, focus=1.5))
+    wind = wind_relief(seed=seed)
     uf, vf = soft(u, 6), soft(v, 6)
     us, vs = swirl(uf, vf)
     streak = steep(along(noise(seed + 8, .05), us, vs, 22), .055)
