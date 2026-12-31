@@ -38,7 +38,7 @@ for g in (np.maximum, np.minimum):                          # 5 x 5 pixels, plai
         c = g.reduce([np.take(e, range(j, j + c.shape[x]), x) for j in range(5)])
 m = np.maximum(m, c[..., None])        # moss and leaves on the new stones left small holes in the mask
 L = os.path.join(T.OUT, KEY + "_final.npy")
-if MODE.endswith(("full", "small")):
+if MODE.endswith(("full", "small", "tiny", "check")):
     b = np.load(L).astype(np.float64)
     a = b * (1 - m) + a * m
 A = os.path.join(W, "%s_%s_ao.npy" % (KEY, MODE))
@@ -55,9 +55,9 @@ al = np.clip(a[..., 3:], 0, 1)
 raw = a[..., :3] + (1 - al) * B["light"]["white"] * 1.2
 U.LE = 0.9
 p = U.picture(raw * 1.2, B["light"]["ev"], B["look"]["wb"] + B["white"], B["grade"], 1920, 0.0, 0.0)
-bg = p[:12, :12].mean((0, 1)) if MODE.split("-")[1] in ("full", "small") else np.array([.93] * 3)
+bg = p[:12, :12].mean((0, 1)) if MODE.split("-")[1] in ("full", "small", "tiny", "check") else np.array([.93] * 3)
 w = np.clip(((p - bg).min(2) * 255 + 14) / 12, 0, 1)
-w = (w * w * (3 - 2 * w))[..., None] * (1 - al if MODE.split("-")[1] not in ("full", "small") else 1)
+w = (w * w * (3 - 2 * w))[..., None] * (1 - al if MODE.split("-")[1] not in ("full", "small", "tiny", "check") else 1)
 p = np.where(w > 0.999, 1.0, np.clip(p + (1 - bg) * w, 0, 1))
 o = os.path.join(W, "%s_%s.png" % (KEY, MODE))
 Image.fromarray((p * 255 + 0.5).astype(np.uint8)).save(o)
