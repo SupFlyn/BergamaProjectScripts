@@ -427,6 +427,31 @@ def open_water(shape, d, flow=(1.0, 0.0), solid=None, speed=None, mean=.80, seed
     return e.astype(np.float32)
 
 
+def river_sheet(lev, at, flow, aim, most=110000):
+    """open_water() as a mesh for a place of the site file.  lev: level per square (nan = no water), at: middle x, y and size of a square;  aim: direction of the camera, radians.  Squares a third as large near the camera, inside the picture (at most 9 x `most`) -> (points, faces of four)"""
+    M, (cx, cy, D) = len(lev), at
+    d, N = D / 3, 3 * M + 1
+    wave = open_water((N, N), d, flow=tuple(flow))
+    y, x = np.mgrid[0:M, 0:M]; x, y = (x + .5 - M / 2) * D, (y + .5 - M / 2) * D
+    has, far = ~np.isnan(lev), np.hypot(x, y)
+    seen = has & (np.abs((np.arctan2(y, x) - aim + math.pi) % (2 * math.pi) - math.pi) < .85)
+    r = np.sort(far[seen])[min(seen.sum(), most) - 1] if seen.any() else 0
+    V, F, n = [], [], 0
+    for step, on, w in ((1, seen & (far <= r), wave), (3, has & ~(seen & (far <= r)), soft(wave, 1.5))):
+        j, i = np.nonzero(on)
+        if not len(j):
+            continue
+        z, j, i = lev[j, i], 3 * j, 3 * i
+        if step == 1:
+            o = np.array([(a, b) for a in range(3) for b in range(3)])
+            j, i, z = (j[:, None] + o[:, 0]).ravel(), (i[:, None] + o[:, 1]).ravel(), np.repeat(z, 9)
+        q = j * N + i
+        use, f = np.unique(np.stack([q, q + 1 * step, q + step * N + step, q + step * N], 1), return_inverse=True); f = f.reshape(-1, 4)
+        h = np.zeros(len(use), np.float32); h[f.ravel()] = np.repeat(z, 4)
+        V.append(np.stack([cx + (use % N - N / 2 + .5) * d, cy + (use // N - N / 2 + .5) * d, h + w.ravel()[use]], 1)); F.append(f + n); n += len(use)
+    return np.concatenate(V).astype(np.float32), np.concatenate(F).astype(np.int32)
+
+
 def along(a, u, v, n=14):
     """the field a smeared along the calculated current, n cells each way: streaks that bend with the water"""
     y0, x0 = np.mgrid[0:NY, 0:NX].astype(np.float32)

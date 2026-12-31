@@ -72,8 +72,17 @@ def outer_walls(J):
 def around():
     """ground, canopy, seats, old town of the pack; pavers near the camera are single blocks"""
     Z, n = np.load(os.path.join(PACK, "outdoor_%s.npz" % V["pack"])), 0
-    for k in sorted(q[:-3] for q in Z.files if q.endswith("__v")):
-        v, t = Z[k + "__v"], Z[k + "__t"]
+    w = os.path.join(PACK, "outdoor_%s_water.npz" % V["pack"])
+    for k in sorted({q[:-3] for q in Z.files if q.endswith("__v")} | ({"water"} if os.path.isfile(w) else set())):
+        v, t = (Z[k + "__v"], Z[k + "__t"]) if k + "__v" in Z.files else (None, None)
+        if k == "water":
+            if os.path.isfile(w):                            # the one water of all renders (Aras 31 Dec: "update all waters to be created in the same way")
+                import bergama_river_piece_v1 as RP
+                w = np.load(w); v, t = RP.river_sheet(w["lev"], w["at"], w["flow"], math.atan2(V["cam"][4] - V["cam"][1], V["cam"][3] - V["cam"][0]))
+                t = np.concatenate([t[:, [0, 1, 2]], t[:, [0, 2, 3]]])
+                log("water sheet: %d faces, flow %s" % (len(t), w["flow"].round(2).tolist()))
+            else:
+                log("FLAG older water: %s missing" % w)
         me = bpy.data.meshes.new("SITE_" + k)
         me.vertices.add(len(v)); me.vertices.foreach_set("co", v.ravel())
         me.loops.add(t.size); me.loops.foreach_set("vertex_index", t.ravel())
@@ -89,7 +98,7 @@ def around():
             SW = []
             m, _node = RP.water_material(globals(), SW)
             for f in SW:
-                f(dict(swallow=(1.30, .86, 1.08), scatter=(.034, .044, .042)))      # the river colour Aras liked on 29 Dec
+                f(RP.WATER)
             for name in ("UV1", "UV2"):
                 me.uv_layers.new(name=name).data.foreach_set("uv", (v[t.ravel()][:, :2] / 2.0).astype(np.float32).ravel())
             me.polygons.foreach_set("use_smooth", np.ones(len(t), bool)); me.attributes.remove(me.attributes["sharp_face"]) if "sharp_face" in me.attributes else None
@@ -188,22 +197,56 @@ def riverside(eye):
         return
     tree = lambda me: BVHTree.FromPolygons([v.co[:] for v in me.vertices], [p.vertices[:] for p in me.polygons])
     sea, bed, lawn = tree(part["water"]), tree(part["riverbed"]), tree(part["lawn"])
-    far_ = tree(part["river"]) if "river" in part else sea        # flat water beyond the sheet with waves
-    solid = [tree(me) for k, me in part.items() if re.fullmatch("lawn|ground|step|quay|wall|pavers|cycle|asphalt|oldstone|kerb", k)]
     down = lambda t, x, y, z=60.0: t.ray_cast(Vector((x, y, z)), Vector((0, 0, -1)), 150)[0]
-    NP.TONE["stone"] = ("8F8775", .90, 1.0)                  # dry tops as pale as the other stones
-    N, rnd, P, n = NP.New(BL["tree"], BL["pic"], log, V["sun"][0]), random.Random(VIEW + "river"), BL["PUT"], {}
+    import bergama_river_piece_v1 as RP
     x, y, _z, tx, ty = V["cam"]
+    ramp = None
+    if "oldstone" in part:                                   # the stone ramps of the site file are plain slabs 5 cm above the water: 15 cm lower, so that single stones carry the picture and water runs between them
+        me = part["oldstone"]
+        low = [p for p in me.polygons if p.normal.z > .9 and (b := down(bed, *p.center[:2])) is not None and .02 < p.center.z - b.z < .6]
+        if low:
+            v = [q.co[:] for q in me.vertices]
+            ramp = BVHTree.FromPolygons([(q[0], q[1], q[2] - .15) for q in v], [p.vertices[:] for p in low])
+            keep = {p.index for p in low}
+            part["walls"] = bpy.data.meshes.new("walls"); part["walls"].from_pydata(v, [], [p.vertices[:] for p in me.polygons if p.index not in keep])
+            for i in {i for p in low for i in p.vertices}:
+                me.vertices[i].co.z -= .15
+            me.update(); del part["oldstone"]
+    D_, N_ = .2, 700                                         # the bed near the camera as a fine sheet with rounded edges: the straight edge of the deep line looked drawn
+    H = np.full((N_, N_), np.nan, np.float32)
+    X_, Y_ = x + (np.arange(N_) - N_ / 2) * D_, y + (np.arange(N_) - N_ / 2) * D_
+    for j in range(N_):
+        for i in range(N_):
+            q = bed.ray_cast(Vector((X_[i], Y_[j], 60)), Vector((0, 0, -1)), 150)[0]
+            if q is not None:
+                H[j, i] = q.z
+    on = ~np.isnan(H); h = np.where(on, H, 0); w_ = RP.soft(on.astype(np.float32), 3)
+    h = np.where(on, RP.soft(h, 3) / np.maximum(w_, 1e-3), 0) + .03 * RP.noise(71, 1.6, (N_, N_), D_) + .015 * RP.noise(72, .6, (N_, N_), D_)
+    j, i = np.nonzero(on[:-1, :-1] & on[1:, :-1] & on[:-1, 1:] & on[1:, 1:])
+    if len(j):
+        q = j * N_ + i; use, F = np.unique(np.stack([q, q + 1, q + N_ + 1, q + N_], 1), return_inverse=True); F = F.reshape(-1, 4)
+        co = np.stack([X_[use % N_], Y_[use // N_], h.ravel()[use]], 1)
+        old = bpy.data.objects["SITE_riverbed"]; old.location.z -= .4
+        me = bpy.data.meshes.new("bed_near"); me.from_pydata(co.tolist(), [], F.tolist()); me.polygons.foreach_set("use_smooth", np.ones(len(F), bool))
+        o = bpy.data.objects.new("RIVERBED_near", me); bpy.context.scene.collection.objects.link(o)
+        dress(o, "riverbed"); bed = tree(me)
+    far_ = tree(part["river"]) if "river" in part else sea        # flat water beyond the sheet with waves
+    solid = [tree(me) for k, me in part.items() if re.fullmatch("lawn|step|quay|wall|walls|pavers|cycle|asphalt|oldstone|kerb", k)]
+    NP.TONE["stone"] = ("8F8775", .90, 1.0, .4)                  # dry tops as pale as the other stones
+    N, rnd, P, n = NP.New(BL["tree"], BL["pic"], log, V["sun"][0]), random.Random(VIEW + "river"), BL["PUT"], {}
     a0, half = math.atan2(ty - y, tx - x), math.atan(18 / V["lens"]) + .06
-    small, big = ([(me, *box_of(me)) for me in (LIB.load(k) for k in L) if me] for L in (LT.PEBBLES, LT.STONES))
+    small = [(me, *box_of(me)) for me in (LIB.load(k) for k in LT.PEBBLES) if me]
+    N.load(list(NP.STONES.values()), "MB")                   # the sandstones of the older library came out yellow and creased here
+    big = [(me, *box_of(me)) for me in (NP.build("new_rock_" + k, *N.raw[NP.STONES[k]], [N.material("stone")]) for k in "ABCDE" if NP.STONES[k] in N.raw)]
 
     def floor(px, py):
-        """(bed, water or None) where the river bed lies open, else None"""
-        b = down(bed, px, py)
+        """(bed, water or None, on a ramp) where the river bed lies open, else None"""
+        r = down(ramp, px, py) if ramp else None
+        b = r or down(bed, px, py)
         if b is None or any((q := t.ray_cast(b + Vector((0, 0, .02)), Vector((0, 0, 1)), 30)[0]) is not None for t in solid):
             return None
         w = down(sea, px, py) or down(far_, px, py)
-        return b.z, w.z if w is not None and w.z > b.z else None
+        return b.z, w.z if w is not None and w.z > b.z else None, r is not None
 
     def lay(L, px, py, z, size, what, sink=.3):
         me, lo, hi = L[rnd.randrange(len(L))]
@@ -218,18 +261,28 @@ def riverside(eye):
         q = floor(px, py)
         if q:
             lay(small, px, py, q[0], rnd.uniform(.05, .13) * (1 + d / 40), "pebbles")
-    for _ in range(14000):
-        px, py, d = spot(3, 75, .8)
+    cell = {}
+    for _ in range(70000):
+        px, py, d = spot(3, 90, .7)
         q = floor(px, py)
-        if q and (q[1] is None or rnd.random() < .22 + .4 * (math.sin(.7 * px + 1.3) * math.sin(.6 * py) > .35)):      # dry ramps are packed with stones, the bed carries groups
-            lay(big, px, py, q[0], rnd.triangular(.18, .60, .28), "stones", .35)
+        if not q:
+            continue
+        L_ = rnd.triangular(.25, .75, .40) if q[2] else rnd.triangular(.15, .50, .24)
+        if q[2]:                                             # ramps: packed, side by side
+            k = int(px // .6), int(py // .6)
+            if any(math.hypot(px - a, py - b) < .36 * (L_ + c) for i in (-1, 0, 1) for j in (-1, 0, 1) for a, b, c in cell.get((k[0] + i, k[1] + j), ())):
+                continue
+            cell.setdefault(k, []).append((px, py, L_))
+        elif rnd.random() > .10 + .25 * (math.sin(.7 * px + 1.3) * math.sin(.6 * py) > .35) or q[1] is not None and .45 * L_ > q[1] - q[0] and rnd.random() > .05:      # on the bed in groups, nearly all of them under water
+            continue
+        lay(big, px, py, q[0], L_, "stones on ramps" if q[2] else "stones", .35)
     had = []
     for _ in range(4000):                                    # new stones: they stand in shallow water, tops 5 to 25 cm above it
         if len(had) == 14:
             break
         px, py, d = spot(7, 45)
         q = floor(px, py)
-        if not q or q[1] is None or not .08 < q[1] - q[0] < .30 or any(math.hypot(px - u, py - w) < .75 for u, w in had) or had and len(had) % 4 and min(math.hypot(px - u, py - w) for u, w in had[-(len(had) % 4):]) > 2.2:      # groups of four
+        if not q or q[2] or q[1] is None or not .08 < q[1] - q[0] < .30 or any(math.hypot(px - u, py - w) < .75 for u, w in had) or had and len(had) % 4 and min(math.hypot(px - u, py - w) for u, w in had[-(len(had) % 4):]) > 2.2:      # groups of four
             continue
         L_ = (1.15, .70, .50, .42)[len(had) % 4]
         st = N.stone("ADEC"[len(had) % 4], px, py, L_, .24 * L_, q[1], q[0] + .05, rnd.uniform(0, 6.283))
@@ -331,7 +384,7 @@ def effects(sc):
     go = [(o, (math.cos(math.radians(f)), math.sin(math.radians(f)), 0), 1.2) for o, f, k in WALK if k.startswith("hg_")]      # the hg people of the outdoor pictures walk, the job people stand
     E = {"noise": [dict(names="in_lawn", size=5.0, colour=.10), dict(names="Paver|Travertine|Asphalt|Greige|Tan_Smooth|Plaster", size=4.0, colour=.05, rough=.06)],
          "air": dict(mode="outdoor", per_m=V.get("haze", .0006), radius=350.0),
-         "specks": dict(number=300, size=(.003, .006), distance=(3.0, 14.0), sun=(math.sin(a) * math.cos(el), math.cos(a) * math.cos(el), math.sin(el)))}
+         "specks": dict(number=300, size=(.0008, .002), distance=(3.0, 14.0), sun=(math.sin(a) * math.cos(el), math.cos(a) * math.cos(el), math.sin(el)))}
     if go:
         E["blur"] = dict(shutter=1 / 125, objects=go)
     FX.apply(sc, E, log)
@@ -403,3 +456,5 @@ if __name__ == "__main__":
     finally:
         os.makedirs(OUT, exist_ok=True)
         open(os.path.join(OUT, "%s_%s.txt" % (VIEW, MODE)), "w", encoding="utf-8").write("\n".join(LOG))
+        sys.stdout.flush()
+        os._exit(0)                                          # everything is saved; Blender sometimes hangs when it closes after an Octane render

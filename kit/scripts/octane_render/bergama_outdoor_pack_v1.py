@@ -323,24 +323,22 @@ if WHOLE and V["river"]:
     n_ = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); m = v[t].mean(1)
     a_ = np.hypot(m[:, 0] - cx, m[:, 1] - cy)
     top = (a_ < 75) & (n_[:, 2] > .5 * np.linalg.norm(n_, axis=1))
-    D_, N_ = .08, 1900
-    wave = .040 * RP.waves(20, .25, 1.0, shape=(N_, N_), d=D_) + .012 * RP.waves(22, .9, 2.6, focus=1.5, shape=(N_, N_), d=D_)
-    I_, J_ = np.meshgrid(np.arange(N_), np.arange(N_)); gX, gY = cx + (I_ - N_ / 2) * D_, cy + (J_ - N_ / 2) * D_
-    hold = np.zeros((N_ - 1, N_ - 1), bool); lev = np.zeros((N_, N_))
-    for z_ in np.unique(m[top][:, 2].round(2)):
-        k_ = top & (np.abs(m[:, 2] - z_) < .006)
-        g = unary_union([Polygon(v[q][:, :2]).buffer(.02) for q in t[k_]]).buffer(.06)
-        shapely.prepare(g)
-        on = shapely.contains_xy(g, gX[:-1, :-1] + D_ / 2, gY[:-1, :-1] + D_ / 2) & (np.hypot(gX[:-1, :-1] - cx, gY[:-1, :-1] - cy) < 70)
-        for a, b in ((0, 0), (0, 1), (1, 0), (1, 1)):
-            lev[a:N_ - 1 + a, b:N_ - 1 + b][on] = z_
-        hold |= on
-    j, i = np.nonzero(hold); q = j * N_ + i
-    if len(q):
-        use, F_ = np.unique(np.stack([q, q + 1, q + N_ + 1, q + N_], 1), return_inverse=True); F_ = F_.reshape(-1, 4)
-        V["water"].append(np.stack([gX.ravel()[use], gY.ravel()[use], (lev + wave).ravel()[use]], 1)); T["water"].append(np.concatenate([F_[:, [0, 1, 2]], F_[:, [0, 2, 3]]]))
+    # the direction of the river and its level; the surface is the one water of all renders (31 Dec)
+    c_ = m[top][:, :2] - m[top][:, :2].mean(0); w_ = np.linalg.norm(n_[top], axis=1)
+    ax = np.linalg.eigh((c_ * w_[:, None]).T @ c_)[1][:, 1]
+    if np.sum(w_ * (c_ @ ax) * (m[top][:, 2] - np.average(m[top][:, 2], weights=w_))) > 0:      # the river runs towards the lower water
+        ax = -ax
+    lv = {z_: unary_union([Polygon(v[q][:, :2]).buffer(.02) for q in t[top & (np.abs(m[:, 2] - z_) < .006)]]).buffer(.06) for z_ in np.unique(m[top][:, 2].round(2))}
+    M_, D_ = 1866, .075                                      # level of the water in squares of 7.5 cm; the waves are made in the picture script (RP.river_sheet)
+    J_, I_ = np.mgrid[0:M_, 0:M_]; bx, by = cx + (I_ + .5 - M_ / 2) * D_, cy + (J_ + .5 - M_ / 2) * D_
+    far = np.hypot(bx - cx, by - cy); lev = np.full((M_, M_), np.nan, np.float32)
+    for z_, g in lv.items():
+        shapely.prepare(g); k_ = far < 70; k_[k_] = shapely.contains_xy(g, bx[k_], by[k_]); lev[k_] = z_
+    if not np.isnan(lev).all():
         V["river"], T["river"] = [v], [t[~(top & (a_ < 62))]]
-        print("water sheet: %d squares of 8 cm" % len(q))
+        os.makedirs(OUT, exist_ok=True)
+        np.savez_compressed(os.path.join(OUT, "outdoor_%s_water.npz" % KEY), lev=lev, at=np.array([cx, cy, D_]), flow=ax)
+        print("water: %d squares, runs towards %.2f %.2f" % ((~np.isnan(lev)).sum(), *ax))
 
 # 3 the old town
 gone = {q[k] for n_ in (24, 25) for q in json.load(open(F + "rebuild_guide_2026-12-25/CONTEXT_%d.json" % n_))["delete"] for k in ("id", "g", "guid") if q.get(k)}
