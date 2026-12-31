@@ -21,6 +21,8 @@ import bergama_octane_library_v1 as LL
 import bergama_orbx_v1 as OX
 ARG = sys.argv[sys.argv.index("--") + 1:][:2]
 OPEN = "open" in sys.argv               # third word "open": one more light pass, the sky mirrored in the water without deck and walls; the picture mixes half of it into dark mirrored places
+PART = next((q for q in sys.argv if re.fullmatch(r"\dof\d", q)), "")      # word "1of2": only this upright strip of the picture, 64 pixels over the seam; bergama_water_tone_v2.py joins them (BGA_STRIPS=2)
+OOC = "ooc" in sys.argv                 # pictures of the surfaces may lie in normal memory
 sys.argv = sys.argv[:sys.argv.index("--") + 1] + [ARG[0], "V6-full"]
 _t = open(os.path.join(HERE, "bergama_octane_water_v1.py"), encoding="utf-8").read()
 __file__ = os.path.join(HERE, "bergama_octane_water_v1.py")
@@ -50,6 +52,7 @@ RECIPE = dict(
 RECIPE.update(pebbles=(20, 150), cobbles=(1.0, 20.0), size=(.04, .16, .16, .45), deep=.6, wind=.8, calm=.03, scatter=(.14, .18, .20), swallow=(1.3, .85, .80))      # after e2_calc_9 beside the picture of 27 Dec: bed clear at the bank only, grey-blue further out, crisper waves
 RECIPE.update(boulders=0.0, boulder=(.45, 1.10), swell=0.0, cloud=16, uneven=False)
 RECIPE.update(scatter=RP.WATER["scatter"], swallow=RP.WATER["swallow"], deep=.30, lift=(.62, .64, .56), pebbles=(70, 150), cobbles=(7.0, 20.0), size=(.05, .16, .18, .50), boulders=.45, wind=.8, calm=.05, swell=.03, cloud=7, uneven=True)      # Aras 31 Dec 16:26 on calc_9: "Those look like older water".  Clear water of the river picture he praised: 4 times less scattered light, half the density, a bright bed of gravel, stones and big mossy stones to the far edge, long soft waves in place of even ripples, clouds with edges in the mirror
+RECIPE.update(dense=0.0)                                    # more plants on soil and bank (share of those that are there), more rushes, dry stones and rocks (Aras 31 Dec 17:33: "make the scenes more detailed")
 RECIPE.update(rounded=True, earth=(.45, .43, .46))          # the bank of 27 Dec that Aras called good: rounded boulders, dark brown soil (factor on the sandy ground picture; None = off)
 RECIPE.update(json.loads(os.environ.get("BGA_WATER", "{}")))
 if RECIPE["rounded"]:                                       # the library's round river stones and its granite as boulders, in place of the sharp yellow sandstone
@@ -353,13 +356,75 @@ def thin_grass(sc, D, w):
     log("low plants taken out of the strip and the water: %d" % n)
 
 
+def dense(sc, D):
+    """the plants that are there get neighbours of their own kind, round stones lie between them; only where soil, bank or meadow is open to the sky, never on paving, decks or steps"""
+    V, F_, own, k = [], [], [], 0
+    for o in sc.objects:
+        if o.type == "MESH" and o.name.startswith("site__"):
+            v = points(o.data)
+            if not len(v):
+                continue
+            o.data.calc_loop_triangles()
+            t = np.empty(len(o.data.loop_triangles) * 3, np.int32); o.data.loop_triangles.foreach_get("vertices", t)
+            V.append(v); F_.append(t.reshape(-1, 3) + k); k += len(v)
+            own += [2 if re.match("site__(bank|soil)", o.name) else 1 if o.name.startswith("site__meadow") else 0] * (len(t) // 3)
+    T = BVHTree.FromPolygons(np.concatenate(V).tolist(), np.concatenate(F_).tolist(), all_triangles=True)
+    r, n = np.random.default_rng(61), [0, 0]
+
+    def ground(x, y):
+        p, _, i, _ = T.ray_cast(Vector((x, y, 200.0)), Vector((0, 0, -1)))
+        return (None, 0) if p is None else (p.z, own[i])
+    for o in list(sc.objects):
+        if o.type != "MESH" or not o.name.startswith("places_lib_btq_") or not re.search("Grass|Weed|Flower", o.name) or "Grass-Cut" in o.name:
+            continue
+        me = o.data
+        p, A = points(me), {}
+        for a in me.attributes:
+            if a.domain == "POINT" and a.data_type == "FLOAT_VECTOR" and a.name in ("turn", "size"):
+                q = np.empty(len(p) * 3, np.float32); a.data.foreach_get("vector", q); A[a.name] = q.reshape(-1, 3)
+        if len(A) != 2 or not len(p):
+            continue
+        reed, new = bool(re.search("Phalaris|Calamagrostis|Juncus", o.name)), []
+        for i in r.choice(len(p), min(int(len(p) * RECIPE["dense"] * (.5 if reed else 1)), 1500), replace=True):
+            w, s = r.uniform(0, 2 * math.pi), r.uniform(.30, 1.0)
+            x, y = float(p[i, 0] + s * math.cos(w)), float(p[i, 1] + s * math.sin(w))
+            if max(abs(x), abs(y)) > 11.75:
+                continue
+            z, kind = ground(x, y)
+            if not kind or (at(REL, x, y) < .05 and not reed) or (reed and at(D, x, y) < -.9):
+                continue
+            new.append(((x, y, z - .01), A["turn"][i] + np.array([0, 0, r.uniform(0, 6.28)]), A["size"][i] * r.uniform(.70, 1.05)))
+        if not new:
+            continue
+        me.vertices.add(len(new))
+        me.vertices.foreach_set("co", np.concatenate([p, np.array([q[0] for q in new], np.float32)]).astype(np.float32).ravel())
+        for j, a in ((1, "turn"), (2, "size")):
+            me.attributes[a].data.foreach_set("vector", np.concatenate([A[a], np.array([q[j] for q in new], np.float32)]).astype(np.float32).ravel())
+        me.update(); n[0] += len(new)
+    LIB = LL.Lib(os.path.join(ROOT, "cached", "render_library_kit"), _H["tree"], _H["pic"], _H["plain"], log)
+    P, PUT = [me for me in (LIB.load(q) for q in LT.PEBBLES) if me], {}
+    for x, y in r.uniform(-11.6, 11.6, (int(1400 * RECIPE["dense"]), 2)):      # half buried, most of them small
+        z, kind = ground(x, y)
+        if kind != 2 or at(REL, x, y) < .10 or not P:
+            continue
+        me = P[r.integers(len(P))]; a, b = LL.box(me)
+        L = .06 + .30 * r.uniform() ** 2.5
+        s = L / float(max(b[0] - a[0], b[1] - a[1]))
+        PUT.setdefault(me.name, []).append(Matrix.Translation((x, y, z - (float(a[2]) + .35 * float(b[2] - a[2])) * s)) @ Matrix.Rotation(r.uniform(0, 6.28), 4, "Z") @ Matrix.Scale(s, 4)); n[1] += 1
+    if PUT:
+        col = bpy.data.collections.new("dry_stones"); sc.collection.children.link(col)
+        for nm, Q in PUT.items():
+            _H["spread"](col, bpy.data.meshes[nm], Q)
+    log("denser: %d plants and %d stones more" % tuple(n))
+
+
 def new_things(sc, D, fx, fy, rocks):
     """stones with moss and rushes of the new packs in the shallow water near the bank (recipe of 31 Dec 2026); natural banks only -> objects"""
     import bergama_new_plants_v1 as NP
     s_ = json.load(open(os.path.join(ROOT, "cached", "edge_blocks", KEY, "scene.json"), encoding="utf-8"))["sun"]["to_sun_local"]
     N, r, old, S_ = NP.New(_H["tree"], _H["pic"], log, math.degrees(math.atan2(s_[0], s_[1]))), np.random.default_rng(12), set(sc.objects), []
     if RECIPE["rounded"]:                                   # no more sharp stones: the rushes stand behind the biggest rocks at the edge
-        S_ = [(x, y, L, 0) for x, y, L in sorted(rocks, key=lambda q: -q[2])[:5]]
+        S_ = [(x, y, L, 0) for x, y, L in sorted(rocks, key=lambda q: -q[2])[:20 if RECIPE["dense"] else 5]]
     for _ in range(9000):
         if len(S_) >= 5 or RECIPE["rounded"]:
             break
@@ -589,6 +654,8 @@ def main2():
                     v = v.copy(); v[q_, 2] -= (RECIPE["dig"] * sst(1.6, 6.0, -d_) + .06 * sst(.6, 1.2, -d_))[q_]
                     o.data.vertices.foreach_set("co", v.astype(np.float32).ravel()); o.data.update(); n_ += int(q_.sum())
         log("bed lowered by up to %.0f cm, %d points of the older bed moved" % (100 * RECIPE["dig"], n_))
+    if RECIPE["dense"]:
+        dense(sc, D)
     lo_, hi_ = RECIPE["strip"]
     w_ = np.zeros((1200, 1200), np.float32) if B_HARD else (lo_ + (hi_ - lo_) * up(patches(31, .7, 2.4, 1.0), 1200)).astype(np.float32)
     thin_grass(sc, D, w_)
@@ -664,10 +731,30 @@ def main2():
 
     cx, cy, fw, fh, full, spp = VIEW[VN]
     cam = sc.camera
+    if PART:
+        i_, n_ = int(PART[0]), int(PART[2])
+        a_, b_ = max(full * (i_ - 1) // n_ - 64, 0), min(full * i_ // n_ + 64, full)
+        cx, fw = (a_ + b_) / 2 / full, (b_ - a_) / full
+        cam.data.sensor_fit = "HORIZONTAL"                  # a strip is higher than wide
+    if OOC:
+        sc.octane.out_of_core_enable, sc.octane.out_of_core_limit, sc.octane.out_of_core_gpu_headroom = True, 24576, 600
     cam.data.lens /= fw
     cam.data.shift_x, cam.data.shift_y = (cx - .5) / fw, (.5 - cy) * 9 / 16 / fw
     W, H = round(full * fw), round(full * 9 / 16 * fh)
-    path = os.path.join(OUT, "%s_%s" % (KEY, MODE))
+    path = os.path.join(OUT, "%s_%s%s" % (KEY, MODE, "_" + PART if PART else ""))
+    if PART:                                                # what lies far outside the strip stays off the card; 40 % of a strip beside it is kept for shadows and the mirror
+        from bpy_extras.object_utils import world_to_camera_view as see
+        sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = W, H, 100
+        bpy.context.view_layer.update()
+        n_ = 0
+        for o in list(sc.objects):
+            if o.type != "MESH" or o.hide_render or o.name.startswith(("site__", "water", "skirt", "stones__")) or not len(o.data.vertices):
+                continue
+            v = points(o.data); v = v[::max(len(v) // 400, 1)]
+            x_ = [see(sc, cam, o.matrix_world @ Vector(q)).x for q in v.tolist()]
+            if max(x_) < -.4 or min(x_) > 1.4:
+                o.hide_render = True; n_ += 1
+        log("strip %s: %d x %d pixels, %d things outside it left out" % (PART, W, H, n_))
     if OPEN:
         for o in sc.objects:
             if o.type in ("MESH", "CURVE", "EMPTY") and o not in side + [w] + afloat + wl:
@@ -710,4 +797,4 @@ except Exception:
     import traceback
     log("FLAG stopped: " + traceback.format_exc())
 finally:
-    open(os.path.join(OUT, "%s_%s%s.txt" % (KEY, MODE, "_open" if OPEN else "")), "w", encoding="utf-8").write("\n".join(LOG))
+    open(os.path.join(OUT, "%s_%s%s.txt" % (KEY, MODE, ("_" + PART if PART else "") + ("_open" if OPEN else ""))), "w", encoding="utf-8").write("\n".join(LOG))

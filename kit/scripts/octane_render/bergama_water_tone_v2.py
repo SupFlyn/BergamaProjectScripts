@@ -14,6 +14,30 @@ MIR = float(sys.argv[3]) if len(sys.argv) > 3 else 2.0
 VEIL = float(sys.argv[5]) if len(sys.argv) > 5 else 0.0      # share of the even part of the mirror taken off, as a polarising filter does: deeper colour, the bright folds stay
 GAIN = float(sys.argv[6]) if len(sys.argv) > 6 else 1.0      # light that comes out of the water (bed and stones) times this; the mirror stays: the bed of the river pictures is about as bright as their dry stones
 W = os.path.join(T.ROOT, "output", "bergama_octane", "water")
+LAP = 128
+
+
+def join(n):
+    """upright strips of one light layer -> <key>_<mode>_<n>.npy; soft over the 128 pixels they share"""
+    F = [os.path.join(W, "%s_%s_%dof%d_%s.npy" % (KEY, MODE, i + 1, STRIPS, n)) for i in range(STRIPS)]
+    if not all(os.path.isfile(q) for q in F):
+        if n in ("sun", "sky", "mirror", "mask"):
+            sys.exit("FLAG strips of %s missing" % n)
+        return
+    out = np.load(F[0])
+    for q in F[1:]:
+        b = np.load(q); p, s = out[:, -LAP:], b[:, :LAP]
+        k = float(s[..., :3].mean() / max(p[..., :3].mean(), 1e-9)) if out.ndim == 3 else 1.0
+        g = np.linspace(0, 1, LAP + 2)[1:-1].astype(out.dtype); g = g[None, :, None] if out.ndim == 3 else g[None]
+        print("%sjoin %s: brightness in the overlap x %.3f" % ("FLAG " if abs(k - 1) > .08 else "", n, k))
+        out = np.concatenate([out[:, :-LAP], p * (1 - g) + s * g, b[:, LAP:]], 1)
+    np.save(os.path.join(W, "%s_%s_%s.npy" % (KEY, MODE, n)), out)
+
+
+STRIPS = int(os.environ.get("BGA_STRIPS", "0"))
+if STRIPS > 1:
+    for n_ in ("sun", "sky", "mirror", "mask", "ao", "open"):
+        join(n_)
 f = lambda n: np.load(os.path.join(W, "%s_%s_%s.npy" % (KEY, MODE, n))).astype(np.float64)
 B = json.load(open(os.path.join(T.ROOT, "cached", "bergama_octane", "blocks", KEY, "bake.json")))
 a = f("sun")
