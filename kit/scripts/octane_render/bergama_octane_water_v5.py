@@ -33,14 +33,13 @@ RECIPE = dict(
     swallow=(1.65, .85, 1.00), scatter=(.035, .050, .051),       # light in the water per metre (red, green, blue): swallowed, scattered back; the same at every depth
     bed="84735E", bed_m=5.0,                                           # mean colour of the gravel inside the .orbx and width of its picture in metres (stones of about 25 mm); the water makes it darker and greener
     lift=(1.20, 1.30, 1.40),                                   # factor on the finished bed colour (red, green, blue), may be above 1: at 84735E the bed stayed so dark that the water looked like mud (quay test, 29 Dec)
-    current=dict(len=.45, thread=.040, band=.040, ripple=.032, wake=.14), fines=.010,      # steepness of the lines of current, wide folds, ripples, broken water behind rocks; ripples below 9 cm (Aras 29 Dec: "The effect itself is not realistic")
-    mounds=.08,                                             # the bed rises in soft banks by up to this, metres: light and dark water
+    speed=.55,                                              # middle of the current, metres a second: sets the waves behind stones; look choice
+    mounds=.12,                                             # the bed rises in soft banks by up to this, metres: light and dark water
     net=.60,                                                # light net of the sun on the bed: darkest share taken off
     strip=(.40, 1.10),                                      # stony strip between water and grass, metres
     pebbles=(16, 170), cobbles=(2.0, 22.0), rocks=48,           # stones per square metre far from and at the edge;  rocks 26 to 68 cm long, partly buried, that break the surface, whole block
-    sim=.20, calm=.03,                                      # share of the simulated waves, their short ripples blurred over this many metres
-    broad=.020, mid=.030, tail=.055, fine=.032,                       # mean steepness: broad pattern along the current, hand-wide ripples in patches, short tails behind rocks, ripples below 5 cm in the tails
-    foam=.45,                                               # cover of the thin broken lines behind rocks
+    sim=.12, calm=.03,                                      # share of the simulated waves, their short ripples blurred over this many metres
+    foam=0.0,                                               # cover of the thin broken lines behind rocks
     wet=((.04, .20), (.08, .20), (.14, .18)))               # wet line in three layers: height above the water, cover
 RECIPE.update(json.loads(os.environ.get("BGA_WATER", "{}")))
 WET = RECIPE["wet"]
@@ -260,21 +259,40 @@ def thin_grass(sc, D, w):
     log("low plants taken out of the strip and the water: %d" % n)
 
 
-def tails(R_, fx, fy):
-    """1 just behind a rock that breaks the surface, fading out down the current; 1200 x 1200"""
-    g = (np.arange(1200) + .5) / 50 - 12
-    X, Y = np.meshgrid(g, g)
-    T = np.zeros((1200, 1200), np.float32)
-    for x_, y_, L in R_:
-        a, b = (X - x_) * fx + (Y - y_) * fy, (X - x_) * -fy + (Y - y_) * fx
-        T = np.maximum(T, np.exp(-(b / (.45 * L + .10 * np.maximum(a, 0))) ** 2) * sst(-.3 * L, .2 * L, a) * np.exp(-np.maximum(a, 0) / (1.6 * L + .15)))
-    return (T * (REL < 0)).astype(np.float32)
-
-
-def live_field(a, n):
-    """rippled share of the 28 m field on the 24 m block"""
-    k = a.shape[0]
-    return up(a[k // 14:k - k // 14, k // 14:k - k // 14], n)
+def new_things(sc, D, fx, fy, rocks):
+    """stones with moss, a dead trunk and rushes of the new packs in the shallow water near the bank (recipe of 31 Dec 2026); natural banks only -> objects"""
+    import bergama_new_plants_v1 as NP
+    s_ = json.load(open(os.path.join(ROOT, "cached", "edge_blocks", KEY, "scene.json"), encoding="utf-8"))["sun"]["to_sun_local"]
+    N, r, old, S_ = NP.New(_H["tree"], _H["pic"], log, math.degrees(math.atan2(s_[0], s_[1]))), np.random.default_rng(12), set(sc.objects), []
+    for _ in range(9000):
+        if len(S_) >= 5:
+            break
+        x, y = r.uniform(-10.5, 10.5, 2)
+        L = r.uniform(.65, 1.05)
+        if not (-2.4 < at(D, x, y) < -.6 and -.32 < at(REL, x, y) < -.10) or any(math.hypot(x - a, y - b) < 2.2 for a, b, *_ in S_) or any(math.hypot(x - a, y - b) < .6 * (L + c) for a, b, c in rocks):
+            continue
+        lev, gr = float(at(LEVEL, x, y)), float(at(LEVEL + REL, x, y))
+        q = N.stone("ABCDE"[len(S_)], x, y, L, r.uniform(.10, .20), lev, gr + .05, r.uniform(0, 6.28))
+        N.moss(q, lev)
+        S_.append((x, y, L, float(q[0][:, 2].max())))
+        rocks.append((x, y, L))
+    if S_:                                                  # the trunk lies on the first stone, its foot on the bed further down the current
+        x, y, L, z = S_[0]
+        a, b = x + 1.15 * fx + .25 * fy, y + 1.15 * fy - .25 * fx
+        N.wood("trunk", (a, b, float(at(LEVEL + REL, a, b)) + .03), (x - .2 * fx, y - .2 * fy, z + .02), 1.0, float(at(LEVEL, x, y)), .6)
+    n = 0
+    for x, y, L, _ in S_[1:]:                               # rushes in the slack water behind the other stones
+        for _i in range(9):
+            t, u = r.uniform(.45, 1.1) * L, r.normal() * .28 * L
+            a, b = x + t * fx - u * fy, y + t * fy + u * fx
+            if at(REL, a, b) > .05:
+                continue
+            me = N.mesh(("rush_a", "rush_b", "sedge_a", "sedge_b")[r.integers(4)])
+            v = points(me); k_ = r.uniform(.55, .85) / float(np.ptp(v[:, 2]))
+            o = N.put("NEW_rush", me); n += 1
+            o.matrix_world = Matrix.Translation((a, b, float(at(LEVEL + REL, a, b)) - .03 - float(v[:, 2].min()) * k_)) @ Matrix.Rotation(r.uniform(0, 6.28), 4, "Z") @ Matrix.Scale(k_, 4)
+    log("new things: %d stones, %d rushes and sedges, %s" % (len(S_), n, N.count))
+    return [o for o in sc.objects if o not in old]
 
 
 def edge_line(sc):
@@ -336,30 +354,6 @@ def body(h, Z, m, n=1360):
     bpy.context.scene.collection.objects.link(o)
     me.materials.append(m)
     log("water body: %d points, grid %.1f mm, %d wall faces%s" % (len(V), 24000 / n, len(R_), ", FLAG mesh had faults" if bad else ""))
-    return o
-
-
-def film(w, foam):
-    """thin foam lying on the waves"""
-    o = w.copy()
-    o.data = me = w.data.copy()
-    o.name = "water_foam"
-    bpy.context.scene.collection.objects.link(o)
-    b = bmesh.new()
-    b.from_mesh(me)
-    n, big = foam.shape[0], foam
-    for _ in range(3):                                      # faces next to foam stay too
-        big = np.maximum.reduce([big, np.roll(big, 2, 0), np.roll(big, -2, 0), np.roll(big, 2, 1), np.roll(big, -2, 1)])
-    at = lambda c: big[int(np.clip((c.y + 12) / S * n, 0, n - 1)), int(np.clip((c.x + 12) / S * n, 0, n - 1))]
-    bmesh.ops.delete(b, geom=[f for f in b.faces if not f.smooth or at(f.calc_center_median()) < .02], context="FACES")
-    for v in b.verts:
-        v.co.z += .0015
-    b.to_mesh(me); b.free()
-    m, nt, u = mat("water_foam", "OctaneDiffuseMaterial")
-    u.inputs["Diffuse"].default_value = (.72, .74, .72)
-    nt.links.new(tex(nt, picture("foam", foam)), u.inputs["Opacity"])
-    me.materials.clear(); me.materials.append(m)
-    log("foam: %d faces" % len(me.polygons))
     return o
 
 
@@ -499,29 +493,25 @@ def main2():
         us, vs = us[::-1], -vs[::-1]
     fx, fy = float(us.mean()), float(vs.mean())
     fx, fy = fx / math.hypot(fx, fy), fy / math.hypot(fx, fy)
-    T = tails(rocks, fx, fy)
-    h_, _, _, live_ = CU.surface(rocks, 28.0, 2048, (fx, fy), RECIPE["current"])
-    ripples = CU.noise(26, .035, .09, SIZE, PX)
-    ripples = RECIPE["fines"] * ripples / np.hypot(*np.gradient(ripples, SIZE / PX)).std() * (.15 + .85 * live_field(live_, PX))
-    # calm surface: the simulation weaker and without its short ripples, a broad pattern drawn out along the current, lively only behind rocks
+    fresh = [] if B_HARD else new_things(sc, D, fx, fy, rocks)
+    # the surface is calculated: waves that stand in the current around everything that sticks out, and a breath of the simulated wind waves
     gw = (np.arange(2048) + .5) / 2048 * 28 - 14
     XW, YW = np.meshgrid(gw, gw)
-    h = RECIPE["sim"] * pick(blur(h.astype(np.float32), RECIPE["calm"] / .0175), XW, YW) + h_
-    f = ripples + RECIPE["fine"] * waves(3, .022, .05, -65, 1, 1.0) * up(T)
+    dry = (at(REL, XW, YW) > -.01).astype(np.float32)
+    dry *= CU.up(blur(dry[::4, ::4], 12), 2048) < .80        # single stones and the rim of the bank, not the land behind
+    for x_, y_, L in rocks:
+        dry = np.maximum(dry, 1 - sst(.32 * L, .42 * L, np.hypot(XW - x_, YW - y_)))
+    sp = np.hypot(us, vs)
+    sp = CU.up((sp / max(np.median(pick(sp, X, Y)[REL < -.1]), 1e-6)).astype(np.float32), 2048)
+    stand = CU.standing(dry.astype(np.float32), 28.0, (fx, fy), sp, RECIPE["speed"])
+    log("waves around stones: highest %.1f cm, current %.2f %.2f" % (100 * np.abs(stand[dry < .1]).max(), fx, fy))
+    h = RECIPE["sim"] * pick(blur(h.astype(np.float32), RECIPE["calm"] / .0175), XW, YW) + stand
     e_ = (np.arange(2400) + .5) / 100 - 12
     EX, EY = np.meshgrid(e_, e_)
-    light = CU.caustic(pick(h, EX, EY) + up(CU.up(f.astype(np.float32), 1200), 2400), np.clip(-CU.up(Z.astype(np.float32), 2400), .04, .5), json.load(open(os.path.join(ROOT, "cached", "edge_blocks", KEY, "scene.json"), encoding="utf-8"))["sun"]["to_sun_local"], 24.0, 2048)
+    light = CU.caustic(pick(h, EX, EY), np.clip(-CU.up(Z.astype(np.float32), 2400), .04, .5), json.load(open(os.path.join(ROOT, "cached", "edge_blocks", KEY, "scene.json"), encoding="utf-8"))["sun"]["to_sun_local"], 24.0, 2048)
     log("light on the bed: darkest / lightest 1 %% %.2f / %.2f, surface steepness %.3f" % (*np.percentile(light, [1, 99]), np.hypot(*np.gradient(h, 28 / 2048)).std()))
     skin = bed_skin(sc, D, w_, light)
-    lace = 1 - np.abs(MARK.grain(8, .05, 2048)) * 1.3
-    foam = (RECIPE["foam"] * sst(.80, .98, lace) * sst(.25, .60, up(T, 2048))).astype(np.float32)
-    log("foam covers %.2f %% of the water, current %.2f %.2f" % (100 * (foam > .2).sum() / foam.size / max((REL < 0).mean(), 1e-6), fx, fy))
-    gy, gx = np.gradient(f, SIZE / PX)
-    nrm = np.stack([-gx, -gy, np.ones_like(f)], -1)
-    nrm /= np.linalg.norm(nrm, axis=-1, keepdims=True)
-
     m, nt, u = mat("water_real", "OctaneSpecularMaterial")
-    nt.links.new(tex(nt, picture("fine", nrm * .5 + .5)), u.inputs["Normal"])
     u.inputs["Index of refraction"].default_value, u.inputs["Roughness"].default_value, u.inputs["Fake shadows"].default_value = INDEX, 0.0, True
     u.inputs["Transmission"].default_value, u.inputs["Reflection"].default_value = (1.0, 1.0, 1.0), (1.0, 1.0, 1.0)
     s = nt.nodes.new("OctaneScattering")
@@ -536,10 +526,9 @@ def main2():
     log("recipe: " + json.dumps(RECIPE))
     nt.links.new(s.outputs[0], u.inputs["Medium"])
     w = body(h, Z, m)
-    fo = film(w, foam)
     top.hide_render = True
     wl = [q for q in (wet_line(sc, a_, b_, .0015 + .001 * i_) for i_, (a_, b_) in enumerate(WET)) if q]
-    wl.append(fo)
+    wl += fresh
     for o in side:                                          # the closed body ends here as real clear water
         o.hide_render = True
     side = []
@@ -586,6 +575,8 @@ def main2():
     nt.links.new(e_.outputs[0], u.inputs["Emission"]); u.inputs["Diffuse"].default_value = (0, 0, 0)
     for o in side + [w] + afloat + wl:
         o.data.materials.clear(); o.data.materials.append(g_)
+        if o in fresh:
+            o.data.polygons.foreach_set("material_index", np.zeros(len(o.data.polygons), np.int32))
     L_ = sc.view_layers[0].octane                           # corner darkening, a pass of its own (Aras 29 Dec: "ambient occlusion")
     L_.use_pass_info_ao, L_.info_pass_ao_distance, L_.info_pass_alpha_shadows = True, 1.5, True
     a = R.raw(sc, path + "_mask", W, H, 64, k, False, log)
