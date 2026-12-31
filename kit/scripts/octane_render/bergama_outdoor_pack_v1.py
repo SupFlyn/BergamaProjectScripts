@@ -260,11 +260,36 @@ if WHOLE and not CTX:                                        # open places: the 
     for name, v, w in glb(P + "archicad_rebuild_2026-12-25/canopies/export_3d/canopies_v04.glb"):
         if "Canopy drains" in name:                          # the slot drains are straight bars 3 to 20 cm above the sloping paving (Aras 31 Dec: "There are such drawing errors")
             continue
+        if "Canopy supports" in name:                        # the feet of 31 Dec (25 mm steel, 60 cm wide at the ground) come from the list below; canopy 11 is not in any of these views
+            continue
         r_ = next((r for q, r in (("glass", "glass"), ("Pine|timber", "canopy_wood"), ("Concrete", "concrete"), ("facet white", "canopy_white"), (".", "canopy_steel")) if re.search(q, name.replace("_", " "))))
         v = world(v)
         w = w[np.hypot(*(v[w].mean(1)[:, :2] - MID).T) < NEAR]
         if len(w):
             V[r_].append(v); T[r_].append(w + NV[r_]); NV[r_] += len(v); n["canopy"] += len(w)
+
+    for k, P_ in json.load(open(P + "archicad_rebuild_2026-12-25/canopies/build_input_v09_feet/support_pieces.json")).items():
+        for q in P_ if k[:2] != "11" else ():
+            if q["k"] == "plate":                            # upright plate: outline on both sides, moved half the thickness out
+                a = world(np.array(q["pts"]) - (30300, 31800, 0)); m = len(a)
+                if np.hypot(*(a[:, :2] - MID).T).min() > NEAR:
+                    continue
+                f = a[np.argmax(np.hypot(*(a[:, :2] - a[0, :2]).T)), :2] - a[0, :2]; f = np.array([-f[1], f[0], 0]) / np.hypot(*f) * q["th"] / 2
+                add("Steel" if q["m"] == "steel" else "CLT", np.vstack([a - f, a + f]), [(list(range(m))[::-1], []), (list(range(m, 2 * m)), [])] + [([i, (i + 1) % m, (i + 1) % m + m, i + m], []) for i in range(m)], "")
+            elif q["sec"] == "circle":
+                a = world(np.array([q["a"], q["b"]]) - (30300, 31800, 0))
+                if np.hypot(*(a[0, :2] - MID)) > NEAR:
+                    continue
+                w = np.linspace(0, 2 * math.pi, 33)[:-1]; c = np.c_[np.cos(w), np.sin(w), 0 * w] / 2
+                add("Concrete - Structural", np.vstack([a[0] + c * q["w"][0], a[1] + c * q["w"][2]]), [(list(range(32, 64)), [])] + [([i, (i + 1) % 32, (i + 1) % 32 + 32, i + 32], []) for i in range(32)])
+            else:
+                a = world(np.array([q["a"], q["b"]]) - (30300, 31800, 0))
+                if np.hypot(*(a[0, :2] - MID)) > NEAR:
+                    continue
+                f = a[1] - a[0]; o = np.array([-f[1], f[0], 0]) / np.hypot(*f[:2]) * q["w"][0] / 2; h = np.array([0, 0, q["w"][1] / 2])
+                c = np.array([e + i * o + j * h for e in a for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+                add("Steel", c, [([3, 2, 1, 0], []), ([4, 5, 6, 7], [])] + [([i, (i + 1) % 4, (i + 1) % 4 + 4, i + 4], []) for i in range(4)])
+            n["canopy support pieces"] += 1
 
 # 2b single pavers in the picture
 from scipy.interpolate import NearestNDInterpolator
