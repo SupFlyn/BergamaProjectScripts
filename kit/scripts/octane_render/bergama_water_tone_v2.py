@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Bergama: light of the water render -> picture; the land of a full view comes from the finished block picture, so it stays exactly as it was.  v2, 26 Dec 2026
+"""Bergama: light of the water render -> picture; the land of a full view comes from this render (31 Dec: its rocks and soil changed); BGA_LAND=final takes it from the finished block picture.  v2, 26 Dec 2026
 v2: water in the shade is measured against the sunlit water of the same picture
 Run: python bergama_water_tone_v2.py <block> <version>-<view> [mirror strength] [shade] [veil]"""
 import json, os, sys
@@ -20,6 +20,7 @@ m = f("mask")[..., 1:2] if os.path.isfile(os.path.join(W, "%s_%s_mask.npy" % (KE
 mi = f("mirror")[..., :3]
 if os.path.isfile(os.path.join(W, "%s_%s_open.npy" % (KEY, MODE))):      # high decks and walls mirror as one dark flat field: half of the open sky is mixed in, so the ripples stay visible
     mi += .5 * np.clip(f("open")[..., :3] - mi, 0, None)
+land = a.copy(); land[..., :3] += f("sky")[..., :3] + f("mirror")[..., :3]      # the land of this render, with its own rocks and soil
 a[..., :3] += f("sky")[..., :3] + mi * MIR
 EVEN = np.median(mi[m[..., 0] > .5 * m.max()], 0)
 m = np.clip(m / (np.percentile(m, 99.5) if (m > .5 * m.max()).mean() > .01 else np.percentile(m[m > .5 * m.max()], 50)), 0, 1)      # small water: middle value of the lit pixels
@@ -39,7 +40,9 @@ for g in (np.maximum, np.minimum):                          # 5 x 5 pixels, plai
 m = np.maximum(m, c[..., None])        # moss and leaves on the new stones left small holes in the mask
 L = os.path.join(T.OUT, KEY + "_final.npy")
 if MODE.endswith(("full", "small", "tiny", "check")):
-    b = np.load(L).astype(np.float64)
+    b = land
+    if os.environ.get("BGA_LAND") == "final":               # the land of the finished block picture instead
+        b = np.load(L).astype(np.float64)
     a = b * (1 - m) + a * m
 A = os.path.join(W, "%s_%s_ao.npy" % (KEY, MODE))
 if os.path.isfile(A):                                       # deeper corners on the land; the water keeps its own light
