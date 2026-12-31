@@ -176,12 +176,7 @@
  "bazaar_walk": {
   "place": "n3",
   "model": null,
-  "cam": [
-   6,
-   19,
-   -14,
-   44
-  ],
+  "cam": [5, 11.8, -11, 39],
   "lens": 22,
   "shift": 0.06,
   "sun": [
