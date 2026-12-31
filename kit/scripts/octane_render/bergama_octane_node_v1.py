@@ -21,6 +21,7 @@ AS = {"wall": "wall", "deck": "stones__deck", "timber_roof": "canopy_wood", "pla
       "tile": "rooftile", "roofskin": "n_roof", "cut": "n_cut", "water_side": "n_side", "riverbed_back": "riverbed", "ground": "earth", "bank": "earth", "meadow": "lawn"}      # surface of the scene -> element of the table
 PLAIN.update({"n_metal": ("4A4D50", .4, 0), "n_roof": ("A9ADAB", .5, 0), "n_cut": ("17181A", .9, 0), "n_side": ("334546", .5, 0)})
 EARTH = ("pbr_GroundTexture_ground_18", 2.0)
+BED = ("pbr_GroundTexture_ground_08", 1.5)                  # gravel, toned dark and wet as the river bed of the edge blocks (31 Dec)
 KIND = {"shrub": "shrub", "short": "short", "white": "white", "yellow": "yellow", "blue": "blue", "mid": "mid", "tall": "tall", "dry": "dry", "herb": "herb", "mound": "mound", "reed": "reed"}
 _surf2 = surf
 
@@ -33,12 +34,16 @@ def surf(role):
     elif role == "bridge" and not os.path.isdir(os.path.join(KIT_DIR, "gsg", LT.ORBX[role][0])):
         log("old bridges in a plain stone colour, their material is not in the kit")
         MATS[role] = BL["plain"]("n_bridge", srgb_lin("B9AE9C"), .85, 0)
-    elif role == "earth":
-        p = LT.pictures(KIT_DIR, LIB.kit, EARTH[0])
-        m, nt, u = BL["tree"]("n_earth")
+    elif role in ("earth", "riverbed"):
+        p = LT.pictures(KIT_DIR, LIB.kit, (EARTH if role == "earth" else BED)[0])
+        m, nt, u = BL["tree"]("n_" + role)
         for q, s, data in (("col", "Albedo", False), ("rough", "Roughness", True), ("nor", "Normal", True)):
             if p[q]:
                 nt.links.new(BL["pic"](nt, p[q], data).outputs["Texture out"], u.inputs[s])
+        if role == "riverbed" and u.inputs["Albedo"].is_linked:
+            k, c = nt.nodes.new("OctaneMultiplyTexture"), nt.nodes.new("OctaneRGBColor")
+            c.a_value = (.30, .38, .32)
+            nt.links.new(u.inputs["Albedo"].links[0].from_socket, k.inputs["Texture 1"]); nt.links.new(c.outputs[0], k.inputs["Texture 2"]); nt.links.new(k.outputs[0], u.inputs["Albedo"])
         u.inputs["Specular"].default_value = .1
         MATS[role] = m
     elif role == "water":
@@ -75,8 +80,8 @@ def shapes(Z):
         dress(o, role)
         if role in ("canopy_wood", "timber", "stones__deck"):
             lay(me, LT.ORBX[role][1], "piece")
-        elif role == "earth":
-            lay(me, EARTH[1])
+        elif role in ("earth", "riverbed"):
+            lay(me, (EARTH if role == "earth" else BED)[1])
         n += len(t); box.append((v.min(0), v.max(0)))
     log("block: %d triangles in %d surfaces" % (n, len(box)))
     lo, hi = np.min([b[0] for b in box], 0), np.max([b[1] for b in box], 0)
