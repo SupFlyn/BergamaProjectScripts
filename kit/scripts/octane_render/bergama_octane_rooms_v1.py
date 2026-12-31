@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Bergama: rooms of Begum's building and of the hub with the render library, in Octane.  v1, 29 Dec 2026 (first pictures for Aras's feedback)
-Run     blender.exe --background --python bergama_octane_rooms_v1.py -- begum_rest|begum_lounge|begum_cafe|hub_hall_lib|hub_read|hub_cafe|hub_lounge|begum_carpet|cafe_evening_n6|hub_read_evening build|test        test = 1600 px wide
+Run     blender.exe --background --python bergama_octane_rooms_v1.py -- begum_rest|begum_lounge|begum_cafe|hub_hall_lib|hub_read|hub_cafe|hub_lounge|begum_carpet|cafe_evening_n6|hub_read_evening|begum_dining build|test|480        test = 1600 px wide, 480 = 480 px high
 Then    python bergama_house_tone_v1.py <view> <mode>
 Needs   bergama_octane_house_v2.py and bergama_octane_outdoor_v1.py beside it (all functions and the light come from there), cached/bergama_ue5/ifc/<model>.glb + .rooms.json, cached/render_outdoor/outdoor_begum_hall and outdoor_hub_hall (.npz + .json), the library kit
 Works when output/bergama_octane/house/<view>_<mode>.txt has no FLAG line.
@@ -35,6 +35,22 @@ ROOMS = {
                      walk=[(54.0, 15.4, 45.0, "job_caf_tray"), (54.2, 10.4, 80.0, "job_caf_guest")]),
     "hub_lounge": dict(HUB, hall="E22", cam=(41.20, 17.60, 5.05, 46.8, 8.0), shift=0.0, study=True, walk=[(43.5, 13.8, 20.0, "job_talk_1"), (44.6, 14.2, 200.0, "job_talk_2"), (43.9, 14.8, 290.0, "job_talk_3"), (48.9, 9.5, 90.0, "hg_m04")]),
     "begum_carpet": dict(BEG, hall="40", cam=(58.50, 9.30, 4.60, 73.0, 6.2), shift=.03, walk=[(61.6, 7.7, 20.0, "job_talk_1"), (62.7, 8.1, 200.0, "job_talk_2"), (62.0, 8.7, 290.0, "job_talk_3"), (66.0, 6.7, 180.0, "hg_w01")])}
+# Begum's saved view 3 in her Archicad file, the dining hall: exactly that camera (model metres minus 54, plus 77).  One idea: people eat together here.  Lunch, 25 October about 13:30 (calculated, turned into the frame of the building)
+ROOMS["begum_dining"] = dict(BEG, hall="03", cam=(20.8194, 3.8649, 1.8260, 16.6605, 6.5525), tz=1.8448, lens=34.58, shift=0.0, px=(1400, 886), sun=(152.6, 37.0), fit=True, fill=0, soft_fill=True, up=3.0,
+    through=(17.3, 21.2, 3.4, 4.3),                         # the camera stands inside the south wall: this piece is not seen by the camera, but still gives shade
+    furn="begum_dining_furniture.json",                     # the furniture of version 15, when the file lies beside the building export
+    food=("cgx_29_26", "cgx_29_23", "cgx_29_27", "cgx_29_22"), plate=.24, glasses=True, bread=True,
+    sit=[(17.29, 6.26, "job_caf_front_w"), (18.49, 6.26, "job_caf_front_m"), (17.29, 5.06, "hg_m19"),
+         (17.18, 8.83, "job_caf_mid_w"), (18.38, 7.63, "job_caf_mid_m"), (17.18, 7.63, "hg_w10"),
+         (14.13, 4.91, "job_caf_out_m"), (14.13, 6.12, "job_caf_out_w"), (15.33, 6.12, "hg_w11"),
+         (13.54, 7.63, "hg_w19"), (14.74, 8.83, "hg_m08"), (14.74, 7.63, "hg_w09"), (13.59, 10.23, "hg_m18"), (14.79, 11.43, "hg_w20"),
+         (10.06, 7.63, "hg_m09"), (11.26, 8.83, "job_researcher_sit"), (10.06, 8.83, "hg_m11"), (8.78, 10.23, "hg_m20"),
+         (9.98, 11.43, "hg_w11"), (8.55, 6.38, "hg_w10"), (9.75, 6.38, "hg_m08"), (7.02, 8.83, "hg_w09"), (8.22, 7.63, "hg_m19"), (5.91, 11.43, "hg_w20"), (7.11, 10.23, "hg_m09")],      # from 13 m on some people come twice
+    walk=[(16.05, 9.55, 320.0, "job_caf_tray"), (12.5, 6.7, 250.0, "job_caf_guest"), (11.6, 11.1, 262.0, "hg_m13"), (12.3, 11.0, 255.0, "hg_w13"), (12.4, 9.5, 200.0, "hg_w01")],
+    upper=[(7.6, 13.0, 20.0, "job_talk_1"), (8.7, 13.4, 200.0, "job_talk_2"), (8.0, 14.0, 290.0, "job_talk_3"), (14.4, 13.0, 20.0, "job_talk_4"), (15.5, 13.4, 200.0, "job_talk_5"), (1.6, 8.6, 95.0, "hg_m04")],
+    plants=[("cgx_60_12", 15.95, 11.65, 0.0, 30), ("cgx_60_14", 7.95, 11.70, 0.0, 100), ("cgx_60_12", 4.45, 11.55, 0.0, 200), ("cgx_60_14", 3.55, 9.0, 0.0, 10), ("cgx_60_14", 9.6, 12.7, 3.0, 60)],
+    hangings=[(15.0, 1.3, "gsg_ArchitecturalCarpet_Deep_Earth_Orange"), (9.0, 1.3, "gsg_ArchitecturalCarpet_Linear_Patch_Green"), (6.4, 1.3, "gsg_ArchitecturalCarpet_Geometric_Patch_Beige")])      # woven pieces on the long wall, as from the building's own carpet workshop: an addition, not in Archicad
+ROOMS["begum_dining"]["plates"] = tuple(q[2] for q in ROOMS["begum_dining"]["sit"])
 DUSK = {k: ROOMS["begum_rest"][k] for k in ("sun", "sky", "seen", "lamps_on")}      # the evening of begum_rest in two rooms that are also shown by day
 ROOMS["cafe_evening_n6"] = dict(NEW["n6_cafe_lib"], **DUSK)
 ROOMS["hub_read_evening"] = dict(ROOMS["hub_read"], lamps=[(7.6, 21.6), (8.8, 21.6), (10.4, 21.6), (11.6, 21.6), (13.2, 21.6), (14.4, 21.6), (16.3, 23.0), (17.4, 23.0), (18.5, 23.0)], **DUSK)
@@ -42,6 +58,8 @@ VIEW, MODE = _B
 V = ROOMS[VIEW]
 N6 = V["model"].startswith("Guideline_N6")                  # N6 keeps the surface and furniture tables of house_v2
 W, HT = (1600, round(1600 * V["px"][1] / V["px"][0])) if MODE != "final" else V["px"]
+if MODE == "480":
+    W, HT, SPP = round(480 * V["px"][0] / V["px"][1]), 480, 256
 
 RULES2[:0] = [] if N6 else [(".*", r"^cam\b|roof glass|railing glass", "glass"), ("CEILING", ".*", "in_ceiling"), ("SLAB", ".*", "in_floor"), (".*", "shading facet", "white"), ("BEAM", "canopy timber|yatay", "in_timber"), ("BEAM", ".*", "dark"),
               ("WALL|COLUMN", "aerated|cement plaster|insulation|light gray|açık gri", "in_plaster"), ("STAIR", "beton|concrete|stone", "step"), (".*", "retaining", "concrete"), (".*", "granite", "terrace"),
@@ -114,6 +132,103 @@ if V["sit"] == "auto":                                      # both chairs that f
         P_ = next(((a, b) for a in C_ for b in C_ if math.hypot(a[0] + b[0] - 2 * x, a[1] + b[1] - 2 * y) < .25), None)
         if P_ and WHO and min(math.hypot(p[0] - V["cam"][0], p[1] - V["cam"][1]) for p in P_) > 1.6:
             V["sit"] += [(round(p[0], 2), round(p[1], 2), *([k] if k else [])) for p, k in zip(P_, WHO.pop(0))]
+_camera, _building, _furniture, _lights = camera, building, furniture, lights
+
+
+def camera(sc):
+    """the saved Archicad camera is not quite level"""
+    k, eye = _camera(sc)
+    if V.get("tz"):
+        c = V["cam"]
+        sc.camera.rotation_euler = Vector((c[3] - c[0], c[4] - c[1], V["tz"] - c[2])).to_track_quat("-Z", "Y").to_euler()
+    return k, eye
+
+
+def building(J):
+    """a camera inside a wall looks through it: that piece becomes objects of its own, unseen by the camera, still there for light and mirrors"""
+    if V.get("furn"):
+        f = os.path.join(IFC, V["furn"])
+        if os.path.isfile(f):
+            J["furniture"] = json.load(open(f, encoding="utf-8"))["furniture"]
+            for q in J["furniture"]:
+                if KIND.get(q.get("lib_en") or q["lib"]):
+                    SWAP[q["lib"]] = KIND[q.get("lib_en") or q["lib"]]
+        log("%sfurniture list %s: %d pieces" % ("" if os.path.isfile(f) else "FLAG missing ", V["furn"], len(J["furniture"])))
+    old = set(bpy.context.scene.objects)
+    _building(J)
+    if not V.get("through"):
+        return
+    import bmesh
+    x0, x1, y0, y1 = V["through"]
+    n = 0
+    for o in [q for q in bpy.context.scene.objects if q not in old and q.type == "MESH"]:
+        M, b = o.matrix_world, bmesh.new()
+        b.from_mesh(o.data); b.transform(M)
+        for co, no in (((x0, 0, 0), (1, 0, 0)), ((x1, 0, 0), (1, 0, 0)), ((0, y0, 0), (0, 1, 0)), ((0, y1, 0), (0, 1, 0))):
+            bmesh.ops.bisect_plane(b, geom=b.verts[:] + b.edges[:] + b.faces[:], plane_co=co, plane_no=no)
+        b.faces.index_update()
+        In = {f.index for f in b.faces if x0 < f.calc_center_median().x < x1 and y0 < f.calc_center_median().y < y1}
+        if In:
+            c = b.copy()
+            bmesh.ops.delete(c, geom=[f for f in c.faces if f.index not in In], context="FACES")
+            bmesh.ops.delete(b, geom=[f for f in b.faces if f.index in In], context="FACES")
+            me = o.data.copy()
+            c.to_mesh(me); c.free()
+            b.to_mesh(o.data); o.matrix_world = Matrix()
+            q = bpy.data.objects.new("THROUGH_" + o.name, me)
+            bpy.context.scene.collection.objects.link(q)
+            q.octane.camera_visibility = False
+            n += 1
+        b.free()
+    log("%sunseen by the camera: %d pieces of the wall it stands in" % ("" if n else "FLAG ", n))
+
+
+def furniture(J, eye):
+    """also the upper floor that is seen from the hall; plants, wall pieces and people there"""
+    global Z0
+    out = _furniture(J, eye)
+    if V.get("up") is not None:
+        z, keep = Z0, {k: V[k] for k in ("lighter", "pots") if k in V}
+        Z0 = V["up"]; V.update(lighter=None, pots=[])
+        _furniture(J, eye)
+        Z0 = z; V.update(keep)
+    for k, x, y, z, t in V.get("plants", []):
+        me = LIB.load(k)
+        if me:
+            put(me, x, y, z, t, name=k)
+    for x, y, a, k in V.get("upper", []):
+        me = LIB.load(k)
+        if me:
+            put(me, x, y, V["up"], a - 90, name="person_" + k)
+    wall = max(p[1] for p in ROOM["poly"])
+    for x, w, g in V.get("hangings", []):                   # 1.9 m high, lower edge .85 m over the floor, 2 cm before the wall
+        d = os.path.join(KIT_DIR, "gsg", g)
+        if not os.path.isdir(d):
+            log("FLAG hanging: %s is not in the kit" % g)
+            continue
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(x, wall - .03, 1.80))
+        o = bpy.context.object
+        o.name, o.scale = "hanging", (w, .012, 1.9)
+        bpy.context.view_layer.update()
+        o.data.transform(o.matrix_world); o.matrix_world = Matrix()
+        o.data.materials.append(OX.orbx_load(d, None, 1, lift=0.0, log=log))
+        lay(o.data, 1.0, None)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=.012, depth=w + .12, location=(x, wall - .03, 2.76), rotation=(0, math.pi / 2, 0))
+        bpy.context.object.data.materials.append(surf("in_timber"))
+    return out
+
+
+def lights(J, eye):
+    """fill light of a high hall from four wide soft disks over its middle line: 25 small ones left bright spots high on the walls"""
+    _lights(J, eye)
+    if V.get("soft_fill"):
+        xs, ys = [p[0] for p in ROOM["poly"]], [p[1] for p in ROOM["poly"]]
+        for i in range(4):
+            x, y = min(xs) + (i + .5) * (max(xs) - min(xs)) / 4, (min(ys) + max(ys)) / 2
+            hit, q, *_ = bpy.context.scene.ray_cast(bpy.context.evaluated_depsgraph_get(), Vector((x, y, ROOM["z0"] + 2.5)), Vector((0, 0, 1)), distance=12)
+            pool((x, y, (q.z if hit else ROOM["z0"] + 6.0) - 1.4), 1.1, "fill", 1.0)
+
+
 if __name__ == "__main__":
     try:
         main()
