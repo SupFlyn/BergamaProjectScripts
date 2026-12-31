@@ -47,6 +47,7 @@ RECIPE = dict(
     wind=.35,                                               # share of the wind waves that all renders have in common
     foam=0.0,                                               # cover of the thin broken lines behind rocks
     wet=((.04, .20), (.08, .20), (.14, .18)))               # wet line in three layers: height above the water, cover
+RECIPE.update(pebbles=(20, 150), cobbles=(1.0, 20.0), size=(.04, .16, .16, .45), deep=.6, wind=.8, calm=.03, scatter=(.14, .18, .20), swallow=(1.3, .85, .80))      # after e2_calc_9 beside the picture of 27 Dec: bed clear at the bank only, grey-blue further out, crisper waves
 RECIPE.update(rounded=True, earth=(.45, .43, .46))          # the bank of 27 Dec that Aras called good: rounded boulders, dark brown soil (factor on the sandy ground picture; None = off)
 RECIPE.update(json.loads(os.environ.get("BGA_WATER", "{}")))
 if RECIPE["rounded"]:                                       # the library's round river stones and its granite as boulders, in place of the sharp yellow sandstone
@@ -136,6 +137,53 @@ def brown(sc):
                 new[m.name] = c
             o.data.materials[i] = new[m.name]
     log("%ssoil and bank darker: %d materials" % ("" if n else "FLAG ", n))
+
+
+def round_rocks(sc):
+    """the big rocks of the finished scene: every sharp sandstone takes the shape and surface of a rounded river stone, in the same place, size and height"""
+    LIB = LL.Lib(os.path.join(ROOT, "cached", "render_library_kit"), _H["tree"], _H["pic"], _H["plain"], log)
+    P, rnd, n = [me for me in (LIB.load(k) for k in LT.PEBBLES) if me], random.Random(7), 0
+    if not P:
+        log("FLAG no river stones in the kit, the rocks stay sharp"); return
+    for me in list(bpy.data.meshes):
+        if not me.users or me in P or not len(me.vertices) or not ("Rock_Sandstone" in me.name or me.name.startswith("boulder_") or me.name.startswith("lib_") and "Rock_Granite" in me.name):
+            continue
+        src = P[n % len(P)] if me.name.startswith("lib_") else rnd.choice(P)
+        (a, b), (c, d) = LL.box(me), LL.box(src)
+        v = points(src)
+        turn = (b[0] - a[0] > b[1] - a[1]) != (d[0] - c[0] > d[1] - c[1])      # long side on long side
+        if turn:
+            v = np.stack([-v[:, 1], v[:, 0], v[:, 2]], 1)
+        lo, hi = v.min(0), v.max(0)
+        v = a + (v - lo) / np.maximum(hi - lo, 1e-6) * (b - a)
+        g = bmesh.new(); g.from_mesh(src); g.verts.ensure_lookup_table()
+        for q, w_ in zip(g.verts, v):
+            q.co = w_
+        me.clear_geometry(); g.to_mesh(me); g.free()
+        me.materials.clear()
+        for m in src.materials:
+            me.materials.append(m)
+        me.shade_smooth(); me.update(); n += 1
+    log("%srounded rocks: %d shapes" % ("" if n else "FLAG ", n))
+
+
+def skirt(sc):
+    """dark face below the bed on the four cut sides, just behind them: closes the gap that opens where the bed was lowered"""
+    V, F_ = [], []
+    g = np.linspace(-11.985, 11.985, 600)
+    for ax, c in ((0, 11.985), (0, -11.985), (1, -11.985), (1, 11.985)):
+        x_, y_ = (np.full(600, c), g) if ax == 0 else (g, np.full(600, c))
+        rel, z = at(REL, x_, y_), plane(x_, y_)
+        for i in range(599):
+            if rel[i] < -.02 and rel[i + 1] < -.02:
+                k = len(V)
+                V += [(x_[j], y_[j], z[j] + rel[j] - e) for j, e in ((i, .0), (i + 1, .0), (i + 1, .45), (i, .45))]
+                F_.append((k, k + 1, k + 2, k + 3))
+    if not V:
+        return
+    me = bpy.data.meshes.new("skirt"); me.from_pydata(V, [], F_)
+    me.materials.append(_H["plain"]("skirt", (.0110, .0086, .0065), .9, 0))
+    sc.collection.objects.link(bpy.data.objects.new("skirt", me))
 
 
 def shore(rel):
@@ -250,7 +298,10 @@ def scatter(sc, D, w):
                 if k_ not in wetm:
                     wetm[k_] = wet_copy(me, tuple(RECIPE["stones"] * c for c in ((.74, .72, .68), (.56, .62, .68), (1.0, .96, .86), (.40, .43, .44))[k_[1]]))      # grey, blue-grey, pale, dark: river gravel of several stones
                 me = wetm[k_]
-            PUT.setdefault(me.name, []).append(matrix(me, lo * (hi / lo) ** (r.uniform() ** 1.5), x_, y_))
+            s_ = lo * (hi / lo) ** (r.uniform() ** 1.5)
+            if max(abs(x_), abs(y_)) + .62 * s_ > 11.97:    # nothing pokes through the cut faces
+                continue
+            PUT.setdefault(me.name, []).append(matrix(me, s_, x_, y_))
             n[kind] += 1
     for nm, Q in PUT.items():
         _H["spread"](col, bpy.data.meshes[nm], Q)
@@ -298,8 +349,10 @@ def new_things(sc, D, fx, fy, rocks):
     import bergama_new_plants_v1 as NP
     s_ = json.load(open(os.path.join(ROOT, "cached", "edge_blocks", KEY, "scene.json"), encoding="utf-8"))["sun"]["to_sun_local"]
     N, r, old, S_ = NP.New(_H["tree"], _H["pic"], log, math.degrees(math.atan2(s_[0], s_[1]))), np.random.default_rng(12), set(sc.objects), []
+    if RECIPE["rounded"]:                                   # no more sharp stones: the rushes stand behind the biggest rocks at the edge
+        S_ = [(x, y, L, 0) for x, y, L in sorted(rocks, key=lambda q: -q[2])[:5]]
     for _ in range(9000):
-        if len(S_) >= 5:
+        if len(S_) >= 5 or RECIPE["rounded"]:
             break
         x, y = r.uniform(-10.5, 10.5, 2)
         L = r.uniform(.90, 1.40)
@@ -502,6 +555,8 @@ def main2():
     global REL
     if RECIPE["earth"] and not B_HARD:
         brown(sc)
+    if RECIPE["rounded"] and not B_HARD:
+        round_rocks(sc)
     if not B_HARD:
         REL = true_ground(sc)
     Z = REL
@@ -576,6 +631,7 @@ def main2():
     log("recipe: " + json.dumps(RECIPE))
     nt.links.new(s.outputs[0], u.inputs["Medium"])
     w = body(h, Z, m)
+    skirt(sc)
     top.hide_render = True
     wl = [q for q in (wet_line(sc, a_, b_, .0015 + .001 * i_) for i_, (a_, b_) in enumerate(WET)) if q]
     wl += fresh
