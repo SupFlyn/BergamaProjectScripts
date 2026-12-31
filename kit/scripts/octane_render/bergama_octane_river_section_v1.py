@@ -6,7 +6,7 @@ Then    python bergama_house_tone_v1.py river_section <mode>        -> transpare
 Needs   cached/render_outdoor/outdoor_river_section.npz + .json (bergama_river_section_pack_v1.py), the library kit; bergama_octane_outdoor_v1.py and what it needs beside it
 Works when output/bergama_octane/house/<view>_<mode>.txt has no FLAG line.
 True scale, no height stretched.  River, bank, steps, paving, trees, plants of the park stand where site file 28c has them.  Choices of this script: people, plants in the soil pockets, tufts of grass, light of 25 September 16:00 (sun 33 degrees high, compass 236).
-Stones, water, foam: bergama_river_piece_v1.py (shallow water simulation, about 3 minutes the first time, kept in cached/render_outdoor).  A final stops until WATER is True = Aras has chosen the look."""
+Stones, water, foam: bergama_river_piece_v1.py (shallow water simulation, about 3 minutes the first time, kept in cached/render_outdoor).  31 Dec 2026: no foam, new rushes and sedges."""
 import os, sys
 _D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _D)
@@ -17,9 +17,19 @@ exec(compile(_T3[:_T3.index('\nif __name__ == "__main__":\n    try:')], "bergama
 sys.argv = _ARGV_KEEP
 
 import bergama_river_piece_v1 as RP
+import bergama_new_plants_v1 as NP
 
 VIEW, MODE = _Q
-LOOK, WATER = "all", False                                  # look of the water in bergama_river_piece_v1.py; WATER True once Aras has chosen it
+LOOK, WATER = "all", True                                   # look of the water in bergama_river_piece_v1.py; chosen by Aras 31 Dec 2026: "Yes seems decet" to the river without foam, with the new plants
+
+
+def _nofoam(h, *a, **k):
+    f = np.zeros_like(h); f[:6, :6] = 1                      # the water code needs a few squares; the look below keeps them hidden
+    return f, f.copy()
+
+
+RP.foam, RP.froth = _nofoam, lambda *a, **k: None
+RP.LOOK["all"]["foam"] = False                              # water colour as in the chosen river picture
 FAR = 900.0                                                 # a long lens from far away: practically no perspective, as in the other blocks
 SEC = {"river_section": {"mid": (-1.0, 0.0, 11.9), "wide": 58.0, "high": 18.0, "px": (5460, 2680)},      # mid = the point of the cut plane in the middle of the picture, wide = metres across
        "river_section_near": {"mid": (-10.5, 0.0, 0.9), "wide": 9.0, "high": 14.0, "px": (3600, 1800)}}[VIEW]
@@ -129,11 +139,15 @@ def green():
         else:
             place(M, q[1], q[2], q[3], .75 * q[6]); w = "low mound"
         n[w] = n.get(w, 0) + 1
-    for x, y, r in F_["pockets"]:                            # reeds and rushes in the soil pockets between the stones
-        for _ in range(round(16 * r * r) + 3):
-            a, d = rnd.uniform(0, 6.283), r * .8 * rnd.random() ** .5
-            px, py = x + d * math.cos(a), max(.15, y + d * math.sin(a))
-            place(C_, px, py, bed(px), rnd.uniform(.55, 1.05)); n["reed, rush"] = n.get("reed, rush", 0) + 1
+    N = NP.New(BL["tree"], BL["pic"], log, V["sun"][0])      # new rushes and sedges in the soil pockets between the stones
+    for x, y, r in F_["pockets"]:
+        for kind, many, tall, out in (("rush", round(7 * r * r) + 3, (.72, .98), (0, .62)), ("sedge", round(12 * r) + 3, (.60, .85), (.45, 1.0))):
+            for _ in range(many):
+                a, d = rnd.uniform(0, 6.283), r * rnd.uniform(*out)
+                px, py = x + d * math.cos(a), max(.15, y + d * math.sin(a))
+                me = N.mesh(rnd.choice([q for q in NP.PLANTS if q.startswith(kind)])); lo, hi = box_of(me)
+                k = rnd.uniform(*tall) / float(hi[2] - lo[2])
+                P.setdefault(me.name, []).append(Matrix.Translation((px, py, bed(px) - .03 - float(lo[2]) * k)) @ Matrix.Rotation(rnd.uniform(0, 6.283), 4, "Z") @ Matrix.Scale(k, 4)); n[kind] = n.get(kind, 0) + 1
     for _ in range(14000):
         x, y = rnd.uniform(-25.9, 25.9), rnd.uniform(28, 41.9)
         z, on = top_at(x, y)
@@ -207,3 +221,5 @@ if __name__ == "__main__":
     finally:
         os.makedirs(OUT, exist_ok=True)
         open(os.path.join(OUT, "%s_%s.txt" % (VIEW, MODE)), "w", encoding="utf-8").write("\n".join(LOG))
+        sys.stdout.flush()
+        os._exit(0)                                          # everything is saved; Blender sometimes hangs when it closes after an Octane render
