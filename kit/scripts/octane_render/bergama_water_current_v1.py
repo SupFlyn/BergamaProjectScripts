@@ -31,14 +31,14 @@ def caustic(h,depth,sun,size,n,blurpx=1.2,index=1.333):
 def standing(solid,size,direction,speed,mean=.55,depth=.30):
     """31 Dec 2026, after Aras on every drawn ripple: "the ripples are still fake AF".  Nothing drawn: the waves that stand in a current around things that stick out of it.
     solid: share of each cell that is stone, n x n; speed: map of the local speed, middle 1; -> height in metres
-    steady linear theory of gravity and capillary waves (Rayleigh, Lamb): (g k + s k^3) tanh(k d) against (k U)^2, damped; push of the water on a stone = a third of U^2 / 2, as our stones are rounded (look choice).
+    steady linear theory of gravity and capillary waves (Rayleigh, Lamb): (g k + s k^3) tanh(k d) against (k U)^2, damped; push of the water on a stone = under half of U^2 / 2, as our stones are rounded (look choice).
     calculated for four speeds and mixed by the local one.  mean speed is a look choice, no measurement"""
     n=solid.shape[0];kx,ky=np.meshgrid(2*np.pi*np.fft.rfftfreq(n,size/n),2*np.pi*np.fft.fftfreq(n,size/n));k=np.maximum(np.hypot(kx,ky),1e-3)
     K=k*np.tanh(k*depth);w2=(9.81+7.3e-5*k*k)*K;along=kx*direction[0]+ky*direction[1];S=np.fft.rfft2(solid)*np.exp(-.5*(k*.035)**2)
     V=(.36,.48,.62,.80);H=[]
     for U in V:
         mu=.30+4e-4*k*k
-        e=np.fft.irfft2(S*(U*U/6)*K/(w2-(along*U)**2+2j*mu*along*U),(n,n))
+        e=np.fft.irfft2(S*(U*U/4.6)*K/(w2-(along*U)**2+2j*mu*along*U),(n,n))
         H.append(e.astype(np.float32))
     s=np.clip(speed*mean,V[0],V[-1]-1e-4);out=np.zeros((n,n),np.float32)
     for a in range(3):

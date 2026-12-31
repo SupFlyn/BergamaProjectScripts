@@ -505,8 +505,9 @@ def main2():
     sp = np.clip(sp, .75, 1.3)                              # slack water near the bank would show no wave at all (trial of 31 Dec: 3 mm)
     stand = CU.standing(dry.astype(np.float32), 28.0, (fx, fy), sp, RECIPE["speed"])
     log("waves around stones: highest %.1f cm, current %.2f %.2f" % (100 * np.abs(stand[dry < .1]).max(), fx, fy))
-    gust = .15 + 1.35 * CU.up(sst(-.5, 1.3, CU.noise(9, 1.5, 6.0, 28.0, 512)).astype(np.float32), 2048)      # light wind in patches, calm water between
-    h = RECIPE["sim"] * gust * pick(blur(h.astype(np.float32), RECIPE["calm"] / .0175), XW, YW) + stand
+    gust = .55 + .60 * CU.up(sst(-1.2, 1.4, CU.noise(9, 3.0, 9.0, 28.0, 512)).astype(np.float32), 2048)      # light wind in patches, calm water between
+    h = pick(blur(h.astype(np.float32), RECIPE["calm"] / .0175), XW, YW)
+    h = RECIPE["sim"] * gust * (.85 * h + .50 * h[:, ::-1]) + stand      # a second, weaker train of the same waves from the other side: crests cross and break up, no parallel strokes
     e_ = (np.arange(2400) + .5) / 100 - 12
     EX, EY = np.meshgrid(e_, e_)
     light = CU.caustic(pick(h, EX, EY), np.clip(-CU.up(Z.astype(np.float32), 2400), .04, .5), json.load(open(os.path.join(ROOT, "cached", "edge_blocks", KEY, "scene.json"), encoding="utf-8"))["sun"]["to_sun_local"], 24.0, 2048)
