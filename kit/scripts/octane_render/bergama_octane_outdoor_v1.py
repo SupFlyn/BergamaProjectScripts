@@ -2,16 +2,20 @@
 """Bergama: buildings from outside with the render library, in Octane.  v1, 28 Dec 2026
 Run     blender.exe --background --python bergama_octane_outdoor_v1.py -- n6_yard build|test|final        test = 1600 px wide
 Then    python bergama_house_tone_v1.py n6_yard <mode>
-Halves  ... -- <view> test left    and    ... -- <view> test right, then python bergama_join_halves_v1.py <view> test, then python bergama_house_tone_v1.py <view> halves
+Strips  one upright strip of the picture alone, so that only its own models are loaded:  ... -- <view> test 1of2 , then 2of2 (or 1of3 ...); then python bergama_join_halves_v1.py <view> test, then python bergama_house_tone_v1.py <view> joined
+Words   after the mode, in any order: full = more people, plants and tree models;  ooc = pictures of the surfaces may lie in normal memory;  spp=200 = samples;  noise=0.02 = a pixel stops when it is calm enough.  They become part of the file names
 Needs   cached/bergama_ue5/ifc/<model>.glb + .rooms.json, cached/render_outdoor/outdoor_<key>.npz + .json (bergama_outdoor_pack_v1.py), the library kit; bergama_octane_house_v1.py and _v2.py beside it
 Works when output/bergama_octane/house/<view>_<mode>.txt has no FLAG line.
 Building, ground, canopy, old town, trees and plants stand where the Archicad files have them; surfaces: one material per element (table ELEMENT).
 No river in the picture (Aras 28 Dec: the water waits for its tool).  Choices of this script: people, light of 25 September 16:00 (sun calculated for Bergama: 33 degrees high, compass 236), tufts of grass near the camera."""
-import os, sys
+import os, re, sys, time
 _D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _D)
 _B = (sys.argv[sys.argv.index("--") + 1:] + ["n6_yard", "test"])[:2] if "--" in sys.argv else ["n6_yard", "test"]
-HALF = next((q for q in sys.argv[-1:] if q in ("left", "right")), "")      # one half of the picture alone (Aras 31 Dec: dense scenes within 8 GB)
+WORDS = [q for q in (sys.argv[sys.argv.index("--") + 3:] if "--" in sys.argv else []) if q]
+HALF = next((q for q in WORDS if re.fullmatch(r"\d+of\d+", q)), "")      # one strip of the picture (Aras 31 Dec: dense scenes within 8 GB)
+STRIP = tuple(int(q) for q in HALF.split("of")) if HALF else (1, 1)
+WORD = dict((q.split("=") + [""])[:2] for q in WORDS if q != HALF)
 _O, sys.argv = sys.argv, sys.argv[:1] + ["--", "n6_cafe_lib", _B[1]]
 _T2 = open(os.path.join(_D, "bergama_octane_house_v2.py"), encoding="utf-8").read()
 exec(compile(_T2[:_T2.index("\ntry:\n    main()")], "bergama_octane_house_v2.py", "exec"), globals())
@@ -32,9 +36,16 @@ if __name__ == "__main__":
     V = OUTDOOR[VIEW]
     SPP = {"test": 96, "final": 700}.get(MODE, 16)
     W, HT = (1600, round(1600 * V["px"][1] / V["px"][0])) if MODE != "final" else V["px"]
-    TAG, FULL = MODE + ("_" + HALF if HALF else ""), W
+    SPP = int(WORD.get("spp") or SPP)
+    TAG, FULL = "_".join([MODE] + sorted(q.replace("=", "") for q in WORDS if q != HALF) + ([HALF] if HALF else [])), W
 PACK = os.path.join(ROOT, "cached", "render_outdoor")
-LAP = 64                                                    # pixels a half reaches over the middle
+LAP = 64                                                    # pixels a strip reaches over its edges
+
+
+def strip():
+    """first and last column of the strip in the whole picture"""
+    i, n = STRIP
+    return max(0, round(FULL * (i - 1) / n) - LAP), min(FULL, round(FULL * i / n) + LAP)
 LIBRARY = os.path.join(os.path.expanduser("~"), "Downloads", "Render Library", "GreyScale Gorilla - Octane Material Collection (12-03-2026) [.orbx]", "Greyscalegorilla")
 NEW_ORBX = {"out_plaster": "Textured Plaster Materials/Plaster Sand.orbx", "canopy_wood": "Colorwash Pine Materials/Natural Pine Wood 01.orbx"}      # not in the kit folder: opened from the library itself
 PLAIN.update({"canopy_white": ("F2F2F0", .45, 0), "canopy_steel": ("C9CBCB", .35, 1.0), "house_a": ("D8CDBB", .9, 0), "house_b": ("CFC6BC", .9, 0), "house_c": ("C4B49C", .95, 0), "house_red": ("8B2D2D", .9, 0), "rooftile": ("93503A", .9, 0), "gravelroof": ("A9A49A", .95, 0), "oldstone": ("9A8F80", .95, 0)})
@@ -124,12 +135,11 @@ def around():
 
 
 def in_half(x, y, r):
-    """does something r metres wide at x, y lie in the half of the picture that is rendered now?"""
+    """does something r metres wide at x, y lie in the strip of the picture that is rendered now?"""
     cx, cy, _z, tx, ty = V["cam"]
     a = math.atan2(ty - cy, tx - cx); dx, dy = x - cx, y - cy
     f, s = dx * math.cos(a) + dy * math.sin(a), dx * math.sin(a) - dy * math.cos(a)      # forward, to the right
-    e, over = 18.0 / V["lens"], 36.0 / V["lens"] * (LAP + 30) / FULL
-    u0, u1 = (-e, over) if HALF == "left" else (-over, e)
+    u0, u1 = ((q + m - FULL / 2) / FULL * 36.0 / V["lens"] for q, m in zip(strip(), (-30, 30)))
     return (f > -r) & (s + r * math.hypot(1, u0) >= u0 * f) & (s - r * math.hypot(1, u1) <= u1 * f)
 
 
@@ -138,7 +148,7 @@ def reach(me):
 
 
 def halve_plants(P):
-    """a model no plant of this half shows is not loaded: its places, which only throw shadow or mirror, get the model of this half that is closest in size.  Nothing disappears"""
+    """a model no plant of this strip shows is not loaded: its places, which only throw shadow or mirror, get the model of this strip that is closest in size.  Nothing disappears"""
     size = {}
     for nm in P:
         lo, hi = box_of(bpy.data.meshes[nm]); size[nm] = (float(hi[2] - lo[2]), reach(bpy.data.meshes[nm]), float(lo[2]))
@@ -154,11 +164,11 @@ def halve_plants(P):
             z = M.translation.z + (size[nm][2] - size[q][2] * k) * M.to_scale().z
             N = M @ Matrix.Scale(k, 4); N.translation.z = z
             P[q].append(N)
-        log("half %s: %s (%d faces) not loaded, %s stands in" % (HALF, nm, len(bpy.data.meshes[nm].polygons), q))
+        log("strip %s: %s (%d faces) not loaded, %s stands in" % (HALF, nm, len(bpy.data.meshes[nm].polygons), q))
 
 
 def halve_objects():
-    """water and paving blocks outside the half are left out, people there wear the model of somebody inside it"""
+    """water and paving blocks outside the strip are left out, people there wear the model of somebody inside it"""
     for o in list(bpy.context.scene.objects):
         if o.type == "MESH" and re.match("SITE_(water$|stones_)", o.name) and len(o.data.polygons):
             import bmesh
@@ -169,7 +179,7 @@ def halve_objects():
                 bpy.data.objects.remove(o); continue
             b = bmesh.new(); b.from_mesh(me); b.faces.ensure_lookup_table()
             bmesh.ops.delete(b, geom=[b.faces[i] for i in np.nonzero(out)[0]], context="FACES"); b.to_mesh(me); b.free()
-            log("half %s: %s %d of %d faces" % (HALF, o.name, len(me.polygons), n))
+            log("strip %s: %s %d of %d faces" % (HALF, o.name, len(me.polygons), n))
     who = [o for o in bpy.context.scene.objects if o.name.startswith("person_")]
     seen = {o.data.name for o in who if in_half(o.location.x, o.location.y, 1.2)}
     for i, o in enumerate(who):
@@ -178,10 +188,9 @@ def halve_objects():
 
 
 def half_camera(c):
-    """the same eye and lens, only the left or right half of the film"""
-    w = FULL // 2 + LAP
-    c.sensor_width, c.shift_y = 36.0 * w / FULL, c.shift_y * FULL / w
-    c.shift_x = (w - FULL) / 2 / w * (1 if HALF == "left" else -1)
+    """the same eye and lens, only the strip of the film"""
+    a, b = strip(); w = b - a
+    c.sensor_width, c.shift_y, c.shift_x = 36.0 * w / FULL, c.shift_y * FULL / w, ((a + b) / 2 - FULL / 2) / w
     return w
 
 
@@ -199,7 +208,7 @@ def ground_at(x, y, z=60.0, only="SITE_"):
 
 
 TREE_OF = {"plane": "plane", "ash": "ash", "willow": "willow", "tamarisk": "willow", "olive": "olive", "stone_pine": "ash"}
-SLIM = {"plane": 2, "ash": 1, "willow": 1, "olive": 1}      # models per kind: every plane, willow or tamarisk model has over a million faces and the card 8 GB; the small willow (131,000) stands in for tamarisk
+SLIM = {"plane": 2, "ash": 1, "willow": 3, "olive": 5} if "full" in WORD else {"plane": 2, "ash": 1, "willow": 1, "olive": 1}      # models per kind: every plane, willow or tamarisk model has over a million faces and the card 8 GB; the small willow (131,000) stands in for tamarisk
 
 
 def green(eye):
@@ -248,12 +257,118 @@ def green(eye):
         if hit and o.name.startswith("SITE_lawn"):
             place(G_, (0, px, py, p.z + .02), rnd.uniform(.07, .12)); m += 1
     n["tufts"] = m
+    if "full" in WORD:
+        n.update(meadow(P, eye, a0, place, fetch))
     if HALF:
         halve_plants(P)
     for nm, L in list(P.items()):
         BL["spread"](col, bpy.data.meshes[nm], L)
     BL["check_places"]()
     log("plants: %s" % n)
+
+
+def meadow(P, eye, a0, place, fetch):
+    """fuller lawn (Aras 31 Dec: "they look so dull, so empty right now"): grass clumps, clover, daisies, yarrow and cornflowers, denser in drifts, short beside paths.  Places by chance, our choice"""
+    rnd, n = random.Random(VIEW + "meadow"), {}
+    sc, dg = bpy.context.scene, bpy.context.evaluated_depsgraph_get()
+    K = {k: fetch(LT.PLANTS[k]) for k in ("short", "mid", "herb", "white", "blue")}
+    for _ in range(90000):
+        d, a = 2 + 88 * rnd.random() ** 1.3, a0 + rnd.uniform(-.85, .85)
+        px, py = eye[0] + d * math.cos(a), eye[1] + d * math.sin(a)
+        drift = math.sin(.31 * px + 1.7 * math.sin(.13 * py)) + math.sin(.27 * py + 1.3 * math.sin(.17 * px))      # -2 to 2
+        kind = "short" if rnd.random() < .45 else "herb" if rnd.random() < .4 else "mid" if drift > .2 else "white" if drift > -.4 and rnd.random() < .6 else "blue" if drift > 0 else "short"
+        hit, p, _nz, _i, o, _m = sc.ray_cast(dg, Vector((px, py, eye[2] + 14)), Vector((0, 0, -1)), distance=60)
+        if not hit or not o.name.startswith("SITE_lawn"):
+            continue
+        if kind in ("mid", "blue") and any(not ((q := sc.ray_cast(dg, Vector((px + u, py + v, eye[2] + 14)), Vector((0, 0, -1)), distance=60))[0] and q[4].name.startswith("SITE_lawn")) for u, v in ((.8, 0), (-.8, 0), (0, .8), (0, -.8))):
+            kind = "short"
+        lo, hi = {"short": (.07, .12), "mid": (.18, .34), "herb": (.05, .11), "white": (.12, .28), "blue": (.30, .42)}[kind]
+        place(K[kind], (0, px, py, p.z + .02), rnd.uniform(lo, hi)); n["meadow " + kind] = n.get("meadow " + kind, 0) + 1
+    return n
+
+
+def crowd_full():
+    """people sitting on the big steps, on the lawn, riding on the cycle path and more walkers and talkers; every place is checked against the ground, same places every time"""
+    rnd, sc = random.Random(VIEW + "full"), bpy.context.scene
+    dg = bpy.context.evaluated_depsgraph_get()
+    e, x, y = sc.camera.location.copy(), V["cam"][3] - V["cam"][0], V["cam"][4] - V["cam"][1]
+    a0, half, todo, n = math.atan2(y, x), math.atan(18 / V["lens"]), [], {}
+    had = [(o.location.x, o.location.y) for o, _f, _k in WALK]
+
+    def top(px, py):
+        z = 40.0
+        for _ in range(30):
+            hit, p, nz, _i, o, _m = sc.ray_cast(dg, Vector((px, py, z)), Vector((0, 0, -1)), distance=90)
+            if not hit:
+                return None
+            if not re.search("canopy|glass|person", o.name):
+                return p.z, o.name, nz.z
+            z = p.z - .003
+
+    def seen(px, py, z):
+        return not sc.ray_cast(dg, e, (Vector((px, py, z)) - e).normalized(), distance=max(.1, math.dist((px, py, z), e) - .8))[0]
+
+    def tries(lo, hi, wide=.95):
+        for _ in range(4000):
+            d, a = rnd.uniform(lo, hi), a0 + rnd.uniform(-wide, wide) * half
+            yield e.x + d * math.cos(a), e.y + d * math.sin(a)
+
+    def free(px, py, r):
+        return all(math.hypot(px - u, py - w) > r for u, w in had)
+
+    def add(what, key, px, py, z, face):
+        todo.append((key, px, py, z, face)); had.append((px, py)); n[what] = n.get(what, 0) + 1
+    sit = ["hg_w09", "hg_m08", "hg_m11", "job_student_sit", "hg_w10", "hg_m10", "hg_w11", "hg_m09", "hg_m20"]; rnd.shuffle(sit)
+    for px, py in tries(4, 45):                              # seats: an edge of 38 to 50 cm, soles on the step below
+        if not sit:
+            break
+        t = top(px, py)
+        if not t or "SITE_step" not in t[1] or t[2] < .95 or not free(px, py, .75):
+            continue
+        for k in range(16):
+            a = k * math.pi / 8; c, s = math.cos(a), math.sin(a)
+            u, w, b = top(px + .24 * c, py + .24 * s), top(px + .16 * c, py + .16 * s), top(px - .35 * c, py - .35 * s)
+            f = top(px + .62 * c, py + .62 * s)
+            if u and w and f and b and .38 < t[0] - u[0] < .50 and abs(u[0] - f[0]) < .02 and abs(w[0] - t[0]) < .02 and b[0] - t[0] < .02 and abs(b[0] - t[0]) < .6 and all(q and .38 < t[0] - q[0] < .50 for q in (top(px + .24 * c - .3 * s, py + .24 * s + .3 * c), top(px + .24 * c + .3 * s, py + .24 * s - .3 * c))) and seen(px, py, t[0] + .6):
+                add("on the steps", sit.pop(), px, py, t[0], math.degrees(a)); break
+    for key in ("hg_w12", "hg_m12"):                         # on the lawn, side by side
+        for px, py in tries(9, 40):
+            t = top(px, py)
+            if t and "SITE_lawn" in t[1] and t[2] > .97 and free(px, py, .9) and seen(px, py, t[0] + .5):
+                add("on the lawn", key, px, py, t[0], math.degrees(math.atan2(e.y - py, e.x - px)) + rnd.uniform(-70, 70)); break
+    for key in ("hg_w18", "hg_m16"):                         # riders, along the path
+        for px, py in tries(10, 90):
+            t = top(px, py)
+            if not t or "SITE_cycle" not in t[1] or not free(px, py, 4) or not seen(px, py, t[0] + 1.2):
+                continue
+            run = lambda a: next((q for q in np.arange(.3, 9, .3) if "SITE_cycle" not in (top(px + q * math.cos(a), py + q * math.sin(a)) or (0, ""))[1]), 9)
+            a = max((k * math.pi / 18 for k in range(18)), key=lambda a: min(run(a), run(a + math.pi)))
+            if run(a + math.pi / 2) > .5 and run(a - math.pi / 2) > .5:
+                add("riding", key, px, py, t[0], math.degrees(a) + rnd.choice((0, 180))); break
+    pairs = [("job_talk_4", "job_talk_5"), ("hg_w01", "hg_m04"), ("hg_w06", "hg_m07"), ("hg_w03",), ("hg_m13", "hg_w15"), ("hg_w08",), ("hg_m05", "hg_w07"), ("job_talk_6",), ("hg_m15", "hg_w16"), ("hg_w17",), ("hg_m02",)]
+    used = {k for _o, _f, k in WALK}
+    for j, G_ in enumerate(pairs):
+        G_ = [k for k in G_ if k not in used]
+        for px, py in tries(*((8, 22) if j < 3 else (16, 45) if j < 7 else (30, 80))) if G_ else ():
+            t = top(px, py)
+            if not t or not re.search("SITE_(stones_|pavers|quay|timber)", t[1]) or t[2] < .97 or not free(px, py, 2.0) or not seen(px, py, t[0] + 1.4):
+                continue
+            around_ = [top(px + 1.1 * math.cos(k), py + 1.1 * math.sin(k)) for k in np.arange(0, 6.2, .8)]
+            if any(q is None or abs(q[0] - t[0]) > .15 for q in around_):
+                continue
+            a = rnd.uniform(0, 360)
+            for i, k in enumerate(G_):                       # a pair faces each other when it talks, walks side by side otherwise
+                q = math.radians(a + 90); side = (i - (len(G_) - 1) / 2) * .85
+                walks = re.match("hg_(w0[1-5]|w1[35]|m0[1-4]|m1[34])", k)
+                add("walking" if walks else "standing", k, px + side * math.cos(q), py + side * math.sin(q), t[0], a if walks or len(G_) == 1 else a + (90 if i == 0 else -90))
+            break
+    for key, px, py, z, face in todo:
+        me = LIB.load(key)
+        if me:
+            o = put(me, px, py, z, face - 90, name="person_" + key)
+            if key.startswith("hg_") and re.match("hg_(w0[1-5]|w1[35]|m0[1-4]|m1[34])", key):
+                WALK.append((o, face, key))
+    log("%speople added: %s" % ("" if len(todo) > 12 else "few ", n))
 
 
 def riverside(eye):
@@ -461,6 +576,7 @@ def effects(sc):
 
 def main():
     global W
+    t0 = time.time()
     global Z0, BL, LIB
     os.makedirs(OUT, exist_ok=True)
     bpy.ops.wm.read_homefile(use_empty=True)
@@ -493,9 +609,12 @@ def main():
         for Z0 in V["floors"]:
             furniture(dict(J, furniture=now), q)
     crowd_auto() if V["people"] == "auto" else crowd()
+    if "full" in WORD:
+        crowd_full()
     riverside(eye)
     green(eye)
     lights(J, eye)
+    log("scene built after %.0f s" % (time.time() - t0))
     log("scene: %d objects, %.2f million faces" % (len(sc.objects), sum(len(o.data.polygons) for o in sc.objects if o.type == "MESH") / 1e6))
     for L in SOCK.values():
         for q, v in L:
@@ -503,9 +622,18 @@ def main():
     if HALF:
         halve_objects()
     effects(sc)
-    if HALF:                                                 # after the effects, so that both halves get the same dust
+    if "ooc" in WORD:                                        # surface pictures that do not fit on the card stay in normal memory
+        sc.octane.out_of_core_enable, sc.octane.out_of_core_limit, sc.octane.out_of_core_gpu_headroom = True, 24576, 600
+        log("normal memory for pictures: %s, %s MB" % (sc.octane.out_of_core_enable, sc.octane.out_of_core_limit))
+    if "noise" in WORD:
+        for name, q in (("Adaptive sampling", True), ("Noise threshold", float(WORD["noise"])), ("Min. adaptive samples", max(32, SPP // 8))):
+            if name in k.inputs:
+                k.inputs[name].default_value = q
+            else:
+                log("FLAG kernel has no %s: %s" % (name, [i.name for i in k.inputs if re.search("adapt|noise", i.name, re.I)]))
+    if HALF:                                                 # after the effects, so that all strips get the same dust
         W = half_camera(sc.camera.data)
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, VIEW + ("_" + HALF if HALF else "") + ".blend"))
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, VIEW + TAG[len(MODE):] + ".blend"))
     if MODE == "build":
         return
     for g in SOCK:                                           # each light group alone; strength and colour are set in the tone step
