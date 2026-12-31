@@ -1,5 +1,5 @@
 {
- "what": "Research + Education Centre (N6) sections A-A, B-B in the style of W: coordinates of Guideline_N6_v18.glb (Archicad file minus 7, -30); section x of B-B = minus y. Lines as in building_sections_n6.json, A-A 0.3 m south, B-B looks east to the windows",
+ "what": "Research + Education Centre (N6) sections A-A, B-B in the style of W: coordinates of Guideline_N6_v26.glb (Archicad file minus 7, -30); section x of B-B = minus y. Lines as in building_sections_n6.json, A-A 0.3 m south, B-B looks east to the windows",
  "scale": 200,
  "sections": [
   {
@@ -27,73 +27,73 @@
    },
    "people": [
     {
-     "x": -6,
+     "x": -12,
      "z": 0,
      "who": "walk_m02_90",
      "flip": false
     },
     {
-     "x": -5.1,
+     "x": -11.1,
      "z": 0,
      "who": "walk_f01_90",
      "flip": false
     },
     {
-     "x": 8,
+     "x": 2,
      "z": 0,
      "who": "stand_f03_90",
      "flip": false
     },
     {
-     "x": 9,
+     "x": 3,
      "z": 0,
      "who": "stand_m02_90",
      "flip": true
     },
     {
-     "x": 23,
+     "x": 17,
      "z": 0,
      "who": "stand_m01_40",
      "flip": false
     },
     {
-     "x": 23.8,
+     "x": 17.8,
      "z": 0,
      "who": "child_walk_f01_90",
      "flip": false
     },
     {
-     "x": 57,
+     "x": 51,
      "z": 0,
      "who": "walk_f01_90",
      "flip": false
     },
     {
-     "x": 57.9,
+     "x": 51.9,
      "z": 0,
      "who": "walk_m04_90",
      "flip": false
     },
     {
-     "x": 53.5,
+     "x": 47.5,
      "z": 0,
      "who": "stand_m01_90",
      "flip": false
     },
     {
-     "x": 54.4,
+     "x": 48.4,
      "z": 0,
      "who": "stand_f01_90",
      "flip": true
     },
     {
-     "x": 76,
+     "x": 70,
      "z": 0,
      "who": "stand_m02_40",
      "flip": true
     },
     {
-     "x": 90,
+     "x": 84,
      "z": 0,
      "who": "stand_f01_40",
      "flip": true
@@ -123,37 +123,37 @@
      "flip": true
     },
     {
-     "x": 10,
+     "x": 4,
      "z": 3.5,
      "who": "stand_f01_90",
      "flip": false
     },
     {
-     "x": 10.8,
+     "x": 4.8,
      "z": 3.5,
      "who": "stand_m02_90",
      "flip": true
     },
     {
-     "x": 19.5,
+     "x": 13.5,
      "z": 3.5,
      "who": "stand_m01_90",
      "flip": false
     },
     {
-     "x": 23,
+     "x": 17,
      "z": 3.5,
      "who": "walk_f01_90",
      "flip": false
     },
     {
-     "x": 41,
+     "x": 35,
      "z": 3.5,
      "who": "walk_m01_90",
      "flip": true
     },
     {
-     "x": 90,
+     "x": 84,
      "z": 3.5,
      "who": "stand_f01_40",
      "flip": false
@@ -171,73 +171,73 @@
      "flip": true
     },
     {
-     "x": 14.8,
+     "x": 8.8,
      "z": 0,
      "who": "walk_f02_90",
      "flip": true
     },
     {
-     "x": 83.7,
+     "x": 77.7,
      "z": 0,
      "who": "chair_f02_90",
      "flip": false
     },
     {
-     "x": 84.65,
+     "x": 78.65,
      "z": 0,
      "who": "chair_m04_90",
      "flip": false
     },
     {
-     "x": 86.55,
+     "x": 80.55,
      "z": 0,
      "who": "chair_f01_90",
      "flip": false
     },
     {
-     "x": 87.5,
+     "x": 81.5,
      "z": 0,
      "who": "chair_m03_90",
      "flip": false
     },
     {
-     "x": 16.0,
+     "x": 10.0,
      "z": 3.5,
      "who": "table_f03_90",
      "flip": false
     },
     {
-     "x": 17.2,
+     "x": 11.2,
      "z": 3.5,
      "who": "table_m02_90",
      "flip": true
     },
     {
-     "x": 69.2,
+     "x": 63.2,
      "z": 3.5,
      "who": "stand_f03_90",
      "flip": false
     },
     {
-     "x": 71.42,
+     "x": 65.42,
      "z": 3.5,
      "who": "table_f05_90",
      "flip": true
     },
     {
-     "x": 72.77,
+     "x": 66.77,
      "z": 3.5,
      "who": "table_m03_90",
      "flip": true
     },
     {
-     "x": 75.47,
+     "x": 69.47,
      "z": 3.5,
      "who": "table_f06_90",
      "flip": true
     },
     {
-     "x": 84.6,
+     "x": 78.6,
      "z": 3.5,
      "who": "stand_m01_90",
      "flip": true
@@ -249,7 +249,7 @@
    ],
    "paving": [
     [
-     5,
+     -1,
      110
     ]
    ],
@@ -258,11 +258,11 @@
    "looks": "+y",
    "at": 43.3,
    "x": [
-    -9,
+    -15,
     124
    ],
    "title_at": [
-    -6,
+    -12,
     -7.3
    ],
    "bar_at": [
