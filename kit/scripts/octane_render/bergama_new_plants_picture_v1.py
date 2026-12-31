@@ -1,15 +1,17 @@
 # -*- coding: utf-8 -*-
 """Bergama: view river_winter with our own water and the new plants, stones and dead wood (bergama_new_plants_v1.py).  v1, 31 Dec 2026.  New file; runs the older scripts unchanged and writes under its own names.
-Run     blender.exe --background --python bergama_new_plants_picture_v1.py -- build|test [sky=<file .hdr>] [foam=none|<white_...npz of bergama_pro_particles_river_v1.py>]
+Run     blender.exe --background --python bergama_new_plants_picture_v1.py -- build|test [sky=<file .hdr>] [foam=old|<white_...npz of bergama_pro_particles_river_v1.py>]
 Then    python bergama_house_tone_v1.py river_winter plants_test like=sun_test        with a sky of its own: ... river_winter plantsky_test
-Foam    without foam= the older foam stays;  foam=none: no foam at all;  foam=<file>: spray, foam and bubbles of Pro Particles, set down on our water surface.  One foam particle = 16 bubbles of 1 to 6 mm, drawn out along the current of the solver
+Foam    none unless asked for (Aras 31 Dec);  foam=old: the older foam;  foam=<file>: spray, foam and bubbles of Pro Particles, set down on our water surface.  One foam particle = 16 bubbles of 1 to 6 mm, drawn out along the current of the solver
 Places  the soil pockets of the ramp from the site file; there the rushes replace the older reed models.  Stones and wood stand at the edge of three pockets: our choice, only for this test"""
 import os, sys, shutil
 _D9 = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _D9)
 _A9 = sys.argv[sys.argv.index("--") + 1:]
 _MODE9, _SKY9 = _A9[0], next((q[4:] for q in _A9 if q[:4] == "sky="), None)
-_FOAM9 = next((q[5:] for q in _A9 if q[:5] == "foam="), None)
+_FOAM9 = next((q[5:] for q in _A9 if q[:5] == "foam="), "none")      # Aras 31 Dec: river pictures without foam
+if _FOAM9 == "old":
+    _FOAM9 = None
 _TAG9 = "plantsky" if _SKY9 else "plantsnofoam" if _FOAM9 == "none" else "plantsfoam" if _FOAM9 else "plants"
 sys.argv = sys.argv[:1] + ["--", "river_winter", _MODE9, "sun"]
 __file__ = os.path.join(_D9, "bergama_octane_river_test_v1.py")
