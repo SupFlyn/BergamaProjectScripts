@@ -428,6 +428,13 @@ def gear(key, parts, BN, skin, legs):
     if "clipboard" in G:
         c = (L + R_) / 2 + Vector((.03, -.02, -.005))
         n = Vector((0, .35, 1)).normalized(); u, v, _ = axes(n)
+        if key in CAPTURED:                                 # the board lies on the open left hand
+            w = BN["hand.L"][0]
+            q = -(BN["f_index.01.L"][0] - w).cross(BN["f_pinky.01.L"][0] - w).normalized()
+            if q.z > .3:
+                n = (q + Vector((0, .2, .6))).normalized(); u, v, _ = axes(n); c = L + n * .022 + (R_ - L) * .25
+            else:
+                log("FLAG", key, "the left hand does not lie open below the clipboard")
         out.append(body("clipboard", *box(c, u * .11, v * .155, n * .003), "6B4A33", .6)); out.append(body("paper", *box(c + n * .004, u * .1, v * .14, n * .0012), "F2F0EA", .8))
     if "pipette" in G:
         t = R_ + Vector((0, 0, -.055))
@@ -498,6 +505,7 @@ def apron(ups, low, hip, neck, hexa):
 
 exec(compile(open(os.path.join(_D, "bergama_people_autopose_v1.py"), encoding="utf-8").read().split("\n# CAFE\n")[0], "bergama_people_autopose_v1.py", "exec"), globals())      # natural posing (Aras 31 Dec)
 exec(compile(open(os.path.join(_D, "bergama_people_hands_v1.py"), encoding="utf-8").read(), "bergama_people_hands_v1.py", "exec"), globals())      # hands and clean edges (Aras 31 Dec)
+exec(compile(open(os.path.join(_D, "bergama_people_captured_v1.py"), encoding="utf-8").read(), "bergama_people_captured_v1.py", "exec"), globals())      # recorded poses (Aras 31 Dec)
 
 if MODE == "make":
     begin()
