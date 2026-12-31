@@ -179,6 +179,80 @@ def green(eye):
     log("plants: %s" % n)
 
 
+def riverside(eye):
+    """river near the camera: pebbles and stones on the bed, larger new stones with moss, rushes and sedges where the lawn meets the water (look chosen by Aras 31 Dec; places, number and size are our choice)"""
+    from mathutils.bvhtree import BVHTree
+    import bergama_new_plants_v1 as NP
+    part = {o.name[5:]: o.data for o in bpy.data.objects if o.name.startswith("SITE_")}
+    if "water" not in part or "riverbed" not in part:
+        return
+    tree = lambda me: BVHTree.FromPolygons([v.co[:] for v in me.vertices], [p.vertices[:] for p in me.polygons])
+    sea, bed, lawn = tree(part["water"]), tree(part["riverbed"]), tree(part["lawn"])
+    far_ = tree(part["river"]) if "river" in part else sea        # flat water beyond the sheet with waves
+    solid = [tree(me) for k, me in part.items() if re.fullmatch("lawn|ground|step|quay|wall|pavers|cycle|asphalt|oldstone|kerb", k)]
+    down = lambda t, x, y, z=60.0: t.ray_cast(Vector((x, y, z)), Vector((0, 0, -1)), 150)[0]
+    N, rnd, P, n = NP.New(BL["tree"], BL["pic"], log, V["sun"][0]), random.Random(VIEW + "river"), BL["PUT"], {}
+    x, y, _z, tx, ty = V["cam"]
+    a0, half = math.atan2(ty - y, tx - x), math.atan(18 / V["lens"]) + .06
+    small, big = ([(me, *box_of(me)) for me in (LIB.load(k) for k in L) if me] for L in (LT.PEBBLES, LT.STONES))
+
+    def floor(px, py):
+        """(bed, water or None) where the river bed lies open, else None"""
+        b = down(bed, px, py)
+        if b is None or any((q := t.ray_cast(b + Vector((0, 0, .02)), Vector((0, 0, 1)), 30)[0]) is not None for t in solid):
+            return None
+        w = down(sea, px, py) or down(far_, px, py)
+        return b.z, w.z if w is not None and w.z > b.z else None
+
+    def lay(L, px, py, z, size, what, sink=.3):
+        me, lo, hi = L[rnd.randrange(len(L))]
+        k = size / max(float(hi[0] - lo[0]), float(hi[1] - lo[1]))
+        P.setdefault(me.name, []).append(Matrix.Translation((px, py, z - (float(lo[2]) + sink * float(hi[2] - lo[2])) * k)) @ Matrix.Rotation(rnd.uniform(0, 6.283), 4, "Z") @ Matrix.Scale(k, 4)); n[what] = n.get(what, 0) + 1
+
+    def spot(lo, hi, p=1.0):
+        d, a = lo + (hi - lo) * rnd.random() ** p, a0 + rnd.uniform(-half, half)
+        return eye[0] + d * math.cos(a), eye[1] + d * math.sin(a), d
+    for _ in range(160000):                                  # they also cover the straight edge of the deep line
+        px, py, d = spot(2, 48)
+        q = floor(px, py)
+        if q:
+            lay(small, px, py, q[0], rnd.uniform(.05, .13) * (1 + d / 40), "pebbles")
+    for _ in range(14000):
+        px, py, d = spot(3, 75, .8)
+        q = floor(px, py)
+        if q and (q[1] is None or rnd.random() < .22 + .4 * (math.sin(.7 * px + 1.3) * math.sin(.6 * py) > .35)):      # dry ramps are packed with stones, the bed carries groups
+            lay(big, px, py, q[0], rnd.triangular(.18, .60, .28), "stones", .35)
+    had = []
+    for _ in range(4000):                                    # new stones: they stand in shallow water, tops 5 to 25 cm above it
+        if len(had) == 14:
+            break
+        px, py, d = spot(7, 45)
+        q = floor(px, py)
+        if not q or q[1] is None or not .08 < q[1] - q[0] < .30 or any(math.hypot(px - u, py - w) < .75 for u, w in had) or had and len(had) % 4 and min(math.hypot(px - u, py - w) for u, w in had[-(len(had) % 4):]) > 2.2:      # groups of four
+            continue
+        L_ = (1.15, .70, .50, .42)[len(had) % 4]
+        st = N.stone("ADEC"[len(had) % 4], px, py, L_, .24 * L_, q[1], q[0] + .05, rnd.uniform(0, 6.283))
+        N.moss(st, q[1]); had.append((px, py))
+    wet = 0
+    for _ in range(40000):                                   # rushes at the foot of the lawn banks
+        px, py, d = spot(5, 65, .8)
+        g = down(lawn, px, py)
+        if g is None or wet >= 900 or math.sin(.45 * px + .9) + math.sin(.5 * py + .31 * px) < .1:
+            continue
+        w = next((q for q in (down(sea, px + .7 * math.cos(k), py + .7 * math.sin(k)) for k in (0, 1.57, 3.14, 4.71)) if q is not None), None)
+        if w is None or not -.12 < g.z - w.z < .30 or any((h := down(t, px, py)) is not None and h.z > g.z + .05 for t in solid):
+            continue
+        for kind, tall in (("rush", (.70, .98)), ("sedge", (.55, .85))):
+            u, v = px + rnd.gauss(0, .15), py + rnd.gauss(0, .15)
+            z = down(lawn, u, v)
+            if z is None:
+                continue
+            me = N.mesh(rnd.choice([q for q in NP.PLANTS if q.startswith(kind)] if d < 30 else [kind + "_a"])); lo, hi = box_of(me)
+            s = rnd.uniform(*tall) / float(hi[2] - lo[2])
+            P.setdefault(me.name, []).append(Matrix.Translation((u, v, z.z - .03 - float(lo[2]) * s)) @ Matrix.Rotation(rnd.uniform(0, 6.283), 4, "Z") @ Matrix.Scale(s, 4)); wet += 1
+    log("%splants and stones at the river: %s, %d rushes and sedges, new pieces %s" % ("" if n else "no river bed in the picture; ", n, wet, N.count))
+
+
 WALK = []                                                   # people of the picture: (object, direction, key)
 
 
@@ -220,6 +294,11 @@ def crowd_auto():
         for key, u, w, face in G_:
             c, q = math.cos(a0), math.sin(a0)
             todo.append((key, s[0] + u * c - w * q, s[1] + u * q + w * c, s[2], math.degrees(a0) + face))
+    who = random.Random(VIEW + "who")                        # other walkers in every view, so the same couple does not come back
+    W_, M_ = who.sample(["hg_w01", "hg_w02", "hg_w03", "hg_w04", "hg_w05", "hg_w13", "hg_w14", "hg_w15"], 5), who.sample(["hg_m01", "hg_m02", "hg_m03", "hg_m04", "hg_m13", "hg_m14"], 5)
+    new = {**dict(zip(("hg_w02", "hg_w13", "hg_w04", "hg_w05", "hg_w14"), W_)), **dict(zip(("hg_m03", "hg_m14", "hg_m01", "hg_m13", "hg_m02"), M_))}
+    away = 180 if who.random() < .5 else 0                   # in every second view the front pair walks away from the camera
+    todo = [(new.get(k, k), px, py, z, face + (away if k in ("hg_w02", "hg_m03") else 0)) for k, px, py, z, face in todo]
     for key, px, py, z, face in todo:                        # put down after the search: every new object makes Blender recalculate the scene for the next ray
         me = LIB.load(key)
         if me:
@@ -290,6 +369,7 @@ def main():
         for Z0 in V["floors"]:
             furniture(dict(J, furniture=now), q)
     crowd_auto() if V["people"] == "auto" else crowd()
+    riverside(eye)
     green(eye)
     lights(J, eye)
     log("scene: %d objects, %.2f million faces" % (len(sc.objects), sum(len(o.data.polygons) for o in sc.objects if o.type == "MESH") / 1e6))
