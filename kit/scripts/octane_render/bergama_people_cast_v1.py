@@ -503,6 +503,11 @@ def make(key, row):
     hands = [((r.pose.bones[a + q].head + r.pose.bones[a + q].tail) / 2, d) for a, d in (("hand.", .11), ("f_middle.02.", .09), ("thumb.02.", .06)) for q in "LR"]
     arms = [(r.pose.bones["forearm." + q].head.lerp(r.pose.bones["forearm." + q].tail, k), .09) for q in "LR" for k in (.15, .4, .65, .9)]
     hips = sum((np.array(r.matrix_world @ r.pose.bones[b].head) for b in ("thigh.L", "thigh.R")), np.zeros(3)) / 2
+    if "rolled" in globals().get("JOBS", {}).get(key, {}).get("gear", ()):      # rolled sleeves: the library hides the arms under a long sleeve, here they show
+        for o in [q for q in h.objects if q.type == "MESH" and "body" in q.name.lower()]:
+            for m in [m for m in o.modifiers if m.type == "MASK"]:
+                if "arm" in (m.name + m.vertex_group).lower():
+                    m.show_viewport = m.show_render = False
     parts = []                                              # (kind, name, frozen object)
     for o in [q for q in h.objects if q.type == "MESH"]:
         n = o.name.lower()

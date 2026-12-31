@@ -120,7 +120,7 @@ def shell(name, srcs, field, off, skin, hexa, rough=.7, press=.004):
                 continue
             if skin:
                 q = skin.find_nearest(p.center)
-                if q[0] is not None and q[1].dot(p.normal) < -.25:      # the inner side of the cloth
+                if q[0] is not None and q[3] < .025 and q[1].dot(p.normal) < -.25:      # the inner side of the cloth; farther off the skin is hidden and its nearest piece says nothing (holes on the shoulders, first test)
                     continue
             f = []
             for i, j in zip(v, v[1:] + v[:1]):

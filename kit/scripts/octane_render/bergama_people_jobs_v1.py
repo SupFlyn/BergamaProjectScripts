@@ -209,21 +209,21 @@ def posed_job(key, rig, role, extra):
         miss.append(hand(s, k * .20, -.33, 1.12 + .04 * (j % 4), (k * .15, -1, .25), (-k * .6, 0, .7), 10))
     elif act == "pick":
         lean(P, 24, .08); P.bend(24, -8)
-        miss = [hand("L", .13, -.55, .86, (-.1, -1, -.5), (-.7, 0, -.6), 22), hand("R", -.11, -.60, .80, (.1, -1, -.5), (.7, 0, -.6), 26)]
+        miss = [hand("L", .13, -.47, .92, (-.1, -1, -.5), (-.7, 0, -.6), 22), hand("R", -.11, -.47, .90, (.1, -1, -.5), (.7, 0, -.6), 26)]
     elif act == "kneel":
         hip = (P.at("thigh.L") + P.at("thigh.R")) / 2
         thigh, shin = (P.at("shin.L") - P.at("thigh.L")).length, (P.at("foot.L") - P.at("shin.L")).length
         P.move(Vector((0, 0, o.z + thigh * .97 + .075 - hip.z)))
-        P.turn("spine", Matrix.Rotation(math.radians(16), 3, "X"))
+        P.turn("spine", Matrix.Rotation(math.radians(30), 3, "X"))
         P.leg("L", (o.x + .13, o.y - thigh * .92, zf), (.15, -.5, 1), (.12, -1, -.42))
         P.leg("R", (o.x - .12, o.y + shin * .95, o.z + .215), (-.05, -1, -.6), (0, .25, -1))
-        P.bend(26, -4)
-        miss = [hand("L", .11, -.49, .61, (-.25, -.9, -.35), (0, 0, -1), 20), hand("R", -.12, -.54, .20, (.1, -.8, -.7), (.6, 0, -.6), 28)]      # one arm rests on the knee, the other works at the ground
+        P.bend(36, -4)
+        miss = [hand("L", .11, -.49, .61, (-.25, -.9, -.35), (0, 0, -1), 20), hand("R", -.12, -.52, .26, (.1, -.8, -.7), (.6, 0, -.6), 28)]      # one arm rests on the knee, the other works at the ground
         flat(P, "L"); bend(P, "L", (0, 0, -1), 1.2)
     elif act == "reach":
         P.bend(-6, -8)
         P.down("L")
-        miss = [hand("R", -.16, -.30, 1.96, (.05, -.5, 1), (0, -1, -.2), 24, (-1, -.2, -.6)), hand("L", .20, -.36, 1.30, (0, -1, .3), (-.4, 0, .8), 16)]
+        miss = [hand("R", -.16, -.30, 1.96, (.05, -.5, 1), (0, -1, -.2), 24, (-1, -.2, -.6)), hand("L", .20, -.22, 1.24, (0, -1, .3), (-.4, 0, .8), 16)]
     elif act == "prune":
         P.bend(-5, -8)
         miss = [hand("R", -.09, -.34, 1.66, (.1, -.7, .7), (.8, 0, 0), 40, (-1, 0, -.6)), hand("L", .10, -.36, 1.70, (-.1, -.7, .7), (-.8, 0, 0), 40, (1, 0, -.6))]
@@ -271,7 +271,7 @@ def axes(d, side=(1, 0, 0)):
     return a, d.cross(a), d
 
 
-def stick(a, b, r, n=10, r2=None):
+def stick(a, b, r, n=24, r2=None):
     a, b = Vector(a), Vector(b)
     u, v, _ = axes(b - a)
     V = [p + (u * math.cos(6.28319 * i / n) + v * math.sin(6.28319 * i / n)) * q for p, q in ((a, r), (b, r2 or r)) for i in range(n)]
@@ -325,21 +325,38 @@ def before_tidy(key, parts, BN):
         a, b = BN[bone]
         t = (p - a).dot(b - a) / (b - a).length_squared
         return t, (p - a - (b - a) * t).length < far
-    if "rolled" in g:
-        for o in [o for k, m, o in parts if k == "cloth" and not re.search("jeans|chinos|pants", m)]:      # first a straight cut through the faces, so the rolled edge has no teeth
-            b = bmesh.new(); b.from_mesh(o.data)
+
+    def cut(o, bone, at_, far, lo, hi):                     # straight cut through the faces first, so the new edge has no teeth
+        b = bmesh.new(); b.from_mesh(o.data)
+        a, e = BN[bone]
+        F = [f for f in b.faces for t, ok in [along(f.calc_center_median(), bone, far)] if ok and lo < t < hi]
+        bmesh.ops.bisect_plane(b, geom=list({q for f in F for q in list(f.verts) + list(f.edges)}) + F, plane_co=a + (e - a) * at_, plane_no=(e - a).normalized())
+        b.to_mesh(o.data); b.free()
+    end = .28 if "rolled" in g else .86 if "gloves" in g else None      # sleeves: rolled up, or tucked into the cuff of the glove
+    if end:
+        n = 0
+        for o in [o for k, m, o in parts if k == "cloth" and not re.search("jeans|chinos|pants", m)]:
             for s in "LR":
-                a, e = BN["forearm." + s]
-                F = [f for f in b.faces for t, ok in [along(f.calc_center_median(), "forearm." + s, .14)] if ok and .1 < t < .5]
-                bmesh.ops.bisect_plane(b, geom=list({q for f in F for q in list(f.verts) + list(f.edges)}) + F, plane_co=a + (e - a) * .28, plane_no=(e - a).normalized())
-            b.to_mesh(o.data); b.free()
-        n = sum(drop(o, lambda p: any(t > .28 and ok for t, ok in (along(p, "forearm." + s, .14) for s in "LR"))) for k, m, o in parts if k == "cloth" and not re.search("jeans|chinos|pants", m))
+                cut(o, "forearm." + s, end, .14, end - .2, end + .2)
+            n += drop(o, lambda p: any(end < t < 1.5 and ok for t, ok in (along(p, "forearm." + s, .14) for s in "LR")))
         log("  %s: %d faces of the sleeves away" % (key, n))
+    if "rolled" in g:                                       # skin inside the sleeve stays away (cast script shows the whole arm)
+        o = next(o for k, m, o in parts if k == "skin")
+        drop(o, lambda p: any(ok and .1 < t < 1.02 for t, ok in (along(p, "upper_arm." + s, .09) for s in "LR")) or any(ok and -.1 < t < .2 for t, ok in (along(p, "forearm." + s, .09) for s in "LR")))
     if "Garden_Boot" in (CAST[key][11] or ""):
         shoes = [o for k, _, o in parts if k == "shoes"]
         for s in "LR":
             T = [along(v.co, "shin." + s, .13) for o in shoes for v in o.data.vertices]
             top = min((t for t, ok in T if ok), default=1.0)
+            a, e = BN["shin." + s]
+            wide = sorted((v.co - a - (e - a) * along(v.co, "shin." + s, 1)[0]).length for o in shoes for v in o.data.vertices for t, ok in [along(v.co, "shin." + s, .13)] if ok and t < top + .05)
+            wide = wide[len(wide) // 2] - .006 if wide else 1.0
+            for o in [o for k, m, o in parts if k == "cloth" and re.search("jeans|chinos|pants", m)]:      # the trouser leg narrows into the boot
+                for v in o.data.vertices:
+                    t, ok = along(v.co, "shin." + s, .16)
+                    if ok and t > top - .3:
+                        c = a + (e - a) * t
+                        v.co = c + (v.co - c) * min(1.0, (wide + max(0, top - t) * (e - a).length * .6) / max((v.co - c).length, 1e-6))
             n = sum(drop(o, lambda p: (lambda t, ok: ok and t > top + .06)(*along(p, "shin." + s, .16))) for k, m, o in parts if k == "cloth" and re.search("jeans|chinos|pants", m))
             log("  %s: boot %s begins at %.2f of the shin, %d faces of the trousers inside it away" % (key, s, top, n))
 
@@ -364,10 +381,16 @@ def gear(key, parts, BN, skin, legs):
             out += shell("gloves", [o for k, m, o in parts if k == "skin"][:1], lambda p, w: w - .30, .0035, None, "7A6A4C", .8, press=.002)
         finally:
             globals()["ARM"] = _arm
+        for s in "LR":                                      # cuff: a short tube over sleeve and wrist
+            a, e = BN["forearm." + s]
+            ln, d = (e - a).length, (e - a).normalized()
+            D_ = sorted(q for k, _, o in parts if k in ("skin", "cloth") for v in o.data.vertices for u in [(v.co - a).dot(d) / ln] if .74 < u < .86 for q in [(v.co - a - d * u * ln).length] if q < .075)
+            wide = D_[int(len(D_) * .97)] + .004 if D_ else .045
+            out.append(body("glove_cuff_" + s, *stick(a + d * ln * .80, e + d * .012, wide, 28, .038), "7A6A4C", .8))
     if "vest" in G:
-        out += shell("vest", ups, lambda p, w: min(high(p) + .05, 1.02 - high(p), .45 - w), .011, skin, "D9822B", .75)
+        out += shell("vest", ups, lambda p, w: min(high(p) + .05, 1.02 - high(p), .22 - w), .011, skin, "D9822B", .75)
         for i, h in enumerate((.18, .52)):
-            out += shell("vest_band%d" % i, ups, lambda p, w: min(.05 - abs(high(p) - h), .44 - w), .018, skin, "D5D7D6", .35, press=0)
+            out += shell("vest_band%d" % i, ups, lambda p, w: min(.05 - abs(high(p) - h), .20 - w), .018, skin, "D5D7D6", .35, press=0)
     if "apron" in G or "apron_green" in G:
         out += apron(ups, low, hip, neck, "3C4733" if "apron_green" in G else "2E3032")
     L, R_ = palm["L"], palm["R"]
