@@ -1,5 +1,5 @@
 {
- "what": "hub sections A-A, B-B, C-C in the style of W (Aras, 25 and 26 Dec 2026) from the rebuilt hub: coordinates of hub_v18.glb (Guideline_Hub_v18 minus 24, -2; section x of A-A = minus x, of C-C = minus y). A-A looks to the stream and steps once between the two parts (y 19.0 and 21.55); B-B and C-C on the lines of the plans. 'paving' = floor and terrace at 0.00, edges measured on site export rebuild7. People: Microsoft Rocketbox, MIT, own placing",
+ "what": "hub sections A-A, B-B, C-C in the style of W (Aras, 25 and 26 Dec 2026) from the rebuilt hub: coordinates of hub_v12.glb (Hub_context_v12 minus 24, -2; section x of A-A = minus x, of C-C = minus y). A-A looks to the stream and steps once between the two parts (y 19.0 and 21.55); B-B and C-C on the lines of the plans. 'paving' = floor and terrace at 0.00, edges measured on site export rebuild7. People: Microsoft Rocketbox, MIT, own placing",
  "scale": 200,
  "sections": [
   {
@@ -32,7 +32,9 @@
    "near_trees": 7,
    "names": {
     "W01": "Reading room",
-    "E22": "Terrace lobby"
+    "E22": "Terrace lobby",
+    "Youth + gaming lounge": "Lounge",
+    "Kids play room": "Kids play"
    },
    "people": [
     {
@@ -321,7 +323,7 @@
      "flip": true
     },
     {
-     "x": -56.0,
+     "x": -57.1,
      "z": 3.5,
      "who": "walk_m02_40",
      "flip": true
@@ -429,7 +431,7 @@
      "flip": false
     },
     {
-     "x": 13.0,
+     "x": 12.2,
      "z": 0,
      "who": "stand_f03_90",
      "flip": false
@@ -453,7 +455,7 @@
      "flip": true
     },
     {
-     "x": 21.3,
+     "x": 22.0,
      "z": 0,
      "who": "stand_f03_130",
      "flip": false
@@ -471,7 +473,7 @@
      "flip": false
     },
     {
-     "x": 6.6,
+     "x": 7.3,
      "z": 3.5,
      "who": "stand_f01_40",
      "flip": false
@@ -548,6 +550,9 @@
    "bar_at": [
     18.5,
     -7.3
+   ],
+   "clear_names": [
+    0
    ]
   },
   {
