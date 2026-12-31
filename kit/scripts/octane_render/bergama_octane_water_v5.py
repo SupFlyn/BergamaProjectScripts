@@ -686,8 +686,10 @@ def main2():
     sp = np.clip(sp, .75, 1.3)                              # slack water near the bank would show no wave at all (trial of 31 Dec: 3 mm)
     stand = CU.standing(dry.astype(np.float32), 28.0, (fx, fy), sp, RECIPE["speed"])
     log("waves around stones: highest %.1f cm, current %.2f %.2f" % (100 * np.abs(stand[dry < .1]).max(), fx, fy))
-    h = RECIPE["wind"] * blur(RP.open_water((2048, 2048), 28 / 2048, (fx, fy)), RECIPE["calm"] / (28 / 2048)) + stand      # the same wind waves as in every other render
-    if RECIPE["swell"]:                                     # long soft faces that mirror the sky in large pieces
+    pro = bool(getattr(RP, "PRO", False))                   # the water calculation of Pro Particles is ready: open_water() gives its relief, taken as it is
+    log("surface: " + ("calculated water (Pro Particles)" if pro else "our own waves"))
+    h = RP.open_water((2048, 2048), 28 / 2048, (fx, fy)) + stand if pro else RECIPE["wind"] * blur(RP.open_water((2048, 2048), 28 / 2048, (fx, fy)), RECIPE["calm"] / (28 / 2048)) + stand      # the same wind waves as in every other render
+    if RECIPE["swell"] and not pro:                                     # long soft faces that mirror the sky in large pieces
         h = h + RECIPE["swell"] * RP.waves(31, .55, 2.0, math.degrees(math.atan2(fy, fx)) + RP.WIND, focus=1.0, shape=(2048, 2048), d=28 / 2048)
     e_ = (np.arange(2400) + .5) / 100 - 12
     EX, EY = np.meshgrid(e_, e_)
