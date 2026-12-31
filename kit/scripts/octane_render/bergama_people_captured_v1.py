@@ -1,0 +1,123 @@
+# -*- coding: utf-8 -*-
+"""Bergama: poses recorded from real people on our Human Generator bodies (Aras 31 Dec 2026: "Posing is more important than humans generated ig their poses looks a bit akward can you improve them ?").  v1.  Runs inside bergama_people_jobs_v1.py
+Poses: single frames of the motion recordings in the Microsoft Rocketbox Avatar Library, (c) 2020 Microsoft, MIT License, github.com/microsoft/Microsoft-Rocketbox; joint places in bergama_people_poses_v1.json
+Works when every person has a line "captured pose" and no line has FLAG."""
+from mathutils import Quaternion
+_CAP = json.load(open(os.path.join(_D, "bergama_people_poses_v1.json"), encoding="utf-8"))
+CAPTURED = {
+    "job_farmer_kneel": "f_crouch_gestic@0", "job_gardener_kneel": "f_crouch_idle@4", "job_sampler_sample": "m_crouch_gestic@2",
+    "job_farmer_pick": "m_documents_idle@4", "job_greenhouse_pick": "f_work_table@2", "job_cafe_counter": "m_work_table@4",
+    "job_lab_pipette": "f_work_mid@2", "job_lab_clipboard": "f_documents_note@4", "job_sampler_clipboard": "f_documents_note@2",
+    "job_lab_talk": "m_gestic_thoughtful_01@2", "job_researcher_talk": "m_gestic_talk_self_assured_01@1",
+    "job_talk_1": "f_gestic_talk_neutral_03@4", "job_talk_2": "m_gestic_talk_relaxed_01@1", "job_talk_3": "f_gestic_listen_neutral_02@1", "job_talk_4": "m_gestic_talk_neutral_05@4", "job_talk_5": "f_gestic_talk_self-assured_01@1", "job_talk_6": "m_gestic_listen_neutral_03@1",
+    "job_winter_5": "f_idle_waiting_01@4", "job_winter_6": "m_gestic_talk_relaxed_02@1",
+    "job_lab_sit": "m_sit_table_idle_neutral_02@4", "job_researcher_sit": "f_sit_table_gestic_thoughtful@1", "job_student_sit": "f_sit_chair_idle_neutral_02@4"}
+if os.environ.get("BGA_CAPTURED") == "0":
+    CAPTURED = {}
+
+
+def _axes3(x, z):
+    x = Vector(x).normalized(); z = Vector(z); z = (z - x * z.dot(x)).normalized()
+    return Matrix((x, z.cross(x), z)).transposed()
+
+
+def _body(J):
+    """turned frames of pelvis, chest and head"""
+    v = lambda a, b: Vector(J[a]) - Vector(J[b])
+    mid = (Vector(J["L Thigh"]) + Vector(J["R Thigh"])) / 2
+    return _axes3(v("L Thigh", "R Thigh"), Vector(J["Spine1"]) - mid), _axes3(v("L Clavicle", "R Clavicle"), v("Neck", "Spine1")), _axes3(v("LEye", "REye"), v("HeadNub", "Head"))
+
+
+def captured(key, rig, name, role=None, extra=None):
+    """the recorded pose on this body: turns of trunk and head, directions of the arms and fingers, feet where the recording has them, all in the size of this body"""
+    P, J, N = Pose(rig), _CAP["poses"][name], _CAP["neutral"][name[0]]
+    for b in P.b:
+        b.matrix_basis = Matrix()
+    V = lambda a, b, J=J: Vector(J[a]) - Vector(J[b])
+    zf = min(P.at("foot." + s).z for s in "LR")
+    sole = min(P.at("heel.02." + s).z for s in "LR") - .02
+    (p1, c1, h1), (p0, c0, h0) = _body(J), _body(N)
+    dp, dc, dh = p1 @ p0.transposed(), c1 @ c0.transposed(), h1 @ h0.transposed()
+    part = lambda R, k: Quaternion().slerp(R.to_quaternion(), k).to_matrix()
+
+    mid = lambda: (P.at("thigh.L") + P.at("thigh.R")) / 2
+    m1 = (Vector(J["L Thigh"]) + Vector(J["R Thigh"])) / 2
+    size = lambda f, a, b, c: (f(b) - f(a)).length + (f(c) - f(b)).length
+    k = size(P.at, "thigh.L", "shin.L", "foot.L") / size(lambda q: Vector(J[q]), "L Thigh", "L Calf", "L Foot")
+    za = (N["L Foot"][2] + N["R Foot"][2]) / 2
+    o = mid()
+    P.turn("spine", dp)
+    z = zf + k * (m1.z - za)
+    if role == "sit":                                       # the seats of our furniture
+        z = sole + SEAT + .15
+    P.move(Vector((o.x, o.y, z)) - mid())
+    q = dc @ dp.transposed()
+    for n in ("spine.001", "spine.002", "spine.003"):
+        P.turn(n, part(q, 1 / 3))
+    q = dh @ dc.transposed()
+    P.turn("neck", part(q, .5)); P.turn("head", part(q, .5))
+    miss = []
+    for s in "LR":
+        f = J[s + " Foot"]
+        a = Vector((o.x + k * (f[0] - m1.x), o.y + k * (f[1] - m1.y), zf + k * (f[2] - za)))
+        knee = V(s + " Calf", s + " Thigh") + V(s + " Calf", s + " Foot")
+        toe0, toe1 = V(s + " Toe0", s + " Foot", N), V(s + " Toe0", s + " Foot")
+        pole = knee if knee.length > .08 else knee + Vector((toe1.x, toe1.y, 0)).normalized() * .15      # nearly straight leg: the knee looks where the foot points
+        R = toe0.rotation_difference(toe1).to_matrix()
+        flat_ = Vector((toe0.x, toe0.y, 0)).normalized()
+        miss.append(P.leg(s, a, pole, R @ Vector((flat_.x, flat_.y, -.42))))
+        t0, t1 = V(s + " Toe0Nub", s + " Toe0", N), V(s + " Toe0Nub", s + " Toe0")
+        P.turn("toe." + s, t0.rotation_difference(t1).to_matrix() @ R.transposed())
+    for s in "LR":
+        c = V(s + " UpperArm", s + " Clavicle")
+        P.turn("shoulder." + s, part((dc @ V(s + " UpperArm", s + " Clavicle", N)).rotation_difference(c).to_matrix(), .8))
+        for a, b, x, y in (("upper_arm.", "forearm.", " UpperArm", " Forearm"), ("forearm.", "hand.", " Forearm", " Hand")):
+            P.aim(a + s, b + s, P.at(a + s) + V(s + y, s + x))
+        P.hand(s, V(s + " Finger2", s + " Hand"), _palm(J, s))
+        fingers(P, J, s)
+    note = dict(pose=name, short_by_m=[round(q, 3) for q in miss])
+    if role == "sit" and extra == "table":                  # wrists 4 cm above our table top
+        w = {s: P.at("hand." + s) for s in "LR"}
+        dz = sole + TABLE + .045 - min(q.z for q in w.values())
+        for s in "LR":
+            if w[s].z + dz < sole + TABLE + .25:             # a hand at the chin stays there
+                S = P.at("upper_arm." + s)
+                P.reach("upper_arm." + s, "forearm." + s, "hand." + s, w[s] + Vector((0, 0, dz)), P.at("forearm." + s) - (S + w[s]) / 2)
+                P.hand(s, V(s + " Finger2", s + " Hand"), _palm(J, s))
+        note["edge_in_front_of_origin"] = round(mid().y - (P.at("forearm.L").y + P.at("forearm.R").y) / 2 + .10, 3)
+    low = min(P.b[n + s].tail.z if n == "toe." else P.at(n + s).z for n in ("toe.", "heel.02.") for s in "LR") - sole
+    log("  %s: captured pose %s, legs short by %s m, lowest foot point %.3f m from the ground" % (key, name, note["short_by_m"], low))
+    if max(note["short_by_m"]) > .03:
+        log("FLAG", key, "a leg does not reach its place")
+    return note
+
+
+def _palm(J, s):
+    """where the palm looks: from the knuckles of first and last finger"""
+    h = Vector(J[s + " Hand"])
+    n = (Vector(J[s + " Finger1"]) - h).cross(Vector(J[s + " Finger4"]) - h)
+    return -n if s == "L" else n
+
+
+def fingers(P, J, s):
+    for i, f in enumerate(("thumb", "f_index", "f_middle", "f_ring", "f_pinky")):
+        q = [Vector(J["%s Finger%d%s" % (s, i, j)]) for j in ("", "1", "2", "Nub")]
+        for j, n in enumerate(("01", "02", "03")):
+            bpy.context.view_layer.update()
+            b = P.b["%s.%s.%s" % (f, n, s)]
+            P.turn(b.name, (b.tail - b.head).rotation_difference(q[j + 1] - q[j]).to_matrix())
+
+
+_drawn_job = posed_job
+
+
+def posed_job(key, rig, role, extra):
+    if key not in CAPTURED:
+        return _drawn_job(key, rig, role, extra)
+    act, P = JOBS[key]["act"], Pose(rig)
+    note = captured(key, rig, CAPTURED[key], role, extra)
+    if act in ("pipette", "sample"):                        # the hand closes round the tool where the recording holds it
+        J = _CAP["poses"][CAPTURED[key]]
+        look = {s: (Vector(J[s + " Finger2"]) - Vector(J[s + " Hand"]), _palm(J, s)) for s in "LR"}
+        note["tool_gap_m"] = held_tools(key, P, act, look)
+    return note
