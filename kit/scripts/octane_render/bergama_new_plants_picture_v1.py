@@ -127,6 +127,8 @@ FREE = {"river_evening": ((-23.3, 4.7), 0), "river_evening_high": ((14.8, 4.4), 
 
 def green():
     """trees and lawn as before; the reeds in the pockets are the new rushes and sedges"""
+    if not RP.OVER:                                          # normal day: dry stones stand beside pale dry ones, the dark tone of the high-water day looked burnt there
+        NP.TONE["stone"] = ("8F8775", .90, 1.0)
     N, r = NP.New(BL["tree"], BL["pic"], log, V["sun"][0]), random.Random(8)
     P, pockets = BL["PUT"], F_["pockets"]
     a = math.atan2(AIM[1] - EYE[1], AIM[0] - EYE[0])

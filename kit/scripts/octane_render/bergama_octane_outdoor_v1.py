@@ -191,6 +191,7 @@ def riverside(eye):
     far_ = tree(part["river"]) if "river" in part else sea        # flat water beyond the sheet with waves
     solid = [tree(me) for k, me in part.items() if re.fullmatch("lawn|ground|step|quay|wall|pavers|cycle|asphalt|oldstone|kerb", k)]
     down = lambda t, x, y, z=60.0: t.ray_cast(Vector((x, y, z)), Vector((0, 0, -1)), 150)[0]
+    NP.TONE["stone"] = ("8F8775", .90, 1.0)                  # dry tops as pale as the other stones
     N, rnd, P, n = NP.New(BL["tree"], BL["pic"], log, V["sun"][0]), random.Random(VIEW + "river"), BL["PUT"], {}
     x, y, _z, tx, ty = V["cam"]
     a0, half = math.atan2(ty - y, tx - x), math.atan(18 / V["lens"]) + .06
