@@ -2,6 +2,7 @@
 """Bergama: buildings from outside with the render library, in Octane.  v1, 28 Dec 2026
 Run     blender.exe --background --python bergama_octane_outdoor_v1.py -- n6_yard build|test|final        test = 1600 px wide
 Then    python bergama_house_tone_v1.py n6_yard <mode>
+Halves  ... -- <view> test left    and    ... -- <view> test right, then python bergama_join_halves_v1.py <view> test, then python bergama_house_tone_v1.py <view> halves
 Needs   cached/bergama_ue5/ifc/<model>.glb + .rooms.json, cached/render_outdoor/outdoor_<key>.npz + .json (bergama_outdoor_pack_v1.py), the library kit; bergama_octane_house_v1.py and _v2.py beside it
 Works when output/bergama_octane/house/<view>_<mode>.txt has no FLAG line.
 Building, ground, canopy, old town, trees and plants stand where the Archicad files have them; surfaces: one material per element (table ELEMENT).
@@ -10,6 +11,7 @@ import os, sys
 _D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _D)
 _B = (sys.argv[sys.argv.index("--") + 1:] + ["n6_yard", "test"])[:2] if "--" in sys.argv else ["n6_yard", "test"]
+HALF = next((q for q in sys.argv[-1:] if q in ("left", "right")), "")      # one half of the picture alone (Aras 31 Dec: dense scenes within 8 GB)
 _O, sys.argv = sys.argv, sys.argv[:1] + ["--", "n6_cafe_lib", _B[1]]
 _T2 = open(os.path.join(_D, "bergama_octane_house_v2.py"), encoding="utf-8").read()
 exec(compile(_T2[:_T2.index("\ntry:\n    main()")], "bergama_octane_house_v2.py", "exec"), globals())
@@ -30,7 +32,9 @@ if __name__ == "__main__":
     V = OUTDOOR[VIEW]
     SPP = {"test": 96, "final": 700}.get(MODE, 16)
     W, HT = (1600, round(1600 * V["px"][1] / V["px"][0])) if MODE != "final" else V["px"]
+    TAG, FULL = MODE + ("_" + HALF if HALF else ""), W
 PACK = os.path.join(ROOT, "cached", "render_outdoor")
+LAP = 64                                                    # pixels a half reaches over the middle
 LIBRARY = os.path.join(os.path.expanduser("~"), "Downloads", "Render Library", "GreyScale Gorilla - Octane Material Collection (12-03-2026) [.orbx]", "Greyscalegorilla")
 NEW_ORBX = {"out_plaster": "Textured Plaster Materials/Plaster Sand.orbx", "canopy_wood": "Colorwash Pine Materials/Natural Pine Wood 01.orbx"}      # not in the kit folder: opened from the library itself
 PLAIN.update({"canopy_white": ("F2F2F0", .45, 0), "canopy_steel": ("C9CBCB", .35, 1.0), "house_a": ("D8CDBB", .9, 0), "house_b": ("CFC6BC", .9, 0), "house_c": ("C4B49C", .95, 0), "house_red": ("8B2D2D", .9, 0), "rooftile": ("93503A", .9, 0), "gravelroof": ("A9A49A", .95, 0), "oldstone": ("9A8F80", .95, 0)})
@@ -119,6 +123,68 @@ def around():
     log("surroundings: %d triangles in %d surfaces" % (n, len(Z.files) // 2))
 
 
+def in_half(x, y, r):
+    """does something r metres wide at x, y lie in the half of the picture that is rendered now?"""
+    cx, cy, _z, tx, ty = V["cam"]
+    a = math.atan2(ty - cy, tx - cx); dx, dy = x - cx, y - cy
+    f, s = dx * math.cos(a) + dy * math.sin(a), dx * math.sin(a) - dy * math.cos(a)      # forward, to the right
+    e, over = 18.0 / V["lens"], 36.0 / V["lens"] * (LAP + 30) / FULL
+    u0, u1 = (-e, over) if HALF == "left" else (-over, e)
+    return (f > -r) & (s + r * math.hypot(1, u0) >= u0 * f) & (s - r * math.hypot(1, u1) <= u1 * f)
+
+
+def reach(me):
+    return max(math.hypot(q[0], q[1]) for q in me.bound_box) if hasattr(me, "bound_box") else max(math.hypot(q[0], q[1]) for q in box_of(me))
+
+
+def halve_plants(P):
+    """a model no plant of this half shows is not loaded: its places, which only throw shadow or mirror, get the model of this half that is closest in size.  Nothing disappears"""
+    size = {}
+    for nm in P:
+        lo, hi = box_of(bpy.data.meshes[nm]); size[nm] = (float(hi[2] - lo[2]), reach(bpy.data.meshes[nm]), float(lo[2]))
+    seen = {nm for nm, L in P.items() if any(in_half(M.translation.x, M.translation.y, size[nm][1] * max(M.to_scale())) for M in L)}
+    gone = [nm for nm in P if nm not in seen and len(bpy.data.meshes[nm].polygons) > 2000]
+    for nm in gone:
+        big = [q for q in seen if .4 < size[q][0] / size[nm][0] < 2.5]
+        if not big:
+            continue
+        q = min(big, key=lambda q: abs(math.log(size[q][0] / size[nm][0])) + abs(math.log(size[q][1] / size[nm][1])))
+        k = size[nm][0] / size[q][0]
+        for M in P.pop(nm):
+            z = M.translation.z + (size[nm][2] - size[q][2] * k) * M.to_scale().z
+            N = M @ Matrix.Scale(k, 4); N.translation.z = z
+            P[q].append(N)
+        log("half %s: %s (%d faces) not loaded, %s stands in" % (HALF, nm, len(bpy.data.meshes[nm].polygons), q))
+
+
+def halve_objects():
+    """water and paving blocks outside the half are left out, people there wear the model of somebody inside it"""
+    for o in list(bpy.context.scene.objects):
+        if o.type == "MESH" and re.match("SITE_(water$|stones_)", o.name) and len(o.data.polygons):
+            import bmesh
+            me, n = o.data, len(o.data.polygons)
+            c = np.empty(n * 3, np.float32); me.polygons.foreach_get("center", c); c = c.reshape(-1, 3)
+            out = ~in_half(c[:, 0], c[:, 1], 1.5)
+            if out.all():
+                bpy.data.objects.remove(o); continue
+            b = bmesh.new(); b.from_mesh(me); b.faces.ensure_lookup_table()
+            bmesh.ops.delete(b, geom=[b.faces[i] for i in np.nonzero(out)[0]], context="FACES"); b.to_mesh(me); b.free()
+            log("half %s: %s %d of %d faces" % (HALF, o.name, len(me.polygons), n))
+    who = [o for o in bpy.context.scene.objects if o.name.startswith("person_")]
+    seen = {o.data.name for o in who if in_half(o.location.x, o.location.y, 1.2)}
+    for i, o in enumerate(who):
+        if seen and o.data.name not in seen:
+            o.data = bpy.data.meshes[sorted(seen)[i % len(seen)]]
+
+
+def half_camera(c):
+    """the same eye and lens, only the left or right half of the film"""
+    w = FULL // 2 + LAP
+    c.sensor_width, c.shift_y = 36.0 * w / FULL, c.shift_y * FULL / w
+    c.shift_x = (w - FULL) / 2 / w * (1 if HALF == "left" else -1)
+    return w
+
+
 def ground_at(x, y, z=60.0, only="SITE_"):
     """height of the ground at a place, through trees, canopy and roof"""
     sc, dg = bpy.context.scene, bpy.context.evaluated_depsgraph_get()
@@ -182,7 +248,9 @@ def green(eye):
         if hit and o.name.startswith("SITE_lawn"):
             place(G_, (0, px, py, p.z + .02), rnd.uniform(.07, .12)); m += 1
     n["tufts"] = m
-    for nm, L in P.items():
+    if HALF:
+        halve_plants(P)
+    for nm, L in list(P.items()):
         BL["spread"](col, bpy.data.meshes[nm], L)
     BL["check_places"]()
     log("plants: %s" % n)
@@ -392,6 +460,7 @@ def effects(sc):
 
 
 def main():
+    global W
     global Z0, BL, LIB
     os.makedirs(OUT, exist_ok=True)
     bpy.ops.wm.read_homefile(use_empty=True)
@@ -431,8 +500,12 @@ def main():
     for L in SOCK.values():
         for q, v in L:
             q.default_value = v
+    if HALF:
+        halve_objects()
     effects(sc)
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, VIEW + ".blend"))
+    if HALF:                                                 # after the effects, so that both halves get the same dust
+        W = half_camera(sc.camera.data)
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, VIEW + ("_" + HALF if HALF else "") + ".blend"))
     if MODE == "build":
         return
     for g in SOCK:                                           # each light group alone; strength and colour are set in the tone step
@@ -441,9 +514,9 @@ def main():
                 q.default_value = v if h == g else 0.0
         L_, ao = sc.view_layers[0].octane, g == next(iter(SOCK))      # corner darkening: one extra pass, with the first light group only
         L_.use_pass_info_ao, L_.info_pass_ao_distance, L_.info_pass_alpha_shadows = ao, 1.5, True
-        R.raw(sc, os.path.join(OUT, "%s_%s_%s" % (VIEW, MODE, g)), W, HT, SPP, k, True, log)
+        R.raw(sc, os.path.join(OUT, "%s_%s_%s" % (VIEW, TAG, g)), W, HT, SPP, k, True, log)
         if ao and "AmbientOcclusion" in R.GOT:
-            np.save(os.path.join(OUT, "%s_%s_ao.npy" % (VIEW, MODE)), R.GOT["AmbientOcclusion"][..., 0])
+            np.save(os.path.join(OUT, "%s_%s_ao.npy" % (VIEW, TAG)), R.GOT["AmbientOcclusion"][..., 0])
         elif ao:
             log("FLAG no pass for the corner darkening: %s" % sorted(R.GOT))
 
@@ -456,6 +529,6 @@ if __name__ == "__main__":
         log("FLAG stopped: " + traceback.format_exc())
     finally:
         os.makedirs(OUT, exist_ok=True)
-        open(os.path.join(OUT, "%s_%s.txt" % (VIEW, MODE)), "w", encoding="utf-8").write("\n".join(LOG))
+        open(os.path.join(OUT, "%s_%s.txt" % (VIEW, TAG)), "w", encoding="utf-8").write("\n".join(LOG))
         sys.stdout.flush()
         os._exit(0)                                          # everything is saved; Blender sometimes hangs when it closes after an Octane render
