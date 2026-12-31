@@ -122,9 +122,9 @@ def autopose(key, rig, wrist, look, hold=("LeftAnkle", "RightAnkle", "Hips")):
     if env.get("BGA_AUTOPOSE_USER"):
         env["BLENDER_USER_RESOURCES"] = env["BGA_AUTOPOSE_USER"]
     try:
-        out = subprocess.run([bpy.app.binary_path, "-b", "--python", os.path.join(_D, "bergama_people_autopose_v1.py"), "--", "solve", f + ".blend", f + ".json"], env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300).stdout
+        out = subprocess.run([bpy.app.binary_path, "-b", "--python", os.path.join(_D, "bergama_people_autopose_v1.py"), "--", "solve", f + ".blend", f + ".json"], env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900).stdout
     except subprocess.TimeoutExpired:
-        out = "AP FLAG\nno answer in 300 s"
+        out = "AP FLAG\nno answer in 900 s"
     os.remove(f + ".blend")
     if not os.path.exists(f + ".json.done"):
         log("FLAG", key, "AutoPose gave no pose:", out[out.find("AP FLAG"):][-600:] if "AP FLAG" in out else out[-600:])
@@ -156,7 +156,7 @@ def flat(P, sides):
 
 def lay(P, s, top):
     """fingers and thumb lie down on the table instead of standing on their tips"""
-    for f, H in (("f_index.%s.", (.013, .008, .004)), ("f_middle.%s.", (.013, .008, .004)), ("f_ring.%s.", (.013, .008, .004)), ("f_pinky.%s.", (.012, .007, .004)), ("thumb.%s.", (.022, .014, .007))):
+    for f, H in (("f_index.%s.", (.013, .009, .007)), ("f_middle.%s.", (.013, .009, .007)), ("f_ring.%s.", (.013, .009, .007)), ("f_pinky.%s.", (.012, .008, .007)), ("thumb.%s.", (.022, .014, .010))):
         for j, h in zip(("01", "02", "03"), H):
             n = f % j + s
             bpy.context.view_layer.update()
@@ -274,6 +274,10 @@ def posed_job(key, rig, role, extra):
     miss.append(P.reach("upper_arm." + s, "forearm." + s, "hand." + s, goal, held[s][2]))
     lie = held[q][1] + go                                   # the other hand lies on the table beside the plate
     lie = Vector((hip.x - k * max(-k * (lie.x - hip.x), .23), lie.y, top + .040))
+    S_ = P.at("upper_arm." + q)
+    arm_ = (P.at("forearm." + q) - S_).length + (P.at("hand." + q) - P.at("forearm." + q)).length
+    while (lie - S_).length > .96 * arm_ and lie.y < hip.y - .25:      # nearer to the body until the arm stays a little bent
+        lie.y += .01
     pole, out = held[q][2].normalized(), Vector((-k, .1, .1))
     for i in range(6):                                      # elbow as in our pose; further out only if the forearm would enter the table
         m = P.reach("upper_arm." + q, "forearm." + q, "hand." + q, lie, pole.lerp(out, i / 5))
