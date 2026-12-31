@@ -154,7 +154,8 @@ def flat(P, sides):
     bpy.context.view_layer.update()
 
 
-AP_LIFT = dict(LIFT, job_caf_front_w=.0)                    # table height for these poses; measured on the made person: with the old -.005 her cup stood 5 mm in the table
+AP_LIFT = dict(job_caf_front_w=.0, job_caf_front_m=.0, job_caf_mid_w=-.005, job_caf_mid_m=.009, job_caf_out_w=-.014, job_caf_out_m=.020)      # metres, table height for these poses, measured on the finished people at a table of .75 m
+QUIET = dict(job_caf_front_w=(.21, .47), job_caf_front_m=(.19, .52), job_caf_mid_w=None, job_caf_mid_m=(.22, .45), job_caf_out_w=(.18, .50), job_caf_out_m=None)      # the other hand: beside the plate (to the side, before the hip), None = on the thigh
 _own = posed_job
 
 
@@ -176,10 +177,10 @@ def posed_job(key, rig, role, extra):
     r = .038
     if act == "cup":                                        # the cup stands beside the plate, the hand is round it
         d, n = Vector((-k * .35, -.93, -.06)).normalized(), Vector((-k * .93, .35, 0)).normalized()
-        at = Vector((hip.x + k * .24, hip.y - .44, top + .053))
+        at = Vector((hip.x + k * .20, hip.y - .55, top + .053))
         goals = [at - n * (r + .020) - d * .078]
     else:                                                   # speaks: the open hand low over the table; 20 cm above it, close to the chest, lifted the shoulders by 59 mm
-        goals = [Vector((hip.x + k * x, hip.y - y, top + z)) for x, y, z in ((.22, .40, .12), (.25, .45, .08))]
+        goals = [Vector((hip.x + k * x, hip.y - y, top + z)) for x, y, z in ((.20, .46, .11), (.24, .49, .08))]
     lib = basis(rig)
     for goal in goals:
         basis(rig, lib)
@@ -198,18 +199,26 @@ def posed_job(key, rig, role, extra):
 
     def low(t):                                             # forearm over the table, height of its lowest point
         E, H_ = P.at("forearm." + t), P.at("hand." + t)
-        return min((E.lerp(H_, i / 10).z - top for i in range(11) if E.lerp(H_, i / 10).y < hip.y - .22), default=1)
-    if low(s) < .03:                                        # forearm in the table: the elbow goes out and up
-        P.reach("upper_arm." + s, "forearm." + s, "hand." + s, goal, (k, .1, -.3))
-    w = P.at("hand." + q)                                   # the quiet hand lies on the table beside the plate, near where AutoPose left it
-    lie, z = Vector((hip.x - k * min(max(-k * (w.x - hip.x), .22), .30), min(max(w.y, hip.y - .42), hip.y - .33), 0)), top + .030
-    pole = P.at("forearm." + q) - (P.at("upper_arm." + q) + P.at("hand." + q)) / 2      # the elbow stays on the side where AutoPose has it
-    for i in range(4):                                      # the lowest finger bone ends 8 mm above the table, the skin just touches it
-        m = P.reach("upper_arm." + q, "forearm." + q, "hand." + q, lie + Vector((0, 0, z)), pole)
-        if low(q) < .03:
-            pole = Vector((-k, .1, -.3))
-        P.hand(q, (k * .06, -1, -.02), (0, 0, -1), 0 if i else 3)
-        z += top + .008 - finger(P, q)
+        return min((E.lerp(H_, i / 10).z - top for i in range(11) if E.lerp(H_, i / 10).y < hip.y - .17), default=1)
+
+    def settle(t, to):                                      # the elbow hangs as low as the table allows; pushed out to the sides, all six looked as if they stood up
+        for i in range(10):
+            a = math.radians(10 * i)
+            m = P.reach("upper_arm." + t, "forearm." + t, "hand." + t, to, ((1 if t == "L" else -1) * math.sin(a), .1, -math.cos(a)))
+            if low(t) >= .035:
+                break
+        return m
+    settle(s, goal)
+    if QUIET[key]:
+        lie, z = Vector((hip.x - k * QUIET[key][0], hip.y - QUIET[key][1], 0)), top + .060
+        for i in range(4):                                  # the lowest finger bone ends 3 mm above the table, the skin touches it
+            m = settle(q, lie + Vector((0, 0, z)))
+            P.hand(q, (k * .30, -1, -.02), (0, 0, -1), 0 if i else 3)
+            z += top + .003 - finger(P, q)
+    else:                                                   # hand on the thigh, under the table
+        h, n_ = P.at("thigh." + q), P.at("shin." + q)
+        m = P.reach("upper_arm." + q, "forearm." + q, "hand." + q, h.lerp(n_, .38) + Vector((0, 0, .105)), (-k * .5, 1, -.3))
+        P.hand(q, (k * .25, -1, (n_ - h).normalized().z - .12), (0, 0, -1), 10)
     miss = [m, (P.at("hand." + s) - goal).length]
     note = dict(autopose=True, shoulders_mm=round(1000 * up))
     if act == "cup":
@@ -218,10 +227,10 @@ def posed_job(key, rig, role, extra):
             P.aim("thumb.01." + s, "thumb.02." + s, P.at("thumb.01." + s) + n * .8 + Vector((0, -.25, .1)))
             return wrap(P, s, at, (0, 0, 1), r)
         gap = grip()
-        lift = top + .008 - finger(P, s)
+        lift = top + .003 - finger(P, s)
         if lift > 0:                                        # little finger in the table: the hand holds the cup higher up, the cup stays
             flat(P, s)
-            miss[1] = P.reach("upper_arm." + s, "forearm." + s, "hand." + s, goal + Vector((0, 0, lift)), P.at("forearm." + s) - (P.at("upper_arm." + s) + P.at("hand." + s)) / 2)
+            miss[1] = settle(s, goal + Vector((0, 0, lift)))
             gap = grip()
             note["hand_up_mm"] = round(1000 * lift)
         note["cup_gap_m"] = round(gap, 3)
@@ -230,8 +239,8 @@ def posed_job(key, rig, role, extra):
         CUP[key] = (P.r.matrix_world @ at, r)
     else:
         P.hand(s, (-k * .10, -1, .35), (-k * .75, 0, .65), 13)
-    note["fingers_above_table_mm"] = [round(1000 * (finger(P, t) - top)) for t in (q, s)]
-    if min(note["fingers_above_table_mm"]) < 4:
+    note["fingers_above_table_mm"] = [round(1000 * (finger(P, t) - top)) for t in ((q, s) if QUIET[key] else (s,))]
+    if min(note["fingers_above_table_mm"]) < 0:
         log("FLAG", key, "fingers in the table", note["fingers_above_table_mm"])
     rest = P.r.data.bones["head"].matrix_local.to_3x3().inverted()
     fwd = (P.b["head"].matrix.to_3x3() @ rest @ Vector((0, -1, 0))).normalized()
