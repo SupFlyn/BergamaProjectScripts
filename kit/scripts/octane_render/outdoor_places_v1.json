@@ -533,7 +533,8 @@
     null
    ]
   ],
-  "sky_want": 2.6
+  "sky_want": 2.6,
+  "near": 110.0
  },
  "begum_yard": {
   "place": "begum",
@@ -1348,6 +1349,7 @@
     null
    ]
   ],
-  "sky_want": 2.6
+  "sky_want": 2.6,
+  "near": 170.0
  }
 }
