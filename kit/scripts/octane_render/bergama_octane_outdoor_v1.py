@@ -36,6 +36,9 @@ if __name__ == "__main__":
     V = OUTDOOR[VIEW]
     SPP = {"test": 96, "final": 700}.get(MODE, 16)
     W, HT = (1600, round(1600 * V["px"][1] / V["px"][0])) if MODE != "final" else V["px"]
+    _H = next((int(q[:-1]) for q in WORDS if re.fullmatch(r"\d+p", q)), 0)      # 480p: height of a first check (Aras 31 Dec: "You can even get 480p")
+    if _H:
+        W, HT = 2 * round(_H * V["px"][0] / V["px"][1] / 2), _H
     SPP = int(WORD.get("spp") or SPP)
     TAG, FULL = "_".join([MODE] + sorted(q.replace("=", "") for q in WORDS if q != HALF) + ([HALF] if HALF else [])), W
 PACK = os.path.join(ROOT, "cached", "render_outdoor")
