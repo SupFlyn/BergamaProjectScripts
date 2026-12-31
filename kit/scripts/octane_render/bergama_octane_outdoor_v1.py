@@ -345,8 +345,20 @@ def crowd_full():
             a = max((k * math.pi / 18 for k in range(18)), key=lambda a: min(run(a), run(a + math.pi)))
             if run(a + math.pi / 2) > .5 and run(a - math.pi / 2) > .5:
                 add("riding", key, px, py, t[0], math.degrees(a) + rnd.choice((0, 180))); break
+    if VIEW == "heritage_steps":                             # idea of this view: the steps lead from the town down to the water, so people also stand on the lowest steps and look at the river
+        low = []
+        for px, py in tries(4, 40):
+            t = top(px, py)
+            if t and "SITE_step" in t[1] and t[2] > .97 and all(q and abs(q[0] - t[0]) < .03 for q in (top(px + .2 * math.cos(k), py + .2 * math.sin(k)) for k in np.arange(0, 6.2, .8))) and seen(px, py, t[0] + 1.2):
+                low.append((t[0], px, py))
+        low.sort()
+        for key in ("job_talk_6", "hg_w17", "hg_w16", "hg_m15"):
+            for z, px, py in low[:len(low) // 3]:
+                if free(px, py, 1.6):
+                    away = max((k * math.pi / 8 for k in range(16)), key=lambda k: z - (top(px + 1.2 * math.cos(k), py + 1.2 * math.sin(k)) or (z,))[0])
+                    add("at the water", key, px, py, z, math.degrees(away)); break
     pairs = [("job_talk_4", "job_talk_5"), ("hg_w01", "hg_m04"), ("hg_w06", "hg_m07"), ("hg_w03",), ("hg_m13", "hg_w15"), ("hg_w08",), ("hg_m05", "hg_w07"), ("job_talk_6",), ("hg_m15", "hg_w16"), ("hg_w17",), ("hg_m02",)]
-    used = {k for _o, _f, k in WALK}
+    used = {k for _o, _f, k in WALK} | {q[0] for q in todo}
     for j, G_ in enumerate(pairs):
         G_ = [k for k in G_ if k not in used]
         for px, py in tries(*((8, 22) if j < 3 else (16, 45) if j < 7 else (30, 80))) if G_ else ():
