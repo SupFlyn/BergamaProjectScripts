@@ -704,6 +704,19 @@ def main():
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, VIEW + TAG[len(MODE):] + ".blend"))
     if MODE == "build":
         return
+    if "oidn" in WORD:                                       # the other denoiser, to see what each costs in card memory
+        q = sc.camera.data.octane.imager; q.denoiser_type = "Open Image Denoise"
+        log("effect denoiser: %s" % q.denoiser_type)
+    if "onego" in WORD:                                      # the scene stays on the card for all light groups
+        L_ = sc.view_layers[0].octane
+        L_.use_pass_info_ao, L_.info_pass_ao_distance, L_.info_pass_alpha_shadows = True, 1.5, True
+        got = R.raw_frames(sc, {g: os.path.join(OUT, "%s_%s_%s" % (VIEW, TAG, g)) for g in SOCK}, W, HT, SPP, k, SOCK, sc.frame_current, log=log)
+        ao = got[next(iter(SOCK))].get("AmbientOcclusion")
+        if ao is not None:
+            np.save(os.path.join(OUT, "%s_%s_ao.npy" % (VIEW, TAG)), ao[..., 0])
+        else:
+            log("FLAG no pass for the corner darkening")
+        return
     for g in SOCK:                                           # each light group alone; strength and colour are set in the tone step
         for h, L in SOCK.items():
             for q, v in L:
