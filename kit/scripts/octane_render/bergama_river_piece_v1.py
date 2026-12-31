@@ -847,7 +847,10 @@ def river(g, pockets, cache, eye=(14.0, 1.0), look="all", near=6.0, faces=(3200,
         if len(F):
             me = mesh(bpy, "river_mortar", V, F, smooth=False)
             me.materials.append(g["surf"]("concrete")); put("RIVER_mortar", me)
-    me = bed_sheet(bpy, B)
+    toe = 0
+    if NY == 1920:                                           # whole river: washed gravel rounds the straight edges of the deep line (a pale line under the water); less than 5 cm, only in the picture, not in the water calculation
+        toe = sst(.02, .12, soft((dig(*np.meshgrid(gx, gy)) > .02).astype(np.float32), 4)) * (soft(B, 12) - B + .015 * noise(96, .5) + .010 * noise(97, .15))
+    me = bed_sheet(bpy, B + toe)
     me.uv_layers[0].data.foreach_set("uv", metres(me, 1.8 * LT.ORBX[g.get("BED_ROLE", "riverbed")][1]).ravel())
     me.materials.append(wetted(g, g["surf"](g.get("BED_ROLE", "riverbed")), PIC, SWITCH, "bed")); put("RIVER_bed", me)
     m, node = water_material(g, SWITCH)

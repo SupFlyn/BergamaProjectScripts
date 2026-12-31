@@ -32,6 +32,9 @@ EYE, AIM, UP, DOWN, LENS = {"river_evening": ((-12.3, 1.2), (-35.0, -0.8), 1.2, 
 V.update(pack="river_test", cam=(*EYE, 0.0, *AIM), lens=LENS, shift=0.0, sun=(209.0, 33.0))
 if EVENING:                                                  # 20 April 19:15, calculated: compass 279.5, 6.2 degrees high; y of the pack looks to compass 27.  The sky photo has its sun at the same height, so lamp and photo are one sun
     V.update(pack="river_whole", sun=(252.5, 6.2), sky=("qwantani_dusk_2_puresky_4k.hdr", 0.0), seen=("qwantani_sunset_puresky", (1.0, 1.0, 1.0), None), glow=80)
+    WADE = []                                                # nobody in the water on the high-water day
+    if not RP.OVER:                                          # looks upstream from x -12: the steps with seats lie beside and behind the eye, so people stand on the quay and in 15 cm of water
+        SIT, STAND, WADE = [], [("job_talk_1", -47.0, "quay", 20), ("job_talk_2", -45.9, "quay", 200), ("hg_w02", -36.0, "quay", 90), ("hg_m03", -35.2, "quay", 92)], [("job_wade_1", -29.6, 3.2, 70), ("job_wade_2", -28.3, 4.4, -110)]
     RP.WINDY = 1.8                                           # wind breaks the sun into sparkles; our choice
     # the water itself stays the one of the daytime views (Aras 29 Dec 00:31 UTC on river_winter_sun_v12: "the visibality changes according to the depth ig which how it should be")
 W, HT = (3200, 1800) if MODE == "final" else (1280, 720)
@@ -187,7 +190,7 @@ def main():
     around()
     worn()
     bpy.context.view_layer.update()
-    for key, x, y, z, t in sorted((q for q in places() if q[3] > (RP.DROP if q[1] < RP.TOP else float(RP.concrete(q[1]))) + RP.LEVEL + .1), key=lambda q: math.hypot(q[1] - AIM[0], q[2] - AIM[1]))[:8]:      # only eight people: the card has 8 GB
+    for key, x, y, z, t in sorted((q for q in places() if EVENING and q[0].startswith("job_wade") or q[3] > (RP.DROP if q[1] < RP.TOP else float(RP.concrete(q[1]))) + RP.LEVEL + .1), key=lambda q: math.hypot(q[1] - AIM[0], q[2] - AIM[1]))[:8]:      # only eight people: the card has 8 GB
         me = LIB.load(key) if math.hypot(x - EYE[0], y - EYE[1]) > 2.5 else None
         if me:
             put(me, x, y, z, -t, name="person_" + key)

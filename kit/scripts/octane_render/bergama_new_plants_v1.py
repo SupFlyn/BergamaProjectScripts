@@ -163,8 +163,8 @@ class New:
         c = v[t].mean(1)
         return (c[:, 2] < level + up * (1 + .8 * np.sin(9 * c[:, 0] + 5 * c[:, 1]) * np.sin(7 * c[:, 1] - 4 * c[:, 0] + 1))).astype(np.int32)
 
-    def stone(self, key, x, y, long, top, level, ground, yaw):
-        """stone of the pack, `long` metres long, its top `top` metres above the water -> (points, triangles, length)"""
+    def stone(self, key, x, y, long, top, level, ground, yaw, wet=None):
+        """stone of the pack, `long` metres long, its top `top` metres above `level`, dark up to `wet` (else up to `level`) -> (points, triangles, length)"""
         n = STONES[key]
         if n not in self.raw:
             self.load(list(STONES.values()), "MB")
@@ -174,7 +174,7 @@ class New:
         w += (x, y, level + top - w[:, 2].max())
         if w[:, 2].min() > ground:
             self.log("FLAG stone %s at %.1f %.1f hangs %.2f m above the bed" % (key, x, y, w[:, 2].min() - ground))
-        self.put("NEW_stone_%s_%.1f_%.1f" % (key, x, y), build("new_stone", w, t, uv, [self.material("stone"), self.material("stone", True)], self.split(w, t, level, .05)))
+        self.put("NEW_stone_%s_%.1f_%.1f" % (key, x, y), build("new_stone", w, t, uv, [self.material("stone"), self.material("stone", True)], self.split(w, t, level if wet is None else wet, .05)))
         self.count["stones"] = self.count.get("stones", 0) + 1
         return w, t, long
 
