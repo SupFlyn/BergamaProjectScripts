@@ -32,8 +32,8 @@ VIEW["edge2"] = (.36, .64, .20, .20, 5760, 500)
 VIEW["close"] = (.62, .70, .36, .36, 3840, 300)         # lawn seats: grass, edge, open water, a piece of the cut
 RECIPE = dict(
     dig=.30,                                                # the middle of the river lies this much lower, metres (the built deep line is 60 cm deep); its place in the block is a look choice
-    stones=1.0, calm=.045,                                      # gain on the tones of the wet river stones;  wind waves smoothed over this many metres: the bed stays readable from above
-    size=(.05, .16, .14, .36),                              # river stones, smallest and largest pebble and cobble, metres
+    stones=1.5, calm=.045,                                      # gain on the tones of the wet river stones;  wind waves smoothed over this many metres: the bed stays readable from above
+    size=(.06, .18, .18, .45),                              # river stones, smallest and largest pebble and cobble, metres
     swallow=RP.WATER["swallow"], scatter=RP.WATER["scatter"],       # light in the water per metre (red, green, blue): swallowed, scattered back; the same at every depth
     bed="84735E", bed_m=5.0,                                           # mean colour of the gravel inside the .orbx and width of its picture in metres (stones of about 25 mm); the water makes it darker and greener
     lift=(.26, .36, .30),                                   # factor on the finished bed colour (red, green, blue), may be above 1: at 84735E the bed stayed so dark that the water looked like mud (quay test, 29 Dec)
@@ -41,7 +41,7 @@ RECIPE = dict(
     mounds=.04,                                             # the bed rises in soft banks by up to this, metres: light and dark water
     net=.60,                                                # light net of the sun on the bed: darkest share taken off
     strip=(.40, 1.10),                                      # stony strip between water and grass, metres
-    pebbles=(80, 150), cobbles=(30.0, 34.0), rocks=48,           # stones per square metre far from and at the edge;  rocks 26 to 68 cm long, partly buried, that break the surface, whole block
+    pebbles=(80, 150), cobbles=(20.0, 24.0), rocks=48,           # stones per square metre far from and at the edge;  rocks 26 to 68 cm long, partly buried, that break the surface, whole block
     deep=.30,                                               # the water looks as deep as this, metres: the deep line in the accepted river picture
     wind=.35,                                               # share of the wind waves that all renders have in common
     foam=0.0,                                               # cover of the thin broken lines behind rocks
