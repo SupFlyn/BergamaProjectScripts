@@ -46,7 +46,10 @@ RECIPE = dict(
     wind=.35,                                               # share of the wind waves that all renders have in common
     foam=0.0,                                               # cover of the thin broken lines behind rocks
     wet=((.04, .20), (.08, .20), (.14, .18)))               # wet line in three layers: height above the water, cover
+RECIPE.update(rounded=True, earth=(.45, .43, .46))          # the bank of 27 Dec that Aras called good: rounded boulders, dark brown soil (factor on the sandy ground picture; None = off)
 RECIPE.update(json.loads(os.environ.get("BGA_WATER", "{}")))
+if RECIPE["rounded"]:                                       # the library's round river stones and its granite as boulders, in place of the sharp yellow sandstone
+    LT.STONES = LT.PEBBLES + [q for q in LT.STONES if "Granite" in q]
 WET = RECIPE["wet"]
 INDEX = RP.WATER["index"]                            # as in every other render
 GLINT = (51.0, 53.0, 60.0)              # bright ring in the mirror sky, seen only by the steepest crests: few small sun glints (look choice)
@@ -107,6 +110,31 @@ def true_ground(sc):
             if p:
                 Z[j, i] = p.z
     return (Z - LEVEL).astype(np.float32)
+
+
+def brown(sc):
+    """soil and bank take a darker brown: a factor on their own ground picture"""
+    n, new = 0, {}
+    for o in sc.objects:
+        if o.type != "MESH" or not o.name.startswith(("site__bank", "site__soil")):
+            continue
+        for i, m in enumerate(o.data.materials):
+            if not m or not m.use_nodes:
+                continue
+            if m.name not in new:
+                c = m.copy(); nt = c.node_tree
+                for u in [q for q in nt.nodes if q.inputs.get("Albedo")]:
+                    a, k = u.inputs["Albedo"], nt.nodes.new("OctaneMultiplyTexture")
+                    g = nt.nodes.new("OctaneRGBColor"); g.a_value = tuple(RECIPE["earth"])
+                    if a.is_linked:
+                        nt.links.new(a.links[0].from_socket, k.inputs["Texture 1"])
+                    else:
+                        b = nt.nodes.new("OctaneRGBColor"); b.a_value = tuple(a.default_value)[:3]
+                        nt.links.new(b.outputs[0], k.inputs["Texture 1"])
+                    nt.links.new(g.outputs[0], k.inputs["Texture 2"]); nt.links.new(k.outputs[0], a); n += 1
+                new[m.name] = c
+            o.data.materials[i] = new[m.name]
+    log("%ssoil and bank darker: %d materials" % ("" if n else "FLAG ", n))
 
 
 def shore(rel):
@@ -471,6 +499,8 @@ def main2():
     side = [o for o in sc.objects if o.name.startswith("water__side")]
     g = (np.arange(1200) + .5) / 50 - 12
     global REL
+    if RECIPE["earth"] and not B_HARD:
+        brown(sc)
     if not B_HARD:
         REL = true_ground(sc)
     Z = REL
