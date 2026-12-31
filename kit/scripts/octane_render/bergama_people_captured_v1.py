@@ -75,7 +75,7 @@ def captured(key, rig, name, role=None, extra=None):
             P.aim(a + s, b + s, P.at(a + s) + V(s + y, s + x))
         P.hand(s, V(s + " Finger2", s + " Hand"), _palm(J, s))
         fingers(P, J, s)
-    note = dict(pose=name, short_by_m=[round(q, 3) for q in miss])
+    note = dict(captured=name, short_by_m=[round(q, 3) for q in miss])
     if role == "sit" and extra == "table":                  # wrists 4 cm above our table top
         w = {s: P.at("hand." + s) for s in "LR"}
         dz = sole + TABLE + .045 - min(q.z for q in w.values())
