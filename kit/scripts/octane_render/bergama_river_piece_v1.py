@@ -407,13 +407,72 @@ def waves(seed, lo, hi, to=WIND, focus=3.0, shape=None, d=DX):
 
 
 # ONE WATER FOR EVERY RENDER.  Aras 31 Dec 2026: "update all waters to be created in the same way so renders looks a like troughout the every single render"
-WATER = dict(swallow=(1.30, .86, 1.08), scatter=(.034, .044, .042), index=1.37)      # light swallowed and scattered back per metre, red green blue; the river picture Aras accepted on 31 Dec; index 1.37 not 1.333: Aras 31 Dec 16:17 "Maybe a bit more reflectivity for water could be better", about 1.2 times the mirror
+WATER = dict(swallow=(1.30, .86, 1.08), scatter=(.034, .044, .042), index=1.333)      # light swallowed and scattered back per metre, red green blue; index as in the river picture Aras liked on 31 Dec (15:40, 15:50); 1.37 = a bit more reflection, waits for the choice between two pictures
+
+
+PRO = r"D:\Bergama\cached\water_pair\result\pro_water.json"      # result of the Pro Particles calculation; "use" in it is true only when the calculation passed its checks
+
+
+def pro_relief(shape, d, to):
+    """waves calculated by Pro Particles, height in metres, laid over any size: pieces of the calculated patch overlap, each from another place and moment, turned to the current.  to: direction of the current, degrees.  None = no usable result, then our own water"""
+    import json, os
+    p = os.environ.get("BGA_PRO_WATER", PRO)
+    if not os.path.isfile(p):
+        return None
+    try:
+        with open(p, encoding="utf-8") as f:
+            J = json.load(f)
+        if J.get("use") is not True:
+            print("water: our own (%s)" % J.get("why", "")); return None
+        z = np.load(J["file"])
+        h, ok, pd = np.asarray(z["h"], np.float32), np.asarray(z["ok"], bool), float(z["d"])
+        S = np.pad(ok.astype(np.int64).cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+        n = int(1.0 / pd)                                    # side of a piece in cells: 1 m, less if the clear water is smaller
+        while n * pd > .5:
+            full = S[n:, n:] - S[:-n, n:] - S[n:, :-n] + S[:-n, :-n] == n * n
+            if full.sum() >= 20:
+                break
+            n = int(n * .92)
+        else:
+            print("water: our own (no clear piece of 0.5 m)"); return None
+        at = np.argwhere(full)
+        if d > 1.5 * pd:
+            h = np.stack([soft(q, .5 * d / pd) for q in h])
+        a, L, R = math.radians(to), (n - 2) * pd, np.random.default_rng(5)
+        y, x = np.mgrid[0:shape[0], 0:shape[1]].astype(np.float32) * d
+        u, v = x * math.cos(a) + y * math.sin(a), -x * math.sin(a) + y * math.cos(a)
+        out, power = np.zeros(shape, np.float32), np.zeros(shape, np.float32)
+        for ou in (0, .5):
+            for ov in (0, .5):
+                U, V = u / L + ou, v / L + ov
+                iu, iv = np.floor(U).astype(int), np.floor(V).astype(int)
+                U, V = U - iu, V - iv
+                w = (np.sin(math.pi * U) * np.sin(math.pi * V)) ** 2
+                pick, when = R.integers(len(at), size=(64, 64)), R.integers(len(h), size=(64, 64))
+                k, t = at[pick[iv % 64, iu % 64]], when[iv % 64, iu % 64]
+                r, c = k[..., 0] + V * (n - 2), k[..., 1] + U * (n - 2)
+                r0, c0 = r.astype(int), c.astype(int)
+                fr, fc = r - r0, c - c0
+                q = (h[t, r0, c0] * (1 - fc) + h[t, r0, c0 + 1] * fc) * (1 - fr) + (h[t, r0 + 1, c0] * (1 - fc) + h[t, r0 + 1, c0 + 1] * fc) * fr
+                out += (w * q).astype(np.float32); power += (w * w).astype(np.float32)
+        out /= np.sqrt(np.maximum(power, 1e-6))              # same wave height where pieces overlap
+        if not np.isfinite(out).all():
+            raise ValueError("holes in the result")
+        print("water: Pro Particles, pieces of %.2f m, %d moments" % (L, len(h)))
+        return out - out.mean()
+    except Exception as e:
+        print("water: our own (result not readable: %s)" % e); return None
 
 
 def wind_relief(shape=None, d=DX, to=WIND, seed=20):
     """light wind on the water, height in metres: waves of one direction in gusts, smooth water between"""
     gust = min(.10 * WINDY ** 2, .5) + .90 * sst(-.25, 1.25, noise(seed + 3, 2.4, shape, d, 1.6) + .35 * noise(seed + 7, .7, shape, d, 1.6))
-    return WINDY * (.060 * waves(seed, .075, .32, to, shape=shape, d=d) * gust + .014 * waves(seed + 2, .45, 1.3, to, focus=1.5, shape=shape, d=d))
+    own = WINDY * (.060 * waves(seed, .075, .32, to, shape=shape, d=d) * gust + .014 * waves(seed + 2, .45, 1.3, to, focus=1.5, shape=shape, d=d))
+    pro = pro_relief(own.shape, d, to - WIND)
+    if pro is None:
+        return own
+    steep = lambda q: sum(float((g * g).mean()) for g in np.gradient(q, d))
+    return (pro + math.sqrt(max(0.0, 1 - steep(pro) / max(steep(own), 1e-12))) * own).astype(np.float32)      # our wind waves only fill up what the calculated ones lack in steepness, else the water looks pale
 
 
 def open_water(shape, d, flow=(1.0, 0.0), solid=None, speed=None, mean=.80, seed=20):
