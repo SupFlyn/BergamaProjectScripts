@@ -30,6 +30,7 @@ VER, VN = MODE.split("-")
 VIEW["shore2"] = (.43, .62, .36, .36, 3840, 500)
 VIEW["edge2"] = (.36, .64, .20, .20, 5760, 500)
 VIEW["close"] = (.62, .70, .36, .36, 3840, 300)         # lawn seats: grass, edge, open water, a piece of the cut
+VIEW["tiny"], VIEW["check"] = (.5, .5, 1, 1, 854, 200), (.5, .5, 1, 1, 1280, 200)      # Aras 31 Dec: 480p is enough for first tests; check = where stones and water are judged
 RECIPE = dict(
     dig=.30,                                                # the middle of the river lies this much lower, metres (the built deep line is 60 cm deep); its place in the block is a look choice
     stones=1.5, calm=.045,                                      # gain on the tones of the wet river stones;  wind waves smoothed over this many metres: the bed stays readable from above
