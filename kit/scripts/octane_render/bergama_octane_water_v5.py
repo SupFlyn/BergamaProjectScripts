@@ -33,13 +33,14 @@ VIEW["close"] = (.62, .70, .36, .36, 3840, 300)         # lawn seats: grass, edg
 RECIPE = dict(
     swallow=RP.WATER["swallow"], scatter=RP.WATER["scatter"],       # light in the water per metre (red, green, blue): swallowed, scattered back; the same at every depth
     bed="84735E", bed_m=5.0,                                           # mean colour of the gravel inside the .orbx and width of its picture in metres (stones of about 25 mm); the water makes it darker and greener
-    lift=(.60, .66, .60),                                   # factor on the finished bed colour (red, green, blue), may be above 1: at 84735E the bed stayed so dark that the water looked like mud (quay test, 29 Dec)
+    lift=(.26, .36, .30),                                   # factor on the finished bed colour (red, green, blue), may be above 1: at 84735E the bed stayed so dark that the water looked like mud (quay test, 29 Dec)
     speed=.80,                                              # middle of the current, metres a second: sets the waves behind stones; look choice
     mounds=.04,                                             # the bed rises in soft banks by up to this, metres: light and dark water
     net=.60,                                                # light net of the sun on the bed: darkest share taken off
     strip=(.40, 1.10),                                      # stony strip between water and grass, metres
-    pebbles=(110, 190), cobbles=(14.0, 26.0), rocks=48,           # stones per square metre far from and at the edge;  rocks 26 to 68 cm long, partly buried, that break the surface, whole block
-    wind=1.0,                                               # share of the wind waves that all renders have in common
+    pebbles=(80, 150), cobbles=(26.0, 34.0), rocks=48,           # stones per square metre far from and at the edge;  rocks 26 to 68 cm long, partly buried, that break the surface, whole block
+    deep=.60,                                               # the water looks as deep as this, metres: the deep line in the accepted river picture
+    wind=.60,                                               # share of the wind waves that all renders have in common
     foam=0.0,                                               # cover of the thin broken lines behind rocks
     wet=((.04, .20), (.08, .20), (.14, .18)))               # wet line in three layers: height above the water, cover
 RECIPE.update(json.loads(os.environ.get("BGA_WATER", "{}")))
@@ -203,7 +204,7 @@ def scatter(sc, D, w):
             z = g_ - .03 - float(a[2]) * hz
         return Matrix.Translation((x - c.x, y - c.y, z)) @ q
 
-    for kind, (far, near), lo, hi, L_ in ((0, RECIPE["pebbles"], .03, .10, small + big), (1, RECIPE["cobbles"], .10, .25, small * 2 + big)):
+    for kind, (far, near), lo, hi, L_ in ((0, RECIPE["pebbles"], .04, .13, small + big), (1, RECIPE["cobbles"], .12, .32, small * 2 + big)):
         P = r.uniform(-11.85, 11.85, (int(576 * near * 1.8), 2))
         d, w_, q = at(D, P[:, 0], P[:, 1]), at(w, P[:, 0], P[:, 1]), at(lump, P[:, 0], P[:, 1])
         dens = np.where(d < 0, far + (near - far) * np.exp(d / .7), near * np.clip(1 - d / np.maximum(w_, .01), 0, 1)) * (.2 + 1.6 * q)
@@ -215,7 +216,7 @@ def scatter(sc, D, w):
             if at(REL, x_, y_) < .10:
                 k_ = me.name, int(r.choice(4, p=(.4, .3, .15, .15)))
                 if k_ not in wetm:
-                    wetm[k_] = wet_copy(me, ((.80, .79, .80), (.62, .64, .68), (.95, .92, .88), (.55, .55, .57))[k_[1]])      # grey, blue-grey, pale, dark: river gravel of several stones
+                    wetm[k_] = wet_copy(me, ((.56, .57, .55), (.43, .46, .47), (.72, .71, .64), (.36, .38, .37))[k_[1]])      # grey, blue-grey, pale, dark: river gravel of several stones
                 me = wetm[k_]
             PUT.setdefault(me.name, []).append(matrix(me, lo * (hi / lo) ** (r.uniform() ** 1.5), x_, y_))
             n[kind] += 1
@@ -521,7 +522,7 @@ def main2():
         r = nt.nodes.new("OctaneRGBColor")
         r.a_value = tuple(x / top_ for x in c)
         nt.links.new(r.outputs[0], s.inputs[nm])
-    even = float(np.clip(.30 / max(flat, .05), .5, 1.5))      # look choice: every block as clear as the natural bank (30 cm); at 40 cm the same water came out much darker (29 Dec)
+    even = float(np.clip(RECIPE["deep"] / max(flat, .05), 1.0, 4.0))      # look choice: every block has the same depth of colour, however deep its bed lies
     s.inputs["Density"].default_value, s.inputs["Invert absorption"].default_value = top_ * even, False
     log("water density x %.2f" % even)
     log("recipe: " + json.dumps(RECIPE))
