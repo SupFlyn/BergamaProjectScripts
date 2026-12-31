@@ -407,7 +407,7 @@ def waves(seed, lo, hi, to=WIND, focus=3.0, shape=None, d=DX):
 
 
 # ONE WATER FOR EVERY RENDER.  Aras 31 Dec 2026: "update all waters to be created in the same way so renders looks a like troughout the every single render"
-WATER = dict(swallow=(1.30, .86, 1.08), scatter=(.034, .044, .042), index=1.333)      # light swallowed and scattered back per metre, red green blue; the river picture Aras accepted on 31 Dec
+WATER = dict(swallow=(1.30, .86, 1.08), scatter=(.034, .044, .042), index=1.37)      # light swallowed and scattered back per metre, red green blue; the river picture Aras accepted on 31 Dec; index 1.37 not 1.333: Aras 31 Dec 16:17 "Maybe a bit more reflectivity for water could be better", about 1.2 times the mirror
 
 
 def wind_relief(shape=None, d=DX, to=WIND, seed=20):
@@ -736,7 +736,7 @@ def water_material(g, SWITCH):
     s = nt.nodes.new("OctaneSpecularMaterial")
     to = u.outputs[0].links[0].to_socket
     nt.links.new(s.outputs[0], to); nt.nodes.remove(u)
-    s.inputs["Index of refraction"].default_value, s.inputs["Roughness"].default_value, s.inputs["Fake shadows"].default_value = 1.333, 0.0, True
+    s.inputs["Index of refraction"].default_value, s.inputs["Roughness"].default_value, s.inputs["Fake shadows"].default_value = WATER["index"], 0.0, True
     s.inputs["Transmission"].default_value = s.inputs["Reflection"].default_value = (1.0, 1.0, 1.0)
     n = 1024                                                # ripples below the grid of the mesh, 2 to 5 cm long, picture of 2 m that repeats
     a = waves(77, .015, .07, focus=2.0, shape=(n, n), d=2 / n)
