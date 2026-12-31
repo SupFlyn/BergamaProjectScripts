@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Bergama: natural posing with the add-on Blaze AutoPose (Aras 31 Dec 2026: "Human generator generates, blaze autopose for natural posing").  v1.  Runs inside bergama_people_cafe_v1.py
+"""Bergama: natural posing with the add-on Blaze AutoPose (Aras 31 Dec 2026: "Human generator generates, blaze autopose for natural posing").  v1.  The part above "# CAFE" runs inside bergama_people_jobs_v1.py (people at work), the part below it inside bergama_people_cafe_v1.py
 A second hidden Blender holds only feet, seat, the busy hand and the look; AutoPose moves the rest.  Fingers, cup and the hand on the table come from our script afterwards.
 Our own pose stays when AutoPose fails or lifts the shoulders by more than 25 mm (as at railings).  Off: BGA_AUTOPOSE=0.  Separate Blender settings folder for the add-on: BGA_AUTOPOSE_USER
 Works when every person has a line "AutoPose used" and no line has FLAG."""
@@ -122,7 +122,7 @@ def autopose(key, rig, wrist, look, hold=("LeftAnkle", "RightAnkle", "Hips")):
     if env.get("BGA_AUTOPOSE_USER"):
         env["BLENDER_USER_RESOURCES"] = env["BGA_AUTOPOSE_USER"]
     try:
-        out = subprocess.run([bpy.app.binary_path, "-b", "--python", os.path.join(_D2, "bergama_people_autopose_v1.py"), "--", "solve", f + ".blend", f + ".json"], env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300).stdout
+        out = subprocess.run([bpy.app.binary_path, "-b", "--python", os.path.join(_D, "bergama_people_autopose_v1.py"), "--", "solve", f + ".blend", f + ".json"], env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300).stdout
     except subprocess.TimeoutExpired:
         out = "AP FLAG\nno answer in 300 s"
     os.remove(f + ".blend")
@@ -154,6 +154,53 @@ def flat(P, sides):
     bpy.context.view_layer.update()
 
 
+def lay(P, s, top):
+    """fingers and thumb lie down on the table instead of standing on their tips"""
+    for f, H in (("f_index.%s.", (.013, .008, .004)), ("f_middle.%s.", (.013, .008, .004)), ("f_ring.%s.", (.013, .008, .004)), ("f_pinky.%s.", (.012, .007, .004)), ("thumb.%s.", (.022, .014, .007))):
+        for j, h in zip(("01", "02", "03"), H):
+            n = f % j + s
+            bpy.context.view_layer.update()
+            v = P.b[n].tail - P.b[n].head
+            dz = max(min(top + h - P.b[n].head.z, v.length * .95), -v.length * .95)
+            w = Vector((v.x, v.y, 0)).normalized() * math.sqrt(v.length_squared - dz * dz) + Vector((0, 0, dz))
+            P.turn(n, v.rotation_difference(w).to_matrix())
+
+
+WORKING = ("pick", "reach", "prune", "pipette", "sample", "rake", "broom", "sickle", "counter", "kneel", "sit")
+_plain = posed_job
+
+
+def posed_job(key, rig, role, extra):
+    """people at work: feet, both hands and the look come from our own pose, AutoPose finds back, hips and arms for them"""
+    note = _plain(key, rig, role, extra)
+    act, P = JOBS[key]["act"], Pose(rig)
+    if act not in WORKING or os.environ.get("BGA_AUTOPOSE") == "0" or act == "sit" and extra != "table":
+        return note
+    mine, rise = basis(rig), shoulders(P)
+    hands = {q: P.b["hand." + q].matrix.copy() for q in "LR"}
+    rest = P.r.data.bones["head"].matrix_local.to_3x3().inverted()
+    look = (P.b["head"].matrix.to_3x3() @ rest @ Vector((0, -1, 0))).normalized()
+    P.straight(); P.down("L"); P.down("R")
+    if not autopose(key, rig, {q: M.translation for q, M in hands.items()}, look, ("LeftAnkle", "RightAnkle") + (("Hips",) if act == "sit" else ())):
+        basis(rig, mine)
+        return note
+    up = shoulders(P) - rise
+    if up > .025:
+        log("FLAG", key, "AutoPose lifts the shoulders by %.0f mm, our own pose stays" % (1000 * up))
+        basis(rig, mine)
+        return note
+    for q, M in hands.items():                              # hands and fingers as in our pose, the tools fit them
+        P.b["hand." + q].matrix = Matrix.Translation(P.at("hand." + q)) @ M.to_3x3().to_4x4()
+        for b in P.b:
+            if re.match(r"f_|thumb|palm", b.name) and b.name.endswith("." + q):
+                b.matrix_basis = mine[b.name]
+    bpy.context.view_layer.update()
+    note = dict(note or {}, autopose=True, shoulders_mm=round(1000 * up), hands_off_mm=[round(1000 * (P.at("hand." + q) - M.translation).length) for q, M in hands.items()])
+    log(key, "AutoPose used", note)
+    return note
+
+
+# CAFE
 AP_LIFT = dict(job_caf_front_w=.0, job_caf_front_m=.0, job_caf_mid_w=-.005, job_caf_mid_m=.009, job_caf_out_w=-.014, job_caf_out_m=.020)      # metres, table height for these poses, measured on the finished people at a table of .75 m
 QUIET = dict(job_caf_front_w=(.21, .43), job_caf_front_m=(.19, .46), job_caf_mid_w=None, job_caf_mid_m=(.22, .45), job_caf_out_w=(.22, .40), job_caf_out_m=None)      # the other hand: beside the plate (to the side, before the hip), None = on the thigh
 _own = posed_job
@@ -210,11 +257,9 @@ def posed_job(key, rig, role, extra):
         return m
     settle(s, goal)
     if QUIET[key]:
-        lie, z = Vector((hip.x - k * QUIET[key][0], hip.y - QUIET[key][1], 0)), top + .060
-        for i in range(4):                                  # the lowest finger bone ends 3 mm above the table, the skin touches it
-            m = settle(q, lie + Vector((0, 0, z)))
-            P.hand(q, (k * .30, -1, -.02), (0, 0, -1), 0 if i else 3)
-            z += top + .003 - finger(P, q)
+        m = settle(q, Vector((hip.x - k * QUIET[key][0], hip.y - QUIET[key][1], top + .040)))
+        P.hand(q, (k * .30, -1, -.15), (0, 0, -1), 0)
+        lay(P, q, top)
     else:                                                   # hand on the thigh, under the table
         h, n_ = P.at("thigh." + q), P.at("shin." + q)
         m = P.reach("upper_arm." + q, "forearm." + q, "hand." + q, h.lerp(n_, .30 if key == "job_caf_mid_w" else .38) + Vector((0, 0, .145 if key == "job_caf_mid_w" else .125)), (-k * .5, 1, -.3))

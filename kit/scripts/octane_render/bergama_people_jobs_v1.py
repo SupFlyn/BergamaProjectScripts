@@ -476,6 +476,8 @@ def apron(ups, low, hip, neck, hexa):
     return out
 
 
+exec(compile(open(os.path.join(_D, "bergama_people_autopose_v1.py"), encoding="utf-8").read().split("\n# CAFE\n")[0], "bergama_people_autopose_v1.py", "exec"), globals())      # natural posing (Aras 31 Dec)
+
 if MODE == "make":
     begin()
     bad = []
