@@ -260,7 +260,7 @@ def thin_grass(sc, D, w):
 
 
 def new_things(sc, D, fx, fy, rocks):
-    """stones with moss, a dead trunk and rushes of the new packs in the shallow water near the bank (recipe of 31 Dec 2026); natural banks only -> objects"""
+    """stones with moss and rushes of the new packs in the shallow water near the bank (recipe of 31 Dec 2026); natural banks only -> objects"""
     import bergama_new_plants_v1 as NP
     s_ = json.load(open(os.path.join(ROOT, "cached", "edge_blocks", KEY, "scene.json"), encoding="utf-8"))["sun"]["to_sun_local"]
     N, r, old, S_ = NP.New(_H["tree"], _H["pic"], log, math.degrees(math.atan2(s_[0], s_[1]))), np.random.default_rng(12), set(sc.objects), []
@@ -269,19 +269,17 @@ def new_things(sc, D, fx, fy, rocks):
             break
         x, y = r.uniform(-10.5, 10.5, 2)
         L = r.uniform(.90, 1.40)
-        if not (-4.5 < at(D, x, y) < -.9 and -.42 < at(REL, x, y) < -.10) or any(math.hypot(x - a, y - b) < 2.6 for a, b, *_ in S_) or any(math.hypot(x - a, y - b) < .6 * (L + c) for a, b, c in rocks):
+        if not (-2.6 < at(D, x, y) < -.7 and -.42 < at(REL, x, y) < -.10) or any(math.hypot(x - a, y - b) < 2.6 for a, b, *_ in S_) or any(math.hypot(x - a, y - b) < .6 * (L + c) for a, b, c in rocks):
+            continue
+        if min((math.hypot(x - a, y - b) for a, b, _ in rocks), default=0) > 1.5:      # beside the rocks that are there: alone in the open water a stone looked like a floating thing
             continue
         lev, gr = float(at(LEVEL, x, y)), float(at(LEVEL + REL, x, y))
-        q = N.stone("ABCDE"[len(S_)], x, y, L, r.uniform(.20, .36), lev, gr + .05, r.uniform(0, 6.28))
+        q = N.stone(("BIG", "B", "D", "A", "E")[len(S_)], x, y, L, r.uniform(.20, .36), lev, gr + .05, r.uniform(0, 6.28))
         N.moss(q, lev)
         S_.append((x, y, L, float(q[0][:, 2].max())))
         rocks.append((x, y, L))
-    if S_:                                                  # the trunk lies on the first stone, its foot on the bed further down the current
-        x, y, L, z = S_[0]
-        a, b = x + 1.15 * fx + .25 * fy, y + 1.15 * fy - .25 * fx
-        N.wood("trunk", (a, b, float(at(LEVEL + REL, a, b)) + .03), (x - .2 * fx, y - .2 * fy, z + .02), 1.0, float(at(LEVEL, x, y)), .6)
     n = 0
-    for x, y, L, _ in S_[1:]:                               # rushes in the slack water behind the other stones
+    for x, y, L, _ in S_:                                   # rushes in the slack water behind the stones
         for _i in range(9):
             t, u = r.uniform(.45, 1.1) * L, r.normal() * .28 * L
             a, b = x + t * fx - u * fy, y + t * fy + u * fx
@@ -476,6 +474,7 @@ def main2():
     D = shore(Z)
     flat = -np.median(Z[Z < -.02])                          # middle depth before the banks
     REL = Z = (Z + RECIPE["mounds"] * sst(.3, 1.6, -D) * sst(-1.3, 1.3, up(MARK.grain(45, 1.6, 600), 1200)) * (Z < -.20)).astype(np.float32)      # raised only, nothing is dug
+    REL = Z = np.where((Z < -.15) & (D < -.8), np.maximum(Z, np.minimum(blur(Z, 35), -.12)), Z).astype(np.float32)      # the bed of the model has a straight step of 11 cm: here a slope of gravel, in the picture only
     lo_, hi_ = RECIPE["strip"]
     w_ = np.zeros((1200, 1200), np.float32) if B_HARD else (lo_ + (hi_ - lo_) * up(patches(31, .7, 2.4, 1.0), 1200)).astype(np.float32)
     thin_grass(sc, D, w_)
@@ -506,7 +505,8 @@ def main2():
     sp = np.clip(sp, .75, 1.3)                              # slack water near the bank would show no wave at all (trial of 31 Dec: 3 mm)
     stand = CU.standing(dry.astype(np.float32), 28.0, (fx, fy), sp, RECIPE["speed"])
     log("waves around stones: highest %.1f cm, current %.2f %.2f" % (100 * np.abs(stand[dry < .1]).max(), fx, fy))
-    h = RECIPE["sim"] * pick(blur(h.astype(np.float32), RECIPE["calm"] / .0175), XW, YW) + stand
+    gust = .15 + 1.35 * CU.up(sst(-.5, 1.3, CU.noise(9, 1.5, 6.0, 28.0, 512)).astype(np.float32), 2048)      # light wind in patches, calm water between
+    h = RECIPE["sim"] * gust * pick(blur(h.astype(np.float32), RECIPE["calm"] / .0175), XW, YW) + stand
     e_ = (np.arange(2400) + .5) / 100 - 12
     EX, EY = np.meshgrid(e_, e_)
     light = CU.caustic(pick(h, EX, EY), np.clip(-CU.up(Z.astype(np.float32), 2400), .04, .5), json.load(open(os.path.join(ROOT, "cached", "edge_blocks", KEY, "scene.json"), encoding="utf-8"))["sun"]["to_sun_local"], 24.0, 2048)
