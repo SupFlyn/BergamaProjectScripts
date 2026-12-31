@@ -186,6 +186,17 @@ def out_of(v, t):
 
 X0, Y0, X1, Y1 = frame.bounds
 n = collections.Counter()
+DECK = WHOLE and VIEWS[KEY]["place"] == "n3"                 # Aras 31 Dec on the bazaar canopy: "That connecting gray ground shouldnt happen and the railing over there aswell" = the paving runs up to the timber deck, over the top of the river wall; no railing where paving and deck are level (y over 41.37); beside the stair down it stays
+deck_z = lambda y: np.interp(y, [41.5, 51.45, 53.5], [-.054, -.021, -.007]) - .005      # level of the deck along its border, the paving 5 mm lower
+
+
+def fill(x, y):
+    """what the site file's paving misses up to the level of the deck, or of the wall beside the stair; runs out over 2.5 m"""
+    d = np.abs((x + 12) * 4.9 + (y - 38) * 1.9) / 5.255       # distance from the border, which runs (-12, 38) to (-13.9, 42.9) and on
+    return np.interp(y, [36.5, 38, 38.9, 39.8, 41.2, 41.57, 42.8, 44.04, 45.28, 46.5, 47.7, 51], [0, .07, .15, .23, .25, .26, .145, .05, .03, .02, .012, 0]) * np.clip(1 - d / 2.5, 0, 1)
+
+
+strip_, deck_, near_ = [], [], []                            # top of the river wall, deck, paving and cycle path there
 own = []                                                     # railings of the building model: the site file's railing on the same edge is left out
 if WHOLE and VIEWS[KEY]["model"]:
     from scipy.spatial import cKDTree
@@ -197,6 +208,8 @@ for e in pickle.load(lzma.open(F + ("site_ground_up28c/geo_site_ground_up28c.pkl
     if WHOLE and e["type"] == "Railing" and "hidden" not in e["layer"]:      # glass railings on the river walls, left out until 31 Dec; the export names no material, only a surface number
         for b in e["bodies"]:
             v = world([(q["x"], q["y"], q["z"]) for q in b["vertices"]]) if b["vertices"] else None
+            if DECK and v is not None and e["id"] == "RAILING-GLASS-299E322N-02" and v[:, 1].mean() > 41.37:
+                n["railing pieces between paving and deck left out"] += 1; continue
             if own and v is not None and own.query(v.mean(0))[0] < 1.3:
                 n["railings the building has itself"] += 1; continue
             if v is not None and np.hypot(*(v[:, :2] - MID).T).min() < NEAR:
@@ -207,6 +220,15 @@ for e in pickle.load(lzma.open(F + ("site_ground_up28c/geo_site_ground_up28c.pkl
     if re.search("Water - [123]|hidden|filled outside" if ROOM else "Water|River|hidden|filled outside", e["layer"]) or e["type"] == "Railing" or not e["mat"] or e["mat"] == "Glass" or re.search("GENERIC|marking|play|sport", e["mat"]):
         continue
     for v, t in bodies(e):
+        if DECK and re.search("WALL-RUN-RETAINING-299E322N-020$|lowdeck-2-upper-1$|PAVING-(PATH|BIKE)", e["id"]):
+            L_ = strip_ if "WALL" in e["id"] else deck_ if "deck" in e["id"] else near_
+            for q, _h in t:
+                a = v[q]; m = np.cross(a - a[0], np.roll(a, -1, 0) - a[0]).sum(0)
+                if m[2] > .3 * np.linalg.norm(m) and -24 < a[:, 0].mean() < -9 and (a[:, 1].max() > 41.7 or L_ is not strip_) and a[:, 1].min() < 56 and a[:, 0].min() > -60:
+                    L_.append(Polygon(a[:, :2]).buffer(1e-3))
+            if L_ is strip_:                                 # the wall ends under the paving
+                k = (v[:, 0] > -21.9) & (v[:, 0] < -13.4) & (v[:, 1] > 41.4) & (v[:, 1] < 54) & (v[:, 2] > -.3)
+                v[k, 2] = np.minimum(v[k, 2], deck_z(v[k, 1]) - .06)
         if np.hypot(*(v[:, :2] - MID).T).min() < NEAR and v[:, 1].max() > SOUTH:
             t = [(q, []) for p in t for q in tri(v, *p)] if e["type"] == "Mesh" else t
             if WHOLE and re.search("pavers|quay paving", e["mat"]):
@@ -217,6 +239,19 @@ for e in pickle.load(lzma.open(F + ("site_ground_up28c/geo_site_ground_up28c.pkl
                 t = [(q, []) for q in t]
             add(e["mat"], *out_of(v, t)); n["site"] += 1
 
+if DECK:
+    from shapely.ops import unary_union
+    g = unary_union(strip_).buffer(.35, join_style="mitre").intersection(shapely.box(-21.8, 41.4, -13.2, 54)).difference(unary_union(deck_)).difference(unary_union(near_))
+    g = unary_union([h for h in getattr(g, "geoms", [g]) if h.distance(unary_union(deck_)) < .02 and h.area > .02]); p_ = []
+    for y in np.arange(41, 54, .5):
+        c = g.intersection(shapely.box(-30, y, 0, y + .5))
+        for h in getattr(c, "geoms", [c]):
+            if h.geom_type == "Polygon" and h.area > 1e-5:
+                p_ += [shapely.get_coordinates(shapely.orient_polygons(w))[:3] for w in shapely.constrained_delaunay_triangles(h).geoms]
+    p_ = np.concatenate(p_); v = np.c_[p_, deck_z(p_[:, 1]) - fill(p_[:, 0], p_[:, 1])]; t = np.arange(len(v)).reshape(-1, 3)
+    flat.append((v.copy(), t)); v[:, 2] = deck_z(p_[:, 1]) - DEEP
+    V["pavers"].append(v); T["pavers"].append(t + NV["pavers"]); NV["pavers"] += len(v)
+    print("paving up to the timber deck: %.1f m2, %.1f m from north to south" % (g.area, g.bounds[3] - g.bounds[1]))
 if VIEWS.get(KEY, {}).get("model") == "community_v14_outside":      # the west block moved 3 m west after site 29: its old hole in the paving lies open under the deck; closed 1 cm below the paving around it until a newer site export
     v = np.array([(.5, 4, -.06), (31.5, 4, -.06), (31.5, 22.6, -.06), (.5, 22.6, -.06)]); t = np.array([(0, 1, 2), (0, 2, 3)])
     flat.append((v.copy(), t)); v[:, 2] -= DEEP
@@ -295,10 +330,8 @@ def level(C_):
     own = on_face(C_.reshape(-1, 2), C_.reshape(-1, 1, 2)).reshape(C_.shape[:2])
     z = np.where(np.abs(own - z) < .06, own, z)
     z = np.where(np.isnan(z), near(C_[..., 0], C_[..., 1]), z)
-    if WHOLE and VIEWS[KEY]["place"] == "n3":                # the site file's paving dips up to 25 cm below the border of the timber deck here; filled until site 33 repairs it
-        x, y = C_[..., 0], C_[..., 1]
-        d = np.abs((x + 12) * 4.9 + (y - 38) * 1.9) / 5.255   # distance from the border, which runs (-12, 38) to (-13.9, 42.9)
-        z = z + np.interp(y, [36.5, 38, 38.9, 39.8, 41.2, 41.6, 42.9, 44.4], [0, .07, .15, .23, .25, .19, .09, 0]) * np.clip(1 - d / 2.5, 0, 1)
+    if DECK:
+        z = z + fill(C_[..., 0], C_[..., 1])
     return z
 
 

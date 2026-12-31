@@ -707,8 +707,8 @@ def main():
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, VIEW + TAG[len(MODE):] + ".blend"))
     if MODE == "build":
         return
-    if "oidn" in WORD:                                       # the other denoiser, to see what each costs in card memory
-        q = sc.camera.data.octane.imager; q.denoiser_type = "Open Image Denoise"
+    if "aidn" in WORD:                                       # the other denoiser, to see what each costs in card memory
+        q = sc.camera.data.octane.imager; q.denoiser_type = "Octane AI denoiser"
         log("effect denoiser: %s" % q.denoiser_type)
     if "onego" in WORD:                                      # the scene stays on the card for all light groups
         L_ = sc.view_layers[0].octane
