@@ -16,7 +16,7 @@ sys.argv = _ARGV_KEEP
 
 NODE, MODE = _Q
 VIEW, W, SPP, FAR = "node_" + NODE, 2400, 96, 4000.0
-RIVER = {"swallow": (1.30, .86, 1.08), "scatter": (.034, .044, .042)}      # per metre: the water Aras liked on 29 Dec, as in bergama_river_piece_v1.py
+from bergama_river_piece_v1 import WATER as RIVER             # colour of the one water of all renders (Aras 31 Dec)
 AS = {"wall": "wall", "deck": "stones__deck", "timber_roof": "canopy_wood", "plaster": "out_plaster", "floor": "in_floor", "frame_grey": "canopy_steel", "facet": "canopy_steel", "metal": "n_metal", "railing": "n_metal",
       "tile": "rooftile", "roofskin": "n_roof", "cut": "n_cut", "water_side": "n_side", "riverbed_back": "riverbed", "ground": "earth", "bank": "earth", "meadow": "lawn"}      # surface of the scene -> element of the table
 PLAIN.update({"n_metal": ("4A4D50", .4, 0), "n_roof": ("A9ADAB", .5, 0), "n_cut": ("17181A", .9, 0), "n_side": ("334546", .5, 0)})
