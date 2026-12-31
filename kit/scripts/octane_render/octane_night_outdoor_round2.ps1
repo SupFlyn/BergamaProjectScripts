@@ -1,6 +1,6 @@
 ﻿# Second round, night run of the outdoor tests without anyone beside it (Aras 31 Dec: "make the scripts and ready and run them asap"). One picture at a time, time and memory limit per picture, a failed one is tried in two strips, then skipped.
 # START with Start-Process from a shell inside the Claude app, not WMI or Task Scheduler: there Octane stops at its sign-in window (until signed in once outside the app)
-param($server,$log="C:\Users\Administrator\Downloads\Bergama\Assets\output\bergama_octane\house\night_outdoor_round2.log")
+param($server,$turn,$log="C:\Users\Administrator\Downloads\Bergama\Assets\output\bergama_octane\house\night_outdoor_round2.log")
 $b='C:\Users\Administrator\Downloads\Bergama'; $sc="$b\Blender_Octane\blender\scripts"; $o="$b\Assets\output\bergama_octane\house"; $py='C:\Users\Administrator\AppData\Local\Python\pythoncore-3.15-64\python.exe'; Set-Location $sc
 function say($t){ "$(Get-Date -Format HH:mm:ss) $t" | Out-File $log -Append -Encoding utf8 }
 Add-Type -Namespace W -Name P -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint f);'; [void][W.P]::SetThreadExecutionState([uint32]2147483649)      # laptop stays awake while this runs
@@ -25,10 +25,11 @@ function strips($view,$words){      # left and right half, joined, then colour a
   $t="joined$(tail ($words -split ' '))"; & $py bergama_house_tone_v1.py $view $t 2>&1 | select -Last 2 | % { say "   $_" }
   return [bool](Get-ChildItem "$o\${view}_$t*.png" -ErrorAction SilentlyContinue | ? { $_.LastWriteTime -gt $t0 }) }
 $L=@(@('begum_outside','720p ooc'),@('begum_southeast','720p ooc'),@('begum_deck','720p ooc'),@('begum_yard','720p ooc'),@('begum_over_yard','720p ooc'),@('hub_v51_south','720p ooc'),@('hub_v53_west','720p ooc'),@('hub_v55_path','720p ooc'),@('hub_v56_north','720p ooc'),@('bazaar_canopy','720p ooc'),@('bazaar_walk','720p ooc'),@('archaeology_canopy','720p ooc'),@('heritage_steps','720p ooc'),@('heritage_quay','720p ooc'),@('heritage_canopy','720p ooc'),@('archaeology_square','720p ooc'),@('n6_yard','720p ooc'),@('river_test','test'),@('river_evening','test'),@('river_evening_high','test'))
-# second round: waits until the others are through: the first round has ended, then 20 minutes in which no Blender works and the card is free
-$n=0; while(-not (Select-String -Path ($log -replace '_round2','') -Pattern 'END, card' -Quiet) -and $n -lt 720){ Start-Sleep 60; $n++ }
-function busy(){ $x=0; Get-Process blender -ErrorAction SilentlyContinue | % { $x+=$_.CPU }; $x }
-$idle=0; $n=0; $c0=busy; while($idle -lt 20 -and $n -lt 1200){ Start-Sleep 60; $c1=busy; if([math]::Abs($c1-$c0) -lt 5 -and (used) -lt 2500){$idle++}else{$idle=0}; $c0=$c1; $n++ }
+# waits for the word "outdoor2" in CARD_TURN.txt, or until round 1, water, edge blocks and dining hall are all gone; no clock times (Aras 31 Dec 18:06: water first, its result in the renders after it)
+function word(){ try { ([IO.File]::ReadAllText($turn)).Trim() } catch { '' } }
+function before(){ @(Get-CimInstance Win32_Process -Filter "Name like 'powershell%' or Name like 'pwsh%'" | ? { $_.ProcessId -ne $PID -and $_.CommandLine -match 'octane_night_outdoor\.ps1|night_run|night_diagram|dining_night' }).Count }
+$n=0; $gone=0; while((word) -ne 'outdoor2' -and $gone -lt 5 -and $n -lt 1500){ Start-Sleep 60; $n++; if((before) -eq 0){$gone++}else{$gone=0} }
+$n=0; while((used) -gt 2500 -and $n -lt 60){ Start-Sleep 30; $n++ }
 try { say 'START'
   $bad=0
   foreach($q in $L){ try { $v,$w=$q; $have=$false
