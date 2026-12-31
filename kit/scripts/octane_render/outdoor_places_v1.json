@@ -878,14 +878,14 @@
    28.73,
    18.31
   ],
-  "z": 4.55,
-  "tz": 8.05,
+  "z": 5.15,
+  "tz": 9.58,
   "px": [
    3840,
    2314
   ],
-  "lens": 35.51,
-  "shift": -0.0166,
+  "lens": 24.5,
+  "shift": 0.0,
   "sun": [
    197.4,
    32.2
@@ -895,7 +895,7 @@
    0.0,
    3.0
   ],
-  "note": "camera matched to Aras's picture IMG-20261231-WA0053",
+  "note": "Aras 31 Dec 16:57: \"camera is tilted to much down make it higher\", \"Tilt it upwards\"; 60 cm higher, 12.5 degrees up, wider so that the people stay in",
   "sit": [
    [
     22.775,

@@ -257,19 +257,32 @@ if VIEWS.get(KEY, {}).get("model") == "community_v14_outside":      # the west b
     flat.append((v.copy(), t)); v[:, 2] -= DEEP
     V["pavers"].append(v); T["pavers"].append(t + NV["pavers"]); NV["pavers"] += 4; n["old hole closed"] += 1
 if WHOLE and not CTX:                                        # open places: the canopies of the model export (survey metres, minus 30300 / 31800)
-    for name, v, w in glb(P + "archicad_rebuild_2026-12-25/canopies/export_3d/canopies_v04.glb"):
-        if "Canopy drains" in name:                          # the slot drains are straight bars 3 to 20 cm above the sloping paving (Aras 31 Dec: "There are such drawing errors")
-            continue
-        if "Canopy supports" in name:                        # the feet of 31 Dec (25 mm steel, 60 cm wide at the ground) come from the list below; canopy 11 is not in any of these views
-            continue
-        r_ = next((r for q, r in (("glass", "glass"), ("Pine|timber", "canopy_wood"), ("Concrete", "concrete"), ("facet white", "canopy_white"), (".", "canopy_steel")) if re.search(q, name.replace("_", " "))))
-        v = world(v)
-        w = w[np.hypot(*(v[w].mean(1)[:, :2] - MID).T) < NEAR]
-        if len(w):
-            V[r_].append(v); T[r_].append(w + NV[r_]); NV[r_] += len(v); n["canopy"] += len(w)
+    def bar(a, w, h, mat):                                   # beam or board given by its top axis, w wide, h high
+        a = world(np.array(a) - (30300, 31800, 0)); f = a[1] - a[0]
+        if np.hypot(*(a[0, :2] - MID)) > NEAR or np.hypot(*f[:2]) < .01:
+            return
+        o = np.array([-f[1], f[0], 0]) / np.hypot(*f[:2]) * w / 2
+        add(mat, np.array([e + i * o - (0, 0, j) for e in a for i, j in ((-1, h), (1, h), (1, 0), (-1, 0))]), [([3, 2, 1, 0], []), ([4, 5, 6, 7], [])] + [([i, (i + 1) % 4, (i + 1) % 4 + 4, i + 4], []) for i in range(4)])
+        n["canopy"] += 12
 
-    for k, P_ in json.load(open(P + "archicad_rebuild_2026-12-25/canopies/build_input_v09_feet/support_pieces.json")).items():
-        for q in P_ if k[:2] != "11" else ():
+    for c_ in json.load(open(P + "archicad_rebuild_2026-12-25/canopies/build_input_v08/canopy_roofs.json"))["canopies"]:      # roofs of 31 Dec, corners up to 42 cm higher (Aras: "42 is fine"); the drain channels are left out: they lie flush in the paving
+        q_ = world(np.array(c_["nodes"]) - (30300, 31800, 0))
+        for w in c_["panels"]:
+            a = q_[w["nodes"]]
+            if np.hypot(*(a.mean(0)[:2] - MID)) > NEAR:
+                continue
+            r_ = "glass" if w["type"] == "glazed" else "canopy_white"
+            a = np.vstack([a, a - (0, 0, .06)]); t = np.array([(0, 1, 2), (5, 4, 3)] + [f for i in range(3) for f in ((i, i + 3, (i + 1) % 3), ((i + 1) % 3, i + 3, (i + 1) % 3 + 3))])
+            if np.cross(a[1] - a[0], a[2] - a[0])[2] < 0:
+                t = t[:, ::-1]
+            V[r_].append(a); T[r_].append(t + NV[r_]); NV[r_] += 6; n["canopy"] += len(t)
+        for a in c_["beams"]:
+            bar(a, .10, .20, "Steel")
+        for a in c_["slats"]:
+            bar(a, .05, .15, "CLT")
+
+    for k, P_ in json.load(open(P + "archicad_rebuild_2026-12-25/canopies/build_input_v08/support_pieces.json")).items():
+        for q in P_:
             if q["k"] == "plate":                            # upright plate: outline on both sides, moved half the thickness out
                 a = world(np.array(q["pts"]) - (30300, 31800, 0)); m = len(a)
                 if np.hypot(*(a[:, :2] - MID).T).min() > NEAR:
