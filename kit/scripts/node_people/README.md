@@ -22,3 +22,10 @@ Version 2 of N4 and N5 (27 Dec 2026), from site export 17: `mkprop17.py`, `mkpro
 - N4: `r4e.sh` = `clean4.py` (elements left out) + `cut4e.sh`, then `post4.py` on out/N4_a.png and N4_b.png, then `sh.sh N4`.
 - N6: `cut6.sh` with `tiles6.txt` (188 x 117.5 m), `ghglass.py`, `extras.py`, `n6.py`, `passes.sh`, `post6.py`, `cards.sh`, `sh.sh N6`.
 - `mk17b.py` = `mk17.py` with env `BLD` (building pickle) and `OUT` (json list of elements left out).
+
+## Version 3 of N1, N5, N6 (2 Jan 2027): site 34, hub v13, community v16, N6 v26 export (= version 29), canopies v10
+- `canbld.py` (canopy meshes), `bld10.py` (buildings), `mkprop34.py N5` (site export, furniture, surroundings), then `cutnew.sh N5`.
+- N1 only: `fixn1.py` after every new cut. `local.py N5` lists the furniture of the model in metres of the block.
+- `unp.py`, `under.py N5`: point of the model under a picture pixel; people who stand under a roof.
+- `frame_N?.json` and the values UP, WM in `lab_n?.py` must fit each other. `chain6.sh` = all steps of N6 after the check picture.
+- Muted red and yellow are set in `node_render.py`.

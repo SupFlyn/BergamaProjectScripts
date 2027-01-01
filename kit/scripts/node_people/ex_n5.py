@@ -1,1 +1,1 @@
-star(48.25,-67,45); star(54.75,-57.4,10)
+# star tables of the canopy square stand in the site model since site 23
