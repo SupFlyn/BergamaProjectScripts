@@ -8,7 +8,7 @@ import os, sys
 _D2 = os.path.dirname(os.path.abspath(__file__))
 _J = open(os.path.join(_D2, "bergama_people_jobs_v1.py"), encoding="utf-8").read()
 # people close to the camera (Aras 28 Dec: "faces and hairs and etc. can be much more realistic"): skin colour and normal picture at 4k with its own roughness picture, clear coat on the eyes, denser hair, clothes from the .orbx library, hair as strands, skin from the 8K pictures (bergama_people_detail_v1.py).  Their files end in _d, the plain ones stay
-HERO = {"job_caf_front_w": 4096, "job_caf_front_m": 4096, "job_caf_tray": 2048, "job_caf_guest": 2048}
+HERO = {"job_caf_front_w": 4096, "job_caf_front_m": 4096, "job_caf_tray": 2048, "job_caf_guest": 2048, "job_table_1": 2048, "job_table_2": 2048, "job_table_3": 2048}
 HERO_LIMIT = {"skin": 60000, "shoes": 12000, "hair": 60000, "eye": 12000}
 
 
@@ -57,6 +57,10 @@ P_ = {
     "job_caf_out_m": (("male", "Julius", 60, 177, ("overweight", .15), "Slicked Back", "grey", "Relaxed_Office", "sand", "sand", "dark", DS_, "brown", "HG_sitting_straight", "sit", "table"), "cafe guest", "speak", ()),
     "job_caf_tray": (("female", "Asian 6", 24, 168, (), "Bob Short", "dark", "Stock_Exchange", "offwhite", "offwhite", "char", DS_, "brown", "HG_walking_3", "walk"), "cafe staff", "tray", ("apron", "tray")),
     "job_caf_guest": (("male", "Cole", 36, 181, (), "Slicked Back Side Part", "dark", "Weekend_Warrior", "navy", "navy", "sand", "HG_Leather_Sneakers_Male", "offwhite", "HG_walking_3", "walk"), "cafe guest", "stroll", ()),
+    # one dining table, bergama_people_table_v1.py
+    "job_table_1": (("female", "Clara", 36, 168, (), "Bun", "chestnut", "Presentation", "offwhite", "offwhite", "denim", G_F, "offwhite", "HG_sitting_straight", "sit", "table"), "dining guest", "drink", ()),
+    "job_table_2": (("male", "Otto", 42, 182, (), "Short Side Part", "dark", "Smart_Casual", "navy", "navy", "sand", G_M, "brown", "HG_sitting_straight", "sit", "table"), "dining guest", "eat", ()),
+    "job_table_3": (("male", "George", 58, 177, ("overweight", .12), "Short Combed", "grey", "Summer_Lawyer", "greygreen", "greygreen", "char", DS_, "brown", "HG_sitting_straight", "sit", "table"), "dining guest", "listen", ()),
 }
 LOOK = {"job_caf_front_w": (45, 0, "R"), "job_caf_front_m": (-45, 2, "L"), "job_caf_mid_w": (0, 0, "R"), "job_caf_mid_m": (0, 3, "R"), "job_caf_out_w": (-45, 0, "L"), "job_caf_out_m": (45, 0, "R"), "job_caf_tray": (10, 14, "L"), "job_caf_guest": (0, 4, "R")}
 CAST = {k: v[0] for k, v in P_.items()}
@@ -287,4 +291,5 @@ def before_tidy(key, parts, BN):
 
 
 exec(compile(open(os.path.join(_D2, "bergama_people_detail_v1.py"), encoding="utf-8-sig").read(), "bergama_people_detail_v1.py", "exec"), globals())
+exec(compile(open(os.path.join(_D2, "bergama_people_table_v1.py"), encoding="utf-8").read(), "bergama_people_table_v1.py", "exec"), globals())
 exec(compile(_TAIL, "bergama_people_jobs_v1.py", "exec"), globals())
