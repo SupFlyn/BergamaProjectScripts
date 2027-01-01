@@ -80,9 +80,12 @@ def notes(p, N, on):
         q = np.array((x + (w / 2 + 4) * (1 if d[0] >= 0 else -1), y - T["drawing_label"] / 2))
         p.poly([q - d * 3, q + d * 1.2], None, MARK, 0.7, False)
         arrow(p, q + d * 3.6, d, 3.2)
-    for t, a, b, d in N.get("cuts", []):                            # section mark at both ends of the line: a, b = ends, d = where it looks
+    for t, a, b, d, *bend in N.get("cuts", []):                            # section mark at both ends of the line: a, b = ends, d = where it looks
         d = np.array((d[0], -d[1]), float)
-        for q, o in ((a, b), (b, a)):
+        for q, v, o in bend[0] if bend else []:                     # a line that steps: its corners
+            q, v, o = (np.array(on(*e)) for e in (q, v, o))
+            p.poly([v + (q - v) / np.hypot(*(q - v)) * 4, v, o], None, INK, 0.5, False)
+        for q, o in ((a, bend[0][0][1]), (b, bend[0][-1][1])) if bend else ((a, b), (b, a)):
             q, o = np.array(on(*q)), np.array(on(*o))
             u = (o - q) / np.hypot(*(o - q))
             p.poly([q, q - u * 5], None, INK, 0.5, False)
