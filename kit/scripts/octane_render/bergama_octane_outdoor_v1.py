@@ -16,6 +16,7 @@ WORDS = [q for q in (sys.argv[sys.argv.index("--") + 3:] if "--" in sys.argv els
 HALF = next((q for q in WORDS if re.fullmatch(r"\d+of\d+", q)), "")      # one strip of the picture (Aras 31 Dec: dense scenes within 8 GB)
 STRIP = tuple(int(q) for q in HALF.split("of")) if HALF else (1, 1)
 WORD = dict((q.split("=") + [""])[:2] for q in WORDS if q != HALF)
+os.environ.setdefault("BGA_PRO_WATER", "" if "pro" in WORD else "0")      # wide views keep our own waves: with the calculated ones the shallow river read as grey gravel (heritage_steps, 1 Jan); word pro = calculated
 _O, sys.argv = sys.argv, sys.argv[:1] + ["--", "n6_cafe_lib", _B[1]]
 _T2 = open(os.path.join(_D, "bergama_octane_house_v2.py"), encoding="utf-8").read()
 exec(compile(_T2[:_T2.index("\ntry:\n    main()")], "bergama_octane_house_v2.py", "exec"), globals())
