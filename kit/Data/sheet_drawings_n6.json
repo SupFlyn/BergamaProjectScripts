@@ -1,0 +1,588 @@
+{
+ "what": "Research + Education Centre, version 30 of 2 Jan 2027, metres of the N6 file; drawings of archicad_rebuild_2026-12-25/n6/v30_drawings",
+ "coord": "n6_%s",
+ "tones": {
+  "BDBDBD": "room_service",
+  "FFFFFF": "room_circ",
+  "F6C85F": "room_public",
+  "7FB8E0": "room_lab",
+  "C39BD3": "room_lab",
+  "8FD3C8": "room_lab",
+  "9BD08A": "room_lab",
+  "F4A3A3": "room_lab"
+ },
+ "wall_fill": [
+  "FFFFFF"
+ ],
+ "hatch": [
+  "FE847A",
+  "E4AD2C",
+  "9F9F00",
+  "FF0000",
+  "FFCC99",
+  "93A0C6"
+ ],
+ "drawings": {
+  "plan_0": {
+   "kind": "plan",
+   "axis": [
+    "x",
+    1
+   ],
+   "file": "N6_v30_ground-floor-plan_no-room-texts_1-200.pdf",
+   "texts": "N6_v30_ground-floor-plan_1-200.pdf",
+   "crop": [
+    -1,
+    -37,
+    124,
+    26
+   ],
+   "title": "Ground floor",
+   "level": "±0.00 = +50.20",
+   "north": -34.9,
+   "out": "ground_floor_1_200.pdf",
+   "notes": {
+    "entrances": [
+     [
+      [
+       51.3,
+       7.5
+      ],
+      [
+       -1,
+       0
+      ]
+     ],
+     [
+      [
+       62.7,
+       7.5
+      ],
+      [
+       1,
+       0
+      ]
+     ],
+     [
+      [
+       92.8,
+       -13.5
+      ],
+      [
+       1,
+       0
+      ]
+     ],
+     [
+      [
+       117.3,
+       -13.5
+      ],
+      [
+       -1,
+       0
+      ]
+     ]
+    ],
+    "key": {
+     "mm": [
+      128,
+      325
+     ],
+     "rows": [
+      [
+       "room_public",
+       "Open to all"
+      ],
+      [
+       "room_lab",
+       "Labs, teaching, staff"
+      ],
+      [
+       "room_service",
+       "Service"
+      ],
+      [
+       "room_circ",
+       "Halls, stairs"
+      ]
+     ]
+    },
+    "cuts": [
+     [
+      "A",
+      [
+       2.5,
+       13.3
+      ],
+      [
+       121,
+       13.3
+      ],
+      [
+       0,
+       1
+      ]
+     ],
+     [
+      "B",
+      [
+       110.6,
+       22.5
+      ],
+      [
+       110.6,
+       -34.5
+      ],
+      [
+       1,
+       0
+      ]
+     ]
+    ],
+    "chains": [
+     [
+      [
+       6,
+       29,
+       51,
+       63,
+       93,
+       99,
+       117
+      ],
+      22.6,
+      "x"
+     ],
+     [
+      [
+       6,
+       117
+      ],
+      24.6,
+      "x"
+     ],
+     [
+      [
+       -30,
+       -18,
+       -9,
+       0,
+       18
+      ],
+      122.2,
+      "y"
+     ]
+    ],
+    "ways": [
+     [
+      "Park",
+      [
+       57,
+       20
+      ],
+      [
+       0,
+       1
+      ]
+     ],
+     [
+      "Stream",
+      [
+       57,
+       -20.5
+      ],
+      [
+       0,
+       -1
+      ]
+     ]
+    ],
+    "words": [
+     [
+      "Open way",
+      [
+       57,
+       11
+      ]
+     ]
+    ]
+   },
+   "names": {
+    "Cafe": "Café"
+   }
+  },
+  "plan_1": {
+   "kind": "plan",
+   "axis": [
+    "x",
+    1
+   ],
+   "file": "N6_v30_first-floor-plan_no-room-texts_1-200.pdf",
+   "texts": "N6_v30_first-floor-plan_1-200.pdf",
+   "crop": [
+    -1,
+    -37,
+    124,
+    26
+   ],
+   "title": "First floor",
+   "level": "+3.50",
+   "north": -34.9,
+   "out": "first_floor_1_200.pdf",
+   "notes": {
+    "key": {
+     "mm": [
+      128,
+      325
+     ],
+     "rows": [
+      [
+       "room_public",
+       "Open to all"
+      ],
+      [
+       "room_lab",
+       "Labs, teaching, staff"
+      ],
+      [
+       "room_service",
+       "Service"
+      ],
+      [
+       "room_circ",
+       "Halls, stairs"
+      ]
+     ]
+    },
+    "cuts": [
+     [
+      "A",
+      [
+       2.5,
+       13.3
+      ],
+      [
+       121,
+       13.3
+      ],
+      [
+       0,
+       1
+      ]
+     ],
+     [
+      "B",
+      [
+       110.6,
+       22.5
+      ],
+      [
+       110.6,
+       -34.5
+      ],
+      [
+       1,
+       0
+      ]
+     ]
+    ],
+    "chains": [
+     [
+      [
+       6,
+       29,
+       51,
+       63,
+       93,
+       99,
+       117
+      ],
+      22.6,
+      "x"
+     ],
+     [
+      [
+       6,
+       117
+      ],
+      24.6,
+      "x"
+     ],
+     [
+      [
+       -30,
+       -18,
+       -9,
+       0,
+       18
+      ],
+      122.2,
+      "y"
+     ]
+    ],
+    "words": [
+     [
+      "Café roof terrace",
+      [
+       11,
+       8.6
+      ]
+     ],
+     [
+      "Bridge",
+      [
+       57.5,
+       7.9
+      ]
+     ],
+     [
+      "Main terrace",
+      [
+       108,
+       -25
+      ]
+     ],
+     [
+      "Void",
+      [
+       57,
+       13.5
+      ]
+     ],
+     [
+      "Void",
+      [
+       57,
+       2.5
+      ]
+     ],
+     [
+      "Void",
+      [
+       96,
+       -13.5
+      ]
+     ]
+    ]
+   },
+   "names": {
+    "Cafe": "Café"
+   }
+  },
+  "north": {
+   "kind": "elevation",
+   "axis": [
+    "x",
+    -1
+   ],
+   "file": "N6_v30_north-elevation_no-trees_1-200.pdf",
+   "trees": "N6_v30_north-elevation_1-200.pdf",
+   "crop": [
+    130,
+    -3,
+    -7,
+    14
+   ],
+   "title": "North-east elevation",
+   "out": "north_east_elevation_1_200.pdf",
+   "levels": [
+    [
+     0,
+     "±0.00"
+    ],
+    [
+     3.5,
+     "+3.50"
+    ]
+   ],
+   "notes": {
+    "names": [
+     [
+      "Timber roof",
+      [
+       78,
+       12.6
+      ],
+      [
+       79,
+       7.5
+      ]
+     ],
+     [
+      "Plaster",
+      [
+       66,
+       12.4
+      ],
+      [
+       66.4,
+       7
+      ]
+     ],
+     [
+      "Timber columns",
+      [
+       22.4,
+       12.4
+      ],
+      [
+       22.4,
+       6.4
+      ]
+     ],
+     [
+      "Glass railing",
+      [
+       57,
+       11.9
+      ],
+      [
+       56,
+       4.4
+      ]
+     ]
+    ]
+   }
+  },
+  "south": {
+   "kind": "elevation",
+   "axis": [
+    "x",
+    1
+   ],
+   "file": "N6_v30_south-elevation_no-trees_1-200.pdf",
+   "crop": [
+    -7,
+    -3,
+    130,
+    14
+   ],
+   "title": "South-west elevation",
+   "out": "south_west_elevation_1_200.pdf",
+   "levels": [
+    [
+     0,
+     "±0.00"
+    ],
+    [
+     3.5,
+     "+3.50"
+    ]
+   ],
+   "notes": {
+    "names": [
+     [
+      "Timber roof",
+      [
+       66,
+       12.6
+      ],
+      [
+       64,
+       9.8
+      ]
+     ],
+     [
+      "Plaster",
+      [
+       44,
+       12.2
+      ],
+      [
+       44.5,
+       7.5
+      ]
+     ],
+     [
+      "Timber columns",
+      [
+       4,
+       12.2
+      ],
+      [
+       8,
+       6
+      ]
+     ],
+     [
+      "Glass",
+      [
+       108,
+       12.6
+      ],
+      [
+       109.5,
+       7
+      ]
+     ],
+     [
+      "Yard canopy",
+      [
+       77,
+       11.4
+      ],
+      [
+       70,
+       4.2
+      ]
+     ]
+    ]
+   }
+  },
+  "east": {
+   "kind": "elevation",
+   "axis": [
+    "y",
+    1
+   ],
+   "file": "N6_v30_east-elevation_no-trees_1-200.pdf",
+   "trees": "N6_v30_east-elevation_1-200.pdf",
+   "crop": [
+    -36,
+    -3,
+    24,
+    14
+   ],
+   "title": "South-east elevation",
+   "out": "south_east_elevation_1_200.pdf",
+   "levels": [
+    [
+     0,
+     "±0.00"
+    ],
+    [
+     3.5,
+     "+3.50"
+    ]
+   ]
+  },
+  "west": {
+   "kind": "elevation",
+   "axis": [
+    "y",
+    -1
+   ],
+   "file": "N6_v30_west-elevation_no-trees_1-200.pdf",
+   "trees": "N6_v30_west-elevation_1-200.pdf",
+   "crop": [
+    24,
+    -3,
+    -36,
+    14
+   ],
+   "title": "North-west elevation",
+   "out": "north_west_elevation_1_200.pdf",
+   "levels": [
+    [
+     0,
+     "±0.00"
+    ],
+    [
+     3.5,
+     "+3.50"
+    ]
+   ]
+  }
+ }
+}
