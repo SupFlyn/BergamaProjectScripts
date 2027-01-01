@@ -108,6 +108,42 @@ def fingers(P, J, s):
             P.turn(b.name, (b.tail - b.head).rotation_difference(q[j + 1] - q[j]).to_matrix())
 
 
+def look_at(P, to, most=50):
+    """neck and head turn so that the face looks at a point, at most `most` degrees"""
+    for n, k in (("neck", .4), ("head", 1.0)):
+        b = P.b["head"]; bpy.context.view_layer.update()
+        now = b.matrix.to_3x3() @ b.bone.matrix_local.to_3x3().inverted() @ Vector((0, -1, 0))
+        q = now.rotation_difference(Vector(to) - (b.head + b.tail) / 2)
+        part = k * min(1.0, math.radians(most) / max(q.angle, 1e-6))
+        P.turn(n, Quaternion().slerp(q, part).to_matrix())
+
+
+def clear_hands(P):
+    """a hand that hangs beside the leg keeps 4 cm more distance: our trousers are wider than those of the recording"""
+    hip = (P.at("thigh.L") + P.at("thigh.R")) / 2
+    for s in "LR":
+        k, w = 1 if s == "L" else -1, P.at("hand." + s)
+        if w.z < hip.z + .10 and abs(w.y - hip.y) < .22:
+            d, n = P.at("f_middle.01." + s) - w, P.b["hand." + s].matrix.to_3x3()
+            a = P.at("f_index.01." + s) - P.at("f_pinky.01." + s)
+            palm = d.cross(a) if s == "L" else a.cross(d)
+            P.reach("upper_arm." + s, "forearm." + s, "hand." + s, w + Vector((k * .045, 0, .006)), P.at("forearm." + s) - (P.at("upper_arm." + s) + w) / 2)
+            P.hand(s, d, palm)
+
+
+def board(P):
+    """clipboard: lies on the open left hand, the right hand writes on it"""
+    flat(P, "L")
+    P.hand("L", (-.50, -1, .10), (0, .25, 1), 0); bend(P, "L", (0, .25, 1), .5)
+    w = P.at("hand.L"); m = P.at("f_middle.01.L") + Vector((-.03, .01, .045))      # upper side of the paper
+    flat(P, "R")
+    goal = m + Vector((-.075, .075, .085))
+    miss = P.reach("upper_arm.R", "forearm.R", "hand.R", goal, (-.5, .35, -1))
+    P.hand("R", (.55, -.75, -.60), (.35, .1, -1), 0); bend(P, "R", (.35, .1, -1), pinch=True)
+    look_at(P, m)
+    return miss
+
+
 def at_plant(key, P, act):
     """picking and kneeling: thumb and two fingers at a stalk in front of the body; the left hand of a kneeling person stays where the recording has it"""
     todo = {"pick": {"L": (.04, -.50, -.86), "R": (.18, -.72, -.54)}, "kneel": {"R": (.16, -.62, -.72)}}[act]
@@ -120,6 +156,7 @@ def at_plant(key, P, act):
         bend(P, s, (-k * .75, .1, -.6), pinch=True)
         if miss > .02:
             log("FLAG", key, "hand %s misses its place by %.3f m" % (s, miss))
+    look_at(P, P.at("f_index.01.R") + Vector((0, -.05, 0)))
 
 
 _drawn_job = posed_job
@@ -132,6 +169,10 @@ def posed_job(key, rig, role, extra):
     note = captured(key, rig, CAPTURED[key], role, extra)
     if act in ("pick", "kneel"):
         at_plant(key, P, act)
+    if act == "clipboard" and board(P) > .02:
+        log("FLAG", key, "the writing hand does not reach the board")
+    if act == "talk":
+        clear_hands(P)
     if act in ("pipette", "sample"):                        # the hand closes round the tool where the recording holds it
         J = _CAP["poses"][CAPTURED[key]]
         look = {s: (Vector(J[s + " Finger2"]) - Vector(J[s + " Hand"]), _palm(J, s)) for s in "LR"}

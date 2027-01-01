@@ -307,9 +307,11 @@ def before_tidy(key, parts, BN):
     top = [o for k, m, o in parts if k == "cloth" and not re.search("jeans|chinos|pants|skirt|shorts", m)]
     for o in top:                                           # the shirt lies 7 mm deeper than the open jacket above it
         if len(top) > 1 and re.search("tshirt|sweater", o.name, re.I):
-            body = tree(next(q for k, _, q in parts if k == "skin"))      # both layers of the shirt close to the body, so nothing comes through the open jacket
+            sk = next(q for k, _, q in parts if k == "skin")      # both layers of the shirt close to the body, so nothing comes through the open jacket
+            fa, wa = [weights(q, re.compile(r"(upper_arm|forearm|hand|palm|f_|thumb)")) for q in (sk, o)]
+            full, body = tree(sk), tree(sk, [fa[list(p.vertices)].mean() < .3 for p in sk.data.polygons])      # the belly of the shirt never jumps to a hand resting in front of it
             for v in o.data.vertices:
-                q = body.find_nearest(v.co, .12)
+                q = (full if wa[v.index] > .3 else body).find_nearest(v.co, .12)
                 if q[0] is not None:
                     d = v.co - q[0]
                     v.co = q[0] + d * min(1.0, .006 / max(d.length, 1e-6))
@@ -333,7 +335,18 @@ def before_tidy(key, parts, BN):
         F = [f for f in b.faces for t, ok in [along(f.calc_center_median(), bone, far)] if ok and lo < t < hi]
         bmesh.ops.bisect_plane(b, geom=list({q for f in F for q in list(f.verts) + list(f.edges)}) + F, plane_co=a + (e - a) * at_, plane_no=(e - a).normalized())
         b.to_mesh(o.data); b.free()
-    end = .28 if "rolled" in g else .86 if "gloves" in g else None      # sleeves: rolled up, or tucked into the cuff of the glove
+    end = .28 if "rolled" in g else .86 if "gloves" in g else .93 if key in CAPTURED else None      # sleeves: rolled up, tucked into the cuff of the glove, or cut straight at the wrist
+    if end == .93:                                          # the sleeve lies clear of the forearm, so no skin comes through its end
+        sk = tree(next(o for k, m, o in parts if k == "skin"))
+        for o in top:
+            fw = weights(o, re.compile(r"(forearm|hand|palm|f_|thumb)"))
+            gap = .004 if len(top) > 1 and re.search("tshirt|sweater", o.name, re.I) else .010 if len(top) > 1 else .007
+            for v in o.data.vertices:
+                if fw[v.index] > .5 and any(ok and .45 < t < 1.1 for t, ok in (along(v.co, "forearm." + s, .14) for s in "LR")):
+                    p, nor, _, _ = sk.find_nearest(v.co, .05)
+                    if p is not None and (v.co - p).dot(nor) < gap:
+                        v.co += nor * (gap - (v.co - p).dot(nor))
+            o.data.update()
     if end:
         n = 0
         for o in [o for k, m, o in parts if k == "cloth" and not re.search("jeans|chinos|pants", m)]:
@@ -346,9 +359,37 @@ def before_tidy(key, parts, BN):
             bmesh.ops.delete(b, geom=F, context="FACES")
             b.to_mesh(o.data); b.free()
         log("  %s: %d faces of the sleeves away" % (key, n))
+    if end == .93:                                          # arm inside a long sleeve stays away
+        o = next(o for k, m, o in parts if k == "skin")
+        drop(o, lambda p: any(ok and .1 < t < 1.02 for t, ok in (along(p, "upper_arm." + s, .09) for s in "LR")) or any(ok and -.1 < t < .70 for t, ok in (along(p, "forearm." + s, .09) for s in "LR")))
     if "rolled" in g:                                       # skin inside the sleeve stays away (cast script shows the whole arm)
         o = next(o for k, m, o in parts if k == "skin")
         drop(o, lambda p: any(ok and .1 < t < 1.02 for t, ok in (along(p, "upper_arm." + s, .09) for s in "LR")) or any(ok and -.1 < t < .2 for t, ok in (along(p, "forearm." + s, .09) for s in "LR")))
+    low = [o for k, m, o in parts if k == "cloth" and re.search("jeans|chinos|pants", m)]
+    bent = [s for s in "LR" if (BN["thigh." + s][1] - BN["thigh." + s][0]).normalized().z > -.6]
+    if bent and low:                                        # sitting or kneeling: smooth folds at the hip
+        def near(o):
+            E = np.array([e.vertices[:] for e in o.data.edges]); n = len(o.data.vertices); c = np.bincount(E.ravel(), minlength=n).clip(1)[:, None]
+            def mean(X):
+                S = np.zeros_like(X); np.add.at(S, E[:, 0], X[E[:, 1]]); np.add.at(S, E[:, 1], X[E[:, 0]])
+                return S / c
+            return mean
+        for o in low:
+            mean = near(o); P = np.array([v.co[:] for v in o.data.vertices]); w = np.zeros(len(P))
+            for s in bent:
+                a, e = BN["thigh." + s]
+                w = np.maximum(w, np.clip(1.6 - np.linalg.norm(P - np.array(a.lerp(e, .15)), axis=1) / .16, 0, 1))
+            for _ in range(25):
+                P += (mean(P) - P) * (.6 * w)[:, None]
+            for v, p in zip(o.data.vertices, P):
+                v.co = p
+            o.data.update()
+        hip = (BN["thigh.L"][0] + BN["thigh.R"][0]) / 2
+        for o in [o for o in top if re.search("coat", o.name, re.I)]:      # the library coat has slits in front that gape on the lap: seated it ends straight above the thighs, like a short work coat
+            b = bmesh.new(); b.from_mesh(o.data)
+            bmesh.ops.bisect_plane(b, geom=b.verts[:] + b.edges[:] + b.faces[:], plane_co=(0, 0, hip.z + .085), plane_no=(0, 0, -1), clear_outer=True)
+            b.to_mesh(o.data); b.free(); o.data.update()
+            log("  %s: %s ends above the thighs" % (key, o.name))
     if "Garden_Boot" in (CAST[key][11] or ""):
         shoes = [o for k, _, o in parts if k == "shoes"]
         for s in "LR":
@@ -432,7 +473,7 @@ def gear(key, parts, BN, skin, legs):
             w = BN["hand.L"][0]
             q = -(BN["f_index.01.L"][0] - w).cross(BN["f_pinky.01.L"][0] - w).normalized()
             if q.z > .3:
-                n = (q + Vector((0, .2, .6))).normalized(); u, v, _ = axes(n); c = L + n * .022 + (R_ - L) * .25
+                n = (q + Vector((0, .2, .6))).normalized(); u, v, _ = axes(n); c = BN["f_middle.01.L"][0] + Vector((-.03, .01, 0)) + n * .024
             else:
                 log("FLAG", key, "the left hand does not lie open below the clipboard")
         out.append(body("clipboard", *box(c, u * .11, v * .155, n * .003), "6B4A33", .6)); out.append(body("paper", *box(c + n * .004, u * .1, v * .14, n * .0012), "F2F0EA", .8))
@@ -497,6 +538,7 @@ def apron(ups, low, hip, neck, hexa):
     V = [Vector((mid[i] + U[j] * wide[i], Y[i, j] + b, Z[i])) for b in (0, .003) for i in range(42) for j in range(23)]
     F = [(i * 23 + j, i * 23 + j + 1, (i + 1) * 23 + j + 1, (i + 1) * 23 + j) for i in range(41) for j in range(22)]
     out = [body("apron", V, F + [tuple(q + 966 for q in f)[::-1] for f in F], hexa, .85)]
+    out[0][2].data.shade_smooth()
     skin = None
     out += shell("apron_band", ups + low, lambda p, w: min(.017 - abs(p.z - hip.z - .13), .3 - w), .009, skin, hexa, .85, press=0)
     out += shell("apron_strap", ups, lambda p, w: min(p.z - chest + .04, .014 - abs(abs(p.x - neck.x) - .085), .7 - w), .009, skin, hexa, .85, press=0)
