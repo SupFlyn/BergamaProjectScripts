@@ -24,8 +24,9 @@ for d in DIRS: os.makedirs(os.path.join(Q, d), exist_ok=True)
 
 
 def say(t):
-    line = time.strftime("%d.%m %H:%M:%S  ") + str(t)
-    with open(os.path.join(Q, "logs", "queue.log"), "a", encoding="utf-8") as f: f.write(line + "\n")
+    try:
+        with open(os.path.join(Q, "logs", "queue.log"), "a", encoding="utf-8") as f: f.write(time.strftime("%d.%m %H:%M:%S  ") + str(t) + "\n")
+    except OSError: pass            # a full disk must not end the runner
 
 def write(path, text):
     tmp = path + ".tmp"
@@ -34,13 +35,19 @@ def write(path, text):
         try: os.replace(tmp, path); return
         except PermissionError: time.sleep(.3)
 
+BROKEN = set()
 def jobs(where):
     out = []
     for n in sorted(os.listdir(os.path.join(Q, where))):
         p = os.path.join(Q, where, n, "job.json")
         if not n.startswith(".") and os.path.isfile(p):
-            try: j = json.load(open(p, encoding="utf-8"))
-            except Exception as e: say(f"FLAG unreadable job {n}: {e}"); continue
+            try:
+                with open(p, encoding="utf-8") as f: j = json.load(f)
+                j["picture"] + "", j["ways"][0][0]["run"][0] + "", j["results"][0] + ""
+            except Exception as e:            # a broken job is left alone and never holds up the others
+                if n not in BROKEN: BROKEN.add(n); say(f"FLAG broken job {n}: {type(e).__name__} {e}")
+                continue
+            for k, v in (("version", 1), ("tries", 0), ("interrupted", 0)): j.setdefault(k, v)
             j["_dir"] = os.path.join(Q, where, n); out.append(j)
     return out
 
@@ -208,7 +215,9 @@ def run_job(j):
         for n, way in enumerate(j["ways"]):      # the second way is the fallback of the first
             t0 = time.time(); why = ""
             for s in way:
-                why = step(j, s, log)
+                try: why = step(j, s, log)
+                except (NoServer, Later): raise
+                except Exception as e: why = f"{type(e).__name__}: {e}"            # e.g. a program that is not there: the fallback still gets its turn
                 if why: break
             new = []
             if not why:
@@ -230,6 +239,10 @@ def run_job(j):
 
 # ---------------------------------------------------------------- order
 def blocked(j, done, failed):
+    try: return _blocked(j, done, failed)
+    except Exception as e: return f"broken job: {type(e).__name__} {e}"
+
+def _blocked(j, done, failed):
     if j.get("not_before", 0) > time.time(): return "tried again at " + time.strftime("%H:%M", time.localtime(j["not_before"])) + f" ({j.get('problem', '')})"
     for a in j.get("after", []):
         if a not in done: return f"waits for {a}" + (", which FAILED" if a in failed else "")
@@ -270,12 +283,12 @@ def main():
     try: lock.seek(0); msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
     except OSError: return            # a runner is already on
     say(f"=== runner on, process {os.getpid()}"); server_again = 0; last = ""; idle = 0
-    for j in jobs("running"):            # the laptop or the runner went off in the middle of it
-        j["interrupted"] += 1; why = "interrupted by a restart or crash"; say(f"{j['picture']}: {why}"); j["problem"] = why; save(j)
-        move(j, "waiting" if j["interrupted"] < 3 else "failed", back=j["interrupted"] < 3)
     while True:
         try:
             if os.path.exists(os.path.join(Q, "PAUSE.txt")): status("paused by PAUSE.txt"); say("=== paused, runner off"); return
+            for j in jobs("running"):            # nothing runs at this point: the laptop or the runner went off in the middle of it
+                j["interrupted"] += 1; why = "interrupted by a restart or crash"; say(f"{j['picture']}: {why}"); j["problem"] = why; save(j)
+                move(j, "waiting" if j["interrupted"] < 3 else "failed", back=j["interrupted"] < 3)
             on = os.path.join(Q, "switched_on.txt"); note = ""
             if not os.path.exists(on):            # the old turn file still rules until it says "queue" once
                 word = open(TURN, encoding="utf-8-sig", errors="replace").read().strip() if os.path.exists(TURN) else "queue"
