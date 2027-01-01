@@ -336,7 +336,7 @@ def before_tidy(key, parts, BN):
         bmesh.ops.bisect_plane(b, geom=list({q for f in F for q in list(f.verts) + list(f.edges)}) + F, plane_co=a + (e - a) * at_, plane_no=(e - a).normalized())
         b.to_mesh(o.data); b.free()
     end = .28 if "rolled" in g else .86 if "gloves" in g else .93 if key in CAPTURED else None      # sleeves: rolled up, tucked into the cuff of the glove, or cut straight at the wrist
-    if end == .93:                                          # the sleeve lies clear of the forearm, so no skin comes through its end
+    if end == .93 and not key.startswith("job_table"):      # not at the table: it pushed lining, sleeve and turned-up cuff onto one surface, which looked torn close up.  The sleeve lies clear of the forearm, so no skin comes through its end
         sk = tree(next(o for k, m, o in parts if k == "skin"))
         for o in top:
             fw = weights(o, re.compile(r"(forearm|hand|palm|f_|thumb)"))
