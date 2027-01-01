@@ -30,7 +30,7 @@ One runner renders job after job without Claude. Installed in `Bergama\Blender_O
 | `octane: true` | the queue starts a fresh Octane server for the step and ends it; leave it out if the step starts its own |
 | `minutes`, `proof`, `ends_when`, `env` | time limit; new file the step must leave; file that means finished (for a Blender that stays open); environment values |
 | `card: false` | needs no graphics card |
-| `results` | new, not black, or the job counts as failed; pictures are copied to `pictures\<date>_<picture>_v<n>.png`, nothing is overwritten |
+| `results` | every pattern must fit both ways; new, not black, or the job counts as failed; pictures are copied to `pictures\<date>_<picture>_v<n>.png`, nothing is overwritten |
 | `scripts` | folder to copy into the job (default `Blender_Octane\blender\scripts`); the job runs its own copy. Scene files are NOT copied: give a new version a new file name |
 
 A step must end with code 0. A failed job goes to the back once, then to `failed\`. Limits: 7,600 MB card memory (`card_mb`), 10 GB free disk (`needs_gb`). `PAUSE.txt` in the queue folder: off after the running job.

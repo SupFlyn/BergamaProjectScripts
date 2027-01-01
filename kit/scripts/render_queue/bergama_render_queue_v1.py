@@ -73,7 +73,7 @@ def add(path):
     known = {o["picture"] for w in DIRS[:4] for o in jobs(w)}
     for a in j.get("after", []):
         if a not in known: return f"REFUSED {pic}: 'after' names {a}, which is not in the queue"
-    miss = [n for n in j.get("needs", []) if not glob.glob(n)]
+    miss = [n for n in j.get("needs", []) if not glob.glob(n.replace("{B}", B))]
     j["version"] = max([o.get("version", 1) for w in same.values() for o in w], default=0) + 1
     j["tries"] = j["interrupted"] = 0; j["added"] = time.strftime("%Y-%m-%d %H:%M:%S")
     time.sleep(.005); name = f"{int(time.time() * 1000)}_{pic}_v{j['version']}"
@@ -232,12 +232,12 @@ def blocked(j, done, failed):
         if a not in done: return f"waits for {a}" + (", which FAILED" if a in failed else "")
     for c in j.get("only_if", []):
         try:
-            v = json.load(open(c["file"], encoding="utf-8-sig")).get(c["key"])
+            c = dict(c, file=c["file"].replace("{B}", B)); v = json.load(open(c["file"], encoding="utf-8-sig")).get(c["key"])
             if v != c.get("is", True): return f"waits: {os.path.basename(c['file'])} says {c['key']} = {v}"
             n = c.get("newer_than"); since = 0 if not n else done[n]["started"] if n in done else time.mktime(time.strptime(n, "%Y-%m-%d %H:%M"))      # a job, or a laptop time
             if os.path.getmtime(c["file"]) < since: return f"waits for a newer {os.path.basename(c['file'])}"
         except Exception as e: return f"waits: {os.path.basename(c['file'])} not readable ({type(e).__name__})"
-    miss = [n for n in j.get("needs", []) if not glob.glob(n)]
+    miss = [n for n in j.get("needs", []) if not glob.glob(n.replace("{B}", B))]
     if miss: return f"waits for the file {os.path.basename(miss[0])}"
     for drv in ("C:\\", "D:\\"):
         if os.path.exists(drv) and shutil.disk_usage(drv).free < j.get("needs_gb", 10) * 1e9: return f"waits: {drv[:2]} has under {j.get('needs_gb', 10)} GB free"
