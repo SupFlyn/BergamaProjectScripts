@@ -17,7 +17,9 @@ import bergama_sheet_notes_v1 as N
 MM, T, FLAGS = N.MM, N.T, N.FLAGS
 arg, rgb, INK, GREY = N.arg, N.rgb, N.INK, N.GREY
 J = json.load(open(sys.argv[1], encoding="utf-8")); SRC, OUT = arg("--in"), arg("--out"); os.makedirs(OUT, exist_ok=True)
-POS = json.load(open(os.path.join(SRC, "positions.json"), encoding="utf-8"))["files"]
+POS = json.load(open(os.path.join(SRC, "positions.json"), encoding="utf-8")); POS = POS.get("files") or POS["drawings"]
+val = lambda e, a: e["model"][a] if "model" in e else e["height"] if a == "z" else e[J["coord"] % a]
+PENS = J.get("pens_ready")                                                              # the Archicad file already has the pens of the sheets
 TONE = {k: N.fill(v) for k, v in J["tones"].items()}                                  # fill of the zones in the Archicad file -> room tone of the sheet
 MID, SOFT = rgb("7B7C79"), rgb("B4B4B4")
 hx = lambda c: "%02X%02X%02X" % tuple(round(v * 255) for v in c)
@@ -28,6 +30,10 @@ grey = lambda c: (.3 * c[0] + .59 * c[1] + .11 * c[2],) * 3
 def plan(lay, line, c, w):
     """colour and width (mm) in a plan; None = not drawn"""
     h = hx(c)
+    if lay.startswith("Drawing"): return None
+    if not line and (lay.split(" - ")[0] + ":" + h) in J.get("swap", {}): return (rgb(J["swap"][lay.split(" - ")[0] + ":" + h]), 0)
+    if PENS and "Roof" in lay: return (MID, .09) if line else (c, 0)
+    if PENS and not lay.startswith("Site") and "Zone" not in lay and "Furniture" not in lay: return (c, w if line else 0)
     if lay.startswith("Site"):
         if "Trees" in lay: return (rgb("828C7F"), .09) if line else (rgb("DDE2D8"), 0)
         if line: return (to(grey(c), .6), .09)
@@ -52,6 +58,10 @@ def plan(lay, line, c, w):
 
 def elevation(lay, line, c, w):
     h = hx(c)
+    if lay.startswith("Drawing"): return None
+    if not line and "*:" + h in J.get("swap", {}) and "Trees" not in lay: return (rgb(J["swap"]["*:" + h]), 0)
+    if PENS and "Trees" in lay: return (rgb("C3CCB2"), .05) if line else (rgb("E4EAD3"), 0)
+    if "Houses" in lay: return (SOFT, .07) if line else (to(c, .35), 0)
     if "People" in lay: return None if line else (rgb("3A3835"), 0)
     if "Trees" in lay: return None if line else (to(c, .34), 0)
     if lay.startswith("Site"): return (to(grey(c), .7), .07) if line else (to(c, .6), 0)
@@ -82,7 +92,12 @@ def recolour(doc, style, box, names, only=None, skip=None):
         nonlocal drop
         lay = next((s for s in reversed(stack) if s), None)
         if any(s.endswith(b"BT") or s == b"BT" for s in b): return                     # words of the Archicad file: step numbers, appliance letters
-        if lay is None: out.extend(b); return
+        if lay is None:
+            if PENS:                                                                   # frame, level lines and scale bar of the Archicad sheet; its floor fills stay
+                col = next((s for s in b if s.endswith(b" rg")), None); c = tuple(float(a) for a in col.split()[:3]) if col else (0, 0, 0)
+                if max(c) - min(c) < .1 or max(c) < .7: return
+                out.extend(b"%.3f %.3f %.3f rg" % to(c, 1 if hx(c) == "EBC8A8" else .62) if s is col else s for s in b); return
+            out.extend(b); return
         if (only and only not in lay) or (skip and skip in lay): return
         P = [s for s in b if num.match(s)]
         v = np.array([float(a) for s in P for a in s.split()[:-1]]).reshape(-1, 2)
@@ -158,13 +173,13 @@ def rooms(key, K, at):
     for b in d[0].get_text("dict")["blocks"]:
         for l in b.get("lines", []):
             t = "".join(s["text"] for s in l["spans"]).strip(); bb = l["bbox"]
-            if l["spans"][0]["size"] > 5 and t: L.append((t, bb[0] / MM, (bb[1] + bb[3]) / 2 / MM))
+            if l["spans"][0]["size"] > 5 and t: L.append((t, bb[0] / MM, (bb[1] + bb[3]) / 2 / MM) if abs(l["dir"][1]) < .5 else (t, -bb[3] / MM + 1e4, (bb[0] + bb[2]) / 2 / MM + 1e4))     # turned stamps: along and across the line
     for i, (t, x, y) in enumerate(L):
         m = re.match(r"([\d.,]+) m.$", t)
         if m and not t.endswith(" m"):
             a = float(m[1]); up = [o for o in L if y - 9 < o[2] < y - 1 and abs(o[1] - x) < 4 and not re.match(r"[\d.,/ -]+( m.?)?$", o[0])]
             n = min(up, key=lambda o: o[2])[0] if up else "?"
-            R.append((n, a, x, y))
+            R.append((n, a, x, y) if x < 5e3 else (n, a, y - 1e4, 1e4 - x))
     return R, d[0].rect.height / MM
 
 
@@ -203,6 +218,8 @@ def place_rooms(p, page, R, on_page, K, Z):
                 i = np.unravel_index(cost.argmin(), cost.shape)
                 if cost[i] < 9 and (found is None or cost[i] + .05 * (found[6] != words) < found[0] - .12): found = (cost[i], (i[1] + x0) / z, (i[0] + y0) / z, w, h, rot, words, hh, tuple(base / 255))
             if found and found[0] < .22: break
+        if n in K.get("at", {}):                                                       # place given by hand
+            words, hh = [n, "%.1f m²" % a], [2.5, 2.3]; q = on_page(*K["at"][n]); found = (1, *q, max(N.F[0].text_length(t, h / N.CAP) for t, h in zip(words, hh)), 6.1, 0, words, hh, (.84, .84, .84))
         if not found: FLAGS.append("no place for %s %.1f" % (n, a)); continue
         c, x, y, w, h, rot, words, hh, base = found
         if c > .1: p.g.draw_rect(fitz.Rect((x - w / 2 - .4) * MM, (y - h / 2 - .4) * MM, (x + w / 2 + .4) * MM, (y + h / 2 + .4) * MM), color=None, fill=base, fill_opacity=.82)
@@ -245,14 +262,14 @@ def main():
     want = (arg("--only") or ",".join(J["drawings"])).split(",")
     for key in want:
         K = J["drawings"][key]; q = POS[K["file"]]["points"]; ax = K["axis"]                 # ax: which model coordinate runs along the paper, its sign
-        kx = ax[1] * 5.0; ox = q[0]["page_mm"][0] - kx * q[0][J["coord"] % ax[0]]
-        ky = 5.0; oy = q[0]["page_mm"][1] - ky * (q[0][J["coord"] % "y"] if K["kind"] == "plan" else q[0]["height"])
+        kx = ax[1] * 5.0; ox = q[0]["page_mm"][0] - kx * val(q[0], ax[0])
+        ky = 5.0; oy = q[0]["page_mm"][1] - ky * val(q[0], "y" if K["kind"] == "plan" else "z")
         for e in q[1:]:
-            d = math.hypot(ox + kx * e[J["coord"] % ax[0]] - e["page_mm"][0], oy + ky * (e[J["coord"] % "y"] if K["kind"] == "plan" else e["height"]) - e["page_mm"][1])
+            d = math.hypot(ox + kx * val(e, ax[0]) - e["page_mm"][0], oy + ky * val(e, "y" if K["kind"] == "plan" else "z") - e["page_mm"][1])
             if d > .25: FLAGS.append("%s: second point %.2f mm off" % (key, d))
         c = K["crop"]; X = sorted((ox + kx * c[0], ox + kx * c[2])); Y = (oy + ky * c[1], oy + ky * c[3]); box = (X[0], Y[0], X[1], Y[1])
         W, H0 = X[1] - X[0], Y[1] - Y[0]; H = H0 + 15; doc = fitz.open(); page = doc.new_page(width=W * MM, height=H * MM); p = N.Paper(page)
-        jobs = ([(K["trees"], "Trees", None)] if K.get("trees") else []) + [(K["file"], None, "Trees" if K["kind"] != "plan" else None)]
+        jobs = ([(K["trees"], "Trees", None)] if K.get("trees") else []) + [(K["file"], None, "Trees" if K["kind"] != "plan" and not PENS else None)]
         for f, only, skip in jobs:
             s = fitz.open(os.path.join(SRC, f)); names = {x: v["name"] for x, v in s.get_ocgs().items()}; h = s[0].rect.height
             st = recolour(s, plan if K["kind"] == "plan" else elevation, box, names, only, skip)
