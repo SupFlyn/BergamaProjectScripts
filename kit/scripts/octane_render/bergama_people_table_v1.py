@@ -38,7 +38,23 @@ def place(P, s, to, hip, top, pole):
     return miss, forearm(P, s, hip, top)
 
 
+def relax(P, s, top):
+    """the resting hand: fingers closer together than in the rest pose, knuckles a little raised, each finger bent a bit differently"""
+    mid = P.at("f_middle.01." + s) - P.at("hand." + s)
+    mid = Vector((mid.x, mid.y, 0)).normalized()
+    for i, f in enumerate(("f_index", "f_middle", "f_ring", "f_pinky")):
+        for j, h in zip(("01", "02", "03"), ((.026, .015, .007), (.028, .016, .007), (.025, .014, .007), (.019, .011, .007))[i]):
+            n = "%s.%s.%s" % (f, j, s)
+            bpy.context.view_layer.update()
+            v = P.b[n].tail - P.b[n].head
+            dz = max(min(top + h - P.b[n].head.z, v.length * .9), -v.length * .9)
+            d = Vector((v.x, v.y, 0)).normalized().lerp(mid, .75 if j == "01" else .9).normalized()
+            P.turn(n, v.rotation_difference(d * math.sqrt(v.length_squared - dz * dz) + Vector((0, 0, dz))).to_matrix())
+
+
 def posed_job(key, rig, role, extra):
+    if JOBS[key]["act"] == "yoga":                          # the library's pose as it is
+        return dict(_posed(key, rig, role, extra) or {})
     if key not in DINE:
         return _before_dine(key, rig, role, extra)
     left, down, busy, name = DINE[key]
@@ -60,6 +76,7 @@ def posed_job(key, rig, role, extra):
         flat(P, s)
         P.hand(s, (-k * .45, -1, -.14), (0, 0, -1), 0)
         lay(P, s, top)
+        relax(P, s, top)
     if busy:
         k = 1 if busy == "L" else -1
         flat(P, busy)
@@ -87,7 +104,9 @@ def posed_job(key, rig, role, extra):
                 bend(P, busy, palm, pinch=True)
                 bpy.context.view_layer.update()
                 h = (P.b["f_index.03." + busy].tail + P.b["thumb.03." + busy].tail) / 2
-                to.z += top + .055 - (h + a * .105).z
+                t_ = h + a * .105                           # the tip over the plate, whose middle lies .17 m behind the edge
+                if _ < 2:
+                    to += Vector((hip.x + k * .04 - t_.x, hip.y - EDGE - .13 - t_.y, top + .055 - t_.z))
             FORK[key] = (P.r.matrix_world @ h, a)
             note["pinch_mm"] = round(1000 * (P.b["f_index.03." + busy].tail - P.b["thumb.03." + busy].tail).length)
             if note["pinch_mm"] > 30:

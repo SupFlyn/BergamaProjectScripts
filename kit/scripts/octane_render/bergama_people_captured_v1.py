@@ -131,16 +131,38 @@ def clear_hands(P):
             P.hand(s, d, palm)
 
 
+def board_frame(head, tail):
+    """middle of the clipboard and the direction it faces: it rests on the highest points of the open left hand"""
+    w = head("hand.L"); q = -(head("f_index.01.L") - w).cross(head("f_pinky.01.L") - w).normalized()
+    if q.z <= .3:
+        return None
+    n = (q * 2 + Vector((0, .2, .6))).normalized(); c = head("f_middle.01.L") + Vector((-.03, .01, 0))
+    H = [p for f in ("f_index", "f_middle", "f_ring", "f_pinky", "thumb") for p in (head(f + ".02.L"), head(f + ".03.L"), tail(f + ".03.L"))]
+    return c + n * (max(0, max((p - c).dot(n) for p in H)) + .013), n
+
+
 def board(P):
     """clipboard: lies on the open left hand, the right hand writes on it"""
+    S, E, W = (P.at(b + "L") for b in ("upper_arm.", "forearm.", "hand."))
+    P.reach("upper_arm.L", "forearm.L", "hand.L", W + Vector((0, -.06, -.05)), E - (S + W) / 2)
     flat(P, "L")
-    P.hand("L", (-.50, -1, .10), (0, .25, 1), 0); bend(P, "L", (0, .25, 1), .5)
-    w = P.at("hand.L"); m = P.at("f_middle.01.L") + Vector((-.03, .01, .045))      # upper side of the paper
+    P.hand("L", (-.50, -1, .10), (0, .25, 1), 0)
+    q = Vector((0, .25, 1)).normalized()
+    for a, b in (("thumb.01.L", "thumb.02.L"), ("thumb.02.L", "thumb.03.L")):      # the thumb lies flat below the board too
+        v = P.at(b) - P.at(a); P.aim(a, b, P.at(a) + v - q * (v.dot(q) + .006))
+    head, tail = P.at, lambda b: P.b[b].tail.copy()
+    F = board_frame(head, tail)
+    if F is None:
+        return 1.0
+    m, n = F
     flat(P, "R")
-    goal = m + Vector((-.075, .075, .085))
-    miss = P.reach("upper_arm.R", "forearm.R", "hand.R", goal, (-.5, .35, -1))
-    P.hand("R", (.55, -.75, -.60), (.35, .1, -1), 0); bend(P, "R", (.35, .1, -1), pinch=True)
-    look_at(P, m)
+    goal = m + Vector((-.075, .085, .085))
+    for _ in range(3):                                      # the lowest fingertip ends 7 mm over the paper
+        miss = P.reach("upper_arm.R", "forearm.R", "hand.R", goal, (-.5, .35, -1))
+        flat(P, "R"); P.hand("R", (.50, -.85, -.38), (.30, .1, -1), 0); bend(P, "R", (.30, .1, -1), pinch=True)
+        bpy.context.view_layer.update()
+        goal = goal + n * (.014 - min((tail(f + ".03.R") - m).dot(n) for f in ("f_index", "f_middle", "f_ring", "f_pinky")))
+    look_at(P, m, 18)
     return miss
 
 
@@ -156,7 +178,7 @@ def at_plant(key, P, act):
         bend(P, s, (-k * .75, .1, -.6), pinch=True)
         if miss > .02:
             log("FLAG", key, "hand %s misses its place by %.3f m" % (s, miss))
-    look_at(P, P.at("f_index.01.R") + Vector((0, -.05, 0)))
+    look_at(P, P.at("f_index.01.R") + Vector((0, -.05, 0)), 28 if act == "kneel" else 50)
 
 
 _drawn_job = posed_job

@@ -58,9 +58,13 @@ P_ = {
     "job_caf_tray": (("female", "Asian 6", 24, 168, (), "Bob Short", "dark", "Stock_Exchange", "offwhite", "offwhite", "char", DS_, "brown", "HG_walking_3", "walk"), "cafe staff", "tray", ("apron", "tray")),
     "job_caf_guest": (("male", "Cole", 36, 181, (), "Slicked Back Side Part", "dark", "Weekend_Warrior", "navy", "navy", "sand", "HG_Leather_Sneakers_Male", "offwhite", "HG_walking_3", "walk"), "cafe guest", "stroll", ()),
     # one dining table, bergama_people_table_v1.py
-    "job_table_1": (("female", "Clara", 36, 168, (), "Bun", "chestnut", "Presentation", "offwhite", "offwhite", "denim", G_F, "offwhite", "HG_sitting_straight", "sit", "table"), "dining guest", "drink", ()),
+    "job_table_1": (("female", "Clara", 36, 168, (), "Bob Long", "chestnut", "Presentation", "offwhite", "offwhite", "denim", G_F, "offwhite", "HG_sitting_straight", "sit", "table"), "dining guest", "drink", ()),
     "job_table_2": (("male", "Otto", 42, 182, (), "Short Side Part", "dark", "Smart_Casual", "navy", "navy", "sand", G_M, "brown", "HG_sitting_straight", "sit", "table"), "dining guest", "eat", ()),
-    "job_table_3": (("male", "George", 58, 177, ("overweight", .12), "Short Combed", "grey", "Summer_Lawyer", "greygreen", "greygreen", "char", DS_, "brown", "HG_sitting_straight", "sit", "table"), "dining guest", "listen", ()),
+    "job_table_3": (("male", "George", 52, 177, ("overweight", .12), "Short Side Part", "black", "Summer_Lawyer", "greygreen", "greygreen", "char", DS_, "brown", "HG_sitting_straight", "sit", "table"), "dining guest", "listen", ()),
+    # yoga studio: barefoot, long or jogger trousers; the library has no yoga clothes
+    "job_yoga_1": (("female", "Mila", 31, 168, (), "Bun", "dark", "Skinny_Look", "greygreen", "greygreen", "char", None, "offwhite", "HG_Yoga_pose", "lawn"), "yoga guest", "yoga", ()),
+    "job_yoga_2": (("male", "Jude", 29, 180, (), "Short Side Part", "chestnut", "Relaxed Fit", "sand", "sand", "char", None, "offwhite", "HG_Stretch_hamstring", "lawn"), "yoga guest", "yoga", ()),
+    "job_yoga_3": (("female", "Aria", 44, 165, (), "Ponytail Short", "chestnut", "Skinny_Look", "blush", "blush", "char", None, "offwhite", "HG_Stretch_quad", "stand"), "yoga guest", "yoga", ()),
 }
 LOOK = {"job_caf_front_w": (45, 0, "R"), "job_caf_front_m": (-45, 2, "L"), "job_caf_mid_w": (0, 0, "R"), "job_caf_mid_m": (0, 3, "R"), "job_caf_out_w": (-45, 0, "L"), "job_caf_out_m": (45, 0, "R"), "job_caf_tray": (10, 14, "L"), "job_caf_guest": (0, 4, "R")}
 CAST = {k: v[0] for k, v in P_.items()}
@@ -229,7 +233,7 @@ def tint(o, colour):
 def posed_job(key, rig, role, extra):
     note = _pose_all(key, rig, role, extra)
     bpy.context.view_layer.update()
-    WRIST[:] = [(rig.pose.bones["hand." + q].head.copy(), .07) for q in "LR"] + [(rig.pose.bones["neck"].tail.copy(), .14)]
+    WRIST[:] = [(rig.pose.bones["hand." + q].head.copy(), .07) for q in "LR"] + [(rig.pose.bones["neck"].tail.copy(), .17 if key in DINE else .14)]
     return note
 
 
@@ -254,7 +258,7 @@ def soft(key, parts, BN):
             a, b = (np.array(BN["forearm." + s][i][:]) for i in (0, 1))
             d = (a - b) / np.linalg.norm(a - b); q = P - b; h = q @ d; off = q - h[:, None] * d
             near = (h > 0) & (h < .10) & (np.linalg.norm(off, axis=1) < .06)
-            P[near] -= off[near] * (.18 * np.clip(h[near] / .02, 0, 1))[:, None]
+            P[near] -= off[near] * ((.06 if key in DINE else .18) * np.clip(h[near] / .02, 0, 1))[:, None]
         if key in CUP:
             c, r = CUP[key]
             q = P - np.array(c[:]); R = np.hypot(q[:, 0], q[:, 1])

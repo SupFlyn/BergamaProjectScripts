@@ -81,9 +81,9 @@ def hero_hair(key, h, ctx):
             continue
         if KEEP.get((key, q)) == 0:
             continue
-        if q == "regular_hair" and key not in FRONT:        # small in the picture: fewer and thicker hairs
+        if q == "regular_hair" and key not in FRONT and not key.startswith("job_table"):        # small in the picture: fewer and thicker hairs
             most, pts, thick = 3600, 8, .00034
-        if q == "regular_hair" and key == "job_caf_front_w":      # long loose hair: with 9000 the light scalp glittered through
+        if q == "regular_hair" and key in ("job_caf_front_w", "job_table_1"):      # long loose hair: with 9000 the light scalp glittered through
             most, thick = 14000, .00020
         mods = list(getattr(h.hair, q).modifiers)
         if not mods:
@@ -117,7 +117,7 @@ def hero_hair(key, h, ctx):
             long_ = np.linalg.norm(np.diff(P, axis=1), axis=2).sum(1)
             root = P[:, 0] * 160                            # neighbours wave together, locks of about 2 cm
             w_ = np.stack([np.sin(root @ np.array(v) + a) for v, a in (((1, .4, .2), 0), ((.3, 1, -.5), 2), ((-.4, .2, 1), 4))], 1)
-            amp = (.005 if key == "job_caf_front_w" else .020) * long_ * (1 + 2.5 * (rnd.rand(n) < .05))      # stronger waves made a loose fringe round her hair
+            amp = (.005 if key in ("job_caf_front_w", "job_table_1") else .020) * long_ * (1 + 2.5 * (rnd.rand(n) < .05))      # stronger waves made a loose fringe round her hair
             w_ = w_ + rnd.normal(0, .35, w_.shape)
             P = P + (np.linspace(0, 1, m) ** 2)[None, :, None] * (w_ * amp[:, None])[:, None]
         me = tubes("strands_" + q, P, d, rnd)
