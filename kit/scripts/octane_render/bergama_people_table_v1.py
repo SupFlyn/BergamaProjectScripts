@@ -14,7 +14,7 @@ DINE = {                                                    # key: look (degrees
 CAPTURED.update({k: v[3] for k, v in DINE.items()})
 SOLE, FORK = {}, {}
 REST = {"drink": ("f_sit_table_gestic_thoughtful@1", .10, .05), "eat": ("f_sit_table_gestic_thoughtful@1", .15, .12)}      # recording of the left hand, its place beside and behind the edge
-FORKGRIP = {"f_index": (22, 14, 6), "f_middle": (52, 78, 35), "f_ring": (58, 80, 38), "f_pinky": (60, 78, 38)}      # bend of each joint, degrees
+FORKGRIP = {"f_index": (22, 14, 6), "f_middle": (48, 92, 48), "f_ring": (54, 94, 48), "f_pinky": (58, 90, 48)}      # bend of each joint, degrees
 LEAN = {"listen": 6, "eat": 6}                             # degrees per joint of the spine
 IRIS.update(job_table_1="6E4630", job_table_2="5E7385", job_table_3="80502E")
 SMILE.update(job_table_1=.45, job_table_2=.25, job_table_3=.55)
@@ -32,6 +32,20 @@ def tuck(o, covers, skin):
     n = _tuck_dine(o, covers, skin)
     for v, c in at:
         v.co = c
+    if at:                                                  # and the small folds of the skin in the bend are smoothed out
+        near = {v.index: max(0.0, 1 - min((c - w).length for w in BENT) / .045) for v, c in at}
+        by = {i: [] for i in near}
+        for e in o.data.edges:
+            a, b = e.vertices
+            if a in by:
+                by[a].append(b)
+            if b in by:
+                by[b].append(a)
+        V = o.data.vertices
+        for _ in range(12):
+            new = {i: V[i].co.lerp(sum((V[j].co for j in q), Vector()) / len(q), .6 * min(1, 2 * near[i])) for i, q in by.items() if q}
+            for i, c in new.items():
+                V[i].co = c
     o.data.update()
     return n
 
@@ -181,9 +195,11 @@ def posed_job(key, rig, role, extra):
                 h = i.lerp(P.at("f_index.03.R"), .4) + under * .010            # the pad of the finger lies on the handle
                 a = (h - (up + under * .024)).normalized()
                 l3 = P.b["thumb.03.R"].length
-                goal = h - a * .050 + over * .012 + under * .002               # the thumb touches the handle from the side
-                root = P.at("thumb.01.R")
-                P.reach("thumb.01.R", "thumb.02.R", "thumb.03.R", goal + (over * .5 - a).normalized() * l3, over + under * .3)
+                root, full = P.at("thumb.01.R"), sum(P.b["thumb.0%d.R" % e].length for e in (1, 2, 3))
+                side = over * .012 + under * .002           # the thumb lies nearly straight against the side of the handle, as far down as it reaches
+                s_ = next((e * .002 for e in range(10, 40) if (h - a * e * .002 + side - root).length < full * .965), .070)
+                goal = h - a * s_ + side
+                P.reach("thumb.01.R", "thumb.02.R", "thumb.03.R", goal + ((root + over * .012 - goal).normalized()) * l3, over - under * .6)
                 P.turn("thumb.03.R", (P.b["thumb.03.R"].tail - P.at("thumb.03.R")).rotation_difference(goal - P.at("thumb.03.R")).to_matrix())
                 t_ = h + a * .105                           # the tip over the plate
                 off = Vector((hip.x - .08 - t_.x, hip.y - EDGE - .15 - t_.y, top + .032 - t_.z))
