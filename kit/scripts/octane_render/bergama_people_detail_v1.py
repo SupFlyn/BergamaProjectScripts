@@ -157,7 +157,7 @@ def hang(key):
 def deflate(key, parts, BN, slack=.010, keep=.62):
     """shirts hang closer to the body: what stands off more than 1 cm loses a third of it; collar and cuffs stay (the sleeves looked blown up)"""
     body_ = WHOLE.pop(key)
-    still = [(np.array(BN["neck"][1][:]), .13)] + [(np.array(BN["hand." + s][0][:]), .06) for s in "LR"]
+    still = [(np.array(BN["neck"][1][:]), .13)] + [(np.array(BN["hand." + s][0][:]), .24 if key.startswith("job_table") else .06) for s in "LR"]      # at the table the whole lower sleeve stays: its two layers crossed and looked torn
     n, big, far = 0, 0, []
     for k, m, o in parts:
         if k != "cloth" or re.search("jeans|chinos|pants|skirt|shorts", m):
