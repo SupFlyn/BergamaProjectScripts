@@ -24,7 +24,7 @@ sys.argv = _O
 
 BASE = dict(NEW["n6_cafe_lib"], offset=(0, 0), sit=[], walk=[], lamps=[], pots=[], study=False)
 HUB = dict(BASE, model="hub_v08", pack="hub_hall", sun=(183.0, 20.0))
-BEG = dict(BASE, model="community_v11_context", pack="begum_hall", sun=(194.5, 20.0))
+BEG = dict(BASE, model="community_v17", pack="begum_hall", sun=(194.5, 20.0))
 # cam: x, y, z of the eye, x, y looked at, in metres of the building;  sit: chair place, person;  walk: x, y, direction, person
 ROOMS = {
     "begum_rest": dict(BEG, hall="03", cam=(6.80, 9.60, 1.75, 30.0, 9.0), shift=.0519, sun=None, sky=("qwantani_dusk_2_puresky_4k.hdr", 0.0), seen=("scythian_tombs_puresky", (0.58, 0.82, 1.30), 22.0), lamps_on=True,
@@ -45,7 +45,6 @@ ROOMS = {
 # Begum's saved view 3 in her Archicad file, the dining hall: exactly that camera (model metres minus 54, plus 77).  One idea: people eat together here.  Lunch, 25 October about 13:30 (calculated, turned into the frame of the building)
 ROOMS["begum_dining"] = dict(BEG, hall="03", cam=(20.8194, 3.8649, 1.8260, 16.6605, 6.5525), tz=1.8448, lens=34.58, shift=0.0, px=(1400, 886), sun=(152.6, 37.0), fit=True, fill=0, soft_fill=True, up=3.0,
     through=(17.3, 21.2, 3.4, 4.3),                         # the camera stands inside the south wall: this piece is not seen by the camera, but still gives shade
-    furn="begum_dining_furniture.json",                     # the furniture of version 15, when the file lies beside the building export
     food=("cgx_29_26", "cgx_29_23", "cgx_29_27", "cgx_29_22"), plate=.24, glasses=True, bread=True,
     sit=[(17.29, 6.26, "job_caf_front_w"), (18.49, 6.26, "job_caf_front_m"), (17.29, 5.06, "hg_m19"),
          (17.18, 8.83, "job_caf_mid_w"), (18.38, 7.63, "job_caf_mid_m"), (14.13, 4.91, "job_caf_out_m"), (14.13, 6.12, "job_caf_out_w"),
@@ -84,7 +83,7 @@ if MODE in ("480", "720"):
 FULL = W
 
 RULES2[:0] = [] if N6 else [("BEAM|COLUMN", "concrete", "concrete"), (".*", r"^cam\b|roof glass|railing glass", "glass"), ("CEILING", ".*", "in_ceiling"), ("SLAB", ".*", "in_floor"), (".*", "shading facet", "white"), ("BEAM", "canopy timber|yatay", "in_timber"), ("BEAM", ".*", "dark"),
-              ("WALL|COLUMN", "aerated|cement plaster|insulation|light gray|açık gri", "in_plaster"), ("STAIR", "beton|concrete|stone", "step"), (".*", "retaining", "concrete"), (".*", "granite", "terrace"),
+              ("WALL|COLUMN", "aerated|cement plaster|insulation|light gray|açık gri", "in_plaster"), ("STAIR", "beton|concrete|stone", "step"), (".*", "retaining", "concrete"), (".*", "granit", "terrace"),
               (".*", "ahşap|kereste|laminat|wood|timber", "in_timber"), (".*", "krom|çelik|nickel|stainless", "steel"), (".*", "demir|çinko|siyah|koyu|pianokeyblack|pianopedals|pianostrings|buttons|pcdesktop|pictmat", "dark"),
               (".*", "seramik|porselen|beyaz|pianokeywhite", "white"), (".*", "deri", "leather"), (".*", "kum beji|şeftali|peach|yellow", "fabric")]
 KIND = {"Chair 02": "chair", "Dining Chair 01": "chair", "Round Table 01": "round", "Dining Table 01": "table", "Office Table": "table", "Coffee Table 02": "low", "Sofa 02": "cgx_68_07", "Sofa": "cgx_68_07", "Armchair 02": "cgx_78_15", "Bar Stool": "cgx_99_11", "Office Chair 02": "cgx_80_05"}
