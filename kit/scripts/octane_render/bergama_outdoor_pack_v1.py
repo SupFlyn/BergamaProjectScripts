@@ -275,7 +275,7 @@ if WHOLE and not CTX:                                        # open places: the 
         add(mat, np.array([e + i * o - (0, 0, j) for e in a for i, j in ((-1, h), (1, h), (1, 0), (-1, 0))]), [([3, 2, 1, 0], []), ([4, 5, 6, 7], [])] + [([i, (i + 1) % 4, (i + 1) % 4 + 4, i + 4], []) for i in range(4)])
         n["canopy"] += 12
 
-    for c_ in json.load(open(P + "archicad_rebuild_2026-12-25/canopies/build_input_v08/canopy_roofs.json"))["canopies"]:      # roofs of 31 Dec, corners up to 42 cm higher (Aras: "42 is fine"); the drain channels are left out: they lie flush in the paving
+    for c_ in json.load(open(P + "archicad_rebuild_2026-12-25/canopies/build_input_v09/canopy_roofs.json"))["canopies"]:      # roofs of 31 Dec, corners up to 42 cm higher (Aras: "42 is fine")
         q_ = world(np.array(c_["nodes"]) - (30300, 31800, 0))
         for w in c_["panels"]:
             a = q_[w["nodes"]]
@@ -291,7 +291,16 @@ if WHOLE and not CTX:                                        # open places: the 
         for a in c_["slats"]:
             bar(a, .05, .15, "CLT")
 
-    for k, P_ in json.load(open(P + "archicad_rebuild_2026-12-25/canopies/build_input_v08/support_pieces.json")).items():
+        for q in c_["drain_runs"]:                           # drain channel in the paving: one smooth piece, 10 cm wide (Aras 31 Dec: "smooth it out as a single piece")
+            a = world(np.array(q) - (30300, 31800, 0))
+            if np.hypot(*(a[:, :2] - MID).T).min() > NEAR:
+                continue
+            f = np.diff(a[:, :2], axis=0); f /= np.hypot(*f.T)[:, None]; f = np.vstack([f[:1], f[:-1] + f[1:], f[-1:]]); f /= np.hypot(*f.T)[:, None]
+            o = np.c_[-f[:, 1], f[:, 0], 0 * f[:, 0]] * .05; m = len(a)
+            v = np.vstack([a + o, a - o, a + o - (0, 0, .1), a - o - (0, 0, .1)]); i = np.arange(m - 1)[:, None]
+            t = np.vstack([i + w for w in ((0, m, m + 1), (0, m + 1, 1), (2 * m, 0, 1), (2 * m, 1, 2 * m + 1), (m, 3 * m, 3 * m + 1), (m, 3 * m + 1, m + 1))] + [[(0, 2 * m, 3 * m), (0, 3 * m, m), (m - 1, 4 * m - 1, 3 * m - 1), (m - 1, 2 * m - 1, 4 * m - 1)]])
+            V["drain"].append(v); T["drain"].append(t + NV["drain"]); NV["drain"] += len(v); n["drain channels"] += 1
+    for k, P_ in json.load(open(P + "archicad_rebuild_2026-12-25/canopies/build_input_v10/support_pieces.json")).items():
         for q in P_:
             if q["k"] == "plate":                            # upright plate: outline on both sides, moved half the thickness out
                 a = world(np.array(q["pts"]) - (30300, 31800, 0)); m = len(a)
