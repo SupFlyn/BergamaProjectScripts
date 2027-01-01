@@ -27,7 +27,7 @@ SET = {  # group -> (share of the picture's light, colour in kelvin or linear co
 SET["river_section"] = SET["river_section_near"] = {"ref": "", "wb": 6000.0, "bright": 0.24, "groups": {"sun": (0.55, 5000.0), "sky": (0.40, (1.0, 1.0, 1.0)), "seen": (0.05, (1.0, 1.0, 1.0))}}
 SET["river_test"] = SET["river_test_near"] = {"ref": "", "wb": 6000.0, "bright": 0.24, "groups": {"sun": (0.50, 5000.0), "sky": (0.28, (1.0, 1.0, 1.0)), "seen": (0.36, (1.0, 1.0, 1.0))}}      # river water test, look and mode in one word: all_test
 SET["river_winter"] = dict(SET["river_test"], bright=0.17)      # more dark water in the picture, else the steps turn white
-SET["river_evening"] = SET["river_evening_high"] = {"ref": "", "wb": 5400.0, "bright": 0.15, "groups": {"sun": (0.45, 3800.0), "sky": (0.20, (0.95, 1.0, 1.08)), "seen": (0.60, (1.0, 1.0, 1.0))}}
+SET["river_evening"] = SET["river_evening_high"] = {"ref": "", "dusk": 0.55, "wb": 5400.0, "bright": 0.15, "groups": {"sun": (0.45, 3800.0), "sky": (0.20, (0.95, 1.0, 1.08)), "seen": (0.60, (1.0, 1.0, 1.0))}}
 for _q in ("begum_lounge","begum_cafe","hub_hall_lib","hub_read","hub_cafe"): SET[_q] = dict(SET["n6_cafe_lib"])
 SET["begum_rest"] = {"ref": "", "wb": 3900.0, "bright": 0.24, "contrast": 1.06, "leaf": 0.76, "groups": {"lamps": (0.50, 2900.0), "fill": (0.28, 3100.0), "sky": (0.08, (0.85, 0.95, 1.05)), "seen": (0.14, (1.0, 1.0, 1.0))}}
 for n in range(1, 7):
@@ -99,6 +99,12 @@ if float(opt.get("corners", SET.get("corners", 0))) and os.path.isfile(f):
     ao = np.array(Image.fromarray(np.load(f).astype(np.float32)).resize((s.shape[1], s.shape[0]))) if np.load(f).shape != s.shape[:2] else np.load(f)
     ao = (ao + np.roll(ao, 1, 0) + np.roll(ao, -1, 0) + np.roll(ao, 1, 1) + np.roll(ao, -1, 1)) / 5      # the pass comes without noise filter
     s = FX.corners(s, ao, float(opt.get("corners", SET["corners"]))); print("corner darkening, mean of the pass %.3f" % ao.mean())
+if SET.get("dusk"):                                          # leaves against a low sun: olive brown and darker, not mint green
+    k = np.clip((s[..., 1] / np.maximum(np.maximum(s[..., 0], s[..., 2]), 1e-9) - 1.05) / .2, 0, 1)
+    l0 = s @ np.array([.21, .72, .07])
+    s[..., 0] += k * np.maximum(.92 * s[..., 1] - s[..., 0], 0)
+    s[..., 2] -= k * np.maximum(s[..., 2] - .5 * s[..., 1], 0)
+    s = s * (1 - k * (1 - SET["dusk"] * l0 / np.maximum(s @ np.array([.21, .72, .07]), 1e-9)))[..., None]
 if SET.get("leaf"):                                          # leaves and grass: red at least this share of green, as real leaves have it; the plant models throw a poison green
     k = np.clip((s[..., 1] - s[..., 2]) / np.maximum(.3 * s[..., 1], 1e-9), 0, 1)
     s[..., 0] += k * np.maximum(SET["leaf"] * s[..., 1] - s[..., 0], 0)
