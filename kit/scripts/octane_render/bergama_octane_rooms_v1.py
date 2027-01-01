@@ -229,6 +229,14 @@ if V.get("more") is not None:
     fuller()
 if VIEW == "begum_dining" and "plain" not in WORD:          # a sideboard with bread and vases
     V["things"] = [("cgx_96_16", 3.27, 7.3, 0.0, 90), ("cgx_65_24", 3.27, 7.62, .772, 90), ("cgx_71_12", 3.27, 7.12, .772, 0)]
+if VIEW == "begum_dining":                                  # the three people made for the table before the camera (own clothes, hair, recorded poses), once they are in the kit; the side towards the camera stays free
+    _f = os.path.join(KIT_DIR, "people_cast.json")
+    _c = json.load(open(_f, encoding="utf-8")) if os.path.isfile(_f) else []
+    _T = {(17.29, 5.06): "job_table_1", (17.29, 6.26): "job_table_2", (18.49, 6.26): "job_table_3"}
+    if set(_T.values()) <= {c["key"] for c in (_c["people"] if isinstance(_c, dict) else _c)}:
+        V["sit"] = [(q[0], q[1], _T.get(q[:2], q[2])) for q in V["sit"]]
+        V.update(back={k: .05 for k in _T.values()}, rim={"job_table_2": .04}, plate_of={"job_table_2": .26}, plates=("job_table_2",) + tuple(q[2] for q in V["sit"] if not q[2].startswith("job_table_")))
+    log("people at the front table: " + ", ".join(q[2] for q in V["sit"][:3]))
 
 
 _camera, _building, _furniture, _lights, _effects = camera, building, furniture, lights, effects
