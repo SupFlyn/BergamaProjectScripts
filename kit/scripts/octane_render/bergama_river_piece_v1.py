@@ -410,6 +410,20 @@ def waves(seed, lo, hi, to=WIND, focus=3.0, shape=None, d=DX):
 WATER = dict(swallow=(1.30, .86, 1.08), scatter=(.034, .044, .042), index=1.333)      # light swallowed and scattered back per metre, red green blue; index as in the river picture Aras liked on 31 Dec (15:40, 15:50); 1.37 = a bit more reflection, waits for the choice between two pictures
 
 
+SKY_CONTRAST = 1.5                                           # Aras 1 Jan 2027: "Stronger clouds in the mirror"; the index of the water stays 1.333
+
+
+def mirror_sky(a, contrast=None, up_is_last=True):
+    """the sky picture that the water mirrors: clouds brighter, blue darker, the middle brightness and the colours stay.  a: linear light (rows, columns, 3 or 4), a whole round sky with the horizon in the middle row;
+    up_is_last: rows as Blender's image.pixels gives them (sky = second half); False for pictures with the sky on top.  -> new array; the half below the horizon is unchanged.
+    Use it for the picture in the "Visible Environment" only, never for the sky that gives the light.  That environment also serves the camera and glass: where sky is in the picture it gets the contrast too"""
+    c = SKY_CONTRAST if contrast is None else contrast
+    a = np.array(a, np.float32); h = len(a) // 2; s = a[h:] if up_is_last else a[:len(a) - h]
+    Y = np.maximum(s[..., :3] @ np.array([.2126, .7152, .0722], np.float32), 1e-6)
+    s[..., :3] *= np.clip((Y / np.median(Y)) ** (c - 1), .4, 2.5)[..., None]
+    return a
+
+
 PRO_FILE = r"D:\Bergama\cached\water_pair\result\pro_water.json"      # result of the Pro Particles calculation; "use" in it is true only when the calculation passed its checks
 
 
