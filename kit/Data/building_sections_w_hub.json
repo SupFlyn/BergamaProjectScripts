@@ -109,7 +109,7 @@
     {
      "x": -16.3,
      "z": 0,
-     "who": "stand_f03_40",
+     "who": "read_stand_f_90",
      "flip": false
     },
     {
@@ -151,13 +151,13 @@
     {
      "x": -56.85,
      "z": 0,
-     "who": "table_f01_90",
+     "who": "coffee_sit_f_90",
      "flip": false
     },
     {
      "x": -55.15,
      "z": 0,
-     "who": "table_m04_90",
+     "who": "coffee_sit_m_90",
      "flip": true
     },
     {
@@ -175,13 +175,13 @@
     {
      "x": -76.6,
      "z": 0,
-     "who": "table_m05_90",
+     "who": "listen_f_90",
      "flip": false
     },
     {
      "x": -74.95,
      "z": 0,
-     "who": "table_f02_90",
+     "who": "listen_m_90",
      "flip": true
     },
     {
@@ -193,7 +193,7 @@
     {
      "x": -71.4,
      "z": 0,
-     "who": "table_m01_90",
+     "who": "listen_m_90",
      "flip": true
     },
     {
@@ -229,7 +229,7 @@
     {
      "x": -48.9,
      "z": 0,
-     "who": "stand_m02_90",
+     "who": "look_m_90",
      "flip": false
     },
     {
@@ -259,7 +259,7 @@
     {
      "x": -50.7,
      "z": 0,
-     "who": "walk_f02_90",
+     "who": "serve_f_90",
      "flip": false
     },
     {
@@ -271,7 +271,7 @@
     {
      "x": -32.3,
      "z": 0,
-     "who": "stand_f03_40",
+     "who": "look_f_90",
      "flip": false
     },
     {
@@ -281,22 +281,10 @@
      "flip": false
     },
     {
-     "x": -31.55,
-     "z": 0,
-     "who": "stand_f03_130",
-     "flip": true
-    },
-    {
      "x": -31.15,
      "z": 0,
      "who": "stand_m01_40",
      "flip": true
-    },
-    {
-     "x": -30.7,
-     "z": 0,
-     "who": "stand_m02_0",
-     "flip": false
     },
     {
      "x": -30.15,
@@ -307,19 +295,13 @@
     {
      "x": -63.7,
      "z": 3.5,
-     "who": "walk_f01_130",
+     "who": "dance_f1_90",
      "flip": false
     },
     {
      "x": -61.9,
      "z": 3.5,
-     "who": "stand_m01_130",
-     "flip": false
-    },
-    {
-     "x": -61.4,
-     "z": 3.5,
-     "who": "stand_f03_40",
+     "who": "dance_m1_90",
      "flip": true
     },
     {
@@ -331,19 +313,13 @@
     {
      "x": -54.4,
      "z": 3.5,
-     "who": "stand_m01_130",
-     "flip": false
-    },
-    {
-     "x": -53.9,
-     "z": 3.5,
-     "who": "stand_f03_40",
+     "who": "stretch_m_90",
      "flip": false
     },
     {
      "x": -53.2,
      "z": 3.5,
-     "who": "stand_m02_90",
+     "who": "stretch_f_90",
      "flip": true
     },
     {
@@ -367,26 +343,32 @@
     {
      "x": -49.2,
      "z": 3.5,
-     "who": "stand_f01_40",
+     "who": "phone_f_90",
      "flip": false
     },
     {
      "x": -69.6,
      "z": 3.5,
-     "who": "chair_f02_90",
+     "who": "lounge_f_90",
      "flip": false
     },
     {
      "x": -71.6,
      "z": 3.5,
-     "who": "chair_m04_90",
+     "who": "listen_m_90",
      "flip": false
     },
     {
      "x": -74.6,
      "z": 3.5,
-     "who": "walk_f02_130",
+     "who": "child_dance_f_90",
      "flip": true
+    },
+    {
+     "x": -78.1,
+     "z": 3.5,
+     "flip": true,
+     "who": "child_blocks_f_90"
     }
    ],
    "tree_depth": 260,
@@ -415,25 +397,25 @@
     {
      "x": 7.5,
      "z": 0,
-     "who": "stand_m01_130",
+     "who": "look_m_90",
      "flip": false
     },
     {
      "x": 9.3,
      "z": 0,
-     "who": "stand_f01_130",
+     "who": "coffee_stand_f_90",
      "flip": false
     },
     {
      "x": 9.9,
      "z": 0,
-     "who": "stand_m02_90",
-     "flip": false
+     "who": "coffee_stand_m_90",
+     "flip": true
     },
     {
      "x": 12.2,
      "z": 0,
-     "who": "stand_f03_90",
+     "who": "phone_f_90",
      "flip": false
     },
     {
@@ -451,67 +433,61 @@
     {
      "x": 17.6,
      "z": 0,
-     "who": "walk_m02_90",
+     "who": "serve_f_90",
      "flip": true
     },
     {
      "x": 22.0,
      "z": 0,
-     "who": "stand_f03_130",
+     "who": "look_f_90",
      "flip": false
     },
     {
      "x": 23.8,
      "z": 0,
-     "who": "stand_m02_130",
-     "flip": false
-    },
-    {
-     "x": 24.5,
-     "z": 0,
-     "who": "stand_f01_130",
+     "who": "photo_m_90",
      "flip": false
     },
     {
      "x": 7.3,
      "z": 3.5,
-     "who": "stand_f01_40",
+     "who": "stretch_f_90",
      "flip": false
     },
     {
      "x": 8.4,
      "z": 3.5,
-     "who": "stand_m02_40",
+     "who": "stretch_m_90",
      "flip": false
     },
     {
      "x": 10.4,
      "z": 3.5,
-     "who": "stand_f03_40",
-     "flip": false
+     "who": "stretch_f_90",
+     "flip": true
     },
     {
      "x": 14.3,
      "z": 3.5,
-     "who": "stand_m01_90",
+     "who": "craft_stand_f_90",
      "flip": false
     },
     {
      "x": 15.1,
      "z": 3.5,
-     "who": "stand_f03_90",
+     "who": "read_stand_f_90",
      "flip": true
     },
     {
      "x": 23.6,
      "z": 3.5,
-     "who": "walk_f01_90",
+     "who": "dance_f1_90",
      "flip": false
     },
     {
      "x": 25.9,
      "z": 3.5,
-     "who": "stand_m02_90",
+     "who": "dance_m2_90",
      "flip": true
     },
     {
@@ -523,6 +499,12 @@
      "x": 36.4,
      "who": "walk_f01_90",
      "flip": true
+    },
+    {
+     "x": 24.7,
+     "z": 3.5,
+     "flip": true,
+     "who": "dance_m1_90"
     }
    ],
    "z": [
@@ -576,31 +558,31 @@
     {
      "x": -30.2,
      "z": 0,
-     "who": "table_m02_90",
+     "who": "office_laptop_m_90",
      "flip": false
     },
     {
      "x": -28.2,
      "z": 0,
-     "who": "table_f03_90",
+     "who": "read_f_90",
      "flip": true
     },
     {
      "x": -24.9,
      "z": 0,
-     "who": "walk_f02_90",
+     "who": "read_stand_f_90",
      "flip": false
     },
     {
      "x": -22.25,
      "z": 0,
-     "who": "table_f04_90",
+     "who": "office_write_f_90",
      "flip": false
     },
     {
      "x": -20.95,
      "z": 0,
-     "who": "table_m04_90",
+     "who": "read_m_90",
      "flip": true
     },
     {

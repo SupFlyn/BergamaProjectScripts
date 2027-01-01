@@ -1,0 +1,1875 @@
+{
+ "what": "people at work for the sections: figure, recorded movement, moment, objects; made by bergama_people_silhouettes_v2.py",
+ "people": {
+  "work_microscope_m": {
+   "avatar": "Professions/Medical_Male_01",
+   "anim": "m_sit_table_idle_relaxed_01",
+   "t": 0.15,
+   "props": [
+    {
+     "shape": [
+      [
+       0.56,
+       0.73
+      ],
+      [
+       0.8200000000000001,
+       0.73
+      ],
+      [
+       0.8200000000000001,
+       0.765
+      ],
+      [
+       0.56,
+       0.765
+      ]
+     ],
+     "at": "floor"
+    },
+    {
+     "shape": [
+      [
+       0.75,
+       0.73
+      ],
+      [
+       0.8200000000000001,
+       0.73
+      ],
+      [
+       0.81,
+       1.03
+      ],
+      [
+       0.7200000000000001,
+       1.1099999999999999
+      ],
+      [
+       0.6900000000000001,
+       1.07
+      ],
+      [
+       0.75,
+       1.0
+      ]
+     ],
+     "at": "floor"
+    },
+    {
+     "shape": [
+      [
+       0.53,
+       1.13
+      ],
+      [
+       0.5800000000000001,
+       1.17
+      ],
+      [
+       0.7300000000000001,
+       1.06
+      ],
+      [
+       0.6900000000000001,
+       1.0
+      ]
+     ],
+     "at": "floor"
+    },
+    {
+     "shape": [
+      [
+       0.6200000000000001,
+       0.85
+      ],
+      [
+       0.76,
+       0.85
+      ],
+      [
+       0.76,
+       0.875
+      ],
+      [
+       0.6200000000000001,
+       0.875
+      ]
+     ],
+     "at": "floor"
+    },
+    {
+     "shape": [
+      [
+       0.66,
+       0.89
+      ],
+      [
+       0.7050000000000001,
+       0.89
+      ],
+      [
+       0.7050000000000001,
+       1.06
+      ],
+      [
+       0.66,
+       1.06
+      ]
+     ],
+     "at": "floor"
+    }
+   ]
+  },
+  "work_microscope_f": {
+   "avatar": "Professions/Medical_Female_02",
+   "anim": "m_sit_table_idle_relaxed_01",
+   "t": 0.3,
+   "props": [
+    {
+     "shape": [
+      [
+       0.43,
+       0.73
+      ],
+      [
+       0.69,
+       0.73
+      ],
+      [
+       0.69,
+       0.765
+      ],
+      [
+       0.43,
+       0.765
+      ]
+     ],
+     "at": "floor"
+    },
+    {
+     "shape": [
+      [
+       0.62,
+       0.73
+      ],
+      [
+       0.69,
+       0.73
+      ],
+      [
+       0.6799999999999999,
+       1.03
+      ],
+      [
+       0.59,
+       1.1099999999999999
+      ],
+      [
+       0.56,
+       1.07
+      ],
+      [
+       0.62,
+       1.0
+      ]
+     ],
+     "at": "floor"
+    },
+    {
+     "shape": [
+      [
+       0.4,
+       1.13
+      ],
+      [
+       0.45,
+       1.17
+      ],
+      [
+       0.6,
+       1.06
+      ],
+      [
+       0.56,
+       1.0
+      ]
+     ],
+     "at": "floor"
+    },
+    {
+     "shape": [
+      [
+       0.49,
+       0.85
+      ],
+      [
+       0.63,
+       0.85
+      ],
+      [
+       0.63,
+       0.875
+      ],
+      [
+       0.49,
+       0.875
+      ]
+     ],
+     "at": "floor"
+    },
+    {
+     "shape": [
+      [
+       0.53,
+       0.89
+      ],
+      [
+       0.575,
+       0.89
+      ],
+      [
+       0.575,
+       1.06
+      ],
+      [
+       0.53,
+       1.06
+      ]
+     ],
+     "at": "floor"
+    }
+   ]
+  },
+  "work_pipette_f": {
+   "avatar": "Professions/Medical_Female_01",
+   "anim": "f_work_mid",
+   "t": 0.5,
+   "props": [
+    {
+     "shape": [
+      [
+       -0.014,
+       0.1
+      ],
+      [
+       0.014,
+       0.1
+      ],
+      [
+       0.02,
+       -0.02
+      ],
+      [
+       0.008,
+       -0.24
+      ],
+      [
+       -0.008,
+       -0.24
+      ],
+      [
+       -0.02,
+       -0.02
+      ]
+     ],
+     "at": "R"
+    }
+   ]
+  },
+  "work_pipette_m": {
+   "avatar": "Professions/Medical_Male_02",
+   "anim": "m_work_mid",
+   "t": 0.1,
+   "props": [
+    {
+     "shape": [
+      [
+       -0.014,
+       0.1
+      ],
+      [
+       0.014,
+       0.1
+      ],
+      [
+       0.02,
+       -0.02
+      ],
+      [
+       0.008,
+       -0.24
+      ],
+      [
+       -0.008,
+       -0.24
+      ],
+      [
+       -0.02,
+       -0.02
+      ]
+     ],
+     "at": "R"
+    }
+   ]
+  },
+  "work_bench_f": {
+   "avatar": "Professions/Medical_Female_01",
+   "anim": "f_work_table",
+   "t": 0.9,
+   "props": []
+  },
+  "work_bench_m": {
+   "avatar": "Professions/Medical_Male_02",
+   "anim": "m_work_table",
+   "t": 0.7,
+   "props": []
+  },
+  "work_sink_f": {
+   "avatar": "Professions/Medical_Female_02",
+   "anim": "f_work_table",
+   "t": 0.1,
+   "props": []
+  },
+  "work_tray_f": {
+   "avatar": "Professions/Medical_Female_02",
+   "anim": "f_work_table",
+   "t": 0.7,
+   "props": [
+    {
+     "shape": [
+      [
+       -0.1,
+       -0.055
+      ],
+      [
+       0.42,
+       -0.055
+      ],
+      [
+       0.42,
+       -0.005
+      ],
+      [
+       -0.1,
+       -0.005
+      ]
+     ],
+     "at": "hands"
+    },
+    {
+     "shape": [
+      [
+       -0.06,
+       -0.01
+      ],
+      [
+       -0.06,
+       0.15
+      ],
+      [
+       -0.015,
+       0.04
+      ],
+      [
+       0.02500000000000001,
+       0.13
+      ],
+      [
+       0.03,
+       0.18
+      ],
+      [
+       0.075,
+       0.04
+      ],
+      [
+       0.115,
+       0.13
+      ],
+      [
+       0.12,
+       0.15
+      ],
+      [
+       0.16499999999999998,
+       0.04
+      ],
+      [
+       0.20500000000000002,
+       0.13
+      ],
+      [
+       0.21000000000000002,
+       0.18
+      ],
+      [
+       0.255,
+       0.04
+      ],
+      [
+       0.29500000000000004,
+       0.13
+      ],
+      [
+       0.38,
+       -0.01
+      ]
+     ],
+     "at": "hands"
+    }
+   ]
+  },
+  "work_tray_m": {
+   "avatar": "Professions/Medical_Male_02",
+   "anim": "m_work_mid",
+   "t": 0.9,
+   "props": [
+    {
+     "shape": [
+      [
+       -0.1,
+       -0.055
+      ],
+      [
+       0.42,
+       -0.055
+      ],
+      [
+       0.42,
+       -0.005
+      ],
+      [
+       -0.1,
+       -0.005
+      ]
+     ],
+     "at": "hands"
+    },
+    {
+     "shape": [
+      [
+       -0.06,
+       -0.01
+      ],
+      [
+       -0.06,
+       0.15
+      ],
+      [
+       -0.015,
+       0.04
+      ],
+      [
+       0.02500000000000001,
+       0.13
+      ],
+      [
+       0.03,
+       0.18
+      ],
+      [
+       0.075,
+       0.04
+      ],
+      [
+       0.115,
+       0.13
+      ],
+      [
+       0.12,
+       0.15
+      ],
+      [
+       0.16499999999999998,
+       0.04
+      ],
+      [
+       0.20500000000000002,
+       0.13
+      ],
+      [
+       0.21000000000000002,
+       0.18
+      ],
+      [
+       0.255,
+       0.04
+      ],
+      [
+       0.29500000000000004,
+       0.13
+      ],
+      [
+       0.38,
+       -0.01
+      ]
+     ],
+     "at": "hands"
+    }
+   ]
+  },
+  "work_rack_m": {
+   "avatar": "Professions/Medical_Male_01",
+   "anim": "m_work_mid",
+   "t": 0.9,
+   "props": [
+    {
+     "shape": [
+      [
+       -0.08,
+       -0.12
+      ],
+      [
+       0.3,
+       -0.12
+      ],
+      [
+       0.3,
+       0.0
+      ],
+      [
+       -0.08,
+       0.0
+      ]
+     ],
+     "at": "hands"
+    },
+    {
+     "shape": [
+      [
+       -0.05,
+       0
+      ],
+      [
+       -0.01,
+       0
+      ],
+      [
+       -0.01,
+       0.09
+      ],
+      [
+       -0.05,
+       0.09
+      ]
+     ],
+     "at": "hands"
+    },
+    {
+     "shape": [
+      [
+       0.035,
+       0
+      ],
+      [
+       0.07500000000000001,
+       0
+      ],
+      [
+       0.07500000000000001,
+       0.09
+      ],
+      [
+       0.035,
+       0.09
+      ]
+     ],
+     "at": "hands"
+    },
+    {
+     "shape": [
+      [
+       0.12000000000000001,
+       0
+      ],
+      [
+       0.16,
+       0
+      ],
+      [
+       0.16,
+       0.09
+      ],
+      [
+       0.12000000000000001,
+       0.09
+      ]
+     ],
+     "at": "hands"
+    },
+    {
+     "shape": [
+      [
+       0.20500000000000002,
+       0
+      ],
+      [
+       0.245,
+       0
+      ],
+      [
+       0.245,
+       0.09
+      ],
+      [
+       0.20500000000000002,
+       0.09
+      ]
+     ],
+     "at": "hands"
+    }
+   ]
+  },
+  "work_seeds_f": {
+   "avatar": "Professions/Medical_Female_01",
+   "anim": "f_work_mid",
+   "t": 0.1,
+   "props": [
+    {
+     "shape": [
+      [
+       -0.05,
+       -0.06
+      ],
+      [
+       0.16,
+       -0.06
+      ],
+      [
+       0.16,
+       0.08
+      ],
+      [
+       -0.05,
+       0.08
+      ]
+     ],
+     "at": "hands"
+    }
+   ]
+  },
+  "work_crouch_m": {
+   "avatar": "Professions/Medical_Male_02",
+   "anim": "m_crouch_gestic",
+   "t": 0.5,
+   "props": []
+  },
+  "work_note_m": {
+   "avatar": "Professions/Medical_Male_01",
+   "anim": "m_documents_note",
+   "t": 0.7,
+   "props": [
+    {
+     "shape": [
+      [
+       -0.06,
+       -0.03
+      ],
+      [
+       0.24,
+       0.1
+      ],
+      [
+       0.23,
+       0.125
+      ],
+      [
+       -0.07,
+       -0.005
+      ]
+     ],
+     "at": "hands"
+    }
+   ]
+  },
+  "work_note_f": {
+   "avatar": "Professions/Medical_Female_02",
+   "anim": "f_documents_note",
+   "t": 0.7,
+   "props": [
+    {
+     "shape": [
+      [
+       -0.06,
+       -0.03
+      ],
+      [
+       0.24,
+       0.1
+      ],
+      [
+       0.23,
+       0.125
+      ],
+      [
+       -0.07,
+       -0.005
+      ]
+     ],
+     "at": "hands"
+    }
+   ]
+  },
+  "work_crate_m": {
+   "avatar": "Professions/Medical_Male_01",
+   "anim": "m_walk_neutral",
+   "t": 0.5,
+   "props": [
+    {
+     "shape": [
+      [
+       -0.12,
+       -0.16
+      ],
+      [
+       0.36,
+       -0.16
+      ],
+      [
+       0.36,
+       0.1
+      ],
+      [
+       -0.12,
+       0.1
+      ]
+     ],
+     "at": "hands"
+    }
+   ],
+   "upper": [
+    "f_work_table",
+    0.7
+   ],
+   "stride": true
+  },
+  "office_laptop_f": {
+   "avatar": "Adults/Female_Adult_01",
+   "anim": "f_sit_table_idle_neutral_01",
+   "t": 0.5,
+   "props": [
+    {
+     "shape": [
+      [
+       0.32999999999999996,
+       0.74
+      ],
+      [
+       0.63,
+       0.74
+      ],
+      [
+       0.63,
+       0.765
+      ],
+      [
+       0.32999999999999996,
+       0.765
+      ]
+     ],
+     "at": "floor"
+    },
+    {
+     "shape": [
+      [
+       0.61,
+       0.74
+      ],
+      [
+       0.64,
+       0.74
+      ],
+      [
+       0.74,
+       0.98
+      ],
+      [
+       0.705,
+       0.99
+      ]
+     ],
+     "at": "floor"
+    }
+   ]
+  },
+  "office_laptop_m": {
+   "avatar": "Adults/Male_Adult_08",
+   "anim": "m_sit_table_idle_neutral_02",
+   "t": 0.5,
+   "props": [
+    {
+     "shape": [
+      [
+       0.5,
+       0.74
+      ],
+      [
+       0.8,
+       0.74
+      ],
+      [
+       0.8,
+       0.765
+      ],
+      [
+       0.5,
+       0.765
+      ]
+     ],
+     "at": "floor"
+    },
+    {
+     "shape": [
+      [
+       0.78,
+       0.74
+      ],
+      [
+       0.81,
+       0.74
+      ],
+      [
+       0.91,
+       0.98
+      ],
+      [
+       0.875,
+       0.99
+      ]
+     ],
+     "at": "floor"
+    }
+   ]
+  },
+  "office_write_f": {
+   "avatar": "Adults/Female_Adult_09",
+   "anim": "f_sit_table_gestic_thoughtful",
+   "t": 0.8,
+   "props": [
+    {
+     "shape": [
+      [
+       0.28,
+       0.74
+      ],
+      [
+       0.62,
+       0.74
+      ],
+      [
+       0.62,
+       0.77
+      ],
+      [
+       0.28,
+       0.77
+      ]
+     ],
+     "at": "floor"
+    }
+   ]
+  },
+  "office_write_m": {
+   "avatar": "Adults/Male_Adult_13",
+   "anim": "m_sit_table_idle_relaxed_01",
+   "t": 0.2,
+   "props": [
+    {
+     "shape": [
+      [
+       0.45,
+       0.74
+      ],
+      [
+       0.85,
+       0.74
+      ],
+      [
+       0.85,
+       0.765
+      ],
+      [
+       0.45,
+       0.765
+      ]
+     ],
+     "at": "floor"
+    }
+   ]
+  },
+  "office_show_m": {
+   "avatar": "Adults/Male_Adult_16",
+   "anim": "m_documents_idle",
+   "t": 0.5,
+   "props": []
+  },
+  "office_paper_f": {
+   "avatar": "Adults/Female_Adult_11",
+   "anim": "f_documents_check",
+   "t": 0.5,
+   "props": [
+    {
+     "shape": [
+      [
+       -0.06,
+       -0.03
+      ],
+      [
+       0.24,
+       0.1
+      ],
+      [
+       0.23,
+       0.125
+      ],
+      [
+       -0.07,
+       -0.005
+      ]
+     ],
+     "at": "R"
+    }
+   ]
+  },
+  "office_walk_f": {
+   "avatar": "Adults/Female_Adult_09",
+   "anim": "f_walk_neutral",
+   "t": 0.5,
+   "props": [
+    {
+     "shape": [
+      [
+       -0.06,
+       -0.03
+      ],
+      [
+       0.24,
+       0.1
+      ],
+      [
+       0.23,
+       0.125
+      ],
+      [
+       -0.07,
+       -0.005
+      ]
+     ],
+     "at": "R"
+    }
+   ],
+   "upper": [
+    "f_documents_check",
+    0.3
+   ],
+   "stride": true
+  },
+  "office_present_f": {
+   "avatar": "Adults/Female_Adult_11",
+   "anim": "f_gestic_presentation_left_01",
+   "t": 0.5,
+   "props": []
+  },
+  "office_present_m": {
+   "avatar": "Adults/Male_Adult_05",
+   "anim": "m_work_mid",
+   "t": 0.9,
+   "props": []
+  },
+  "coffee_sit_f": {
+   "avatar": "Adults/Female_Adult_11",
+   "anim": "f_sit_table_idle_neutral_01",
+   "t": 0.5,
+   "props": [
+    {
+     "shape": [
+      [
+       -0.02,
+       -0.05
+      ],
+      [
+       0.065,
+       -0.05
+      ],
+      [
+       0.07,
+       0.07
+      ],
+      [
+       -0.025,
+       0.07
+      ]
+     ],
+     "at": "R"
+    }
+   ],
+   "upper": [
+    "f_drink_drinking",
+    0.4
+   ]
+  },
+  "coffee_sit_m": {
+   "avatar": "Adults/Male_Adult_02",
+   "anim": "m_sit_table_idle_neutral_01",
+   "t": 0.5,
+   "props": [
+    {
+     "shape": [
+      [
+       -0.02,
+       -0.05
+      ],
+      [
+       0.065,
+       -0.05
+      ],
+      [
+       0.07,
+       0.07
+      ],
+      [
+       -0.025,
+       0.07
+      ]
+     ],
+     "at": "R"
+    }
+   ],
+   "upper": [
+    "m_drink_drinking",
+    0.5
+   ]
+  },
+  "coffee_stand_f": {
+   "avatar": "Adults/Female_Adult_09",
+   "anim": "f_drink_drinking",
+   "t": 0.5,
+   "props": [
+    {
+     "shape": [
+      [
+       -0.02,
+       -0.05
+      ],
+      [
+       0.065,
+       -0.05
+      ],
+      [
+       0.07,
+       0.07
+      ],
+      [
+       -0.025,
+       0.07
+      ]
+     ],
+     "at": "R"
+    }
+   ]
+  },
+  "coffee_stand_m": {
+   "avatar": "Adults/Male_Adult_16",
+   "anim": "m_drink_drinking",
+   "t": 0.5,
+   "props": [
+    {
+     "shape": [
+      [
+       -0.02,
+       -0.05
+      ],
+      [
+       0.065,
+       -0.05
+      ],
+      [
+       0.07,
+       0.07
+      ],
+      [
+       -0.025,
+       0.07
+      ]
+     ],
+     "at": "R"
+    }
+   ]
+  },
+  "dance_f1": {
+   "avatar": "Professions/Sports_Female_01",
+   "anim": "f_dancing_cool",
+   "t": 0.7,
+   "props": []
+  },
+  "dance_f2": {
+   "avatar": "Professions/Sports_Female_01",
+   "anim": "f_dancing_cool",
+   "t": 0.3,
+   "props": []
+  },
+  "dance_f3": {
+   "avatar": "Adults/Female_Adult_04",
+   "anim": "f_dancing_affective",
+   "t": 0.2,
+   "props": []
+  },
+  "dance_m1": {
+   "avatar": "Professions/Sports_Male_01",
+   "anim": "m_dancing_cool",
+   "t": 0.7,
+   "props": []
+  },
+  "dance_m2": {
+   "avatar": "Professions/Sports_Male_01",
+   "anim": "m_dancing_cool",
+   "t": 0.3,
+   "props": []
+  },
+  "stretch_m": {
+   "avatar": "Professions/Sports_Male_01",
+   "anim": "m_idle_stretch_arms_01",
+   "t": 0.5,
+   "props": []
+  },
+  "stretch_f": {
+   "avatar": "Professions/Sports_Female_01",
+   "anim": "f_idle_stretch_arms_01",
+   "t": 0.7,
+   "props": []
+  },
+  "cook_pan_f": {
+   "avatar": "Professions/Chef_Female_01",
+   "anim": "f_work_table",
+   "t": 0.7,
+   "props": [
+    {
+     "shape": [
+      [
+       -0.1,
+       -0.05
+      ],
+      [
+       0.16,
+       -0.05
+      ],
+      [
+       0.19,
+       0.03
+      ],
+      [
+       -0.13,
+       0.03
+      ]
+     ],
+     "at": "hands"
+    },
+    {
+     "shape": [
+      [
+       -0.3,
+       0.0
+      ],
+      [
+       -0.12,
+       0.0
+      ],
+      [
+       -0.12,
+       0.022
+      ],
+      [
+       -0.3,
+       0.022
+      ]
+     ],
+     "at": "hands"
+    }
+   ]
+  },
+  "cook_cut_f": {
+   "avatar": "Professions/Chef_Female_01",
+   "anim": "f_work_mid",
+   "t": 0.5,
+   "props": [
+    {
+     "shape": [
+      [
+       -0.02,
+       -0.02
+      ],
+      [
+       0.17,
+       -0.05
+      ],
+      [
+       0.17,
+       -0.01
+      ],
+      [
+       -0.02,
+       0.02
+      ]
+     ],
+     "at": "R"
+    }
+   ]
+  },
+  "cook_cut_m": {
+   "avatar": "Adults/Male_Adult_08",
+   "anim": "m_work_table",
+   "t": 0.7,
+   "props": []
+  },
+  "cook_pot_m": {
+   "avatar": "Adults/Male_Adult_13",
+   "anim": "m_work_mid",
+   "t": 0.9,
+   "props": [
+    {
+     "shape": [
+      [
+       -0.1,
+       -0.14
+      ],
+      [
+       0.22,
+       -0.14
+      ],
+      [
+       0.22,
+       0.05
+      ],
+      [
+       -0.1,
+       0.05
+      ]
+     ],
+     "at": "hands"
+    },
+    {
+     "shape": [
+      [
+       0.03,
+       0.05
+      ],
+      [
+       0.09,
+       0.05
+      ],
+      [
+       0.09,
+       0.08
+      ],
+      [
+       0.03,
+       0.08
+      ]
+     ],
+     "at": "hands"
+    }
+   ]
+  },
+  "serve_f": {
+   "avatar": "Adults/Female_Adult_04",
+   "anim": "f_walk_neutral",
+   "t": 0.5,
+   "props": [
+    {
+     "shape": [
+      [
+       -0.08,
+       -0.03
+      ],
+      [
+       0.38,
+       -0.03
+      ],
+      [
+       0.38,
+       -0.005
+      ],
+      [
+       -0.08,
+       -0.005
+      ]
+     ],
+     "at": "hands"
+    },
+    {
+     "shape": [
+      [
+       0.02,
+       0
+      ],
+      [
+       0.09,
+       0
+      ],
+      [
+       0.09,
+       0.09
+      ],
+      [
+       0.02,
+       0.09
+      ]
+     ],
+     "at": "hands"
+    },
+    {
+     "shape": [
+      [
+       0.17,
+       0
+      ],
+      [
+       0.24,
+       0
+      ],
+      [
+       0.24,
+       0.09
+      ],
+      [
+       0.17,
+       0.09
+      ]
+     ],
+     "at": "hands"
+    }
+   ],
+   "upper": [
+    "f_work_table",
+    0.7
+   ],
+   "stride": true
+  },
+  "read_f": {
+   "avatar": "Adults/Female_Adult_09",
+   "anim": "f_sit_table_gestic_thoughtful",
+   "t": 0.8,
+   "props": [
+    {
+     "shape": [
+      [
+       0.34,
+       0.745
+      ],
+      [
+       0.5,
+       0.77
+      ],
+      [
+       0.66,
+       0.745
+      ],
+      [
+       0.72,
+       0.9
+      ],
+      [
+       0.5,
+       0.8
+      ],
+      [
+       0.28,
+       0.9
+      ]
+     ],
+     "at": "floor"
+    }
+   ]
+  },
+  "read_m": {
+   "avatar": "Adults/Male_Adult_05",
+   "anim": "m_sit_table_idle_relaxed_01",
+   "t": 0.2,
+   "props": [
+    {
+     "shape": [
+      [
+       0.47,
+       0.745
+      ],
+      [
+       0.63,
+       0.77
+      ],
+      [
+       0.79,
+       0.745
+      ],
+      [
+       0.85,
+       0.89
+      ],
+      [
+       0.63,
+       0.8
+      ],
+      [
+       0.41,
+       0.89
+      ]
+     ],
+     "at": "floor"
+    }
+   ]
+  },
+  "read_stand_m": {
+   "avatar": "Adults/Male_Adult_02",
+   "anim": "m_documents_idle",
+   "t": 0.5,
+   "props": []
+  },
+  "read_stand_f": {
+   "avatar": "Adults/Female_Adult_01",
+   "anim": "f_documents_note",
+   "t": 0.7,
+   "props": [
+    {
+     "shape": [
+      [
+       -0.06,
+       -0.03
+      ],
+      [
+       0.16,
+       0.09
+      ],
+      [
+       0.15,
+       0.13
+      ],
+      [
+       -0.07,
+       0.01
+      ]
+     ],
+     "at": "hands"
+    }
+   ]
+  },
+  "craft_sit_f": {
+   "avatar": "Adults/Female_Adult_11",
+   "anim": "f_sit_table_idle_neutral_01",
+   "t": 0.5,
+   "props": [
+    {
+     "shape": [
+      [
+       0.3,
+       0.74
+      ],
+      [
+       1.0,
+       0.74
+      ],
+      [
+       1.0,
+       0.77
+      ],
+      [
+       0.62,
+       0.775
+      ],
+      [
+       0.52,
+       0.83
+      ],
+      [
+       0.44,
+       0.78
+      ],
+      [
+       0.3,
+       0.775
+      ]
+     ],
+     "at": "floor"
+    }
+   ]
+  },
+  "craft_sit_m": {
+   "avatar": "Adults/Male_Adult_08",
+   "anim": "m_sit_table_idle_neutral_02",
+   "t": 0.5,
+   "props": [
+    {
+     "shape": [
+      [
+       0.42,
+       0.74
+      ],
+      [
+       1.12,
+       0.74
+      ],
+      [
+       1.12,
+       0.77
+      ],
+      [
+       0.74,
+       0.775
+      ],
+      [
+       0.64,
+       0.83
+      ],
+      [
+       0.56,
+       0.78
+      ],
+      [
+       0.42,
+       0.775
+      ]
+     ],
+     "at": "floor"
+    }
+   ]
+  },
+  "craft_stand_f": {
+   "avatar": "Adults/Female_Adult_04",
+   "anim": "f_work_mid",
+   "t": 0.5,
+   "props": []
+  },
+  "craft_roll_m": {
+   "avatar": "Adults/Male_Adult_16",
+   "anim": "m_walk_neutral",
+   "t": 0.5,
+   "props": [
+    {
+     "shape": [
+      [
+       -0.55,
+       -0.02
+      ],
+      [
+       0.75,
+       -0.02
+      ],
+      [
+       0.78,
+       0.07
+      ],
+      [
+       0.75,
+       0.16
+      ],
+      [
+       -0.55,
+       0.16
+      ],
+      [
+       -0.58,
+       0.07
+      ]
+     ],
+     "at": "hands"
+    }
+   ],
+   "upper": [
+    "m_work_table",
+    0.7
+   ],
+   "stride": true
+  },
+  "look_f": {
+   "avatar": "Adults/Female_Adult_01",
+   "anim": "f_gestic_thoughtful_01",
+   "t": 0.4,
+   "props": []
+  },
+  "look_m": {
+   "avatar": "Adults/Male_Adult_13",
+   "anim": "m_gestic_thoughtful_01",
+   "t": 0.5,
+   "props": []
+  },
+  "photo_m": {
+   "avatar": "Adults/Male_Adult_08",
+   "anim": "m_take_picture",
+   "t": 0.5,
+   "props": []
+  },
+  "photo_f": {
+   "avatar": "Adults/Female_Adult_11",
+   "anim": "f_take_picture",
+   "t": 0.5,
+   "props": []
+  },
+  "phone_f": {
+   "avatar": "Adults/Female_Adult_04",
+   "anim": "f_cell_phone_textmessage",
+   "t": 0.5,
+   "props": []
+  },
+  "lounge_f": {
+   "avatar": "Adults/Female_Adult_04",
+   "anim": "f_sit_chair_idle_relaxed_01",
+   "t": 0.5,
+   "props": []
+  },
+  "lounge_m": {
+   "avatar": "Adults/Male_Adult_16",
+   "anim": "m_sit_chair_idle_relaxed_01",
+   "t": 0.5,
+   "props": []
+  },
+  "listen_f": {
+   "avatar": "Adults/Female_Adult_01",
+   "anim": "f_sit_chair_idle_waiting_01",
+   "t": 0.2,
+   "props": []
+  },
+  "listen_m": {
+   "avatar": "Adults/Male_Adult_05",
+   "anim": "m_sit_chair_idle_waiting_01",
+   "t": 0.2,
+   "props": []
+  },
+  "child_blocks_m": {
+   "avatar": "Children/Male_Child_01",
+   "anim": "m_crouch_gestic",
+   "t": 0.4,
+   "props": [
+    {
+     "shape": [
+      [
+       0.42,
+       0
+      ],
+      [
+       0.6,
+       0
+      ],
+      [
+       0.6,
+       0.16
+      ],
+      [
+       0.42,
+       0.16
+      ]
+     ],
+     "at": "floor"
+    },
+    {
+     "shape": [
+      [
+       0.46,
+       0.16
+      ],
+      [
+       0.56,
+       0.16
+      ],
+      [
+       0.56,
+       0.27
+      ],
+      [
+       0.46,
+       0.27
+      ]
+     ],
+     "at": "floor"
+    },
+    {
+     "shape": [
+      [
+       0.64,
+       0
+      ],
+      [
+       0.76,
+       0
+      ],
+      [
+       0.76,
+       0.1
+      ],
+      [
+       0.64,
+       0.1
+      ]
+     ],
+     "at": "floor"
+    }
+   ]
+  },
+  "child_blocks_f": {
+   "avatar": "Children/Female_Child_01",
+   "anim": "f_crouch_gestic",
+   "t": 0.6,
+   "props": []
+  },
+  "child_dance_f": {
+   "avatar": "Children/Female_Child_01",
+   "anim": "f_dancing_cool",
+   "t": 0.7,
+   "props": []
+  },
+  "child_dance_m": {
+   "avatar": "Children/Male_Child_01",
+   "anim": "m_dancing_cool",
+   "t": 0.7,
+   "props": []
+  },
+  "child_reach_m": {
+   "avatar": "Children/Male_Child_01",
+   "anim": "m_idle_stretch_arms_01",
+   "t": 0.5,
+   "props": []
+  },
+  "farm_tray_m": {
+   "avatar": "Professions/Gardener_Male_01",
+   "anim": "m_walk_neutral",
+   "t": 0.5,
+   "props": [
+    {
+     "shape": [
+      [
+       -0.1,
+       -0.055
+      ],
+      [
+       0.42,
+       -0.055
+      ],
+      [
+       0.42,
+       -0.005
+      ],
+      [
+       -0.1,
+       -0.005
+      ]
+     ],
+     "at": "hands"
+    },
+    {
+     "shape": [
+      [
+       -0.06,
+       -0.01
+      ],
+      [
+       -0.06,
+       0.15
+      ],
+      [
+       -0.015,
+       0.04
+      ],
+      [
+       0.02500000000000001,
+       0.13
+      ],
+      [
+       0.03,
+       0.18
+      ],
+      [
+       0.075,
+       0.04
+      ],
+      [
+       0.115,
+       0.13
+      ],
+      [
+       0.12,
+       0.15
+      ],
+      [
+       0.16499999999999998,
+       0.04
+      ],
+      [
+       0.20500000000000002,
+       0.13
+      ],
+      [
+       0.21000000000000002,
+       0.18
+      ],
+      [
+       0.255,
+       0.04
+      ],
+      [
+       0.29500000000000004,
+       0.13
+      ],
+      [
+       0.38,
+       -0.01
+      ]
+     ],
+     "at": "hands"
+    }
+   ],
+   "upper": [
+    "m_work_table",
+    0.7
+   ],
+   "stride": true
+  },
+  "farm_plant_m": {
+   "avatar": "Professions/Gardener_Male_01",
+   "anim": "m_work_mid",
+   "t": 0.5,
+   "props": [
+    {
+     "shape": [
+      [
+       -0.05,
+       -0.02
+      ],
+      [
+       -0.05,
+       0.14
+      ],
+      [
+       -0.0050000000000000044,
+       0.030000000000000002
+      ],
+      [
+       0.035,
+       0.12000000000000001
+      ],
+      [
+       0.039999999999999994,
+       0.17
+      ],
+      [
+       0.08499999999999999,
+       0.030000000000000002
+      ],
+      [
+       0.125,
+       0.12000000000000001
+      ],
+      [
+       0.14,
+       -0.02
+      ]
+     ],
+     "at": "hands"
+    }
+   ]
+  },
+  "farm_crouch_m": {
+   "avatar": "Professions/Gardener_Male_01",
+   "anim": "m_crouch_gestic",
+   "t": 0.4,
+   "props": []
+  }
+ }
+}
