@@ -145,7 +145,7 @@ def around():
         if k == "water":
             if os.path.isfile(w):                            # the one water of all renders (Aras 31 Dec: "update all waters to be created in the same way")
                 import bergama_river_piece_v1 as RP
-                w = np.load(w); v, t = RP.river_sheet(w["lev"], w["at"], w["flow"], math.atan2(V["cam"][4] - V["cam"][1], V["cam"][3] - V["cam"][0]))
+                w = np.load(w); v, t = RP.river_sheet(w["lev"], w["at"], w["flow"], math.atan2(V["cam"][4] - V["cam"][1], V["cam"][3] - V["cam"][0]), wide=w["wide"] if "wide" in w.files else None)
                 t = np.concatenate([t[:, [0, 1, 2]], t[:, [0, 2, 3]]])
                 log("water sheet: %d faces, flow %s" % (len(t), w["flow"].round(2).tolist()))
             else:
@@ -482,12 +482,15 @@ def riverside(eye):
         me = bpy.data.meshes.new("bed_near"); me.from_pydata(co.tolist(), [], F.tolist()); me.polygons.foreach_set("use_smooth", np.ones(len(F), bool))
         o = bpy.data.objects.new("RIVERBED_near", me); bpy.context.scene.collection.objects.link(o)
         dress(o, "riverbed"); bed = tree(me)
+        wet_ = RP.darker(globals(), me, RP.TINT["bed"], "wet_", .35); me.materials.append(wet_.materials[0]); bpy.data.meshes.remove(wet_)      # under water the bed is wet and darker: pale ground below 15 cm of clear water read as grey gravel
+        me.polygons.foreach_set("material_index", np.array([(q := down(sea, *p.center[:2])) is not None and q.z > p.center.z for p in me.polygons], np.int32))
     far_ = tree(part["river"]) if "river" in part else sea        # flat water beyond the sheet with waves
     solid = [tree(me) for k, me in part.items() if re.fullmatch("lawn|step|quay|wall|walls|pavers|cycle|asphalt|oldstone|kerb", k)]
     NP.TONE["stone"] = ("8F8775", .90, 1.0, .4)                  # dry tops as pale as the other stones
     N, rnd, P, n = NP.New(BL["tree"], BL["pic"], log, V["sun"][0]), random.Random(VIEW + "river"), BL["PUT"], {}
     a0, half = math.atan2(ty - y, tx - x), math.atan(18 / V["lens"]) + .06
     small = [(me, *box_of(me)) for me in (LIB.load(k) for k in LT.PEBBLES) if me]
+    wet_small = [(me, *box_of(me)) for me in (RP.darker(globals(), q[0], RP.TINT["stone"], "wet_") for q in small)]
     big = [(me, *box_of(me)) for me in (RP.darker(globals(), RP.slim(bpy, q, 1500), tuple(.95 * c for c in RP.TINT["stone"]), "bed_", .45) for q in (LIB.load(k) for k in LT.STONES) if q)]      # rounded and tinted as in the river pictures; untouched they came out yellow and creased
 
     def floor(px, py):
@@ -512,7 +515,7 @@ def riverside(eye):
         px, py, d = spot(2, 48)
         q = floor(px, py)
         if q:
-            lay(small, px, py, q[0], rnd.uniform(.05, .13) * (1 + d / 40), "pebbles")
+            lay(small if q[1] is None else wet_small, px, py, q[0], rnd.uniform(.05, .13) * (1 + d / 40) if rnd.random() < .88 else rnd.uniform(.14, .34), "pebbles")      # one in eight clearly larger: even stones read as gravel
     cell = {}
     for _ in range(200000):
         px, py, d = spot(3, 90, .7)

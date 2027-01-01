@@ -450,23 +450,22 @@ if WHOLE and V["river"]:
     v, t = np.concatenate(V["river"]), np.concatenate(T["river"])
     n_ = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); m = v[t].mean(1)
     a_ = np.hypot(m[:, 0] - cx, m[:, 1] - cy)
-    top = (a_ < 75) & (n_[:, 2] > .5 * np.linalg.norm(n_, axis=1))
+    flat = n_[:, 2] > .5 * np.linalg.norm(n_, axis=1); top = flat & (a_ < 75)
 if top.any():
     # the direction of the river and its level; the surface is the one water of all renders (31 Dec)
     c_ = m[top][:, :2] - m[top][:, :2].mean(0); w_ = np.linalg.norm(n_[top], axis=1)
     ax = np.linalg.eigh((c_ * w_[:, None]).T @ c_)[1][:, 1]
     if np.sum(w_ * (c_ @ ax) * (m[top][:, 2] - np.average(m[top][:, 2], weights=w_))) > 0:      # the river runs towards the lower water
         ax = -ax
-    lv = {z_: unary_union([Polygon(v[q][:, :2]).buffer(.02) for q in t[top & (np.abs(m[:, 2] - z_) < .006)]]).buffer(.06) for z_ in np.unique(m[top][:, 2].round(2))}
-    M_, D_ = 1866, .075                                      # level of the water in squares of 7.5 cm; the waves are made in the picture script (RP.river_sheet)
-    J_, I_ = np.mgrid[0:M_, 0:M_]; bx, by = cx + (I_ + .5 - M_ / 2) * D_, cy + (J_ + .5 - M_ / 2) * D_
-    far = np.hypot(bx - cx, by - cy); lev = np.full((M_, M_), np.nan, np.float32)
-    for z_, g in lv.items():
-        shapely.prepare(g); k_ = far < 70; k_[k_] = shapely.contains_xy(g, bx[k_], by[k_]); lev[k_] = z_
-    if not np.isnan(lev).all():                              # sloping water: every square takes the height of its own triangle (one level per triangle left steps along the edges, they looked like cracked slabs), then folds rounded over 45 cm
+    def level(M_, D_, R_, g_):
+        """level of the water in squares of D_ metres round the camera, out to R_; every square takes the height of its own triangle (one level per triangle left steps along the edges, they looked like cracked slabs), then folds rounded over g_ squares"""
         from scipy.ndimage import distance_transform_edt, gaussian_filter
-        on, z = ~np.isnan(lev), np.full((M_, M_), np.nan)
-        for q in t[top & (a_ < 75)]:
+        J_, I_ = np.mgrid[0:M_, 0:M_]; bx, by = cx + (I_ + .5 - M_ / 2) * D_, cy + (J_ + .5 - M_ / 2) * D_
+        far = np.hypot(bx - cx, by - cy); on = np.zeros((M_, M_), bool)
+        for z_, g in {z_: unary_union([Polygon(v[q][:, :2]).buffer(.02) for q in t[flat & (a_ < R_ + 60) & (np.abs(m[:, 2] - z_) < .006)]]).buffer(.06) for z_ in np.unique(m[flat & (a_ < R_ + 60)][:, 2].round(2))}.items():
+            shapely.prepare(g); k_ = far < R_; k_[k_] = shapely.contains_xy(g, bx[k_], by[k_]); on |= k_
+        z = np.full((M_, M_), np.nan)
+        for q in t[flat & (a_ < R_ + 60)]:
             A_, B_, C_ = v[q]; e1, e2 = B_ - A_, C_ - A_; det = e1[0] * e2[1] - e1[1] * e2[0]
             if abs(det) < 1e-6:
                 continue
@@ -476,14 +475,19 @@ if top.any():
             px, py = bx[j0:j1, i0:i1] - A_[0], by[j0:j1, i0:i1] - A_[1]
             f, g = (px * e2[1] - py * e2[0]) / det, (py * e1[0] - px * e1[1]) / det
             k_ = (f >= -1e-6) & (g >= -1e-6) & (f + g <= 1 + 1e-6); z[j0:j1, i0:i1][k_] = (A_[2] + f * e1[2] + g * e2[2])[k_]
+        if not on.any() or np.isnan(z).all():
+            return np.full((M_, M_), np.nan, np.float32)
         z = z[tuple(distance_transform_edt(np.isnan(z), return_distances=False, return_indices=True))]
-        w_ = np.maximum(gaussian_filter(on.astype(float), 6), 1e-3)
-        lev = np.where(on, gaussian_filter(np.where(on, z, 0), 6) / w_, np.nan).astype(np.float32)
-        g = np.hypot(*np.gradient(lev, D_)); print("water slope: middle %.4f, most %.3f" % (np.nanmedian(g), np.nanmax(g)))
-        V["river"], T["river"] = [v], [t[~(top & (a_ < 62))]]
+        return np.where(on, gaussian_filter(np.where(on, z, 0), g_) / np.maximum(gaussian_filter(on.astype(float), g_), 1e-3), np.nan).astype(np.float32)
+
+    lev = level(1866, .075, 70, 6)                           # the waves are made in the picture script (RP.river_sheet)
+    wide = level(1200, .3, 180, 1.5)                         # the same water further away: flat triangles there ended the ripples along a straight line (heritage_steps, 2 Jan)
+    if not np.isnan(lev).all():
+        D_ = .075; g = np.hypot(*np.gradient(lev, D_)); print("water slope: middle %.4f, most %.3f" % (np.nanmedian(g), np.nanmax(g)))
+        V["river"], T["river"] = [v], [t[~(flat & (a_ < 172))]]
         os.makedirs(OUT, exist_ok=True)
-        np.savez_compressed(os.path.join(OUT, "outdoor_%s_water.npz" % KEY), lev=lev, at=np.array([cx, cy, D_]), flow=ax)
-        print("water: %d squares, runs towards %.2f %.2f" % ((~np.isnan(lev)).sum(), *ax))
+        np.savez_compressed(os.path.join(OUT, "outdoor_%s_water.npz" % KEY), lev=lev, at=np.array([cx, cy, D_]), flow=ax, wide=wide)
+        print("water: %d squares, %d further away, runs towards %.2f %.2f" % ((~np.isnan(lev)).sum(), (~np.isnan(wide)).sum(), *ax))
 
 # 3 the old town
 gone = {q[k] for n_ in (24, 25) for q in json.load(open(F + "rebuild_guide_2026-12-25/CONTEXT_%d.json" % n_))["delete"] for k in ("id", "g", "guid") if q.get(k)}
