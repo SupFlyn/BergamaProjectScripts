@@ -263,7 +263,7 @@ def guests(chairs):
             continue
         turn, h, z = chairs[k]
         low = .525 if key and key[0].startswith("job_caf_") else next((-c["lowest"] for c in cast if key and c["key"] == key[0]), None)      # .525: seat for which the hands of the cafe people meet a table of .75 m
-        if V.get("study") and low and not key[0].startswith("job_caf_"):
+        if (V.get("study") or V.get("fit") and key and next((c.get("table") for c in cast if c["key"] == key[0]), None) is True) and low and not key[0].startswith("job_caf_"):
             me = LIB.load(key[0])
             P = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", P)
             P, up, deg = flat_hands(P.reshape(-1, 3), Z0 + .75 - z - low)
@@ -272,7 +272,7 @@ def guests(chairs):
             q = P[(P[:, 1] > .22) & (P[:, 2] > Z0 + .75 - z - low - .050) & (P[:, 2] < Z0 + .75 - z - low + .14)]
             g = 1000 * float(q[:, 2].min() - (Z0 + .75 - z - low)) if len(q) else 99
             log("%shands of %s: bent up %.0f degrees, person raised %.0f mm, lowest point %.1f mm over the table" % ("" if -.5 <= g <= 5 else "FLAG ", key[0], deg, 1000 * up, g))
-        if V.get("study") and low:                          # the chair is fitted to the legs: soles on the floor, no gap over the seat
+        if (V.get("study") or V.get("fit")) and low:         # the chair is fitted to the legs: soles on the floor, no gap over the seat
             q = [o for o in bpy.context.scene.objects if o.name.startswith((V["chair"], "cgx_80_05")) and math.hypot(o.matrix_world.translation.x - k[0], o.matrix_world.translation.y - k[1]) < .02 and abs(o.matrix_world.translation.z - z) < .1]
             log("%schair of %s: seat %.3f to %.3f m, height x %.2f" % ("" if len(q) == 1 and .92 < low / h < 1.10 else "FLAG %d chairs, " % len(q), key[0], h, low, low / h))
             for o in q:
@@ -351,7 +351,7 @@ FOOD = ("cgx_58_20", "cgx_29_15", "cgx_56_39", "cgx_56_04")
 def things(tables, sat):
     """food only where someone sits; napkin holder, salt, pepper on every table (Aras 26 Dec: "dont forget napkin holder pepper, salt and etc on all tables")"""
     M = {o.name.split(".")[0]: o for o in C1["load"](os.path.join(UEC, "table_set", "table_set.glb"))}
-    col, r, laid = bpy.context.scene.collection, random.Random(23), 0
+    col, r, laid, basket = bpy.context.scene.collection, random.Random(23), 0, []
 
     def bit(mesh, role, x, y, z, turn=0.0):
         q = bpy.data.objects.new("set_" + mesh, KIT_MESH(M, mesh, role))
@@ -361,7 +361,7 @@ def things(tables, sat):
         t = math.radians(turn)
         at = lambda a, b: (x + a * math.cos(t) - b * math.sin(t), y + a * math.sin(t) + b * math.cos(t))
         near = [q for q in sat if math.hypot(q[0] - x, q[1] - y) < max(.95, L / 2 + .2) and abs((q[0] - x) * -math.sin(t) + (q[1] - y) * math.cos(t)) < wide / 2 + .5]
-        if near and V.get("shared") and not V.get("plates"):      # rolls for both, out of reach of arms and cups
+        if near and V.get("shared") and (not V.get("plates") or V.get("bread")):      # rolls for both, out of reach of arms and cups
             mx, my = sum(q[0] for q in near) / len(near) - x, sum(q[1] for q in near) / len(near) - y
             d = math.hypot(mx, my)
             ux, uy = (-mx / d, -my / d) if d > .1 else (-math.sin(t), math.cos(t))
@@ -369,6 +369,7 @@ def things(tables, sat):
             if me:
                 lo, hi = box_of(me)
                 k = min(1.0, .24 / max(hi[0] - lo[0], hi[1] - lo[1]))
+                basket.append((x + ux * .24, y + uy * .24))
                 put(me, x + ux * .24, y + uy * .24, top - lo[2] * k, turn, (k, k, k), "bread"); laid += 1
         for i, (px, py) in enumerate([] if V.get("shared") else near):
             u, w = (px - x) * math.cos(t) + (py - y) * math.sin(t), -(px - x) * math.sin(t) + (py - y) * math.cos(t)
@@ -403,13 +404,18 @@ def things(tables, sat):
                 k = min(1.0, .26 / max(hi[0] - lo[0], hi[1] - lo[1]))
                 put(me, *at(.27, 0), top - lo[2] * k, a, (k, k, k), "bread")
     for i, (gx, gy, key) in enumerate(q for q in V["sit"] if len(q) == 3 and q[2] in V.get("plates", {})):
-        me = LIB.load(("cgx_58_20", "cgx_56_39")[i % 2])
+        dish = V.get("food", ("cgx_58_20", "cgx_56_39"))
+        me = LIB.load(dish[i % len(dish)])
         if me:
             lo, hi = box_of(me)
-            k = min(1.0, .21 / max(hi[0] - lo[0], hi[1] - lo[1]))
+            k = min(1.0, V.get("plate", .21) / max(hi[0] - lo[0], hi[1] - lo[1]))
             at_ = table_place(gx, gy, k * max(hi[0] - lo[0], hi[1] - lo[1]) / 2, 0, k * (hi[2] - lo[2]), True) if (gx, gy) in SIT_AT else None
             if at_:
                 put(me, at_[0], at_[1], at_[2] - lo[2] * k, at_[3] - 90, (k, k, k), "food"); laid += 1
+                if V.get("glasses"):                        # behind the plate, on the side away from the bread
+                    f_ = math.radians(at_[3])
+                    P_ = [(at_[0] + .17 * math.cos(f_) - q * math.sin(f_), at_[1] + .17 * math.sin(f_) + q * math.cos(f_)) for q in (-.10, .10)]
+                    bit("tumbler", "glass", *max(P_, key=lambda q: min([math.hypot(q[0] - b[0], q[1] - b[1]) for b in basket] + [9])), at_[2])
     for o in M.values():
         bpy.data.objects.remove(o)
     log("tables: %d with napkins, salt, pepper; %d guests with food and a glass" % (len(tables), laid))

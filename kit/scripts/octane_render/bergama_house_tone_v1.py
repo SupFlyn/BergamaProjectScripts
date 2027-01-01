@@ -33,7 +33,7 @@ SET["begum_rest"] = {"ref": "", "wb": 3900.0, "bright": 0.24, "contrast": 1.06, 
 for n in range(1, 7):
     SET["node_N%d" % n] = dict(SET["river_section"])
 SET.setdefault(VIEW, dict(SET["n6_yard"]))                  # outdoor places without values of their own
-for _q in ("hub_lounge","begum_carpet"): SET[_q] = dict(SET["n6_cafe_lib"])
+for _q in ("hub_lounge","begum_carpet","begum_dining"): SET[_q] = dict(SET["n6_cafe_lib"])
 for _q in ("cafe_evening_n6","hub_read_evening"): SET[_q] = dict(SET["begum_rest"])
 if os.path.isfile(os.path.join(os.path.dirname(os.path.abspath(__file__)), "outdoor_places_v1.json")):
     import json
