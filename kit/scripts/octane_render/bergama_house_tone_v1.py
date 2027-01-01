@@ -81,6 +81,8 @@ for g, (share, col) in sorted(SET["groups"].items(), key=lambda q: q[0] == "seen
         new = np.maximum(l[..., None] + (a - l[..., None]) * sat, 0) * ((l / ref_) ** (k - 1) * dim)[..., None]
         a = a * (1 - w[..., None]) + new * w[..., None]
     share *= float(opt.get(g, 1))
+    if g == "air" and m < 1e-8:                              # no rays at all, only rounding noise: scaled up it tears the edge of the picture
+        print("FLAG light group air is empty, left out"); continue
     print("group %-8s mean light %.5g, share %.3f, colour %s" % (g, m, share, (c / (c @ Y)).round(2).tolist()))
     if m > 0:
         a = a / m * share * (c / (c @ Y))

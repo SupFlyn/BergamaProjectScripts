@@ -41,6 +41,8 @@ for g in names:
     for i, f in enumerate(F[1:], 2):
         b = np.load(f); p, q = out[:, -LAP:], b[:, :LAP]
         k = float(q[..., :3].mean() / max(p[..., :3].mean(), 1e-9)) if out.ndim == 3 else float(q.mean() / max(p.mean(), 1e-9))
+        if float(p[..., :3].mean()) < 1e-8:
+            k = 1.0                                          # an empty layer
         at = slide(p, q) if light(p).std() > .05 else (0, 0)
         print("%s%-5s strip %d against %d in the overlap: brightness x %.3f, shifted by %s pixels" % ("FLAG " if abs(k - 1) > .05 or at != (0, 0) else "", g, i, i - 1, k, at))
         w = np.linspace(0, 1, LAP + 2)[1:-1].astype(b.dtype)

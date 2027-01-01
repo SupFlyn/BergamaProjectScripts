@@ -48,21 +48,18 @@ ROOMS["begum_dining"] = dict(BEG, hall="03", cam=(20.8194, 3.8649, 1.8260, 16.66
     furn="begum_dining_furniture.json",                     # the furniture of version 15, when the file lies beside the building export
     food=("cgx_29_26", "cgx_29_23", "cgx_29_27", "cgx_29_22"), plate=.24, glasses=True, bread=True,
     sit=[(17.29, 6.26, "job_caf_front_w"), (18.49, 6.26, "job_caf_front_m"), (17.29, 5.06, "hg_m19"),
-         (17.18, 8.83, "job_caf_mid_w"), (18.38, 7.63, "job_caf_mid_m"), (17.18, 7.63, "hg_w10"),
-         (14.13, 4.91, "job_caf_out_m"), (14.13, 6.12, "job_caf_out_w"), (15.33, 6.12, "hg_w11"),
-         (13.54, 7.63, "hg_w19"), (14.74, 8.83, "hg_m08"), (14.74, 7.63, "hg_w09"), (13.59, 10.23, "hg_m18"), (14.79, 11.43, "hg_w20"),
-         (10.06, 7.63, "hg_m09"), (11.26, 8.83, "hg_m20"), (10.06, 8.83, "hg_m11"), (8.78, 10.23, "job_researcher_sit"),
-         (9.98, 11.43, "hg_w11"), (8.55, 6.38, "hg_w10"), (9.75, 6.38, "hg_m08"), (7.02, 8.83, "hg_w09"), (8.22, 7.63, "hg_m19"), (5.91, 11.43, "hg_w20"), (7.11, 10.23, "hg_m09")],      # from 13 m on some people come twice
-    walk=[(16.05, 9.55, 320.0, "job_caf_tray"), (12.5, 6.7, 250.0, "job_caf_guest"), (11.6, 11.1, 262.0, "hg_m13"), (12.3, 11.0, 255.0, "hg_w13"), (12.4, 9.5, 200.0, "hg_w01")],
-    upper=[(7.6, 13.0, 20.0, "job_talk_1"), (8.7, 13.4, 200.0, "job_talk_2"), (8.0, 14.0, 290.0, "job_talk_3"), (14.4, 13.0, 20.0, "job_talk_4"), (15.5, 13.4, 200.0, "job_talk_5"), (1.6, 8.6, 95.0, "hg_m04")],
+         (17.18, 8.83, "job_caf_mid_w"), (18.38, 7.63, "job_caf_mid_m"), (14.13, 4.91, "job_caf_out_m"), (14.13, 6.12, "job_caf_out_w"),
+         (10.06, 7.63, "hg_m09"), (11.26, 8.83, "hg_w20"), (7.02, 8.83, "hg_w09"), (8.22, 7.63, "hg_m18"), (5.91, 11.43, "hg_w10"), (7.11, 10.23, "hg_m08")],      # six groups, free tables between them
+    walk=[(16.05, 9.55, 320.0, "job_caf_tray"), (12.4, 9.5, 200.0, "hg_w01")],
+    upper=[(7.6, 13.0, 20.0, "job_talk_1"), (8.7, 13.4, 200.0, "job_talk_2")],
     plants=[("cgx_60_12", 15.95, 11.65, 0.0, 30), ("cgx_60_14", 7.95, 11.70, 0.0, 100), ("cgx_60_12", 4.45, 11.55, 0.0, 200), ("cgx_60_14", 3.55, 9.0, 0.0, 10), ("cgx_60_14", 9.6, 12.7, 3.0, 60)],
     hangings=[(15.0, 1.3, "gsg_ArchitecturalCarpet_Deep_Earth_Orange"), (9.0, 1.3, "gsg_ArchitecturalCarpet_Linear_Patch_Green"), (6.4, 1.3, "gsg_ArchitecturalCarpet_Geometric_Patch_Beige")])      # woven pieces on the long wall, as from the building's own carpet workshop: an addition, not in Archicad
 ROOMS["begum_dining"]["plates"] = tuple(q[2] for q in ROOMS["begum_dining"]["sit"])
 # Nil's hub, version 13: the inside views Aras picked on 31 Dec ("62 63 65 66 67"); cameras of hub_v13_render_views_r5_inside_2026-12-31/cameras.json minus (24, -2), lens = 18 / tan(half the angle)
 H13 = dict(HUB, model="hub_v13", px=(3840, 2160))
 ROOMS.update({
-    "hub13_terrace": dict(H13, hall="E22", cam=(39.2, 16.5, 5.1, 42.0, -2.0), lens=15.10, shift=-.06, walk=[(40.55, 12.6, 279.0, "hg_w13"), (41.25, 12.4, 279.0, "hg_m13"), (40.7, 7.9, 97.0, "hg_w01")]),      # a walk along the building under the roof
-    "hub13_yoga": dict(H13, hall="E21", cam=(58.0, 12.5, 5.5, 58.0, 5.0), lens=13.08, shift=-.09, things=[("hg_w12", 56.5, 7.9, 3.5, 180), ("hg_m12", 59.6, 7.9, 3.5, 180)], walk=[(62.4, 8.6, 190.0, "hg_w13"), (52.6, 8.3, 10.0, "hg_w01")]),      # resting on the mats, looking out through the angled windows
+    "hub13_terrace": dict(H13, hall="E22", cam=(39.2, 16.5, 5.1, 42.0, -2.0), lens=15.10, shift=-.06, things=[("hg_w20", 41.41, 11.97, 3.5, -156), ("hg_m19", 42.40, 10.00, 3.5, 24), ("hg_w19", 41.58, 9.63, 3.5, 24), ("hg_w16", 40.14, 9.77, 3.5, 114), ("hg_m15", 40.46, 9.07, 3.5, 114)]),      # three at the bench table, two at the railing who look over the park
+    "hub13_yoga": dict(H13, hall="E21", cam=(58.0, 12.5, 5.5, 58.0, 5.0), lens=13.08, shift=-.09, things=[("job_yoga_1|hg_w12", 56.90, 7.91, 3.5, 180), ("job_yoga_2|hg_m12", 59.61, 7.91, 3.5, 180), ("job_yoga_3", 54.19, 7.91, 3.5, 180)]),      # a small class, each in the middle of a mat with a free mat between, towards the angled windows; hg_ only until job_yoga_ is in the kit
     "hub13_cafe": dict(H13, hall="E03", cam=(55.3, 13.5, 1.7, 54.3, 5.0), lens=13.56, shift=-.08, sit=[(55.20, 8.48, "job_caf_mid_w"), (56.90, 8.48, "job_caf_mid_m"), (49.66, 8.32, "job_caf_out_m"), (48.49, 8.60, "job_caf_out_w"), (56.05, 7.63, "hg_w20")],
                        walk=[(54.0, 10.3, 300.0, "job_caf_tray"), (52.4, 9.2, 200.0, "job_caf_guest")]),
     "hub13_tables": dict(H13, hall="W01", cam=(6.2, 25.6, 1.6, 20.0, 18.0), lens=15.10, shift=-.06, study=True, sit=[(8.65, 20.95, "hg_w19"), (7.75, 20.95, "hg_m18"), (10.55, 22.25, "hg_m19"), (11.45, 20.95, "hg_w20"), (16.12, 22.02, "job_researcher_sit")], walk=[(12.4, 24.2, 90.0, "hg_w01")]),
@@ -72,12 +69,12 @@ for _k in ("n6_cafe_lib", "n6_library_lib"):                # the two day views 
     ROOMS[_k] = dict(NEW[_k])
 ROOMS["cafe_evening_n6"] = dict(NEW["n6_cafe_lib"], **DUSK)
 ROOMS["hub_read_evening"] = dict(ROOMS["hub_read"], lamps=[(7.6, 21.6), (8.8, 21.6), (10.4, 21.6), (11.6, 21.6), (13.2, 21.6), (14.4, 21.6), (16.3, 23.0), (17.4, 23.0), (18.5, 23.0)], **DUSK)
-MORE = {"hub13_cafe": 5, "hub13_tables": 6, "hub13_computers": 6, "begum_rest": 10, "begum_cafe": 7, "begum_lounge": 0, "begum_carpet": 0, "hub_hall_lib": 5, "hub_read": 4, "hub_cafe": 7, "hub_lounge": 0, "cafe_evening_n6": 6, "hub_read_evening": 4, "n6_cafe_lib": 6, "n6_library_lib": 4}      # further people on free chairs (Aras 31 Dec: "make the scenes more detailed")
+MORE = {"begum_cafe": 2, "begum_rest": 2, "cafe_evening_n6": 2, "n6_cafe_lib": 2, "n6_library_lib": 0, "begum_lounge": 0, "begum_carpet": 0, "hub13_cafe": 0, "hub13_tables": 0, "hub13_computers": 0, "hub_hall_lib": 0, "hub_read": 0, "hub_cafe": 0, "hub_lounge": 0, "hub_read_evening": 0}      # few groups with free space between them (Aras 1 Jan: "dont cramp the spaces with people")
 VIEW, MODE = _B
 V = ROOMS[VIEW]
 V.setdefault("no_tree", [])
 if "plain" not in WORD and VIEW in MORE:
-    V.update(more=MORE[VIEW], corner_plants=3, more_walk=0 if V.get("study") else 2, fit=True, sit=V["sit"] if V["sit"] == "auto" else list(V["sit"]), walk=list(V["walk"]))
+    V.update(more=MORE[VIEW], corner_plants=3, more_walk=0, fit=True, sit=V["sit"] if V["sit"] == "auto" else list(V["sit"]), walk=list(V["walk"]))
     if not V.get("study"):
         V.update(glasses=True, bread=True, food=("cgx_58_20", "cgx_29_26", "cgx_56_39", "cgx_29_27"), plate=.22)
 N6 = V["model"].startswith("Guideline_N6")                  # N6 keeps the surface and furniture tables of house_v2
@@ -230,9 +227,7 @@ def fuller():
 
 if V.get("more") is not None:
     fuller()
-if VIEW == "begum_dining" and "plain" not in WORD:          # a fuller lunch: all far tables in use, a sideboard with bread and vases, more people upstairs
-    V["sit"] += [(7.02, 7.63, "hg_m18"), (5.91, 10.23, "hg_w19"), (8.78, 11.43, "hg_w10"), (4.42, 8.83, "hg_m08"), (5.54, 6.42, "hg_m11"), (6.74, 5.21, "hg_w11")]
-    V["upper"] += [(11.7, 12.95, 180.0, "hg_m02"), (1.3, 11.0, 300.0, "hg_w04")]
+if VIEW == "begum_dining" and "plain" not in WORD:          # a sideboard with bread and vases
     V["things"] = [("cgx_96_16", 3.27, 7.3, 0.0, 90), ("cgx_65_24", 3.27, 7.62, .772, 90), ("cgx_71_12", 3.27, 7.12, .772, 0)]
 
 
@@ -245,7 +240,16 @@ def effects(J, sc):
     mode = MODE
     if HALF:
         MODE = "joined"
+    T = [o for o in sc.objects if o.name.startswith("THROUGH_")]      # the camera stands in a wall: this piece must not hide the room from the mask of walls and people ...
+    for o in T:
+        o.hide_viewport = True
+    if T:                                                   # ... and the dark shell for the light rays in the air goes round the camera too
+        room = next(r for r in J["rooms"] if r["name"] == V["hall"])
+        _x0, _x1, y0, y1 = V["through"]
+        room["poly"] = [[q[0], y0 - .3 if q[1] < y1 + .6 else q[1], *q[2:]] for q in room["poly"]]
     fx = _effects(J, sc)
+    for o in T:
+        o.hide_viewport = False
     MODE = mode
     if "ooc" in WORD:
         sc.octane.out_of_core_enable, sc.octane.out_of_core_limit, sc.octane.out_of_core_gpu_headroom = True, 24576, 600
@@ -333,7 +337,7 @@ def furniture(J, eye):
         _furniture(J, eye)
         Z0 = z; V.update(keep)
     for k, x, y, z, t in V.get("plants", []) + V.get("things", []):
-        me = LIB.load(k)
+        k, me = next(((q, m) for q in k.split("|") for m in [LIB.load(q)] if m), (k, None))      # the first one that is in the kit
         if me:
             put(me, x, y, z - box_of(me)[0][2], t, name=("person_" if k.startswith(("hg_", "job_")) else "") + k)
     for x, y, a, k in V.get("upper", []):
