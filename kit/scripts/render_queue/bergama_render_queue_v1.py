@@ -89,6 +89,7 @@ def add(path):
     for f in os.listdir(src):
         p = os.path.join(src, f)
         if os.path.isfile(p) and f.lower().endswith((".py", ".json", ".ps1", ".npz")) and os.path.getsize(p) < 20e6: shutil.copy2(p, os.path.join(tmp, "scripts"))
+    if os.path.isdir(os.path.join(src, "helpers")): shutil.copytree(os.path.join(src, "helpers"), os.path.join(tmp, "scripts", "helpers"))      # PIL and scipy for Blender's own Python
     for way in j["ways"]:
         for s in way:
             for a in s["run"]:
