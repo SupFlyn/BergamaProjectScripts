@@ -85,40 +85,42 @@ def n6_rooms(path):
 
 # ------------------------------------------------------------------ Begum, Nil: zones and floor slabs out of the render model
 OURS = {"n6": {
-    "name": "Research + Education Centre", "file": "Bergama_N6_building_v122.pln (zone plan v27)", "levels": [0.0, 3.5], "turn": 90,      # the viewer stands at the inner corner of the L
+    "name": "Research + Education Centre", "file": "Guideline_N6_v26.pln (3D export of 31 Dec 2026; the building is the same in v29)", "levels": [0.0, 3.5], "turn": 90,      # the viewer stands at the inner corner of the L
     # who uses a room, who may enter = Claude's reading of the zone names, 25 Dec 2026, not checked by Aras yet; "1.1 Entrance hall" = zone number + name
-    "users": {"Visitors": ["Exhibition", "Cafe", "1.1 Entrance hall", "Info"], "Farmers": ["Farmer workshop", "Conference hall", "Stage", "Foyer + break lounge"],
+    "users": {"Visitors": ["Exhibition", "Cafe", "1.1 Entrance hall", "Info", "Info desk"], "Farmers": ["Farmer workshop", "Conference hall", "Stage", "Foyer + break lounge"],
               "Students": ["Library", "Library working area", "Classroom A", "Classroom B", "Teaching lab", "Prep room", "Study lounge"],
               "Researchers": ["Soil + water lab", "Plant + seed lab", "Instrument + balance room", "Wash-up + drying room", "Growth chambers + seed suite", "Sample receiving + prep", "Research office",
                               "Lead researchers' office", "Director", "Meeting room 1", "Meeting room 2", "Administration", "Office service + archive", "Staff lounge + recreation"]},
-    "access": {"open": ["Exhibition", "Cafe", "1.1 Entrance hall", "Info"],
+    "access": {"open": ["Exhibition", "Cafe", "1.1 Entrance hall", "Info", "Info desk"],
                "booked": ["Library", "Library working area", "Foyer + break lounge", "Farmer workshop", "Conference hall", "Stage", "Classroom A", "Classroom B", "Teaching lab", "Prep room", "Study lounge"],
                "staff": ["Soil + water lab", "Plant + seed lab", "Instrument + balance room", "Wash-up + drying room", "Growth chambers + seed suite", "Sample receiving + prep", "Research office",
                          "Lead researchers' office", "Director", "Meeting room 1", "Meeting room 2", "Administration", "Office service + archive", "Staff lounge + recreation"],
-               "service": ["Exhibition store", "Workshop store", "Storage", "Store", "Chair store", "Backstage", "Technical + control room", "WC men", "WC women", "First aid + baby room", "Security",
+               "service": ["Exhibition store", "Workshop store", "Storage", "Store", "Chair store", "Backstage", "Technical + control room", "WC men", "WC women", "First aid", "Baby room", "Security",
                            "Janitor room", "Changing room men", "Changing room women", "Plant room", "Chemical store", "Riser + server room", "Waste store", "Staff kitchen"],
-               "way": ["Corridor", "Passage", "Stairs", "Stair core", "Entrance hall"]},
-    "words": {}, "skip": [], "doors": [{"name": "Public entrance", "at": [57.0, 7.5]}, {"name": "Conference and teaching", "at": [69.0, 7.5]}, {"name": "Laboratories", "at": [93.0, -13.5]}]},
+               "way": ["Corridor", "Side corridor", "Passage", "Stairs", "Stair core", "Entrance hall", "Entrance room"]},
+    "words": {}, "skip": ["Active terrace", "Quiet work terrace"], "doors": [{"name": "Public entrance", "at": [51.0, 7.5]}, {"name": "Conference and teaching", "at": [63.0, 7.5]}, {"name": "Laboratories", "at": [93.0, -13.5]}]},
     "begum": {
-    "name": "Community Production Center", "file": "Begum_community_plan_SON2.pln", "levels": [0.0, 3.0],
+    "name": "Community Production Center", "file": "Community_canopies_context_v16.pln (31 Dec 2026)", "levels": [0.0, 3.0],
     # who uses a room, who may enter = Claude's reading of the zone names, 23 Dec 2026, not checked by Begum yet
-    "users": {"Craftspeople": ["Kitchen Workshop", "Textile Workshop", "Scroll Workshop", "Scroll Drying"], "Residents": ["Dining", "Kitchen", "Event hall"],
-              "Visitors": ["Exhibition", "Cafe", "Waiting Hall", "Foyer / open hall", "Info point (east)"]},
-    "access": {"open": ["Cafe", "Dining", "Exhibition", "Waiting Hall", "Foyer / open hall", "Hall / spine", "Info point (east)"],
-               "booked": ["Kitchen Workshop", "Textile Workshop", "Scroll Workshop", "Scroll Drying", "Event hall"], "service": ["Kitchen", "Storage", "WC", "Store / technical"]},
-    "words": {"booked": "Workshops, events"}, "skip": ["Atrium"]},
+    "users": {"Craftspeople": ["educational kitchen", "carpet production", "carpet workshop", "parchment production", "parchment workshop"], "Residents": ["restaurant", "restaurant kitchen", "conference hall"],
+              "Visitors": ["exhibition", "cafe", "lounge"]},
+    "access": {"open": ["cafe", "restaurant", "exhibition", "lounge"],
+               "booked": ["educational kitchen", "carpet production", "carpet workshop", "parchment production", "parchment workshop", "conference hall"], "service": ["restaurant kitchen", "storage", "wc"]},
+    "words": {"booked": "Workshops, events", "legend": "Workshops, events"}, "skip": ["Atrium"], "less_mm": 6,
+    "why": {"Craftspeople": "Work and teach in the open", "Residents": "Eat and meet together", "Visitors": "See the work, join in"},
+    "doors": [{"name": "Restaurant", "at": [20.2, 14.4]}, {"name": "Exhibition", "at": [27.6, 27.5]}, {"name": "Foyer", "at": [67.7, 20.6]}, {"name": "Workshop", "at": [61.4, 12.4]}]},
     "hub": {
-    "name": "Connection Hub", "why": {"Residents": "Meet, make and move", "Students": "Quiet, away from the noise", "Youth": "Their own corner upstairs", "Visitors": "Open right at the way in"},
-        "file": "Bergama_hub_windows_roof_2026-12-25", "levels": [0.0, 3.5],
+    "name": "Connection Hub", "why": {"Residents": "Meet and move", "Students": "Quiet, away from the noise", "Youth": "Their own corner upstairs", "Visitors": "Open right at the way in"},
+        "file": "Hub_context_v13.pln (31 Dec 2026)", "levels": [0.0, 3.5],
     # who uses a room, who may enter = Claude's reading of the zone names, 23 Dec 2026, not checked by Nil yet
-    "users": {"Residents": ["Multipurpose hall", "Swap + repair", "Dance / movement studio", "Yoga studio", "Small studio"],
+    "users": {"Residents": ["Multipurpose hall", "Dance / movement studio", "Yoga studio", "Small studio"],
               "Students": ["Reading room + library", "Quiet study room 1", "Quiet study room 2"],
               "Youth": ["Kids play room", "Youth + gaming lounge"],
               "Visitors": ["Exhibition hall", "Cafe + lounge", "Foyer + info", "Entry + info", "Terrace lobby + reading lounge"]},
     "access": {"open": ["Exhibition hall", "Cafe + lounge", "Foyer + info", "Entry + info", "Info", "Reading room + library", "Terrace lobby + reading lounge"],
-               "booked": ["Multipurpose hall", "Swap + repair", "Dance / movement studio", "Yoga studio", "Small studio", "Kids play room", "Youth + gaming lounge", "Quiet study room 1",
+               "booked": ["Multipurpose hall", "Dance / movement studio", "Yoga studio", "Small studio", "Kids play room", "Youth + gaming lounge", "Quiet study room 1",
                           "Quiet study room 2"],
-               "service": ["Cafe kitchen", "Cafe store", "Hall store", "Storage", "WC men", "WC women", "Changing men", "Changing women"], "way": ["Stair + lift", "Core corridor", "East landing"]},
+               "service": ["Cafe kitchen", "Cafe store", "Hall store", "Storage", "WC men", "WC women", "Changing men", "Changing women"], "way": ["Stair + lift", "Core corridor", "Corridor", "Passage", "East landing"]},
     "words": {"booked": "Studios, events"}, "skip": [],
     "ramp": [42.2, -2.2, 88.7, 0.2, 0.0, 3.5], "ramp_users": [], "doors": [{"name": "Entrance between the blocks", "at": [44.5, 18.5]}, {"name": "Ramp", "at": [41.4, -1.0]}]}}
 
@@ -174,7 +176,7 @@ def model_rooms(path):
     out = {"what": "Rooms (zones cut into rectangles) and floor slabs of %s, m in the building's own axes, from %s. access + users = Claude's reading, unchecked. people = zone area / m2 per person, "
                    "rates in capacities_v1.json (estimate)." % (O["name"], O["file"]), "building": key, "groups": list(O["users"]), "floors": ["Ground floor", "First floor"], "words": O["words"],
            "rooms": rooms, "decks": decks, "doors": O.get("doors", [])}
-    out.update({k: O[k] for k in ("ramp", "ramp_users", "why", "turn") if k in O})
+    out.update({k: O[k] for k in ("ramp", "ramp_users", "why", "turn", "less_mm") if k in O})
     json.dump(out, open(os.path.join(DATA, "rooms_%s.json" % key), "w", encoding="utf-8"), indent=0, ensure_ascii=False)
     log("rooms_%s.json: %d zones, %d slabs" % (key, len(J["rooms"]), len(decks)))
 
