@@ -27,13 +27,14 @@ SET = {  # group -> (share of the picture's light, colour in kelvin or linear co
 SET["river_section"] = SET["river_section_near"] = {"ref": "", "wb": 6000.0, "bright": 0.24, "groups": {"sun": (0.55, 5000.0), "sky": (0.40, (1.0, 1.0, 1.0)), "seen": (0.05, (1.0, 1.0, 1.0))}}
 SET["river_test"] = SET["river_test_near"] = {"ref": "", "wb": 6000.0, "bright": 0.24, "groups": {"sun": (0.50, 5000.0), "sky": (0.28, (1.0, 1.0, 1.0)), "seen": (0.36, (1.0, 1.0, 1.0))}}      # river water test, look and mode in one word: all_test
 SET["river_winter"] = dict(SET["river_test"], bright=0.17)      # more dark water in the picture, else the steps turn white
-SET["river_evening"] = SET["river_evening_high"] = {"ref": "", "dusk": 0.55, "wb": 5400.0, "bright": 0.15, "groups": {"sun": (0.45, 3800.0), "sky": (0.20, (0.95, 1.0, 1.08)), "seen": (0.60, (1.0, 1.0, 1.0))}}
+SET["river_evening"] = SET["river_evening_high"] = {"ref": "", "dusk": 0.55, "shore": .48, "wb": 5400.0, "bright": 0.15, "groups": {"sun": (0.45, 3800.0), "sky": (0.20, (0.95, 1.0, 1.08)), "seen": (0.60, (1.0, 1.0, 1.0))}}
+SET["river_evening_high"] = dict(SET["river_evening"], shore=.42)
 for _q in ("begum_lounge","begum_cafe","hub_hall_lib","hub_read","hub_cafe"): SET[_q] = dict(SET["n6_cafe_lib"])
 SET["begum_rest"] = {"ref": "", "wb": 3900.0, "bright": 0.24, "contrast": 1.06, "leaf": 0.76, "groups": {"lamps": (0.50, 2900.0), "fill": (0.28, 3100.0), "sky": (0.08, (0.85, 0.95, 1.05)), "seen": (0.14, (1.0, 1.0, 1.0))}}
 for n in range(1, 7):
     SET["node_N%d" % n] = dict(SET["river_section"])
 SET.setdefault(VIEW, dict(SET["n6_yard"]))                  # outdoor places without values of their own
-for _q in ("hub_lounge","begum_carpet","begum_dining"): SET[_q] = dict(SET["n6_cafe_lib"])
+for _q in ("hub_lounge","begum_carpet","begum_dining","hub13_terrace","hub13_yoga","hub13_cafe","hub13_tables","hub13_computers"): SET[_q] = dict(SET["n6_cafe_lib"])
 for _q in ("cafe_evening_n6","hub_read_evening"): SET[_q] = dict(SET["begum_rest"])
 if os.path.isfile(os.path.join(os.path.dirname(os.path.abspath(__file__)), "outdoor_places_v1.json")):
     import json
@@ -103,6 +104,8 @@ if float(opt.get("corners", SET.get("corners", 0))) and os.path.isfile(f):
     s = FX.corners(s, ao, float(opt.get("corners", SET["corners"]))); print("corner darkening, mean of the pass %.3f" % ao.mean())
 if SET.get("dusk"):                                          # leaves against a low sun: olive brown and darker, not mint green
     k = np.clip((s[..., 1] / np.maximum(np.maximum(s[..., 0], s[..., 2]), 1e-9) - 1.05) / .2, 0, 1)
+    low = np.clip((np.arange(len(s))[:, None] / len(s) - SET["shore"]) / .02, 0, 1)      # below the shore only mirrored leaves: half as much and soft, else ragged streaks
+    k = k * (1 - low) + low * .5 * np.clip((s[..., 1] / np.maximum(np.maximum(s[..., 0], s[..., 2]), 1e-9) - 1.0) / .6, 0, 1)
     l0 = s @ np.array([.21, .72, .07])
     s[..., 0] += k * np.maximum(.92 * s[..., 1] - s[..., 0], 0)
     s[..., 2] -= k * np.maximum(s[..., 2] - .5 * s[..., 1], 0)
