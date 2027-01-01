@@ -240,7 +240,16 @@ def effects(J, sc):
     mode = MODE
     if HALF:
         MODE = "joined"
+    T = [o for o in sc.objects if o.name.startswith("THROUGH_")]      # the camera stands in a wall: this piece must not hide the room from the mask of walls and people ...
+    for o in T:
+        o.hide_viewport = True
+    if T:                                                   # ... and the dark shell for the light rays in the air goes round the camera too
+        room = next(r for r in J["rooms"] if r["name"] == V["hall"])
+        _x0, _x1, y0, y1 = V["through"]
+        room["poly"] = [[q[0], y0 - .3 if q[1] < y1 + .6 else q[1], *q[2:]] for q in room["poly"]]
     fx = _effects(J, sc)
+    for o in T:
+        o.hide_viewport = False
     MODE = mode
     if "ooc" in WORD:
         sc.octane.out_of_core_enable, sc.octane.out_of_core_limit, sc.octane.out_of_core_gpu_headroom = True, 24576, 600
