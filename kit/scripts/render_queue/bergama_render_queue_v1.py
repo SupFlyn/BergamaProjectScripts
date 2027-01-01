@@ -174,7 +174,7 @@ def step(j, s, log):
             srv = start_server()
             if srv is None: raise NoServer()
         log.write(f"\n=== {time.strftime('%H:%M:%S')} {' '.join(s['run'])}\n"); log.flush()
-        env = dict(os.environ, PYTHONIOENCODING="utf-8", **{k: str(v) for k, v in s.get("env", {}).items()})
+        env = {**os.environ, "PYTHONIOENCODING": "utf-8", "BGA_ASSETS": os.path.join(B, "Assets"), **{k: str(v) for k, v in s.get("env", {}).items()}}      # the scripts run from a copy, so the assets folder is given
         p = Proc([fill(a, j["_dir"]) for a in s["run"]], os.path.join(j["_dir"], "scripts"), log, env)
         try:
             lim = float(s.get("minutes", 20)) * 60; t0 = time.time(); fin = s.get("ends_when"); closed = False      # ends_when: the file that means finished, for a Blender that stays open by itself
