@@ -253,7 +253,8 @@ def guests(chairs):
         used[c["key"]] = used.get(c["key"], 0) + 1
         me = LIB.load(c["key"])
         if me:
-            put(me, x, y, z, face - 90, name="person_" + c["key"])
+            b, f_ = V.get("back", {}).get(c["key"], 0) if role == "sit" else 0, math.radians(face)      # some sit a little further back on the seat
+            put(me, x - b * math.cos(f_), y - b * math.sin(f_), z, face - 90, name="person_" + c["key"])
             if role == "sit":
                 SIT_AT[(x, y)] = (c["key"], face, z)
     for i, (x, y, *key) in enumerate(V["sit"]):
@@ -262,8 +263,8 @@ def guests(chairs):
             log("FLAG no chair at %.2f, %.2f" % (x, y))
             continue
         turn, h, z = chairs[k]
-        low = .525 if key and key[0].startswith("job_caf_") else next((-c["lowest"] for c in cast if key and c["key"] == key[0]), None)      # .525: seat for which the hands of the cafe people meet a table of .75 m
-        if (V.get("study") or V.get("fit") and key and next((c.get("table") for c in cast if c["key"] == key[0]), None) is True) and low and not key[0].startswith("job_caf_"):
+        low = .525 if key and key[0].startswith("job_caf_") else next((c["seat_height"] + .01 for c in cast if c["key"] == key[0]), None) if key and key[0].startswith("job_table_") else next((-c["lowest"] for c in cast if key and c["key"] == key[0]), None)      # .525: seat for which the hands of the cafe people meet a table of .75 m
+        if (V.get("study") or V.get("fit") and key and next((c.get("table") for c in cast if c["key"] == key[0]), None) is True) and low and not key[0].startswith(("job_caf_", "job_table_")):
             me = LIB.load(key[0])
             P = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", P)
             P, up, deg = flat_hands(P.reshape(-1, 3), Z0 + .75 - z - low)
@@ -335,7 +336,7 @@ def table_place(gx, gy, half, wide, high, disc, book=False):
         if not len(low):
             return 9.0
         return float((np.hypot(low[:, 0], low[:, 1] - a) - half if disc else np.maximum(abs(low[:, 0]) - wide, abs(low[:, 1] - a) - half)).min())
-    a = edge + .065 + half
+    a = edge + V.get("rim", {}).get(key, .065) + half
     while book and gap(a) < .010 and a < edge + .60:        # hands folded in the middle: the book lies just beyond the fingertips
         a += .005
     over = P[(np.hypot(P[:, 0], P[:, 1] - a) < half) & (P[:, 2] >= top - hip + high + .010)]
@@ -408,7 +409,7 @@ def things(tables, sat):
         me = LIB.load(dish[i % len(dish)])
         if me:
             lo, hi = box_of(me)
-            k = min(1.0, V.get("plate", .21) / max(hi[0] - lo[0], hi[1] - lo[1]))
+            k = min(1.0, V.get("plate_of", {}).get(key, V.get("plate", .21)) / max(hi[0] - lo[0], hi[1] - lo[1]))
             at_ = table_place(gx, gy, k * max(hi[0] - lo[0], hi[1] - lo[1]) / 2, 0, k * (hi[2] - lo[2]), True) if (gx, gy) in SIT_AT else None
             if at_:
                 put(me, at_[0], at_[1], at_[2] - lo[2] * k, at_[3] - 90, (k, k, k), "food"); laid += 1
