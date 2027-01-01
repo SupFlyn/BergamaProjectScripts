@@ -445,7 +445,7 @@ def pro_load():
         print("water: our own (result not readable: %s)" % e); return None
 
 
-PRO_HOW = dict(piece=1.0, fill=1.0, long=1.0)                # side of a piece in metres; share of our short waves that fills missing steepness; share of our long waves.  The json of a result can set them
+PRO_HOW = dict(piece=1.0, height=1.0, fill=1.0, long=1.0)    # side of a piece in metres; factor on the calculated heights, below 1 on slower water; share of our short waves that fills missing steepness; share of our long waves.  The json of a result can set them
 PRO_DATA = pro_load()
 PRO = PRO_DATA is not None                                   # True = the calculated waves are in use; the edge blocks ask for it
 
@@ -490,7 +490,7 @@ def pro_relief(shape, d, to):
         if not np.isfinite(out).all():
             raise ValueError("holes in the result")
         print("water: Pro Particles, pieces of %.2f m, %d moments" % (L, len(h)))
-        return out - out.mean()
+        return PRO_HOW["height"] * (out - out.mean())
     except Exception as e:
         PRO = False
         print("water: our own (result not usable: %s)" % e); return None
