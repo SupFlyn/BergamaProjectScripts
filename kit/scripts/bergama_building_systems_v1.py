@@ -92,7 +92,11 @@ def roof_planes(todo):
             c = g.intersection(A.rect_of(b[0], y0 + 0.01, b[2], y1 - 0.01)).bounds if len(ys) > 2 else b
             c = (c[0], y0, c[2], y1)
             rows.append({"box": c, "fall": (u[0] / u[2], u[1] / u[2]), "low": q[:, 2].min(), "high": q[:, 2].max(), "m2": ar if len(ys) == 2 else (c[2] - c[0]) * (y1 - y0), "tri": t})
-    return sorted(rows, key=lambda r: r["box"][0])
+    one = {}                                                        # a roof exported as two or three skins counts once: the upper face
+    for r in sorted(rows, key=lambda r: r["high"]):
+        k = tuple(round(float(v), 1) for v in r["box"]) + tuple(round(float(v), 2) for v in r["fall"])
+        one[k] = dict(r, m2=min(r["m2"], one[k]["m2"]) if k in one else r["m2"])
+    return sorted(one.values(), key=lambda r: r["box"][0])
 
 
 def follow(rows, step=0.25):
@@ -376,7 +380,7 @@ def sun(key, todo, out, px):
         text(p, x, y + 5, day, "drawing_label", 1)
         text(p, x, y + 11, "noon, sun %.0f° high" % h, "drawing_label")
         A.log("%s: sun %.1f degrees high, a wall 6 m high casts %.1f m" % (day, h, 6 / math.tan(math.radians(h))))
-    text(p, 0, (H + 1 if tall else 0) + min(H - 1, 15 + (frame[1] - frame[0])[1] * k + 8), "Shadows of the building alone, without trees" + (" and court canopy" if key == "begum" else ""), "small_room")
+    text(p, 0, (H + 1 if tall else 0) + min(H - 1, 15 + (frame[1] - frame[0])[1] * k + 8), "Shadows of the building alone, without trees", "small_room")
     d.save(os.path.join(out, "sun_and_shade.pdf"), garbage=4, deflate=True)
 
 

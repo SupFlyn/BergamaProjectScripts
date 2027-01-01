@@ -34,7 +34,7 @@ PLACE = {"begum": {"origin": (30523.937, 31516.079), "rot": 321.588, "offset": (
                    # views = cameras of the pictures on the sheet (place, looks to)
                    "levels": [("±0.00 = +54.48", (76.0, 38.0))], "views": [("Title", (52, -69), (43, -4)), ("3", (72, -69.5), (32, -10))]},
          # N6: zone plan v27, model v122 in building metres; the place is a proposal, floor 0.00 = +50.20 (Aras 25 Dec 09:48 UTC: "make the building sit on 50.2"). 1:1000 in a box of 177 x 150 mm
-         "n6": {"origin": (30887.153, 31207.937), "rot": 325.1244, "offset": (0, 0), "court": (63.0, -2.0), "say": "Entrance", "at": (0.52, 0.40), "win": 152.2, "file": "site_plan_1_1000", "title": "Site plan 1:1000",
+         "n6": {"origin": (30887.153, 31207.937), "rot": 325.1244, "offset": (0, 0), "court": (57.0, -2.0), "say": "Entrance", "at": (0.52, 0.40), "win": 152.2, "file": "site_plan_1_1000", "title": "Site plan 1:1000",
                 "levels": [("±0.00 = +50.20", (80.0, 26.0))],
                 # both cameras stand outside the window, (59, -110) and (62, 97): the marks sit where their line of sight enters it
                 "views": [("Title", (61.0, -86.7), (63.0, -63.4)), ("4", (60.5, 52.5), (59.2, 12.5))]},
@@ -185,7 +185,7 @@ def main():
     for t, p in P.get("levels", []):
         x, y = on(plan([p]))[0]
         s.text(x, y, t, "small_room", al="c", halo=True)
-    for t, p, to in P.get("views", []):                             # eye point with its opening, number of the picture beside it
+    for t, p, to in P.get("views", []) if arg("--views", "1") == "1" else []:                             # eye point with its opening, number of the picture beside it
         a, b = on(plan([p, to]))
         d = (b - a) / np.linalg.norm(b - a)
         n = np.array((-d[1], d[0]))
