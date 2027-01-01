@@ -43,7 +43,7 @@ def jobs(where):
         if not n.startswith(".") and os.path.isfile(p):
             try:
                 with open(p, encoding="utf-8") as f: j = json.load(f)
-                j["picture"] + "", j["ways"][0][0]["run"][0] + "", j["results"][0] + ""
+                j["picture"] + "", j["ways"][0][0]["run"][0], j["results"][0], [a + "" for w in j["ways"] for s in w for a in s["run"]], [r + "" for r in j["results"]]
             except Exception as e:            # a broken job is left alone and never holds up the others
                 if n not in BROKEN: BROKEN.add(n); say(f"FLAG broken job {n}: {type(e).__name__} {e}")
                 continue
@@ -55,7 +55,7 @@ def save(j): write(os.path.join(j["_dir"], "job.json"), json.dumps({k: v for k, 
 
 def move(j, where, back=False):
     name = os.path.basename(j["_dir"])
-    if back: name = f"{int(time.time() * 1000)}_{name.split('_', 1)[1]}"
+    if back: name = f"{int(time.time() * 1000)}_{name.split('_', 1)[-1]}"
     new = os.path.join(Q, where, name)
     for k in range(60):
         try: os.rename(j["_dir"], new); j["_dir"] = new; return
@@ -262,6 +262,12 @@ def _blocked(j, done, failed):
     return ""
 
 def status(note=""):
+    try: return _status(note)
+    except Exception as e:            # a status page that cannot be written must not hold up the renders
+        if str(e) not in BROKEN: BROKEN.add(str(e)); say(f"FLAG status: {type(e).__name__} {e}")
+        return ""
+
+def _status(note):
     done, failed, run, wait = jobs("done"), jobs("failed"), jobs("running"), jobs("waiting")
     dd = {d["picture"]: d for d in done}; ff = {d["picture"] for d in failed}
     done.sort(key=lambda d: d.get("ended", 0))
@@ -273,7 +279,7 @@ def status(note=""):
     col = {"done": "#70754C", "failed": "#8B2D2D", "running": "#5C7A86", "waiting": "#fff"}; box = []
     for n, (j, k, t) in enumerate(row, 1):
         im = f"<a href='pictures/{j['files'][0]}'><img src='pictures/{j['files'][0]}' loading=lazy></a>" if k == "done" and j.get("files") else f"<b>{n}</b>"
-        box.append(f"<div class=c><div class=s style='border-color:{col[k] if k != 'waiting' else '#8E8F8A'}'>{im}</div><i style='background:{col[k]}'></i>{html.escape(j.get('title') or j['picture'])} v{j['version']}<small>{k} {html.escape(t)}</small></div>")
+        box.append(f"<div class=c><div class=s style='border-color:{col[k] if k != 'waiting' else '#8E8F8A'}'>{im}</div><i style='background:{col[k]}'></i>{html.escape(str(j.get('title') or j['picture']))} v{j['version']}<small>{k} {html.escape(t)}</small></div>")
     write(os.path.join(Q, "STATUS.html"), "<!doctype html><meta charset=utf-8><meta http-equiv=refresh content=30><title>Render queue</title><style>body{font:14px Montserrat,Segoe UI,sans-serif;margin:24px;color:#333}"
           ".q{display:flex;flex-wrap:wrap;gap:20px}.c{width:190px}.s{height:120px;border:4px solid;display:flex;align-items:center;justify-content:center;font-size:44px;margin-bottom:6px}.s a,.s img{width:100%;height:100%;object-fit:cover}"
           "i{display:inline-block;width:10px;height:10px;border:1px solid #8E8F8A;margin-right:6px}small{display:block;color:#777}</style>" + f"<p>{html.escape(txt.splitlines()[0])}</p><div class=q>{''.join(box)}</div>")
@@ -289,8 +295,11 @@ def main():
         try:
             if os.path.exists(os.path.join(Q, "PAUSE.txt")): status("paused by PAUSE.txt"); say("=== paused, runner off"); return
             for j in jobs("running"):            # nothing runs at this point: the laptop or the runner went off in the middle of it
-                j["interrupted"] += 1; why = "interrupted by a restart or crash"; say(f"{j['picture']}: {why}"); j["problem"] = why; save(j)
-                move(j, "waiting" if j["interrupted"] < 3 else "failed", back=j["interrupted"] < 3)
+                try:
+                    if "way" in j: move(j, "done"); say(f"DONE {j['picture']} v{j['version']}, moved late"); continue      # it was ready, only its folder was locked
+                    j["interrupted"] += 1; why = "interrupted by a restart or crash"; say(f"{j['picture']}: {why}"); j["problem"] = why; save(j)
+                    move(j, "waiting" if j["interrupted"] < 3 else "failed", back=j["interrupted"] < 3)
+                except Exception as e: say(f"FLAG {j['picture']} stays in running: {e}")      # one locked folder must not hold up the others
             on = os.path.join(Q, "switched_on.txt"); note = ""
             if not os.path.exists(on):            # the old turn file still rules until it says "queue" once
                 word = open(TURN, encoding="utf-8-sig", errors="replace").read().strip() if os.path.exists(TURN) else "queue"
@@ -312,7 +321,10 @@ def main():
                 if not note and not go: note = "nothing to render" if not wait else "the waiting jobs all wait for something"
             if note != last: say(note or "on"); last = note
             if not go: status(note); time.sleep(20); continue
-            j = go; move(j, "running"); j["started"] = time.time(); j.pop("problem", None); save(j); status(); say(f"start {os.path.basename(j['_dir'])}")
+            j = go
+            try: move(j, "running")
+            except Exception as e: say(f"FLAG {e}, tried again in 10 min"); j["problem"] = "its folder is locked"; j["not_before"] = time.time() + 600; save(j); continue
+            j["started"] = time.time(); j.pop("problem", None); save(j); status(); say(f"start {os.path.basename(j['_dir'])}")
             try: why = run_job(j)
             except NoServer:            # not the fault of the picture: same place in the queue, no try counted
                 say("FLAG Octane server does not open its port"); server_again = time.time() + 600; move(j, "waiting"); continue
