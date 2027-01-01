@@ -573,6 +573,9 @@ def seen_sky():
     Y = a[..., :3] @ np.array([.2126, .7152, .0722], np.float32)
     M = float(np.median(Y[h // 2:]))
     a[..., :3] = a[..., :3] * np.array(tint, np.float32) / M / (1 + Y / (V.get("glow", 9) * M))[..., None]
+    if V.get("clouds"):                                     # stronger clouds for the mirror in the water (Aras 1 Jan); the sky in the picture gets them too
+        import bergama_river_piece_v1 as RP
+        a = RP.mirror_sky(a)
     n = bpy.data.images.new("seen", w, h, float_buffer=True, alpha=False, is_data=True)
     n.pixels.foreach_set(a.ravel())
     n.filepath_raw, n.file_format = dst, "OPEN_EXR"

@@ -35,6 +35,7 @@ if os.path.isfile(_P):
 if __name__ == "__main__":
     VIEW, MODE = _B
     V = OUTDOOR[VIEW]
+    V["clouds"] = "clouds" in WORD                           # word clouds: small test first, see seen_sky()
     SPP = {"test": 96, "final": 700}.get(MODE, 16)
     W, HT = (1600, round(1600 * V["px"][1] / V["px"][0])) if MODE != "final" else V["px"]
     _H = next((int(q[:-1]) for q in WORDS if re.fullmatch(r"\d+p", q)), 0)      # 480p: height of a first check (Aras 31 Dec: "You can even get 480p")
