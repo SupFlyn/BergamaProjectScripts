@@ -439,11 +439,13 @@ def pro_load():
         if J.get("use") is not True:
             print("water: our own (%s)" % J.get("why", "")); return None
         z = np.load(J["file"])
+        PRO_HOW.update({k: float(J[k]) for k in PRO_HOW if k in J})
         return np.asarray(z["h"], np.float32), np.asarray(z["ok"], bool), float(z["d"])
     except Exception as e:
         print("water: our own (result not readable: %s)" % e); return None
 
 
+PRO_HOW = dict(piece=1.0, fill=1.0, long=1.0)                # side of a piece in metres; share of our short waves that fills missing steepness; share of our long waves.  The json of a result can set them
 PRO_DATA = pro_load()
 PRO = PRO_DATA is not None                                   # True = the calculated waves are in use; the edge blocks ask for it
 
@@ -456,7 +458,7 @@ def pro_relief(shape, d, to):
     try:
         h, ok, pd = PRO_DATA
         S = np.pad(ok.astype(np.int64).cumsum(0).cumsum(1), ((1, 0), (1, 0)))
-        n = int(1.0 / pd)                                    # side of a piece in cells: 1 m, less if the clear water is smaller
+        n = min(int(PRO_HOW["piece"] / pd), min(ok.shape) - 1)      # side of a piece in cells, less if the clear water is smaller
         while n * pd > .5:
             full = S[n:, n:] - S[:-n, n:] - S[n:, :-n] + S[:-n, :-n] == n * n
             if full.sum() >= 20:
@@ -503,7 +505,8 @@ def wind_relief(shape=None, d=DX, to=WIND, seed=20):
         return short + long_
     pro = pro * gust                                         # true height where the water is lively, a tenth in calm places: laid evenly over 24 m it looked like a fabric (edge block 1, 31 Dec)
     steep = lambda q: sum(float((g * g).mean()) for g in np.gradient(q, d))
-    k = math.sqrt(max(0.0, 1 - steep(pro) / max(steep(short), 1e-12)))      # our short waves only fill up what the calculated ones lack in steepness, else the water looks pale; our long waves always stay, wide views live from them
+    long_ = PRO_HOW["long"] * long_
+    k = PRO_HOW["fill"] * math.sqrt(max(0.0, 1 - steep(pro) / max(steep(short), 1e-12)))      # our short waves only fill up what the calculated ones lack in steepness, else the water looks pale; our long waves always stay, wide views live from them
     print("water: cell %.3f m, steepness calculated %.3f, our short waves %.3f x %.2f, long %.3f" % (d, math.sqrt(steep(pro)), math.sqrt(steep(short)), k, math.sqrt(steep(long_))))
     return (pro + k * short + long_).astype(np.float32)
 
