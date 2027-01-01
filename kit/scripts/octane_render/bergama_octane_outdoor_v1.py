@@ -31,7 +31,7 @@ OUTDOOR = {"n6_yard": {"model": "Guideline_N6_v18", "pack": "n6", "sit": [], "no
 _P = os.path.join(_D, "outdoor_places_v1.json")            # further places: name -> model or null, survey turn, camera, lens, sun; one pack per view (bergama_outdoor_pack_v1.py)
 if os.path.isfile(_P):
     for _k, _v in json.load(open(_P)).items():
-        OUTDOOR[_k] = dict(OUTDOOR["n6_yard"], model=_v.get("model"), pack=_k, cam=tuple(_v["cam"]), lens=_v["lens"], shift=_v.get("shift", .06), sun=tuple(_v["sun"]), px=tuple(_v.get("px", (3840, 2160))), z=_v.get("z"), tz=_v.get("tz"), near=_v.get("near", 70.0), sit=_v.get("sit", []), no_tree=_v.get("no_tree", []), people=[tuple(q) for q in _v["people"]] if "people" in _v else "auto", rooms_at=tuple(map(tuple, _v.get("rooms_at", ()))), floors=tuple(_v.get("floors", (0.0,))))
+        OUTDOOR[_k] = dict(OUTDOOR["n6_yard"], model=_v.get("model"), pack=_v.get("pack", _k), cam=tuple(_v["cam"]), lens=_v["lens"], shift=_v.get("shift", .06), sun=tuple(_v["sun"]), px=tuple(_v.get("px", (3840, 2160))), z=_v.get("z"), tz=_v.get("tz"), near=_v.get("near", 70.0), sit=_v.get("sit", []), no_tree=_v.get("no_tree", []), people=[tuple(q) for q in _v["people"]] if "people" in _v else "auto", rooms_at=tuple(map(tuple, _v.get("rooms_at", ()))), floors=tuple(_v.get("floors", (0.0,))))
 if __name__ == "__main__":
     VIEW, MODE = _B
     V = OUTDOOR[VIEW]
@@ -265,12 +265,42 @@ TREE_OF = {"plane": "plane", "ash": "ash", "willow": "willow", "tamarisk": "will
 SLIM = {"plane": 2, "ash": 1, "willow": 3, "olive": 5} if "full" in WORD else {"plane": 2, "ash": 1, "willow": 1, "olive": 1}      # models per kind: every plane, willow or tamarisk model has over a million faces and the card 8 GB; the small willow (131,000) stands in for tamarisk
 
 
+def own_plants():
+    """tamarisk and rockrose of the library, converted from 3ds Max, with our own Octane materials: light goes through the leaves (Aras 1 Jan: "we can use our superior octane special made materials anyways") -> {name: [(mesh, low corner, high corner)]}"""
+    f, L = os.path.join(ROOT, "output", "render_library", "outdoor_plants.blend"), {}
+    f = f if os.path.isfile(f) else f.replace(os.sep + "Assets" + os.sep, os.sep)
+    if not os.path.isfile(f):
+        log("FLAG own plants: no file " + f); return L
+    with bpy.data.libraries.load(f, link=False) as (a, b):
+        b.objects = [n for n in a.objects if n in ("Tamarix_gallica_05", "MT77_rockrose_01_01")]
+    for o in b.objects:
+        me = o.data; me.name = "own_" + o.name; me.use_fake_user = True
+        for i, old in enumerate(list(me.materials)):
+            pic = {n.label: bpy.path.abspath(n.image.filepath, library=n.image.library) for n in old.node_tree.nodes if n.type == "TEX_IMAGE" and n.image}
+            pic = {k: os.path.join(os.path.dirname(f), "outdoor_plants", re.split(r"[\\/]", q)[-1]) for k, q in pic.items()}
+            m, nt, u = BL["tree"]("own_" + old.name)
+            out = lambda k, data, grey=False: BL["pic"](nt, pic[k], data, grey).outputs["Texture out"]
+            nt.links.new(out("albedo", False), u.inputs["Albedo"]); u.inputs["Roughness"].default_value, u.inputs["Specular"].default_value = .55, .35
+            if "normal" in pic:
+                nt.links.new(out("normal", True), u.inputs["Normal"])
+            if "opacity" in pic:
+                nt.links.new(out("opacity", True, True), u.inputs["Opacity"])
+                q = nt.nodes.new("OctaneMultiplyTexture"); nt.links.new(out("translucency" if "translucency" in pic else "albedo", False), q.inputs["Texture 1"]); q.inputs["Texture 2"].default_value = .6 if "translucency" in pic else .4
+                nt.links.new(q.outputs["Texture out"], u.inputs["Transmission"]); u.inputs["Transmission type"].default_value = "Thin wall (diffuse)"
+            lost = [k for k, q in pic.items() if not os.path.isfile(q)]
+            log("own plant %s: %s%s" % (old.name, sorted(pic), " FLAG missing " + str(lost) if lost else "")); me.materials[i] = m
+        L["tamarisk" if "Tamarix" in o.name else "rockrose"] = [(me, *box_of(me))]
+        bpy.data.objects.remove(o)
+    return L
+
+
 def green(eye):
     """trees, shrubs, low plants at the places of the site file; tufts on the lawn before the camera"""
     P, col, n, rnd = BL["PUT"], bpy.data.collections.new("plants"), {}, random.Random(11)
     bpy.context.scene.collection.children.link(col)
     fetch = lambda L: [(me, *box_of(me)) for me in (LIB.load(q) for q in L) if me]
     T = {s: fetch(LT.TREES[s][:k]) for s, k in SLIM.items()}
+    OWN = own_plants() if "plants" in WORD else {}
     S, M, D = fetch(LT.PLANTS["shrub"][:3]), fetch(LT.PLANTS["mound"]), fetch(LT.PLANTS["white"])
     x, y, _z, tx, ty = V["cam"]
     ux, uy = (tx - x) / math.hypot(tx - x, ty - y), (ty - y) / math.hypot(tx - x, ty - y)
@@ -290,13 +320,13 @@ def green(eye):
         if "Tree" in lib:
             h = q[6]
             s = TREE_OF.get(sp) or ("willow" if h < 4.2 else "plane")
-            place(T[s], q, h); w = sp or s + " by height"
+            place(OWN["tamarisk"] if sp == "tamarisk" and "tamarisk" in OWN and h < 6.5 else T[s], q, h); w = sp or s + " by height"      # the small tamarisk enlarged to 8 m and more would be coarse: there the willow stays
         elif d > 140:
             continue
         elif "Abelia" in lib:
             place(S, q, q[6]); w = "shrub"
         elif re.search("lavender|rosemary|rockrose", lib):
-            place(M, q, .75 * q[6]); w = "low mound"
+            place(OWN["rockrose"] if "rockrose" in lib and "rockrose" in OWN else M, q, .75 * q[6]); w = "low mound"
         elif "daisy" in lib:
             place(D, q, .5); w = "white flowers"
         else:
