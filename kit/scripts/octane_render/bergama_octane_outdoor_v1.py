@@ -346,12 +346,72 @@ def green(eye):
     n["tufts"] = m
     if "full" in WORD:
         n.update(meadow(P, eye, a0, place, fetch))
+        def under(px, py):
+            hit, p, _nz, _i, o, _m = sc.ray_cast(dg, Vector((px, py, eye[2] + 250)), Vector((0, 0, -1)), distance=600)
+            return (o.name, p.z) if hit else None
+        trees = [(M.translation.x, M.translation.y) for nm, L in P.items() for M in L if any(nm == q[0].name for K in T.values() for q in K)]
+        who = [(o.location.x, o.location.y) for o in sc.objects if o.name.startswith("person_")]
+        KIND = {"olive": T["olive"], "reed": fetch(LT.PLANTS["reed"][3:]), "shrub": S + fetch(LT.PLANTS["shrub"][3:]), "mound": M, "tall": fetch(LT.PLANTS["tall"]), "blue": fetch(LT.PLANTS["blue"]), "white": D}
+        for q in lush(under, eye, V["cam"][3:], V["lens"], trees, who, random.Random(VIEW + "lush"), V["model"]):
+            place(KIND[q[0]], q, q[4]); n["fuller " + q[0]] = n.get("fuller " + q[0], 0) + 1
     if HALF:
         halve_plants(P)
     for nm, L in list(P.items()):
         BL["spread"](col, bpy.data.meshes[nm], L)
     BL["check_places"]()
     log("plants: %s" % n)
+
+
+def lush(under, eye, aim, lens, trees, people, rnd, model):
+    """fuller planting (Aras 1 Jan 2027: "make the greenary more fuller in the related images they are too empty to feel alive in anyway"): beds of shrubs, tall grasses and flowers along the lawn edges, round the trees and as islands; small olive trees at the sides; olive trees between the houses behind.  Places by chance, our choice.
+    under(x, y) -> (name, height) of what one sees from above.  Paths, doors and walls stay free: every plant keeps its own width from the edge of the lawn -> [(kind, x, y, z, height)]"""
+    a0, half, out, step = math.atan2(aim[1] - eye[1], aim[0] - eye[0]), math.atan(18 / lens), [], .7
+    wave = lambda x, y, k: math.sin(k * x + 1.7 * math.sin(.6 * k * y)) + math.sin(.9 * k * y + 1.3 * math.sin(.7 * k * x))      # -2 to 2, patches about 3 / k metres wide
+    R_ = 95 if not model else 125
+    N = int(R_ / step); Z, K = np.full((2 * N + 1, 2 * N + 1), np.nan), np.full((2 * N + 1, 2 * N + 1), -1)
+    for i in range(-N, N + 1):
+        for j in range(-N, N + 1):
+            u, v = i * step, j * step
+            d = math.hypot(u, v)
+            if 2 < d < R_ and abs((math.atan2(v, u) - a0 + math.pi) % (2 * math.pi) - math.pi) < half * 1.1 + 2 / d:
+                t = under(eye[0] + u, eye[1] + v)
+                K[i + N, j + N] = bool(t and t[0].startswith("SITE_lawn"))
+                Z[i + N, j + N] = t[1] if t else np.nan
+    E = np.full(K.shape, 4.0); m = int(4 / step)             # metres to the edge of the lawn, 4 = further away
+    for di in range(-m, m + 1):
+        for dj in range(-m, m + 1):
+            E = np.where(np.roll(K, (di, dj), (0, 1)) == 0, np.minimum(E, step * math.hypot(di, dj)), E)
+    T, n = list(trees), 0
+    far = lambda L, x, y, r: all((x - q[0]) ** 2 + (y - q[1]) ** 2 > r * r for q in L)
+    lawn = [(i, j) for i, j in np.argwhere(K == 1)]
+    rnd.shuffle(lawn)
+    for i, j in lawn:                                        # small trees on the lawn, at the sides of the picture or far behind, never before the middle
+        x, y = eye[0] + (i - N) * step, eye[1] + (j - N) * step
+        d, a = math.hypot(x - eye[0], y - eye[1]), abs((math.atan2(y - eye[1], x - eye[0]) - a0 + math.pi) % (2 * math.pi) - math.pi) / half
+        if n < 16 and E[i, j] >= 2.8 and d > 16 and (a > .68 or d > 62 and not model) and far(T, x, y, 5.5) and far(people, x, y, 3):
+            out.append(("olive", x, y, Z[i, j], rnd.uniform(4.2, 6.2))); T.append((x, y)); n += 1
+    for i, j in lawn:
+        x, y = eye[0] + (i - N + rnd.uniform(-.5, .5)) * step, eye[1] + (j - N + rnd.uniform(-.5, .5)) * step
+        d, e = math.hypot(x - eye[0], y - eye[1]), E[i, j]
+        bed = .7 <= e < 2.7 and wave(x, y, .33) > -.45 or wave(x + 40, y, .21) > 1.05 or not far(T, x, y, 1.9)
+        if not bed or not far(people, x, y, 1.1):
+            continue
+        q, top = wave(x, y + 70, .55), min(.25 + .75 * e, .55 if d < 8 and eye[2] - Z[i, j] < 3 else 1.5)      # one kind per patch; low beside paths and before the camera
+        kind, lo, hi, per = ("reed", .75, 1.25, .9) if q > .85 else ("shrub", .6, 1.3, .55) if q > .25 else ("mound", .4, .65, 1.3) if q > -.35 else ("tall", .45, .8, 2.2) if q > -1 else ("blue", .3, .5, 3.0)
+        if top < lo + .05:
+            kind, lo, hi, per = ("mound", .32, .5, 1.3) if q > 0 else ("white", .2, .35, 3.0)
+        for _ in range(int(per + rnd.random())):
+            out.append((kind, x + rnd.uniform(-.3, .3), y + rnd.uniform(-.3, .3), Z[i, j], rnd.uniform(lo, max(lo + .05, min(hi, top)))))
+    n, green_ = 0, re.compile("SITE_(far_ground|far_lawn|lawn|ground)")
+    for _ in range(9000):                                    # between the houses behind: every crown clear of roofs and streets
+        d, a = 75 + 345 * rnd.random() ** .8, a0 + rnd.uniform(-1.08, 1.08) * half
+        x, y = eye[0] + d * math.cos(a), eye[1] + d * math.sin(a)
+        if n >= 650 or not far(T, x, y, 6):
+            continue
+        t = [under(x + u, y + v) for u, v in ((0, 0), (2.6, 0), (-2.6, 0), (0, 2.6), (0, -2.6))]
+        if all(q and green_.match(q[0]) for q in t) and max(q[1] for q in t) - min(q[1] for q in t) < 3.5:
+            out.append(("olive", x, y, min(q[1] for q in t), rnd.uniform(4.0, 7.5))); T.append((x, y)); n += 1
+    return out
 
 
 def meadow(P, eye, a0, place, fetch):
