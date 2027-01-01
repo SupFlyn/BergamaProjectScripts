@@ -79,7 +79,7 @@ SF, SM, DS = "HG_Leather_Sneakers_Female", "HG_Suede_Sneakers_Male", "HG_Suede_D
 P_ = {
     # long section first
     "job_farmer_pick": (("male", "Jack", 46, 178, (), "Short Combed", "grey", "Summer_Lawyer", "brick", "offwhite", "stone", BM, "olive", "HG_Walking", "stand"), "farmer", "pick", ("rolled",)),
-    "job_farmer_kneel": (("female", "Lisa", 39, 166, (), "Ponytail", "chestnut", "Weekend_Warrior", "slate", "offwhite", "denim", BF, "olive", "HG_Walking", "stand"), "farmer", "kneel", ("rolled", "gloves")),
+    "job_farmer_kneel": (("female", "Lisa", 39, 166, (), "Bun", "chestnut", "Weekend_Warrior", "slate", "offwhite", "denim", BF, "olive", "HG_Walking", "stand"), "farmer", "kneel", ("rolled", "gloves")),
     "job_farmer_reach": (("male", "Liam", 31, 182, (), "Short Side Part", "black", "Summer_Lawyer", "greygreen", "sand", "denim", BM, "brown", "HG_Walking", "stand"), "farmer", "reach", ("rolled",)),
     "job_greenhouse_pick": (("female", "Maya", 29, 164, (), "Bun", "black", "Weekend_Warrior", "sand", "sand", "denim", BF, "greygreen", "HG_Walking", "stand"), "greenhouse worker", "pick", ("gloves", "apron_green")),
     "job_lab_pipette": (("female", "Nova", 33, 168, (), "Ponytail", "dark", "Lab Tech", "white", "slate", "char", SF, "offwhite", "HG_Walking", "stand"), "lab staff", "pipette", ("pipette",)),
@@ -470,13 +470,14 @@ def gear(key, parts, BN, skin, legs):
         c = (L + R_) / 2 + Vector((.03, -.02, -.005))
         n = Vector((0, .35, 1)).normalized(); u, v, _ = axes(n)
         if key in CAPTURED:                                 # the board lies on the open left hand
-            w = BN["hand.L"][0]
-            q = -(BN["f_index.01.L"][0] - w).cross(BN["f_pinky.01.L"][0] - w).normalized()
-            if q.z > .3:
-                n = (q + Vector((0, .2, .6))).normalized(); u, v, _ = axes(n); c = BN["f_middle.01.L"][0] + Vector((-.03, .01, 0)) + n * .024
+            F = board_frame(lambda b: BN[b][0], lambda b: BN[b][1])
+            if F:
+                c, n = F; u, v, _ = axes(n)
             else:
                 log("FLAG", key, "the left hand does not lie open below the clipboard")
         out.append(body("clipboard", *box(c, u * .11, v * .155, n * .003), "6B4A33", .6)); out.append(body("paper", *box(c + n * .004, u * .1, v * .14, n * .0012), "F2F0EA", .8))
+        h, e = (BN["f_index.03.R"][1] + BN["thumb.03.R"][1]) / 2, Vector((-.25, .55, .80)).normalized()
+        out.append(body("pen", *stick(h + e * .10, h - e * .030, .0042, 10, .0012), "1E2A3A", .35))
     if "pipette" in G:
         t = R_ + Vector((0, 0, -.055))
         out.append(body("pipette", *join(stick(t + Vector((0, 0, .11)), t, .011), stick(t, t + Vector((.005, -.01, -.13)), .006, 8, .0015)), "5C7A86", .4))
