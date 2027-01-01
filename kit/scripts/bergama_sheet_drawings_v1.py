@@ -94,6 +94,7 @@ def recolour(doc, style, box, names, only=None, skip=None):
         if any(s.endswith(b"BT") or s == b"BT" for s in b): return                     # words of the Archicad file: step numbers, appliance letters
         if lay is None:
             if PENS:                                                                   # frame, level lines and scale bar of the Archicad sheet; its floor fills stay
+                if sum(1 for s in b if num.match(s)) > 15 and any(s in (b"f", b"f*") for s in b): out.extend(b); return     # cut ground: white cover and its edge
                 col = next((s for s in b if s.endswith(b" rg")), None); c = tuple(float(a) for a in col.split()[:3]) if col else (0, 0, 0)
                 if max(c) - min(c) < .1 or max(c) < .7: return
                 out.extend(b"%.3f %.3f %.3f rg" % to(c, 1 if hx(c) == "EBC8A8" else .62) if s is col else s for s in b); return
@@ -261,7 +262,7 @@ def foot(p, K, W, H):
 def main():
     want = (arg("--only") or ",".join(J["drawings"])).split(",")
     for key in want:
-        K = J["drawings"][key]; q = POS[K["file"]]["points"]; ax = K["axis"]                 # ax: which model coordinate runs along the paper, its sign
+        K = J["drawings"][key]; q = POS[K["file"] if K["file"] in POS else K["file"].replace("_r2", "")]["points"]; ax = K["axis"]                 # ax: which model coordinate runs along the paper, its sign
         kx = ax[1] * 5.0; ox = q[0]["page_mm"][0] - kx * val(q[0], ax[0])
         ky = 5.0; oy = q[0]["page_mm"][1] - ky * val(q[0], "y" if K["kind"] == "plan" else "z")
         for e in q[1:]:

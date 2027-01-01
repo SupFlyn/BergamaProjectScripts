@@ -137,6 +137,8 @@ class Site:
         s.on = lambda q: (np.asarray(q, float)[..., :2] - s.o) * s.k
         s.pt = lambda q: s.on(plan(np.array([q[1:]]))[0]) if q[0] == "m" else s.on(q)
         s.mm = lambda g: unary_union([Polygon(s.on(np.array(q.exterior.coords)), [s.on(np.array(c.coords)) for c in q.interiors]).buffer(0) for q in parts(g)])
+        # a plot: ["m", x0, y0, x1, y1] in metres of the building, or [layer, y from, y to, x from, x to] out of the masterplan
+        s.plot = lambda n: [Polygon(s.on(plan(np.array(box(*n[1:]).exterior.coords))))] if n[0] == "m" else [s.mm(g.buffer(.8)).buffer(0) for g in s.S.get(n[0], []) if n[1] <= g.centroid.y < n[2] and n[3] <= g.centroid.x < n[4]]
         s.U = lambda *n: s.mm(unary_union([g.buffer(0) for l in n for g in s.S.get(l, [])]))
         f = lambda f: [Polygon(s.on(plan(np.array(Polygon(d["rings"][0]).exterior.coords)))) for d in s.D["decks"] if d["floor"] == f] + [Polygon(s.on(plan(np.array(box(*q["rect"]).exterior.coords)))) for q in s.D["rooms"] if q["floor"] == f]
         s.floor = [unary_union(f(i)).buffer(.9, join_style=2).buffer(-.6, join_style=2) for i in (0, 1)]
@@ -196,7 +198,7 @@ def interaction(key, out):
     wash(unary_union([g.buffer(.3) for g in steps]), C_["deck"])
     for L, c in O.get("plots", []):
         for n in L:
-            wash(unary_union([s.mm(g.buffer(.8)).buffer(0) for g in s.S.get(n[0], []) if n[1] <= g.centroid.y < n[2] and n[3] <= g.centroid.x < n[4]]).intersection(s.land), C_[c])
+            wash(unary_union(s.plot(n)).intersection(s.land), C_[c])
     words = []
     for w in O["words"]:
         x, y = s.on(w[1])
@@ -222,7 +224,7 @@ def interaction(key, out):
     # trees: round dabs of paint where the masterplan has crowns
     A, ck, co = s.S["crowns"]
     free = s.lawn.buffer(-2.0).difference(unary_union([sign.buffer(1.5), deck, s.house.buffer(5)] + [Polygon(t).buffer(1.5) for c in s.canopy for t in c]))
-    plots = [s.mm(g).buffer(3) for L, _c in O.get("plots", []) for n in L for g in s.S.get(n[0], [])]
+    plots = [s.mm(g).buffer(3) for L, _c in O.get("plots", []) for n in L for g in s.S.get(n[0], [])] + [g.buffer(3) for L, _c in O.get("plots", []) for n in L if n[0] == "m" for g in s.plot(n)]
     free = free.difference(unary_union(plots)) if plots else free
     way = unary_union([LineString([s.pt(v) for v in P]).buffer(4) for P in O["links"]])
     free = free.difference(way)
@@ -266,6 +268,13 @@ def interaction(key, out):
         p.path(edge(g.exterior.coords, .15), brown, .4)
     for L, c in O.get("plots", []):
         for n in L:
+            if n[0] == "m":                                          # field: outline and rows
+                v = s.plot(n)[0]; c_ = np.array(v.exterior.coords)[:4]; u = (c_[1] - c_[0], c_[3] - c_[0]); k = 0 if math.hypot(*u[0]) > math.hypot(*u[1]) else 1
+                p.path(edge(v.exterior.coords, .15), c1(C_[c + "_line"]), .4)
+                m = max(2, round(math.hypot(*u[1 - k]) / 2.6))
+                for i in range(1, m):
+                    a_ = c_[0] + u[1 - k] * i / m; p.path(edge([a_ + u[k] * .06, a_ + u[k] * .94], .12), c1(C_[c + "_line"]), .2)
+                continue
             for g in s.S.get(n[0], []):
                 if n[1] <= g.centroid.y < n[2] and n[3] <= g.centroid.x < n[4]:
                     for v in parts(s.mm(g)):
