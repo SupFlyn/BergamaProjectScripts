@@ -266,13 +266,6 @@ if DECK:
     flat.append((v.copy(), t)); v[:, 2] = deck_z(p_[:, 1]) - DEEP
     V["pavers"].append(v); T["pavers"].append(t + NV["pavers"]); NV["pavers"] += len(v)
     print("paving up to the timber deck: %.1f m2, %.1f m from north to south" % (g.area, g.bounds[3] - g.bounds[1]))
-if WHOLE and VIEWS[KEY]["place"] == "begum":                  # paving where her west block stood until it moved 3 m west, and along the south-east block: in the site file since 34, after its export
-    for w in json.load(open(F + "rebuild_guide_2026-12-25/site34/SITE_34_gap.json"))["covers"]:
-        v = world(w["outline"]); t = np.array(tri(v, list(range(len(v))), []))
-        if np.cross(v[t[0][1]] - v[t[0][0]], v[t[0][2]] - v[t[0][0]])[2] < 0:
-            t = t[:, ::-1]
-        flat.append((v.copy(), t)); v[:, 2] -= DEEP
-        V["pavers"].append(v); T["pavers"].append(t + NV["pavers"]); NV["pavers"] += len(v); n["paving gaps closed"] += 1
 if WHOLE and not CTX:                                        # open places: the canopies of the model export (survey metres, minus 30300 / 31800)
     def bar(a, w, h, mat):                                   # beam or board given by its top axis, w wide, h high
         a = world(np.array(a) - (30300, 31800, 0)); f = a[1] - a[0]
