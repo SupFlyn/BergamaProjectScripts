@@ -186,7 +186,8 @@ def out_of(v, t):
 
 X0, Y0, X1, Y1 = frame.bounds
 n = collections.Counter()
-DECK = WHOLE and VIEWS[KEY]["place"] == "n3"                 # Aras 31 Dec on the bazaar canopy: "That connecting gray ground shouldnt happen and the railing over there aswell" = the paving runs up to the timber deck, over the top of the river wall; no railing where paving and deck are level (y over 41.37); beside the stair down it stays
+SITE = "site_ground_up34/geo_site_ground_up34.pkl.xz"      # newest site file, 2 Jan 2027; it has the paving up to the bazaar's deck itself
+DECK = WHOLE and "28c" in SITE and VIEWS[KEY]["place"] == "n3"                 # Aras 31 Dec on the bazaar canopy: "That connecting gray ground shouldnt happen and the railing over there aswell" = the paving runs up to the timber deck, over the top of the river wall; no railing where paving and deck are level (y over 41.37); beside the stair down it stays
 deck_z = lambda y: np.interp(y, [41.5, 51.45, 53.5], [-.054, -.021, -.007]) - .005      # level of the deck along its border, the paving 5 mm lower
 
 
@@ -204,7 +205,7 @@ if WHOLE and VIEWS[KEY]["model"]:
           "community_v14_outside": "building_context_2026-12-27/begum_v14_wide/export_3d/community_v14_outside.glb"}[VIEWS[KEY]["model"]]
     own = [v for name, v, w in glb(P + f_) if name.startswith("RAILING")]
     own = cKDTree(np.concatenate(own)) if own else []
-for e in pickle.load(lzma.open(F + ("site_ground_up28c/geo_site_ground_up28c.pkl.xz" if WHOLE else "site_ground_up27/geo_site_ground_up27.pkl.xz")))["el"]:
+for e in pickle.load(lzma.open(F + (SITE if WHOLE else "site_ground_up27/geo_site_ground_up27.pkl.xz")))["el"]:
     if WHOLE and e["type"] == "Railing" and "hidden" not in e["layer"]:      # glass railings on the river walls, left out until 31 Dec; the export names no material, only a surface number
         for b in e["bodies"]:
             v = world([(q["x"], q["y"], q["z"]) for q in b["vertices"]]) if b["vertices"] else None
@@ -239,6 +240,19 @@ for e in pickle.load(lzma.open(F + ("site_ground_up28c/geo_site_ground_up28c.pkl
                 t = [(q, []) for q in t]
             add(e["mat"], *out_of(v, t)); n["site"] += 1
 
+if WHOLE and "34" in SITE:                                   # eight glass railings that the export does not hold: glass 16 mm, steel rail on top
+    for w in json.load(open(F + "rebuild_guide_2026-12-25/site34/RAILINGS_34.json"))["railings"]:
+        q_ = world(w["line"])
+        for a, b in zip(q_, q_[1:]):
+            if min(np.hypot(*(a[:2] - MID)), np.hypot(*(b[:2] - MID))) > NEAR or np.hypot(*(b - a)[:2]) < .01:
+                continue
+            o = np.array([a[1] - b[1], b[0] - a[0], 0]) / np.hypot(*(b - a)[:2])
+            for r_, half, lo, hi in (("glass", .008, 0, w["height"] - .04), ("canopy_steel", .025, w["height"] - .04, w["height"])):
+                v = np.array([e + i * o * half + (0, 0, h) for e in (a, b) for i, h in ((-1, lo), (1, lo), (1, hi), (-1, hi))])
+                t = np.array([(0, 2, 1), (0, 3, 2), (4, 5, 6), (4, 6, 7)] + [x for i in range(4) for x in ((i, (i + 1) % 4, (i + 1) % 4 + 4), (i, (i + 1) % 4 + 4, i + 4))])
+                V[r_].append(v); T[r_].append(t + NV[r_]); NV[r_] += 8
+            n["railing pieces from the list"] += 1
+
 if DECK:
     from shapely.ops import unary_union
     g = unary_union(strip_).buffer(.35, join_style="mitre").intersection(shapely.box(-21.8, 41.4, -13.2, 54)).difference(unary_union(deck_)).difference(unary_union(near_))
@@ -252,7 +266,7 @@ if DECK:
     flat.append((v.copy(), t)); v[:, 2] = deck_z(p_[:, 1]) - DEEP
     V["pavers"].append(v); T["pavers"].append(t + NV["pavers"]); NV["pavers"] += len(v)
     print("paving up to the timber deck: %.1f m2, %.1f m from north to south" % (g.area, g.bounds[3] - g.bounds[1]))
-if VIEWS.get(KEY, {}).get("model") == "community_v14_outside":      # the west block moved 3 m west after site 29: its old hole in the paving lies open under the deck; closed 1 cm below the paving around it until a newer site export
+if VIEWS.get(KEY, {}).get("model") == "community_v14_outside":      # the west block moved 3 m west after site 29: its old hole in the paving lies open under the deck; still open in site 34; closed 1 cm below the paving around it
     v = np.array([(.5, 4, -.06), (31.5, 4, -.06), (31.5, 22.6, -.06), (.5, 22.6, -.06)]); t = np.array([(0, 1, 2), (0, 2, 3)])
     flat.append((v.copy(), t)); v[:, 2] -= DEEP
     V["pavers"].append(v); T["pavers"].append(t + NV["pavers"]); NV["pavers"] += 4; n["old hole closed"] += 1
@@ -495,7 +509,20 @@ from scipy.spatial import cKDTree
 SP = [r for r in csv.DictReader(open(P + "ue5_renders_2026-12-24/TREES_BY_SPECIES_v38_survey.csv", encoding="utf-8-sig")) if r["species"] != "shrub"]
 KD = cKDTree([[float(r["E"]) - 30300, float(r["N"]) - 31800] for r in SP])
 L = []
-for o in json.load(open(F + "rebuild_guide_2026-12-25/smooth24/SITE_objects24b.json"))["objects"]:
+OBJ = json.load(open(F + "rebuild_guide_2026-12-25/smooth24/SITE_objects24b.json"))["objects"]
+if WHOLE and "34" in SITE:                                   # objects 24 -> 34: 50 moved or new size, one tree moved clear, five chairs and a table under Begum's stair out
+    G_ = F + "rebuild_guide_2026-12-25/"
+    a, b = json.load(open(G_ + "site33/OBJECTS_33_from29.json")), json.load(open(G_ + "site34/OBJECTS_34.json"))
+    OBJ = [o for o in OBJ if not any(q in o["id"] for q in b["delete_id_contains"])]; at, k = {o["id"]: o for o in OBJ}, 0
+    for q in a["step1_moves_30"] + a["step2_moves_33"] + b["moves"]:
+        o = at.get(q.get("id")) or next(o for o in OBJ if o["id"].startswith(q["id_starts"]))
+        if "shift" in q:
+            o["x"], o["y"], o["z"] = q["to"][0], q["to"][1], o["z"] + q["z_change"]
+        else:
+            o["x"], o["y"], o["z"] = q.get("to") or q["to_model"]
+        o["dim"] = q.get("size") or q["dim_after"]; k += 1
+    print("objects of site 34: %d changed, %d in all" % (k, len(OBJ)))
+for o in OBJ:
     p = world([(o["x"], o["y"], o["z"])])[0]
     if np.hypot(*(p[:2] - MID)) < (260 if KEY == "n6" else 420) and p[1] > SOUTH:
         d, j = KD.query((o["x"], o["y"]))
