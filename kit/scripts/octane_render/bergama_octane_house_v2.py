@@ -263,7 +263,7 @@ def guests(chairs):
             continue
         turn, h, z = chairs[k]
         low = .525 if key and key[0].startswith("job_caf_") else next((-c["lowest"] for c in cast if key and c["key"] == key[0]), None)      # .525: seat for which the hands of the cafe people meet a table of .75 m
-        if (V.get("study") or V.get("fit") and next((c.get("table") for c in cast if c["key"] == key[0]), None) is True) and low and not key[0].startswith("job_caf_"):
+        if (V.get("study") or V.get("fit") and key and next((c.get("table") for c in cast if c["key"] == key[0]), None) is True) and low and not key[0].startswith("job_caf_"):
             me = LIB.load(key[0])
             P = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", P)
             P, up, deg = flat_hands(P.reshape(-1, 3), Z0 + .75 - z - low)
