@@ -29,6 +29,7 @@ One runner renders job after job without Claude. Installed in `Bergama\Blender_O
 | `after`, `only_if`, `needs` | the job waits for another job / a json value (`newer_than` = a job, or a laptop time `2027-01-02 02:20`) / a file; jobs behind it go on meanwhile |
 | `octane: true` | the queue starts a fresh Octane server for the step and ends it; leave it out if the step starts its own |
 | `minutes`, `proof`, `ends_when`, `env` | time limit; new file the step must leave; file that means finished (for a Blender that stays open); environment values |
+| `try_later: [2, 4]` | in a step: these end codes mean "not now"; the job keeps its place and is tried again after 10 min, no try is counted |
 | `card: false` | needs no graphics card |
 | `results` | every pattern must fit both ways; new, not black, or the job counts as failed; pictures are copied to `pictures\<date>_<picture>_v<n>.png`, nothing is overwritten |
 | `scripts` | folder to copy into the job (default `Blender_Octane\blender\scripts`); the job runs its own copy. Scene files are NOT copied: give a new version a new file name |

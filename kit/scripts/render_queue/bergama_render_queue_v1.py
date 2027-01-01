@@ -156,6 +156,7 @@ def start_server():
 
 # ---------------------------------------------------------------- one job
 class NoServer(Exception): pass
+class Later(Exception): pass
 
 def fill(t, d): return t.replace("{scripts}", os.path.join(d, "scripts")).replace("{blender}", BLENDER).replace("{python}", PYTHON).replace("{B}", B)
 
@@ -177,6 +178,7 @@ def step(j, s, log):
                     if top > j.get("card_mb", MAX_MB): return f"card memory full ({top} MB)"
                 if fin and any(t0 - 2 <= os.path.getmtime(f) < time.time() - 15 for f in glob.glob(fill(fin, j["_dir"]))): closed = True; break
                 time.sleep(2)
+            if p.p.returncode in s.get("try_later", []): raise Later(f"code {p.p.returncode}")      # the step says "not now", e.g. card not free
             if not closed and p.p.returncode != 0: return f"ended with code {p.p.returncode}"
         finally: p.end()
         pr = s.get("proof")
@@ -228,6 +230,7 @@ def run_job(j):
 
 # ---------------------------------------------------------------- order
 def blocked(j, done, failed):
+    if j.get("not_before", 0) > time.time(): return "tried again at " + time.strftime("%H:%M", time.localtime(j["not_before"])) + f" ({j.get('problem', '')})"
     for a in j.get("after", []):
         if a not in done: return f"waits for {a}" + (", which FAILED" if a in failed else "")
     for c in j.get("only_if", []):
@@ -298,6 +301,7 @@ def main():
             try: why = run_job(j)
             except NoServer:            # not the fault of the picture: same place in the queue, no try counted
                 say("FLAG Octane server does not open its port"); server_again = time.time() + 600; move(j, "waiting"); continue
+            except Later as e: say(f"{j['picture']} later: {e}"); j["problem"] = str(e); j["not_before"] = time.time() + 600; save(j); move(j, "waiting"); continue
             except Exception as e: why = f"queue error {type(e).__name__}: {e}"; say(traceback.format_exc())
             j["ended"] = time.time(); mins = (j["ended"] - j["started"]) / 60
             if not why: save(j); move(j, "done"); say(f"DONE {j['picture']} v{j['version']}, {mins:.1f} min, way {j['way']}")
