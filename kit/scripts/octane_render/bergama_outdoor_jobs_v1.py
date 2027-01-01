@@ -23,7 +23,7 @@ def ways(view):
     return both
 
 
-J = [{"picture": v, "title": t, "rendered_before": True, "feedback": SAID, "only_if": WATER, "needs": ["{B}/Assets/cached/render_outdoor/outdoor_%s%s" % (v, e) for e in (".npz", "_water.npz", ".json")], "ways": ways(v), "results": [H + v + "_*_ooc*_pro.png"]} for v, t in PLACES]
+J = [{"picture": v, "title": t, "rendered_before": True, "feedback": SAID, "only_if": WATER, "needs": ["C:/Users/Administrator/Downloads/Bergama/Assets/cached/render_outdoor/outdoor_%s%s" % (v, e) for e in (".npz", "_water.npz", ".json")], "ways": ways(v), "results": [H + v + "_*_ooc*_pro.png"]} for v, t in PLACES]
 J += [{"picture": p, "title": t, "rendered_before": True, "feedback": SAID, "only_if": WATER, "results": [H + v + "_plantsnofoam_test.png"],
        "ways": [[{"run": ["{blender}", "--background", "--python", "{scripts}/bergama_new_plants_picture_v1.py", "--", v, "test"], "octane": True, "minutes": 40, "proof": H + v + "_plantsnofoam_test_sun.npy"},
                  {"run": ["{python}", "{scripts}/bergama_house_tone_v1.py", v, "plantsnofoam_test"], "minutes": 5, "card": False, "proof": H + v + "_plantsnofoam_test.png"}]]} for v, p, t in RIVER]
