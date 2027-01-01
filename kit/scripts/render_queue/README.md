@@ -26,7 +26,7 @@ One runner renders job after job without Claude. Installed in `Bergama\Blender_O
 | `picture` | one fixed plain name per view for ever, no version in it; the queue counts versions |
 | `rendered_before`, `feedback` | true needs the id + exact words of Aras; the same feedback is accepted once. His order to render again (new water in every render) counts as feedback |
 | `kind: "calculation"` | no picture (water); may run again without feedback |
-| `after`, `only_if`, `needs` | the job waits for another job / a json value (`newer_than` = a job, or a laptop time `2027-01-02 02:20`) / a file; jobs behind it go on meanwhile |
+| `after`, `only_if`, `needs` | the job waits for another job / a json value (`newer_than` = a job, or a laptop time `2027-01-02 02:20`; `older_than` = a laptop time, for a safety net job that runs only if the file was not renewed) / a file; jobs behind it go on meanwhile |
 | `octane: true` | the queue starts a fresh Octane server for the step and ends it; leave it out if the step starts its own |
 | `minutes`, `proof`, `ends_when`, `env` | time limit; new file the step must leave; file that means finished (for a Blender that stays open); environment values |
 | `try_later: [2, 4]` | in a step: these end codes mean "not now"; the job keeps its place and is tried again after 10 min, no try is counted |
