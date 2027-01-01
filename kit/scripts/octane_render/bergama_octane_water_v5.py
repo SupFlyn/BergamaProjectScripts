@@ -54,6 +54,7 @@ RECIPE.update(boulders=0.0, boulder=(.45, 1.10), swell=0.0, cloud=16, uneven=Fal
 RECIPE.update(scatter=RP.WATER["scatter"], swallow=RP.WATER["swallow"], deep=.30, lift=(.62, .64, .56), pebbles=(70, 150), cobbles=(7.0, 20.0), size=(.05, .16, .18, .50), boulders=.45, wind=.8, calm=.05, swell=.03, cloud=7, uneven=True)      # Aras 31 Dec 16:26 on calc_9: "Those look like older water".  Clear water of the river picture he praised: 4 times less scattered light, half the density, a bright bed of gravel, stones and big mossy stones to the far edge, long soft waves in place of even ripples, clouds with edges in the mirror
 RECIPE.update(mix=None, blue=.35)                           # mix: our own long waves + this share of the calculated ones (None = calculated ones alone when they are there);  blue: share of the sky's colour in the mirror
 RECIPE.update(mix=.15, wind=.40, calm=.10, swell=.010, speed=.50, pebbles=(25, 150), cobbles=(3.0, 20.0), boulders=.15, tones=.45)      # Aras 1 Jan 21:08 on the sheet of 13: "these waters are too dense for this big pictures", on our long waves "even calmer than this", "make it match with our outdoor renders however make it more calmer".  Colour, index and sky stay those of the outdoor river;  tones: share of the contrast between the stones that stays
+RECIPE.update(clouds=True)                                  # the shared sky with more contrast in the clouds, mirror only
 RECIPE.update(dense=0.0)                                    # more plants on soil and bank (share of those that are there), more rushes, dry stones and rocks (Aras 31 Dec 17:33: "make the scenes more detailed")
 RECIPE.update(rounded=True, earth=(.45, .43, .46))          # the bank of 27 Dec that Aras called good: rounded boulders, dark brown soil (factor on the sandy ground picture; None = off)
 RECIPE.update(json.loads(os.environ.get("BGA_WATER", "{}")))
@@ -610,6 +611,8 @@ def photo_sky():
     soft = np.stack([blur(np.minimum(a[..., c], 6 if RECIPE["cloud"] > 10 else 10).astype(np.float32), RECIPE["cloud"]) for c in range(3)], -1)      # clouds without hard edges (6 degrees): with sharp ones every ripple showed a white scratch
     a = np.where((y > 20)[..., None], a, soft)              # the sun stays a point: glints
     a = y_grey(a, RECIPE["blue"])                                      # the blue of the sky made the water bluer than the colour Aras chose (test of 29 Dec)
+    if RECIPE["clouds"]:
+        a = RP.mirror_sky(a)                                # Aras 1 Jan: "Stronger clouds in the mirror", one function for all renders
     a = np.where(el[:, None, None] < 0, np.array([.30, .33, .33]), a)
     log("sky photo in the mirror: middle 2.6, lightest %.0f" % (a @ np.array([.2126, .7152, .0722])).max())
     return picture("sky", a.astype(np.float32))
