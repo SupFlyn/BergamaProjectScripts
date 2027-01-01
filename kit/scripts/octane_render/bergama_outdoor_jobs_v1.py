@@ -1,0 +1,33 @@
+"""Bergama: writes the jobs of the outdoor views for the render queue (bergama_render_queue_v1.py), one file per picture.
+python bergama_outdoor_jobs_v1.py <folder for the job files> [plants]          plants = the converted tamarisk and rockrose
+Every river view waits for a shared water calculated after WATER_SINCE; each job is complete: two strips, join, tone; second way = the plain scene in one piece."""
+import json, os, sys
+OUT, PLANTS = sys.argv[1], ["plants"] if "plants" in sys.argv[2:] else []
+H, WATER_SINCE = "{B}/Assets/output/bergama_octane/house/", "2027-01-02 02:10"
+SAID = {"id": "cmsg_01UhoHVw9RenM2RBg8pCTn4qBezk5zetVhJwcQphLpYsCV", "text": "no in every render please"}      # Aras, 1 Jan 22:56 UTC: the new water in every render
+WATER = [{"file": "D:/Bergama/cached/water_pair/result/pro_water.json", "key": "use", "is": True, "newer_than": WATER_SINCE}]
+PLACES = [("heritage_steps", "Heritage steps"), ("bazaar_walk", "Bazaar, river walk"), ("heritage_quay", "Heritage quay"), ("heritage_canopy", "Heritage canopy"), ("bazaar_canopy", "Bazaar, under the canopy"), ("archaeology_canopy", "Archaeology, canopy"), ("archaeology_square", "Archaeology, square")]
+RIVER = [("river_test", "river_day", "River, normal day"), ("river_evening", "river_evening", "River, evening"), ("river_evening_high", "river_evening_high", "River, evening, high water")]
+
+
+def ways(view):
+    both = []
+    for words, parts in ((["720p", "full", "ooc", "pro"] + PLANTS, ("1of2", "2of2")), (["720p", "ooc", "pro"], ("",))):
+        tag = "_".join(sorted(words)); way = []
+        for p in parts:
+            way.append({"run": ["{blender}", "--background", "--python", "{scripts}/bergama_octane_outdoor_v1.py", "--", view, "test"] + words + [q for q in (p,) if q], "octane": True, "minutes": 25, "proof": H + "%s_test_%s%s_sun.npy" % (view, tag, "_" + p if p else "")})
+        if parts[0]:
+            way.append({"run": ["{python}", "{scripts}/bergama_join_halves_v1.py", view, "test"] + words, "minutes": 5, "card": False, "proof": H + "%s_joined_%s_sun.npy" % (view, tag)})
+        way.append({"run": ["{python}", "{scripts}/bergama_house_tone_v1.py", view, ("joined_" if parts[0] else "test_") + tag], "minutes": 5, "card": False, "proof": H + "%s_%s_%s.png" % (view, "joined" if parts[0] else "test", tag)})
+        both.append(way)
+    return both
+
+
+J = [{"picture": v, "title": t, "rendered_before": True, "feedback": SAID, "only_if": WATER, "needs": ["{B}/Assets/cached/render_outdoor/outdoor_%s%s" % (v, e) for e in (".npz", "_water.npz", ".json")], "ways": ways(v), "results": [H + v + "_*_ooc*_pro.png"]} for v, t in PLACES]
+J += [{"picture": p, "title": t, "rendered_before": True, "feedback": SAID, "only_if": WATER, "results": [H + v + "_plantsnofoam_test.png"],
+       "ways": [[{"run": ["{blender}", "--background", "--python", "{scripts}/bergama_new_plants_picture_v1.py", "--", v, "test"], "octane": True, "minutes": 40, "proof": H + v + "_plantsnofoam_test_sun.npy"},
+                 {"run": ["{python}", "{scripts}/bergama_house_tone_v1.py", v, "plantsnofoam_test"], "minutes": 5, "card": False, "proof": H + v + "_plantsnofoam_test.png"}]]} for v, p, t in RIVER]
+os.makedirs(OUT, exist_ok=True)
+for i, j in enumerate(J):
+    json.dump(j, open(os.path.join(OUT, "%02d_%s.json" % (i + 1, j["picture"])), "w"), indent=1)
+print(len(J), "jobs in", OUT)
