@@ -140,6 +140,7 @@ def around():
     """ground, canopy, seats, old town of the pack; pavers near the camera are single blocks"""
     Z, n = np.load(os.path.join(PACK, "outdoor_%s.npz" % V["pack"])), 0
     w = os.path.join(PACK, "outdoor_%s_water.npz" % V["pack"])
+    deck = os.path.join(PACK, "outdoor_%s_deck.npz" % V["pack"])
     for k in sorted({q[:-3] for q in Z.files if q.endswith("__v")} | ({"water"} if os.path.isfile(w) else set())):
         v, t = (Z[k + "__v"], Z[k + "__t"]) if k + "__v" in Z.files else (None, None)
         if k == "water":
@@ -150,6 +151,8 @@ def around():
                 log("water sheet: %d faces, flow %s" % (len(t), w["flow"].round(2).tolist()))
             else:
                 log("FLAG older water: %s missing" % w)
+        if k == "timber" and os.path.isfile(deck):
+            t = np.delete(t, np.load(deck)["cut"], 0)
         me = bpy.data.meshes.new("SITE_" + k)
         me.vertices.add(len(v)); me.vertices.foreach_set("co", v.ravel())
         me.loops.add(t.size); me.loops.foreach_set("vertex_index", t.ravel())
@@ -183,6 +186,26 @@ def around():
             dress(o, role)
             if role in ("canopy_wood", "timber"):            # grain along every beam and board
                 lay(me, LT.ORBX[role][1], "piece")
+    if os.path.isfile(deck):                                 # wooden decks as separate boards (bergama_deck_boards_v1.py), oak in three tones, dark joints
+        D, (gsg, _w), (tone, _f) = np.load(deck), LT.ORBX["stones__deck"], LT.GOAL["stones__deck"]
+        for k, f in (("b0", 1.0), ("b1", .84), ("b2", 1.13), ("gap", 0)):
+            if k + "__v" not in D.files:
+                continue
+            v, t = D[k + "__v"], D[k + "__t"]
+            me = bpy.data.meshes.new("SITE_deck_gap" if k == "gap" else "SITE_timber_" + k)
+            me.vertices.add(len(v)); me.vertices.foreach_set("co", v.ravel())
+            me.loops.add(t.size); me.loops.foreach_set("vertex_index", t.ravel())
+            me.polygons.add(len(t)); me.polygons.foreach_set("loop_start", np.arange(0, t.size, 3, dtype=np.int32))
+            me.update(calc_edges=True)
+            me.attributes.new("sharp_face", "BOOLEAN", "FACE").data.foreach_set("value", np.ones(len(t), bool))
+            bpy.context.scene.collection.objects.link(bpy.data.objects.new(me.name, me))
+            if k == "gap":
+                me.materials.append(BL["plain"]("deck_gap", srgb_lin("3A332C"), .9)); continue
+            me.materials.append(OX.orbx_load(os.path.join(KIT_DIR, "gsg", gsg), None, 1, lift=0.0, edit=(tone, f), log=log))
+            me.uv_layers.new(name="lay").data.foreach_set("uv", D[k + "__u"][t.ravel()].ravel()); n += len(t)
+        log("wooden deck: separate boards, %d flat triangles replaced" % len(D["cut"]))
+    else:
+        log("wooden deck: no board file, flat")
     log("surroundings: %d triangles in %d surfaces" % (n, len(Z.files) // 2))
 
 
@@ -255,7 +278,7 @@ def ground_at(x, y, z=60.0, only="SITE_"):
         hit, p, nz, _i, o, _m = sc.ray_cast(dg, Vector((x, y, z)), Vector((0, 0, -1)), distance=200)
         if not hit:
             return None
-        if o.name.startswith(only) and not re.search("canopy|glass|seat|far_house|far_roof|far_grav", o.name) and nz.z > .3:
+        if o.name.startswith(only) and not re.search("canopy|glass|seat|deck_gap|far_house|far_roof|far_grav", o.name) and nz.z > .3:
             return p.z
         z = p.z - .003
     return None
