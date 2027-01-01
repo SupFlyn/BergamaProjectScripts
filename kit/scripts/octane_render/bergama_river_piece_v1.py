@@ -487,6 +487,7 @@ def wind_relief(shape=None, d=DX, to=WIND, seed=20):
     pro = pro_relief(own.shape, d, to - WIND)
     if pro is None:
         return own
+    pro = pro * gust                                         # true height where the water is lively, a tenth in calm places: laid evenly over 24 m it looked like a fabric (edge block 1, 31 Dec)
     steep = lambda q: sum(float((g * g).mean()) for g in np.gradient(q, d))
     return (pro + math.sqrt(max(0.0, 1 - steep(pro) / max(steep(own), 1e-12))) * own).astype(np.float32)      # our wind waves only fill up what the calculated ones lack in steepness, else the water looks pale
 
