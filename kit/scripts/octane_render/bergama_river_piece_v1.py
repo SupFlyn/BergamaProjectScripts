@@ -483,13 +483,15 @@ def pro_relief(shape, d, to):
 def wind_relief(shape=None, d=DX, to=WIND, seed=20):
     """light wind on the water, height in metres: waves of one direction in gusts, smooth water between"""
     gust = min(.10 * WINDY ** 2, .5) + .90 * sst(-.25, 1.25, noise(seed + 3, 2.4, shape, d, 1.6) + .35 * noise(seed + 7, .7, shape, d, 1.6))
-    own = WINDY * (.060 * waves(seed, .075, .32, to, shape=shape, d=d) * gust + .014 * waves(seed + 2, .45, 1.3, to, focus=1.5, shape=shape, d=d))
-    pro = pro_relief(own.shape, d, to - WIND)
+    short, long_ = WINDY * .060 * waves(seed, .075, .32, to, shape=shape, d=d) * gust, WINDY * .014 * waves(seed + 2, .45, 1.3, to, focus=1.5, shape=shape, d=d)
+    pro = pro_relief(short.shape, d, to - WIND)
     if pro is None:
-        return own
+        return short + long_
     pro = pro * gust                                         # true height where the water is lively, a tenth in calm places: laid evenly over 24 m it looked like a fabric (edge block 1, 31 Dec)
     steep = lambda q: sum(float((g * g).mean()) for g in np.gradient(q, d))
-    return (pro + math.sqrt(max(0.0, 1 - steep(pro) / max(steep(own), 1e-12))) * own).astype(np.float32)      # our wind waves only fill up what the calculated ones lack in steepness, else the water looks pale
+    k = math.sqrt(max(0.0, 1 - steep(pro) / max(steep(short), 1e-12)))      # our short waves only fill up what the calculated ones lack in steepness, else the water looks pale; our long waves always stay, wide views live from them
+    print("water: cell %.3f m, steepness calculated %.3f, our short waves %.3f x %.2f, long %.3f" % (d, math.sqrt(steep(pro)), math.sqrt(steep(short)), k, math.sqrt(steep(long_))))
+    return (pro + k * short + long_).astype(np.float32)
 
 
 def open_water(shape, d, flow=(1.0, 0.0), solid=None, speed=None, mean=.80, seed=20):
