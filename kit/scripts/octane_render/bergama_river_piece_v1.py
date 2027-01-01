@@ -519,8 +519,8 @@ def open_water(shape, d, flow=(1.0, 0.0), solid=None, speed=None, mean=.80, seed
     return e.astype(np.float32)
 
 
-def river_sheet(lev, at, flow, aim, most=110000):
-    """open_water() as a mesh for a place of the site file.  lev: level per square (nan = no water), at: middle x, y and size of a square;  aim: direction of the camera, radians.  Squares a third as large near the camera, inside the picture (at most 9 x `most`) -> (points, faces of four)"""
+def river_sheet(lev, at, flow, aim, most=110000, wide=None):
+    """open_water() as a mesh for a place of the site file.  lev: level per square (nan = no water), at: middle x, y and size of a square;  aim: direction of the camera, radians.  Squares a third as large near the camera, inside the picture (at most 9 x `most`);  wide: level further away in squares of 30 cm, or None -> (points, faces of four)"""
     M, (cx, cy, D) = len(lev), at
     d, N = D / 3, 3 * M + 1
     wave = open_water((N, N), d, flow=tuple(flow))
@@ -541,6 +541,16 @@ def river_sheet(lev, at, flow, aim, most=110000):
         use, f = np.unique(np.stack([q, q + 1 * step, q + step * N + step, q + step * N], 1), return_inverse=True); f = f.reshape(-1, 4)
         h = np.zeros(len(use), np.float32); h[f.ravel()] = np.repeat(z, 4)
         V.append(np.stack([cx + (use % N - N / 2 + .5) * d, cy + (use // N - N / 2 + .5) * d, h + w.ravel()[use]], 1)); F.append(f + n); n += len(use)
+    if wide is not None:                                     # beyond the field: longer waves only, as steep as near by
+        M, D = len(wide), .3
+        y, x = np.mgrid[0:M, 0:M]; x, y = (x + .5 - M / 2) * D, (y + .5 - M / 2) * D
+        j, i = np.nonzero(~np.isnan(wide) & (np.hypot(x, y) > len(lev) * at[2] / 2 - .3) & (np.abs((np.arctan2(y, x) - aim + math.pi) % (2 * math.pi) - math.pi) < 1.2))
+        if len(j):
+            w = .045 * WINDY * waves(seed=31, lo=.75, hi=3.0, to=math.degrees(math.atan2(flow[1], flow[0])) + WIND, focus=1.5, shape=(M + 1, M + 1), d=D)
+            q = j * (M + 1) + i
+            use, f = np.unique(np.stack([q, q + 1, q + M + 2, q + M + 1], 1), return_inverse=True); f = f.reshape(-1, 4)
+            h = np.zeros(len(use), np.float32); h[f.ravel()] = np.repeat(wide[j, i], 4)
+            V.append(np.stack([cx + (use % (M + 1) - M / 2) * D, cy + (use // (M + 1) - M / 2) * D, h + w.ravel()[use]], 1)); F.append(f + n)
     return np.concatenate(V).astype(np.float32), np.concatenate(F).astype(np.int32)
 
 
