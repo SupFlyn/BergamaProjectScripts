@@ -1,5 +1,5 @@
 {
- "what": "Research + Education Centre (N6) sections A-A, B-B in the style of W: coordinates of Guideline_N6_v26.glb (Archicad file minus 7, -30); section x of B-B = minus y. Lines as in building_sections_n6.json, A-A 0.3 m south, B-B looks east to the windows",
+ "what": "Research + Education Centre (N6) sections A-A, B-B in the style of W: coordinates of Guideline_N6_v18.glb (Archicad file minus 7, -30); section x of B-B = minus y. Lines as in building_sections_n6.json, A-A 0.3 m south, B-B looks east to the windows",
  "scale": 200,
  "sections": [
   {
@@ -41,19 +41,19 @@
     {
      "x": 2,
      "z": 0,
-     "who": "stand_f03_90",
+     "who": "look_f_90",
      "flip": false
     },
     {
      "x": 3,
      "z": 0,
-     "who": "stand_m02_90",
+     "who": "look_m_90",
      "flip": true
     },
     {
      "x": 17,
      "z": 0,
-     "who": "stand_m01_40",
+     "who": "photo_m_90",
      "flip": false
     },
     {
@@ -89,25 +89,25 @@
     {
      "x": 70,
      "z": 0,
-     "who": "stand_m02_40",
+     "who": "office_present_m_90",
      "flip": true
     },
     {
      "x": 84,
      "z": 0,
-     "who": "stand_f01_40",
+     "who": "office_present_f_90",
      "flip": true
     },
     {
      "x": 97,
      "z": 0,
-     "who": "stand_m01_90",
+     "who": "work_note_m_90",
      "flip": false
     },
     {
      "x": 102.6,
      "z": 0,
-     "who": "stand_m02_90",
+     "who": "work_pipette_f_90",
      "flip": false
     },
     {
@@ -125,49 +125,49 @@
     {
      "x": 4,
      "z": 3.5,
-     "who": "stand_f01_90",
+     "who": "coffee_stand_f_90",
      "flip": false
     },
     {
      "x": 4.8,
      "z": 3.5,
-     "who": "stand_m02_90",
+     "who": "coffee_stand_m_90",
      "flip": true
     },
     {
      "x": 13.5,
      "z": 3.5,
-     "who": "stand_m01_90",
+     "who": "cook_pan_f_90",
      "flip": false
     },
     {
      "x": 17,
      "z": 3.5,
-     "who": "walk_f01_90",
+     "who": "serve_f_90",
      "flip": false
     },
     {
      "x": 35,
      "z": 3.5,
-     "who": "walk_m01_90",
+     "who": "office_walk_f_90",
      "flip": true
     },
     {
      "x": 84,
      "z": 3.5,
-     "who": "stand_f01_40",
+     "who": "stretch_f_90",
      "flip": false
     },
     {
      "x": 97,
      "z": 3.5,
-     "who": "walk_m02_90",
+     "who": "work_crate_m_90",
      "flip": false
     },
     {
      "x": 108,
      "z": 3.5,
-     "who": "stand_f03_90",
+     "who": "office_paper_f_90",
      "flip": true
     },
     {
@@ -179,7 +179,7 @@
     {
      "x": 77.7,
      "z": 0,
-     "who": "chair_f02_90",
+     "who": "listen_f_90",
      "flip": false
     },
     {
@@ -197,50 +197,86 @@
     {
      "x": 81.5,
      "z": 0,
-     "who": "chair_m03_90",
+     "who": "listen_m_90",
      "flip": false
     },
     {
      "x": 10.0,
      "z": 3.5,
-     "who": "table_f03_90",
+     "who": "coffee_sit_f_90",
      "flip": false
     },
     {
      "x": 11.2,
      "z": 3.5,
-     "who": "table_m02_90",
+     "who": "coffee_sit_m_90",
      "flip": true
     },
     {
      "x": 63.2,
      "z": 3.5,
-     "who": "stand_f03_90",
+     "who": "office_present_f_90",
      "flip": false
     },
     {
      "x": 65.42,
      "z": 3.5,
-     "who": "table_f05_90",
+     "who": "office_write_f_90",
      "flip": true
     },
     {
      "x": 66.77,
      "z": 3.5,
-     "who": "table_m03_90",
+     "who": "office_write_m_90",
      "flip": true
     },
     {
      "x": 69.47,
      "z": 3.5,
-     "who": "table_f06_90",
+     "who": "office_laptop_f_90",
      "flip": true
     },
     {
      "x": 78.6,
      "z": 3.5,
-     "who": "stand_m01_90",
+     "who": "office_present_m_90",
      "flip": true
+    },
+    {
+     "x": 64.6,
+     "z": 0.0,
+     "flip": false,
+     "who": "farm_plant_m_90"
+    },
+    {
+     "x": 66.9,
+     "z": 0.0,
+     "flip": false,
+     "who": "work_tray_f_90"
+    },
+    {
+     "x": 94.6,
+     "z": 0.0,
+     "flip": false,
+     "who": "work_bench_f_90"
+    },
+    {
+     "x": 106.1,
+     "z": 0.0,
+     "flip": true,
+     "who": "work_rack_m_90"
+    },
+    {
+     "x": 21.2,
+     "z": 3.5,
+     "flip": true,
+     "who": "read_stand_f_90"
+    },
+    {
+     "x": 85.6,
+     "z": 3.5,
+     "flip": true,
+     "who": "stretch_m_90"
     }
    ],
    "z": [
@@ -296,153 +332,245 @@
    "people": [
     {
      "x": -56,
-     "z": 0,
      "who": "walk_f02_90",
      "flip": false
     },
     {
      "x": -55.1,
-     "z": 0,
      "who": "child_walk_f01_90",
      "flip": false
     },
     {
-     "x": -44,
-     "z": 0,
-     "who": "stand_f03_90",
-     "flip": false
-    },
-    {
-     "x": -28.5,
-     "z": 0,
-     "who": "stand_m02_90",
-     "flip": false
-    },
-    {
-     "x": -22.5,
-     "z": 0,
-     "who": "stand_f01_90",
-     "flip": false
-    },
-    {
-     "x": -16.5,
-     "z": 0,
-     "who": "walk_m04_90",
-     "flip": true
-    },
-    {
-     "x": -9,
-     "z": 0,
-     "who": "stand_f03_90",
-     "flip": false
-    },
-    {
-     "x": -2.2,
-     "z": 0,
-     "who": "stand_m02_40",
-     "flip": true
-    },
-    {
-     "x": -43.5,
-     "z": 3.5,
-     "who": "stand_m01_40",
-     "flip": false
-    },
-    {
-     "x": -32,
-     "z": 3.5,
-     "who": "stand_m02_90",
-     "flip": false
-    },
-    {
-     "x": -26.5,
-     "z": 3.5,
-     "who": "stand_f03_90",
-     "flip": false
-    },
-    {
-     "x": -18.5,
-     "z": 3.5,
-     "who": "walk_f01_90",
-     "flip": false
-    },
-    {
-     "x": -10.5,
-     "z": 3.5,
-     "who": "stand_f01_90",
-     "flip": false
-    },
-    {
-     "x": -9.7,
-     "z": 3.5,
-     "who": "stand_m02_90",
-     "flip": true
-    },
-    {
      "x": 4,
-     "z": 0,
      "who": "walk_m01_90",
      "flip": true
     },
     {
      "x": 5,
-     "z": 0,
      "who": "walk_f01_90",
      "flip": true
     },
     {
-     "x": -35.77,
-     "z": 3.5,
-     "who": "table_f02_90",
-     "flip": false
+     "x": -44.3,
+     "who": "work_sink_f_90",
+     "flip": true,
+     "z": 0
     },
     {
-     "x": -33.73,
-     "z": 3.5,
-     "who": "table_m04_90",
-     "flip": true
+     "x": -43.2,
+     "who": "work_pipette_f_90",
+     "flip": false,
+     "z": 0
     },
     {
-     "x": -38.7,
-     "z": 3.5,
-     "who": "table_m01_90",
-     "flip": false
+     "x": -40.96,
+     "who": "work_microscope_m_90",
+     "flip": true,
+     "z": 0.13
     },
     {
-     "x": -24.9,
-     "z": 3.5,
-     "who": "table_f04_90",
-     "flip": false
+     "x": -37.6,
+     "who": "work_bench_m_90",
+     "flip": true,
+     "z": 0
     },
     {
-     "x": -23.1,
-     "z": 3.5,
-     "who": "table_m05_90",
-     "flip": true
-    },
-    {
-     "x": -16.45,
-     "z": 3.5,
-     "who": "table_f01_90",
-     "flip": false
-    },
-    {
-     "x": -15.15,
-     "z": 3.5,
-     "who": "table_m06_90",
-     "flip": true
+     "x": -33.85,
+     "who": "work_microscope_f_90",
+     "flip": true,
+     "z": 0.13
     },
     {
      "x": -32.8,
-     "z": 0,
-     "who": "table_m03_90",
-     "flip": false
+     "who": "office_laptop_m_90",
+     "flip": false,
+     "z": 0
     },
     {
      "x": -31.2,
-     "z": 0,
+     "who": "office_write_f_90",
+     "flip": true,
+     "z": 0
+    },
+    {
+     "x": -27.9,
+     "who": "work_rack_m_90",
+     "flip": false,
+     "z": 0
+    },
+    {
+     "x": -23.95,
+     "who": "work_bench_f_90",
+     "flip": false,
+     "z": 0
+    },
+    {
+     "x": -22.3,
+     "who": "work_seeds_f_90",
+     "flip": false,
+     "z": 0
+    },
+    {
+     "x": -21.3,
+     "who": "work_crouch_m_90",
+     "flip": false,
+     "z": 0
+    },
+    {
+     "x": -19.25,
+     "who": "work_tray_m_90",
+     "flip": false,
+     "z": 0
+    },
+    {
+     "x": -16.5,
+     "who": "work_crate_m_90",
+     "flip": false,
+     "z": 0
+    },
+    {
+     "x": -9.5,
+     "who": "work_tray_f_90",
+     "flip": false,
+     "z": 0
+    },
+    {
+     "x": -7.2,
+     "who": "work_microscope_m_90",
+     "flip": true,
+     "z": 0.13
+    },
+    {
+     "x": -5.85,
+     "who": "work_sink_f_90",
+     "flip": false,
+     "z": 0
+    },
+    {
+     "x": -1.85,
+     "who": "work_note_m_90",
+     "flip": true,
+     "z": 0
+    },
+    {
+     "x": -46.75,
+     "who": "office_laptop_f_90",
+     "flip": true,
+     "z": 3.5
+    },
+    {
+     "x": -45.2,
+     "who": "office_paper_f_90",
+     "flip": true,
+     "z": 3.5
+    },
+    {
+     "x": -44.4,
+     "who": "office_write_m_90",
+     "flip": false,
+     "z": 3.5
+    },
+    {
+     "x": -38.7,
+     "who": "office_laptop_m_90",
+     "flip": false,
+     "z": 3.5
+    },
+    {
+     "x": -36.7,
+     "who": "office_laptop_f_90",
+     "flip": true,
+     "z": 3.5
+    },
+    {
+     "x": -35.8,
+     "who": "office_write_f_90",
+     "flip": false,
+     "z": 3.5
+    },
+    {
+     "x": -34.0,
+     "who": "office_write_m_90",
+     "flip": true,
+     "z": 3.5
+    },
+    {
+     "x": -32.0,
+     "who": "office_present_m_90",
+     "flip": false,
+     "z": 3.5
+    },
+    {
+     "x": -30.05,
+     "who": "table_f02_90",
+     "flip": false,
+     "z": 3.5
+    },
+    {
+     "x": -28.85,
+     "who": "office_write_m_90",
+     "flip": true,
+     "z": 3.5
+    },
+    {
+     "x": -26.3,
+     "who": "office_walk_f_90",
+     "flip": false,
+     "z": 3.5
+    },
+    {
+     "x": -24.9,
      "who": "table_f03_90",
-     "flip": true
+     "flip": false,
+     "z": 3.5
+    },
+    {
+     "x": -23.1,
+     "who": "office_laptop_m_90",
+     "flip": true,
+     "z": 3.5
+    },
+    {
+     "x": -18.5,
+     "who": "walk_f01_90",
+     "flip": false,
+     "z": 3.5
+    },
+    {
+     "x": -16.45,
+     "who": "coffee_sit_f_90",
+     "flip": false,
+     "z": 3.5
+    },
+    {
+     "x": -15.15,
+     "who": "coffee_sit_m_90",
+     "flip": true,
+     "z": 3.5
+    },
+    {
+     "x": -10.5,
+     "who": "coffee_stand_f_90",
+     "flip": false,
+     "z": 3.5
+    },
+    {
+     "x": -9.5,
+     "who": "coffee_stand_m_90",
+     "flip": true,
+     "z": 3.5
+    },
+    {
+     "x": -3.2,
+     "who": "table_f06_90",
+     "flip": false,
+     "z": 3.5
+    },
+    {
+     "x": -1.45,
+     "who": "coffee_sit_m_90",
+     "flip": true,
+     "z": 3.5
     }
    ],
    "z": [

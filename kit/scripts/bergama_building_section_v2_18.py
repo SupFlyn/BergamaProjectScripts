@@ -1,20 +1,21 @@
-"""bergama_building_section_v2_10.py: building sections in the style Aras chose on 25 Dec 2026 (Urban Agency, exhibition centre Herning, letter W).
+"""bergama_building_section_v2_18.py: building sections in the style Aras chose on 25 Dec 2026 (Urban Agency, exhibition centre Herning, letter W).
 
-python bergama_building_section_v2_10.py kit/Data/building_sections_w_hub.json --model hub.glb --rooms hub.rooms.json --site hub_site.npz --textures DIR --out DIR
+python bergama_building_section_v2_18.py kit/Data/building_sections_w_hub.json --model hub.glb --rooms hub.rooms.json --site hub_site.npz --textures DIR --out DIR
 
 Every element has one way of being drawn, taken from W (Aras, 25 Dec 2026: "clear presentation language on every element"):
-  cut wall, slab, roof   white, one strong black outline          cut glass            one black line
+  cut wall, slab, roof   one black outline, inside it the real     cut glass            one black line
+                         layers of the model ("layers"): load-bearing core grey, insulation hatched, plaster, screed and covering white
   ground                 one thick black line, below it the soft  column, slab edge    white face between two dark lines
                          earth of our site sections, fading out  floor on the ground  the real slab, set into the earth
-  glass                  a thin haze, land and trees seen through railing              a pale pane with one dark rail on top, no bars
+  glass                  pale blue with slanting stripes of light railing              pale glass, its handrail and foot rail as modelled
   window and door frame  white between dark lines                 solid wall           solid but pale, no outline; as calm as the glass beside it
   stairs                 white with a line for every step         furniture            a soft colour, no outline
-  rooms                  a cool light grey, a little darker      people               dark grey, slim, all different, in groups
+  rooms                  a neutral near white, a little darker    people               dark grey, each at the work of the room; simpler the smaller the scale
                          right under the ceiling; outside white  behind glass         lines and trees pale, paler towards the floor
-  outside, by distance   near: land, clear trees; far: houses,   names                small black capitals, in empty places
+  outside, by distance   near: land, clear trees; far: houses,   names                small black capitals, one line per storey
                          the same trees paler and mistier        lines behind         three pens by distance: 4 m, 14 m, farther
-  trees                  watercolour, each as its own species (bergama_watercolour_trees_v1.py); species from tree layer v39
-The line may have one step ("step": [x, at]). The JSON gives the line, the frame, the people and names that differ from the model. Rooms are named from the model.
+  trees                  watercolour, each as its own species (bergama_watercolour_trees_v2.py); species from tree layer v39
+The line may have one step ("step": [x, at]). The JSON gives the line, the frame, the people and names that differ from the model. "clear_names": [0] = floor levels where lines stop before the names. Rooms are named from the model.
 Works when every section prints its cut area and the last line says RESULT ok."""
 import argparse, json, os, re, sys
 import numpy as np
@@ -30,25 +31,42 @@ DATA = os.path.join(HERE, "..", "Data")
 ARGS, sys.argv = sys.argv, sys.argv[:1]
 sys.path.insert(0, HERE)
 import bergama_building_axo_v1 as X
-from bergama_watercolour_trees_v1 import KIND as TREES, tree
+from bergama_watercolour_trees_v2 import KIND as TREES, tree
 sys.argv = ARGS
 
-PX = 0.0125                                                         # m per picture point
+PX = float(os.environ.get("SECTION_PX", 0.008))                     # m per picture point; SECTION_PX=0.016 = quick draft
 MM = 72 / 25.4
 EPS = 0.013                                                         # the cut lies this much behind the line, so faces lying in it do no harm
 FONTS = ["C:/Windows/Fonts/arial.ttf", "/Library/Fonts/Arial.ttf", "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"]
-W = {"outline_m": 0.10, "outside_m": 0.045, "ground_m": 0.17, "black": (0.11, 0.11, 0.115), "person": (66, 66, 68),
+W = {"outline_m": 0.06, "outside_m": 0.03, "ground_m": 0.17, "black": (0.11, 0.11, 0.115), "person": (66, 66, 68),
      # the shade below a ceiling, measured on W: metres below it, light there as a share of the light at the floor
      "fade": ((0, 0.21, 0.45, 0.68, 0.91, 1.14, 1.37, 1.6, 2.0), (0.50, 0.60, 0.66, 0.755, 0.86, 0.93, 0.97, 0.985, 1.0)), "shade": 0.24, "behind": 0.5,
-     "room": ((0, 1.5, 3.5), (0.90, 0.93, 0.955)),                  # tone of the rooms, metres below the ceiling
+     "room": ((0, 1.5, 3.5), (0.945, 0.965, 0.98)),                 # tone of the rooms, metres below the ceiling
      "pens": ((4, 48, 3), (14, 96, 2), (400, 132, 1)),             # lines behind the cut: up to this distance, grey, width in picture points
+     "ink": 0.22, "tree": 0.6, "tree_near": 0.75,                   # strength of the trees: colour, cover of the far ones, of the near ones
+     "pane": (224, 234, 240), "pane_far": (1.0, 0.62), "glint": 0.55,      # glass: its tint; how much it hides of the open air, of a building behind it; strength of the light stripes
      "earth_deep": 0.75, "earth_grain": 0.55,
+     # layers inside the cut, by the material names of the model: tone, slanting lines every so many metres
+     "layers": (("Concrete|Beton", (0.60, 0.60, 0.61), 0), ("Brick|aerated", (0.76, 0.755, 0.75), 0), ("Timber|Kereste|Wood|Ah.ap", (0.80, 0.75, 0.69), 0),
+                ("nsulation", (0.955, 0.95, 0.935), 0.09)), "hatch_mm": 0.05, "skin_mm": 0.06,
      "name_mm": 2.5, "title_mm": 5.0, "label_mm": 3.5}
 # element: paint before the grey of the room, strength of its lines, how much of the grey it takes
 KIND = {"wall": ((255, 255, 255), 0.13, 0.9), "timber": ((255, 255, 255), 0.09, 0.9), "slab": ((254, 254, 254), 0.8, 0.4), "column": ((255, 255, 255), 0.95, 0.15),
-        "frame": ((253, 253, 253), 0.7, 0.3), "stair": ((252, 252, 252), 0.9, 0.5), "leaf": ((238, 233, 226), 0.45, 0.6), "white": ((248, 249, 249), 0.22, 0.6),
-        "red": ((212, 160, 156), 0.08, 0.25), "blue": ((186, 207, 212), 0.08, 0.25), "oak": ((222, 206, 186), 0.16, 0.4)}
+        "frame": ((253, 253, 253), 0.75, 0.3), "stair": ((252, 252, 252), 0.9, 0.5), "leaf": ((238, 233, 226), 0.6, 0.6), "white": ((248, 249, 249), 0.5, 0.6),
+        "red": ((212, 160, 156), 0.42, 0.25), "blue": ((186, 207, 212), 0.42, 0.25), "oak": ((222, 206, 186), 0.5, 0.4)}
 LAND = ((3, 25, 60, 110), ((226, 230, 219), (234, 237, 230), (243, 245, 243), (252, 253, 253)))      # the land behind the cut, by distance
+
+
+# Begum's file has Turkish names: the words the drawing needs, in English
+ENGLISH = (("^BUILDINGELEMENTPROXY.*railing.*|^BUILDINGELEMENTPROXY.*Korkuluk", lambda m: m.group().replace("BUILDINGELEMENTPROXY", "RAILING")), ("Bergama (roof|railing) glass|Cam - |Cam$", "Glass - "),
+           ("Sandalye(si)?", "Chair"), ("Bar-Taburesi", "Bar-Stool"), ("Kanepe|Koltuk", "Sofa"), ("Masas[ıi]|Masa|Sehpa", "Table"), ("Ahşap", "Wood"), ("Kereste", "Timber"),
+           ("Beton", "Concrete"), ("Çelik", "Steel"))
+
+
+def english(n):
+    for a, b in ENGLISH:
+        n = re.sub(a, b, n)
+    return re.sub("@.*?__", "__", n)                                # CLASS@layer__surface -> CLASS__surface
 
 
 def kind_of(name):
@@ -58,6 +76,8 @@ def kind_of(name):
             if re.search(k, name):
                 return v
         return "white"
+    if c == "BEAM":
+        return "column"
     if c in ("SLAB", "CEILING", "ROOF"):
         return "slab"
     if c == "DOOR" and "Metal" in s:
@@ -228,13 +248,16 @@ def main():
     a = p.parse_args()
     J = json.load(open(a.data, encoding="utf-8"))
     os.makedirs(a.out, exist_ok=True)
-    parts = [(re.sub("@.*?__", "__", n), b) for n, g in trimesh.load(a.model).geometry.items() if not n.startswith("SITE") for b in X.bodies(g)]        # CLASS@layer__surface
+    parts = [(english(n), b) for n, g in trimesh.load(a.model).geometry.items() if not n.startswith("SITE") for b in X.bodies(g)]
     rooms = json.load(open(a.rooms, encoding="utf-8"))["rooms"]
     S = np.load(a.site)
     beside = [(n, S[k].astype(float)) for k, n in (("rail", "RAILING@Site__Glass"), ("wall", "SITEWALL__Terrace wall")) if k in S.files and len(S[k])]
     houses = [(k, S[k].astype(float)) for k in ("house", "roof", "land") if k in S.files]
+    low, high = (f([f(q.reshape(-1, 3)[:, :2], axis=0) for _, q in parts], axis=0) for f in (np.min, np.max))
+    mid = S["tri"].mean(1)[:, :2]
+    under = ((mid > low) & (mid < high)).all(1)                     # under the building: without the pit that the site file has there
+    keep = ((S["tri"][..., 2].max(1) > -4.6) | ~under) & (S["mat"] != "kerb")
     parts += beside
-    keep = (S["tri"][..., 2].max(1) > -4.6) & (S["mat"] != "kerb")  # without the pit that the site file has under the building
     built = np.isin(S["mat"][keep], ["steps", "wall", "stone", "quay", "pavers", "deck"])
     site, trees = S["tri"][keep].astype(float), json.loads(str(S["trees"]))
     odd = sorted({t[0] for t in trees if t[0].startswith(("Tree", "Pine")) and t[0][5:] not in TREES})
@@ -255,7 +278,7 @@ def main():
         col = lambda x: (x - x0) / PX
         row = lambda z: (z1 - z) / PX
         # ---- what is cut, what stands behind
-        cut_, tri, name, pane, bars, posts = {}, [], [], [], [], []
+        cut_, tri, name, pane, bars, own, posts = {}, [], [], [], [], ([], []), []
         for n, b in parts:
             loose, glass = n.startswith(("FURN", "OBJECT", "RAILING")), bool(re.search("__Glass", n))
             key = "glass" if glass else "frame" if n.startswith(("WINDOW", "DOOR")) else n.replace("CEILING", "SLAB")
@@ -268,7 +291,7 @@ def main():
                     cut_.setdefault((key, half), []).append(turned(b, s if half == 0 else dict(s, at=s["step"][1])))
                 q = X.clip_z(q, EPS, 12 if "@Site" in n else 500)     # railings of the site only near the cut
                 if n.startswith("RAILING"):
-                    bars.append(q)
+                    (bars if "@Site" in n else own[0 if glass else 1]).append(q)      # railings of the building: glass and rails each as modelled
                     c = turned(b, s if half == 0 else dict(s, at=s["step"][1]))
                     c = c[(c[..., 2].min(1) < EPS) & (c[..., 2].max(1) >= EPS)].reshape(-1, 3)
                     if len(c) and np.ptp(c[:, 0]) < 0.25 and ("step" not in s or (c[:, 0].mean() > s["step"][0]) == bool(half)):
@@ -284,7 +307,8 @@ def main():
         GF = np.where(GF >= 0, np.repeat(np.arange(len(pane)), [len(q) for q in pane])[GF], -1)        # which pane of glass
         R, _ = seen(np.concatenate(bars) if bars else np.zeros((0, 3, 3)), s, size)
         R = cv2.morphologyEx(R.astype(np.float32), cv2.MORPH_OPEN, np.ones((int(0.14 / PX), int(0.2 / PX)), np.uint8))      # the bars closed to one pane
-        rail = (R < 900) & (R < D)
+        RG, RS = (seen(np.concatenate(q) if q else np.zeros((0, 3, 3)), s, size)[0] for q in own)
+        rail, metal = (R < 900) & (R < D), (RS < 900) & (RS < D + 0.02)
         land = np.concatenate(sides(site, s))
         hard = np.concatenate([np.zeros((0, 3, 3))] + sides(site[built], s))      # stairs, paving, walls of the site
         g = surface(land, s, x0, x1)
@@ -298,6 +322,7 @@ def main():
         body0 = np.minimum(D, G)                                    # the land hides what stands behind it, the building hides the land
         hid = (L < body0 - 0.3) & (L > 0.3)
         D, F, G, GF, rail = np.where(hid, 1e3, D), np.where(hid, -1, F), np.where(hid, 1e3, G), np.where(hid, -1, GF), rail & (L > R - 0.3)
+        metal &= L > RS - 0.3
         n = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
         n = np.abs(n / np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None])
         has = F >= 0
@@ -334,7 +359,8 @@ def main():
         im = im * (1 - k) + np.minimum(np.interp(dep, [12, 50, 120], [150, 190, 240]).astype(np.float32)[..., None], im) * k
         im = im * (1 - eQ) + np.minimum(np.interp(dQ, [3, 60], [130, 225]).astype(np.float32)[..., None], im) * eQ
         for v, x, z, h, i in T:
-            c, al = tree(trees[i][0][5:], h, trees[i][4], 0 if i in near else v, 1000 + i, PX)
+            c, al = tree(trees[i][0][5:], h, trees[i][4], 0 if i in near else v, 1000 + i, PX, J.get("ink", W["ink"]))
+            al = al * (W["tree_near"] if i in near else W["tree"])
             u, w_ = int(col(x)) - al.shape[1] // 2, int(row(z - 0.1)) - al.shape[0]
             y_, x_ = slice(max(0, w_), max(0, w_ + al.shape[0])), slice(max(0, u), max(0, u + al.shape[1]))
             al = al.copy()
@@ -402,14 +428,17 @@ def main():
             run2, far2 = np.where(slab[j], 0, np.where(M[j] > 0, 1e6, run2 + PX)), np.where(slab[j], D[j], far2)
             d[j], d2[j] = run, np.where(~slab[j] & (front[j] > far2 + 0.1), run2, 1e6)
         # ---- glass: a thin haze, what stands outside fades towards the floor
-        low = np.clip(np.minimum(np.minimum(d, d2), 50) / 3.2, 0, 1)
-        haze = np.where(D > 900, 0.50 + 0.28 * low, 0.25)[..., None] * pane_[..., None]
-        im = (im * (1 - haze) + np.array((247, 249, 250), np.float32) * haze).astype(np.float32)
+        yy, xx = np.mgrid[0:size[0], 0:size[1]].astype(np.float32) * PX
+        q = (xx + yy) % 4.2                                         # two slanting stripes of light, the sign for glass
+        q = np.maximum(np.clip(1 - np.abs(q - 0.45) / 0.3 + 0.25, 0, 1), np.clip(1 - np.abs(q - 1.0) / 0.1 + 0.25, 0, 1)) * W["glint"]
+        tint = np.array(W["pane"], np.float32) * (1 - q[..., None]) + 252 * q[..., None]
+        haze = np.where(D > 900, *W["pane_far"])[..., None] * pane_[..., None]
+        im = (im * (1 - haze) + tint * haze).astype(np.float32)
         top = rail & ~np.roll(rail, int(0.06 / PX), 0)
         top = cv2.morphologyEx(top.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((9, 5), np.uint8))
         n_, lab, st, _ = cv2.connectedComponentsWithStats(top, connectivity=8)
         top = (top > 0) & rail & (st[:, 2] * PX > 0.5)[lab]         # no dots where a railing is seen from its end
-        h_ = rail[..., None] * 0.5
+        h_ = (rail | ((RG < 900) & (RG < D)))[..., None] * 0.5
         im = im * (1 - h_) + np.array((247, 250, 251), np.float32) * h_
         soft = lambda q: cv2.GaussianBlur(cv2.blur((1 - np.interp(q, *W["fade"])).astype(np.float32), (int(0.5 / PX) | 1, 1)), (0, 0), 1.2)
         k = np.maximum(soft(d) * (d < 50) * inside, soft(d2) * (d2 < 50) * W["behind"] * body) * W["shade"]
@@ -418,10 +447,14 @@ def main():
         tone = np.where(inside, np.interp(np.minimum(d, 50), *W["room"]), 1).astype(np.float32)
         tone = 1 - (1 - tone) * (0.45 + 0.55 * val(2, 1))            # white elements keep a little less of it
         im *= np.where(outer[..., None], np.array((0.972, 0.968, 0.958), np.float32), 1)        # the building seen from outside: solid, a little darker and warmer than the sky
-        im *= (k * tone)[..., None] * np.array([0.985, 1.0, 1.0], np.float32) ** (12 * (1 - (k * tone)[..., None]))
+        im *= (k * tone)[..., None] * np.array([0.998, 1.0, 1.0], np.float32) ** (12 * (1 - (k * tone)[..., None]))
         busy = np.zeros(size, np.float32)                           # lines and people, the room names keep off them
         # ---- lines
-        e, dep = edges(D, N, C, val(1, 0), np.isin(C, [keys.index("frame"), keys.index("leaf")]))
+        e, dep = edges(D, N, C, val(1, 0), np.isin(C, [keys.index("frame"), keys.index("leaf")]) & (D > 25))
+        for k in (np.ones((1, 5), np.uint8), np.ones((5, 1), np.uint8)):      # a gently sloping line (roof, leaning post) without dashes at its pixel steps
+            full = cv2.morphologyEx(e, cv2.MORPH_CLOSE, k)
+            dep = np.where((e == 0) & (full > 0), cv2.erode(dep, k), dep)
+            e = full
         g_, dep2 = edges(np.where(pane_, G, 1e3), np.ones(size + (3,)), np.where(pane_, 1, 0), np.full(size, 0.45, np.float32))
         if "step" in s:                                             # no line where the section line steps
             j = int(col(s["step"][0]))
@@ -444,6 +477,10 @@ def main():
         t = cv2.GaussianBlur(top.astype(np.float32), (0, 0), 0.6)[..., None]                       # the rail on top of the pane
         im = im * (1 - t) + np.interp(R, [0, 8, 20, 40], [48, 75, 130, 190])[..., None] * t
         busy = np.maximum(busy, t[..., 0])
+        t = cv2.GaussianBlur((metal & (M == 0)).astype(np.float32), (0, 0), 0.5)[..., None]       # handrails, foot rails, posts
+        tone = np.interp(RS, [0, 8, 20, 40], [62, 88, 135, 190]) + 60 * (pane_ & (RS > G))
+        im = im * (1 - t) + np.minimum(tone[..., None], im) * t
+        busy = np.maximum(busy, t[..., 0])
         q = np.array([(col(x), row(z - 0.02)) for x, z in g] + [(size[1] + 9, size[0] + 9), (-9, size[0] + 9)])
         cv2.fillPoly(im, [np.round(q).astype(np.int32)], (255, 255, 255))      # below the ground line: white paper and on it the fading earth
         c, al = earth(g, size, x0, z1, a.textures, J["scale"])
@@ -456,9 +493,12 @@ def main():
             q = q.crop(q.getbbox())
             h = int(e["h_m"] * r.get("k", 1) / PX)
             q = np.asarray(q.resize((max(1, q.width * h // q.height), h), Image.LANCZOS)).astype(np.float32) / 255
+            soft = J["scale"] * 6e-5 / PX                                # the smaller the scale, the simpler the figure: no fingers, folds, strands below 0.06 mm on paper
+            q = np.pad(q, int(3 * soft) + 1)[:-int(3 * soft) - 1]
+            q = np.clip((cv2.GaussianBlur(q, (0, 0), soft) - 0.4) * max(2.0, soft * 1.5) + 0.5, 0, 1)
             q = q[:, ::-1] if r.get("flip") else q
             z = r["z"] if "z" in r else float(np.interp(r["x"], *zip(*g)))
-            left = int(e["hips_m"] / PX) if "hips_m" in e else q.shape[1] // 2                     # x = where the hips are, for a seat
+            left = int(e["hips_m"] / PX) + int(3 * soft) + 1 if "hips_m" in e else q.shape[1] // 2                     # x = where the hips are, for a seat
             left = int(col(r["x"])) - (q.shape[1] - left if r.get("flip") else left)
             lay(im, np.array(W["person"], np.float32), q, left, int(row(z)) - q.shape[0])
             busy[max(0, int(row(z)) - h - 12):int(row(z)), max(0, left):left + q.shape[1]] = 1
@@ -485,7 +525,7 @@ def main():
             sh.commit()
         all_ = unary_union(U).buffer(-0.015, join_style=2).buffer(0.015, join_style=2).simplify(0.012)      # without tiny steps, they would print as black spikes
         thin = [r for r in pieces(all_.difference(all_.buffer(-0.1, join_style=2).buffer(0.11, join_style=2)))           # partitions, door leaves: a finer outline
-                if r.bounds[3] - r.bounds[1] > 0.6 and r.area / (r.bounds[3] - r.bounds[1]) > 0.02]
+                if any(q > 0.6 and r.area / q > 0.02 for q in (r.bounds[3] - r.bounds[1], r.bounds[2] - r.bounds[0]))]      # upright or lying (hung ceilings)
         cut_of = lambda stair: unary_union([c.buffer(0.01, join_style=2) for (k, half), q in cut_.items() if k not in ("glass", "frame") and k.startswith("STAIR") == stair
                                             for u in list(q) + [np.concatenate(q)] for c in caps(u, s, half)])
         steps = cut_of(True).buffer(0.03, join_style=2).buffer(-0.05, join_style=2).buffer(0.02, join_style=2, mitre_limit=1.5)
@@ -499,7 +539,31 @@ def main():
         fill(pieces(gx.buffer(W["ground_m"], join_style=2, cap_style=2).intersection(under)), W["black"])       # first the ground, the building is set into it
         fill(pieces(body_), W["black"])
         fill(pieces(core), (1, 1, 1))
+        taken = unary_union([])
+        for words, tone, gap in W["layers"]:                         # the layers of the model, the load-bearing one first
+            q = unary_union([c.buffer(0.001, join_style=2) for (k, half), v in cut_.items() if k not in ("glass", "frame") and not k.startswith("STAIR") and re.search(words, k.split("__", 1)[1])
+                             for b in list(v) + ([np.concatenate(v)] if len(v) > 1 else []) for c in caps(b, s, half)])
+            q = q.intersection(core).difference(taken).buffer(-0.004, join_style=2).buffer(0.004, join_style=2)
+            taken = taken.union(q)
+            print("   layer %-28s %6.2f m2" % (words, q.area))
+            fill(pieces(q), tone)
+            if q.is_empty:
+                continue
+            sh = page.new_shape()
+            for r_ in pieces(q):
+                for c in [r_.exterior] + list(r_.interiors):
+                    sh.draw_polyline([pt(*v) for v in c.coords])
+            sh.finish(color=(0.3, 0.3, 0.31), width=W["skin_mm"] * MM, closePath=True)
+            if gap:
+                a_, b_, c_, d_ = q.bounds
+                lines = q.intersection(unary_union([LineString([(x, b_ - 0.01), (x + d_ - b_ + 0.02, d_ + 0.01)]) for x in np.arange(a_ - (d_ - b_), c_, gap)]))
+                for l in getattr(lines, "geoms", [lines]):
+                    if l.geom_type == "LineString" and l.length > 0.02:
+                        sh.draw_line(pt(*l.coords[0]), pt(*l.coords[-1]))
+                sh.finish(color=(0.45, 0.45, 0.46), width=W["hatch_mm"] * MM, closePath=False)
+            sh.commit()
         for kind, least in (("glass", 0.045), ("frame", 0.0)):       # cut glass is one black line, its frame a black piece
+            cut_pieces = []
             for half, q in [(h, q) for h in (0, 1) for q in cut_.get((kind, h), [])]:
                 rings = caps(q, s, half)
                 if not rings:                                       # window panes are thin sheets in the model: the piece from their lowest to their highest cut point
@@ -512,23 +576,30 @@ def main():
                     if "step" in s and (v[:, 0].mean() > s["step"][0]) != bool(half):
                         continue
                     rings = [box(v[:, 0].min() - 0.001, v[:, 1].min(), v[:, 0].max() + 0.001, v[:, 1].max())]
-                for q_ in rings:
-                    if not q_.is_empty:
-                        a_, b_, c_, d_ = q_.bounds
-                        grow = max(0.01, (least - min(c_ - a_, d_ - b_)) / 2)
-                        fill(pieces(q_.buffer(grow, join_style=2).difference(under)), W["black"])
+                cut_pieces += [q_ for q_ in rings if not q_.is_empty]
+            if kind == "glass":                                     # the layers of one pane become one piece
+                cut_pieces = pieces(unary_union([q_.buffer(0.012, join_style=2) for q_ in cut_pieces]).buffer(-0.0119, join_style=2)) if cut_pieces else []
+            for q_ in cut_pieces:
+                a_, b_, c_, d_ = q_.bounds
+                if kind == "glass" and 0.03 < c_ - a_ < 0.3 < d_ - b_:      # a glass wall modelled as thick as a wall: the same one line
+                    q_ = box((a_ + c_) / 2 - 0.004, b_, (a_ + c_) / 2 + 0.004, d_)
+                    a_, b_, c_, d_ = q_.bounds
+                grow = max(0.01, (least - min(c_ - a_, d_ - b_)) / 2)
+                fill(pieces(q_.buffer(grow, join_style=2).difference(under)), W["black"])
         for q in pieces(unary_union([box(x - 0.06, lo - 0.02, x + 0.06, hi + 0.02) for x, lo, hi in posts])):      # a railing on the line: one upright line and its rail
             a_, b_, c_, d_ = q.bounds
             if d_ - b_ > 0.5:
                 m = (a_ + c_) / 2
                 fill([box(m - 0.016, b_ + 0.02, m + 0.016, d_), box(m - 0.035, d_ - 0.07, m + 0.035, d_ - 0.02)], W["black"])
 
-        def text(x, z, t, mm, mid=False):
+        def text(x, z, t, mm, mid=False, clear=False):
             fs = mm / 0.716 * MM
             q = pt(x, z)
+            if clear:                                                    # lines behind the letters stop just before them
+                page.insert_text((q.x - font.text_length(t, fs) / 2, q.y), t, fontsize=fs, fontname="F0", fontfile=face, color=(0.965, 0.965, 0.965), render_mode=1, border_width=0.16)
             page.insert_text((q.x - (font.text_length(t, fs) / 2 if mid else 0), q.y), t, fontsize=fs, fontname="F0", fontfile=face, color=W["black"], fill=W["black"],
                              render_mode=2 if mid else 0, border_width=0.022)              # the names a little stronger, as on W
-        own = s.get("names", {})
+        titles, floors = s.get("names", {}), {}
         for half, q in [(h, q) for h in ((0, 1) if "step" in s else (0,)) for q in rooms]:
             at = s["step"][1] if half else s["at"]
             i = Polygon(q["poly"]).intersection(LineString([(-500, at), (500, at)] if s["looks"][1] == "y" else [(at, -500), (at, 500)]))
@@ -538,22 +609,32 @@ def main():
             u = [turned(np.array([v[0], v[1], 0.0]), s)[0] for v in b]
             if "step" in s:
                 u = [max(v, s["step"][0]) if half else min(v, s["step"][0]) for v in u]
-            t = own.get(q["name"], q["long"]).upper()
+            t = titles.get(q["long"], titles.get(q["name"], q["long"])).upper()
             wide = font.text_length(t, W["name_mm"] / 0.716 * MM) / kk
-            if not t or wide > abs(u[1] - u[0]) - 0.3:
-                continue
-            best = None                                             # the clearest place near the middle, from 1.9 m above the floor up to the ceiling
-            for up in np.arange(1.9, 4.61, 0.1):
-                for x in np.arange(min(u) + wide / 2 + 0.3, max(u) - wide / 2 - 0.29, 0.1):
-                    z = round(q["z0"], 1) + up
-                    i0, i1, j0, j1 = int(row(z + 0.62)), int(row(z - 0.22)), int(col(x - wide / 2 - 0.1)), int(col(x + wide / 2 + 0.1))
-                    if M[i0:int(row(round(q["z0"], 1) + 0.4)), j0:j1].any():
-                        continue
-                    c = (count[i1, j1] - count[i0, j1] - count[i1, j0] + count[i0, j0]) / 12 + abs(x - sum(u) / 2) * 0.25 + abs(up - 2.3) * 0.5
-                    if best is None or c < best[0]:
-                        best = c, x, z
-            if best:
-                text(best[1], best[2], t, W["name_mm"], True)
+            if t and wide <= abs(u[1] - u[0]) - 0.3:
+                floors.setdefault(round(q["z0"] * 2) / 2, []).append((t, wide, u, round(q["z0"], 1)))
+        for names in floors.values():                               # one height for all names of a storey: the one where all of them are clearest together
+            best = None
+            for up in np.arange(1.9, 4.61, 0.05):
+                z, sum_, put = max(q[3] for q in names) + up, 0, []
+                for t, wide, u, z_ in names:
+                    b = None
+                    for x in np.arange(min(u) + wide / 2 + 0.3, max(u) - wide / 2 - 0.29, 0.1):
+                        i0, i1, j0, j1 = int(row(z + 0.62)), int(row(z - 0.22)), int(col(x - wide / 2 - 0.1)), int(col(x + wide / 2 + 0.1))
+                        if M[i0:int(row(z - 0.05)), j0:j1].any() or M[i0:int(row(z_ + 0.4)), j0:j1].all(axis=1).any():   # a slab between name and floor
+                            continue
+                        c = (count[i1, j1] - count[i0, j1] - count[i1, j0] + count[i0, j0]) / 12 * (PX / 0.0125) ** 2 + abs(x - sum(u) / 2) * 0.25 + 1.5 * M[int(row(z + 0.8)):i0, j0:j1].any()   # clear of the ceiling
+                        if b is None or c < b[0]:
+                            b = c, x, t
+                    sum_ += b[0] if b else 1e4
+                    put += [b] if b else []
+                sum_ += abs(up - 2.4) * 0.5 * len(names)
+                if best is None or sum_ < best[0]:
+                    best = sum_, z, put
+            for c, x, t in best[2]:
+                text(x, best[1], t, W["name_mm"], True, names[0][3] in s.get("clear_names", []))
+            if len(best[2]) < len(names):
+                print("FLAG no common height for", [q[0] for q in names if q[0] not in [p[2] for p in best[2]]])
         x, z = s["title_at"]
         text(x, z, "Section %s  1:%d" % (s["title"], J["scale"]), W["title_mm"])
         if s.get("bar_at"):
@@ -565,6 +646,7 @@ def main():
         doc.save(f + ".pdf", deflate=True, garbage=3)
         page.get_pixmap(dpi=200).save(f + ".png")
         area = sum(q.area for q in U)
+        print("   railing: glass %d, rails %d picture points" % (((RG < 900) & (RG < D)).sum(), metal.sum()))
         print("%s: cut %.1f m2 in %d pieces, highest cut point %+.2f, %d trees behind (%d real), %.0f x %.0f mm" % (s["title"], area, len(U), max(q.bounds[3] for q in U), len(T), len(near), page.rect.width / MM, page.rect.height / MM))
         if area < 3:
             flags.append(s["title"])
