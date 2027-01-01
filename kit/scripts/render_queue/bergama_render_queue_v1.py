@@ -29,7 +29,7 @@ def say(t):
     except OSError: pass            # a full disk must not end the runner
 
 def write(path, text):
-    tmp = path + ".tmp"
+    tmp = f"{path}.{os.getpid()}.tmp"      # "add" and the runner may write the status at the same moment
     with open(tmp, "w", encoding="utf-8") as f: f.write(text)
     for k in range(20):
         try: os.replace(tmp, path); return
@@ -251,6 +251,8 @@ def _blocked(j, done, failed):
             c = dict(c, file=c["file"].replace("{B}", B)); v = json.load(open(c["file"], encoding="utf-8-sig")).get(c["key"])
             if v != c.get("is", True): return f"waits: {os.path.basename(c['file'])} says {c['key']} = {v}"
             n = c.get("newer_than"); since = 0 if not n else done[n]["started"] if n in done else time.mktime(time.strptime(n, "%Y-%m-%d %H:%M"))      # a job, or a laptop time
+            o = c.get("older_than")
+            if o and os.path.getmtime(c["file"]) >= time.mktime(time.strptime(o, "%Y-%m-%d %H:%M")): return f"not needed, {os.path.basename(c['file'])} is new already"      # a safety net job
             if os.path.getmtime(c["file"]) < since: return f"waits for a newer {os.path.basename(c['file'])}"
         except Exception as e: return f"waits: {os.path.basename(c['file'])} not readable ({type(e).__name__})"
     miss = [n for n in j.get("needs", []) if not glob.glob(n.replace("{B}", B))]
@@ -292,7 +294,7 @@ def main():
             on = os.path.join(Q, "switched_on.txt"); note = ""
             if not os.path.exists(on):            # the old turn file still rules until it says "queue" once
                 word = open(TURN, encoding="utf-8-sig", errors="replace").read().strip() if os.path.exists(TURN) else "queue"
-                idle = (idle or time.time()) if 0 <= card_mb() <= FREE_MB and not listener() else 0      # an older script died with the turn: word 75 min old and the card idle for 30
+                idle = (idle or time.time()) if 0 <= card_mb() <= FREE_MB and not listener() and "archicad" not in tool("tasklist").lower() else 0      # an older script died with the turn: word 75 min old and the card idle for 30
                 if word != "queue" and idle and time.time() - idle > 1800 and time.time() - os.path.getmtime(TURN) > 4500: say(f"the word {word} is stuck, the queue takes over"); word = "queue"
                 if word == "queue": write(on, time.ctime()); say("the card belongs to the queue now")
                 else: note = f"waits for the turn, CARD_TURN.txt says {word}"
