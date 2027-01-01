@@ -1,8 +1,11 @@
 from crowd import *
 P=Crowd(); c=P
 # courtyard of the Community Production Center
-c.table(-35.4,36,((1.3,.5),(-1.3,.5),(1.3,-.6))); c.table(-28.3,37.6,((-.2,1.0),(-.2,-1.0))); c.table(-30,46.2,((1.0,0),(-.9,.3))); c.table(-38.6,53.8,((1.0,.2),(0,-1.0)))
-c.sit(-37.9,48.0,0,2); c.talk(-33.5,41.5,4,.9); c.walk(-24.5,41,180,2); c.play(-26,49.5,60); c+=[(F1+'@hold',-31.6,55.2,120),('rb_stand_m02',-32.4,56.6,250),('basket',-31,56.3,0),(M1+'@push',-22.6,54.5,175),('stroller',-23.4,54.6,175)]; c.walk(-20.5,62,95,2); c.talk(-22.4,71,3,.8); c.walk(-22,83,275)
+O=11.75      # the open strip of the court, west of the canopies of community v16; places in metres of the block
+c.table(-29.3-O,39.6,((.85,.45),(.85,-.45),(-.85,.1))); c.table(-27.8-O,35.2,((.85,.4),(-.85,-.3)))
+c.talk(-30.3-O,46.5,4,.9); c.walk(-32.3-O,57.5,272,2); c.play(-31.2-O,51,62); c+=[(F1+'@hold',-33-O,63.5,300),('rb_stand_m02',-32.2-O,62.4,130),('basket',-33.5-O,62.7,0)]
+# in front of the buildings
+c.walk(-24.5,41,180,2); c.play(-26,49.5,60); c+=[(M1+'@push',-22.6,54.5,175),('stroller',-23.4,54.6,175)]; c.walk(-20.5,62,95,2); c.talk(-22.4,71,3,.8); c.walk(-22,83,275)
 c+=[(M2+'@photo',-20.5,46.5,100)]; c.wheel(-17.6,37.8,180); c.walk(-17.3,38.5,180); c.walk(-15.5,22,100,2); c.walk(-14.5,10,280); c.talk(-21,1.5,2)
 # path to the water
 c.walk(-8,38.4,5,2); c.dog(-2.5,41.5,185); c.walk(4.5,43,10,3); c.bike(-11.5,41.2,190,F1,40)
@@ -20,6 +23,6 @@ c.walk(31,-64,175,2); c+=[(M1+'@photo',29.8,-56,180),('rb_stand_f03',29.9,-54.2,
 # river steps
 c.walk(39.6,24,95,2); c.walk(39.8,45,275,2); c.walk(41.6,71,95,3); c.sit(35.4,66.5,180,2); c.sit(36.6,75.5,180,3); c.sit(34.2,72.2,180,1); c+=[('rb_stand_f01',37.8,58.5,170),(M2+'@photo',37.4,60.2,180)]; c.bike(41.6,86,275,F1,30); c.play(38.8,84,250); c.rug(45,56,0); c.walk(40.2,14,320)
 # behind and beside the building
-c.walk(-27,82,275,2); c.walk(-37.5,-2.5,60,2)
+c.walk(-27,82,275,2); c.walk(-40,-4,60,2)
 P=[q for q in P if q]
 P=[(q[0],q[1]+11.75)+tuple(q[2:]) for q in P]     # block centre moved 11.75 m to the land

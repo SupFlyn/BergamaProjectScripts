@@ -1,6 +1,6 @@
 # N6 version 2: bare earth at the end of the planted bank covered with the bank's own planting (picture only)
 from PIL import Image,ImageDraw,ImageFilter; import numpy as np
-POLY=[(1173,829),(1218,797),(1246,816),(1243,822),(1205,839),(1190,838)]; DX,DY=55,-27.5
+POLY=[(1174,814),(1219,779),(1244,800),(1241,806),(1203,821),(1190,820)]; DX,DY=55,-27.5
 for f in 'ab':
     p='out/N6_%s.png'%f; A=Image.open(p).convert('RGBA'); a=np.array(A); K=a.shape[1]/2000
     M=Image.new('L',A.size,0); ImageDraw.Draw(M).polygon([(x*K,y*K) for x,y in POLY],fill=255); m=np.array(M)>0
