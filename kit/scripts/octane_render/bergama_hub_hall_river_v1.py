@@ -19,4 +19,4 @@ lev=level(1866,.075,70,6); wide=level(1200,.3,180,1.5)
 g=lambda q:(~np.isnan(q)).sum()
 print('lev',g(lev),'wide',g(wide),'flow',ax,'z',np.nanmin(wide),np.nanmax(wide))
 Z['river__t']=Z['river__t'][~(flat&(a_<172))]
-np.savez_compressed('/tmp/wp/outdoor_hub_hall_river.npz',**Z); np.savez_compressed('/tmp/wp/outdoor_hub_hall_river_water.npz',lev=lev,at=np.array([cx,cy,.075]),flow=ax,wide=wide)
+np.savez_compressed('/tmp/wp/outdoor_hub_hall_river.npz',**Z); np.savez_compressed('/tmp/wp/outdoor_hub_hall_river_water.npz',lev=wide,at=np.array([cx,cy,.3]),flow=ax)      # the river is 71 m away or more: squares of .3 m are enough
