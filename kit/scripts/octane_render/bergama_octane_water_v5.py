@@ -52,6 +52,7 @@ RECIPE = dict(
 RECIPE.update(pebbles=(20, 150), cobbles=(1.0, 20.0), size=(.04, .16, .16, .45), deep=.6, wind=.8, calm=.03, scatter=(.14, .18, .20), swallow=(1.3, .85, .80))      # after e2_calc_9 beside the picture of 27 Dec: bed clear at the bank only, grey-blue further out, crisper waves
 RECIPE.update(boulders=0.0, boulder=(.45, 1.10), swell=0.0, cloud=16, uneven=False)
 RECIPE.update(scatter=RP.WATER["scatter"], swallow=RP.WATER["swallow"], deep=.30, lift=(.62, .64, .56), pebbles=(70, 150), cobbles=(7.0, 20.0), size=(.05, .16, .18, .50), boulders=.45, wind=.8, calm=.05, swell=.03, cloud=7, uneven=True)      # Aras 31 Dec 16:26 on calc_9: "Those look like older water".  Clear water of the river picture he praised: 4 times less scattered light, half the density, a bright bed of gravel, stones and big mossy stones to the far edge, long soft waves in place of even ripples, clouds with edges in the mirror
+RECIPE.update(mix=None, blue=.35)                           # mix: our own long waves + this share of the calculated ones (None = calculated ones alone when they are there);  blue: share of the sky's colour in the mirror
 RECIPE.update(dense=0.0)                                    # more plants on soil and bank (share of those that are there), more rushes, dry stones and rocks (Aras 31 Dec 17:33: "make the scenes more detailed")
 RECIPE.update(rounded=True, earth=(.45, .43, .46))          # the bank of 27 Dec that Aras called good: rounded boulders, dark brown soil (factor on the sandy ground picture; None = off)
 RECIPE.update(json.loads(os.environ.get("BGA_WATER", "{}")))
@@ -607,7 +608,7 @@ def photo_sky():
     a *= np.minimum(1, GLINT[2] / np.maximum(y, 1e-6))[..., None]
     soft = np.stack([blur(np.minimum(a[..., c], 6 if RECIPE["cloud"] > 10 else 10).astype(np.float32), RECIPE["cloud"]) for c in range(3)], -1)      # clouds without hard edges (6 degrees): with sharp ones every ripple showed a white scratch
     a = np.where((y > 20)[..., None], a, soft)              # the sun stays a point: glints
-    a = y_grey(a, .35)                                      # the blue of the sky made the water bluer than the colour Aras chose (test of 29 Dec)
+    a = y_grey(a, RECIPE["blue"])                                      # the blue of the sky made the water bluer than the colour Aras chose (test of 29 Dec)
     a = np.where(el[:, None, None] < 0, np.array([.30, .33, .33]), a)
     log("sky photo in the mirror: middle 2.6, lightest %.0f" % (a @ np.array([.2126, .7152, .0722])).max())
     return picture("sky", a.astype(np.float32))
@@ -689,7 +690,11 @@ def main2():
     wave = RP.open_water((2048, 2048), 28 / 2048, (fx, fy))
     pro = bool(getattr(RP, "PRO", False))                   # the water calculation of Pro Particles is ready: open_water() gives its relief, taken as it is
     log("surface: " + ("calculated water (Pro Particles)" if pro else "our own waves"))
-    h = wave + stand if pro else RECIPE["wind"] * blur(wave, RECIPE["calm"] / (28 / 2048)) + stand      # the same wind waves as in every other render
+    extra = 0
+    if pro and RECIPE["mix"] is not None:
+        extra, RP.PRO = RECIPE["mix"] * wave, False
+        wave, RP.PRO, pro = RP.open_water((2048, 2048), 28 / 2048, (fx, fy)), True, False
+    h = extra + (wave + stand if pro else RECIPE["wind"] * blur(wave, RECIPE["calm"] / (28 / 2048)) + stand)      # the same wind waves as in every other render
     if RECIPE["swell"] and not pro:                                     # long soft faces that mirror the sky in large pieces
         h = h + RECIPE["swell"] * RP.waves(31, .55, 2.0, math.degrees(math.atan2(fy, fx)) + RP.WIND, focus=1.0, shape=(2048, 2048), d=28 / 2048)
     e_ = (np.arange(2400) + .5) / 100 - 12
