@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""bergama_personal_site_v1.py (2 Jan 2027): the surroundings of the three buildings out of the masterplan SVG, for "space interaction" (bergama_personal_diagrams_v1.py --site).
+"""bergama_personal_site_v1.py (2 Jan 2027): the surroundings of the three buildings out of the masterplan SVG, for "space interaction" (bergama_personal_sheet_diagrams_v1.py --site).
   python bergama_personal_site_v1.py MASTERPLAN.svg site.pkl        works when it ends with "ok" """
 import sys,pickle,time
 SVG,OUT=sys.argv[1:3]; sys.argv=sys.argv[:1]
