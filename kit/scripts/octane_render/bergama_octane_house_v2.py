@@ -343,7 +343,8 @@ def table_place(gx, gy, half, wide, high, disc, book=False):
     far, g = all(on(a + half * q) for q in (-1, 1)), gap(a)
     log("%s%s of %s: side offset 0.0 cm, near rim %.1f cm inside the table edge, gap to hand and arm %s, %s above it" % ("" if far and g >= .010 else "FLAG ", "book" if book else "plate", key, 100 * (a - half - edge),
         "none near" if g > 1 else "%.1f cm" % (100 * g), "nothing" if not len(over) else "lowest thing %.0f cm" % (100 * (over[:, 2].min() + hip - top))))
-    return gx + a * c, gy + a * s, top, face
+    r = V.get("aside", {}).get(key, 0)                      # a hand rests beside the plate: the plate lies a little to the right
+    return gx + a * c + r * s, gy + a * s - r * c, top, face
 
 
 FOOD = ("cgx_58_20", "cgx_29_15", "cgx_56_39", "cgx_56_04")
