@@ -129,7 +129,7 @@ def lawns(root):
 
 def bridges(root, mina):
     """bridge shapes of the masterplan; those whose picture is missing come from masterplan_place_v1.json"""
-    out = shapes(root, "kopruler", mina, None)
+    out = [g for g in shapes(root, "kopruler", mina, None) if g.area * U ** 2 < 5000]     # larger = the fade masks of layers3000, no bridge
     return out + [q for q in (Polygon(b) for b in PLAN.get("bridges", [])) if not any(q.intersects(g) for g in out)]
 
 
