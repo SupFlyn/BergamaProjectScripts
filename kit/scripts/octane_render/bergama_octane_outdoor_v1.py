@@ -22,7 +22,7 @@ exec(compile(_T2[:_T2.index("\ntry:\n    main()")], "bergama_octane_house_v2.py"
 sys.argv = _O
 
 # cam: x, y of the eye, x, y looked at, in metres of the .glb;  people: person, x, y, direction (0 = +x, 90 = +y), height of the floor (None = the ground there)
-OUTDOOR = {"n6_yard": {"model": "Guideline_N6_v18", "pack": "n6", "eye": 1.60, "cam": (58.0, 2.0, 72.0, 34.0), "lens": 20, "shift": 0.06, "px": (4096, 2048), "sun": (201.0, 33.0),
+OUTDOOR = {"n6_yard": {"model": "Guideline_N6_v18", "pack": "n6", "sit": [], "no_tree": [], "eye": 1.60, "cam": (58.0, 2.0, 72.0, 34.0), "lens": 20, "shift": 0.06, "px": (4096, 2048), "sun": (201.0, 33.0),
                        "sky": ("kloofendal_calm2_puresky_4k.hdr", 0.0), "seen": ("kloofendal_48d_partly_cloudy_puresky", (0.90, 1.05, 1.0), None), "near": 70.0, "life": "", "hall": None, "floors": (0.0, 3.5), "rooms_at": ((96.0, 24.0), (26.0, 36.0)), "chair": "cgx_48_27", "pots": [],
                        "people": [("hg_w02", 62.2, 11.2, 104, None), ("hg_m03", 63.0, 11.0, 104, None), ("job_talk_1", 69.6, 18.6, 20, None), ("job_talk_2", 70.7, 19.0, 200, None), ("job_talk_3", 70.0, 19.6, 290, None),
                                   ("hg_w13", 67.4, 14.6, 172, None), ("hg_m14", 56.6, 21.5, 80, None), ("hg_w04", 54.6, 27.0, 250, None), ("job_researcher_talk", 80.4, 22.6, 160, None), ("job_lab_talk", 79.3, 23.0, 340, None),
