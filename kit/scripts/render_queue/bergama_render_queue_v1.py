@@ -266,7 +266,7 @@ def main():
     lock = open(os.path.join(Q, "runner.lock"), "a+")
     try: lock.seek(0); msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
     except OSError: return            # a runner is already on
-    say(f"=== runner on, process {os.getpid()}"); server_again = 0; last = ""
+    say(f"=== runner on, process {os.getpid()}"); server_again = 0; last = ""; idle = 0
     for j in jobs("running"):            # the laptop or the runner went off in the middle of it
         j["interrupted"] += 1; why = "interrupted by a restart or crash"; say(f"{j['picture']}: {why}"); j["problem"] = why; save(j)
         move(j, "waiting" if j["interrupted"] < 3 else "failed", back=j["interrupted"] < 3)
@@ -276,6 +276,8 @@ def main():
             on = os.path.join(Q, "switched_on.txt"); note = ""
             if not os.path.exists(on):            # the old turn file still rules until it says "queue" once
                 word = open(TURN, encoding="utf-8-sig", errors="replace").read().strip() if os.path.exists(TURN) else "queue"
+                idle = (idle or time.time()) if 0 <= card_mb() <= FREE_MB and not listener() else 0      # an older script died with the turn: word 75 min old and the card idle for 30
+                if word != "queue" and idle and time.time() - idle > 1800 and time.time() - os.path.getmtime(TURN) > 4500: say(f"the word {word} is stuck, the queue takes over"); word = "queue"
                 if word == "queue": write(on, time.ctime()); say("the card belongs to the queue now")
                 else: note = f"waits for the turn, CARD_TURN.txt says {word}"
             wait = jobs("waiting"); dd = {d["picture"]: d for d in jobs("done")}; ff = {d["picture"] for d in jobs("failed")}
