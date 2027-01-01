@@ -1,0 +1,2790 @@
+{
+ "what": "Places, words, clouds, people and pictures for bergama_personal_sketch_v2.py. Coordinates = masterplan units (layers3000). What people do at each place = proposed, after node_people_views N1, N5, N6 activities.",
+ "seed": {
+  "hub": 5,
+  "begum": 9,
+  "n6": 14
+ },
+ "colours": {
+  "path": "F6ECDD",
+  "water": "B9D3DC",
+  "lawn": "CBD6A8",
+  "field": "E9DFA6",
+  "deck": "E2C49C",
+  "tree": "9DB27C",
+  "tree_2": "AFC08A",
+  "tree_dark": "6F8757",
+  "leaf_line": "8CA263",
+  "buffer": "6F8F4A",
+  "link": "2F6672",
+  "bike": "BE6F63",
+  "brown": "8A6646",
+  "wave": "4F8799",
+  "house": "A87C55",
+  "house_2": "C49B72",
+  "house_line": "5E422B",
+  "glass": "D5E6EA",
+  "glass_line": "6F97A3",
+  "crop": "B3BE74",
+  "crop_line": "7D8B45",
+  "court": "C5D9D8",
+  "court_line": "6F979A",
+  "stall": "E2C49C",
+  "stall_line": "8A6646",
+  "paper": "FFF8E8",
+  "white": "FFFFFF",
+  "pale": "F6EBC0"
+ },
+ "verbs": {
+  "Restore": [
+   "9DB083"
+  ],
+  "Gather": [
+   "D3A86F"
+  ],
+  "Play": [
+   "C98F7E"
+  ],
+  "Relax": [
+   "8FB3C2"
+  ],
+  "Meet": [
+   "B79AA0"
+  ],
+  "Explore": [
+   "8E9DB5"
+  ],
+  "Move": [
+   "86A79F"
+  ],
+  "Grow": [
+   "BDBA6C"
+  ],
+  "Inside": [
+   "B08A66"
+  ]
+ },
+ "materials": {
+  "ceiling": {
+   "scan": "hinoki_planks",
+   "m": 1.89,
+   "show": 2.5,
+   "col": "C0955F",
+   "own": 0.4,
+   "contrast": 1.0,
+   "relief": 0.9
+  },
+  "plaster": {
+   "scan": "beige_wall_001",
+   "m": 3.0,
+   "show": 2.6,
+   "col": "E6DECF",
+   "relief": 0.6
+  },
+  "brick": {
+   "scan": "brick_pavement_04",
+   "m": 2.0,
+   "show": 2.3,
+   "col": "AD7B62",
+   "own": 0.9,
+   "contrast": 0.85,
+   "relief": 0.5
+  },
+  "floor": {
+   "scan": "concrete_floor_worn_001",
+   "m": 3.0,
+   "show": 3.0,
+   "col": "CFC7BA",
+   "contrast": 0.7,
+   "relief": 0.5
+  },
+  "slabs": {
+   "scan": "granite_tile_04",
+   "m": 2.0,
+   "show": 3.4,
+   "col": "D2CCC0",
+   "own": 0.4,
+   "contrast": 0.8
+  },
+  "stone": {
+   "scan": "ganges_river_pebbles",
+   "m": 2.16,
+   "show": 2.1,
+   "col": "AEA698",
+   "own": 1.0,
+   "relief": 0.35,
+   "contrast": 0.8
+  },
+  "wool": {
+   "scan": "poly_wool_herringbone",
+   "m": 0.27,
+   "show": 0.22,
+   "col": "A85F45",
+   "own": 0.0,
+   "contrast": 1.1
+  },
+  "oak": {
+   "scan": "oak_wood_planks",
+   "m": 1.2,
+   "show": 1.9,
+   "col": "C79B68",
+   "own": 0.6
+  },
+  "grass": {
+   "scan": "leafy_grass",
+   "m": 2.0,
+   "show": 2.4,
+   "col": "86985A",
+   "own": 0.6
+  }
+ },
+ "buildings": {
+  "hub": {
+   "win": [
+    205,
+    352,
+    822,
+    722
+   ],
+   "apron": 4.0,
+   "deck": [
+    "teras_vektor"
+   ],
+   "fields": [],
+   "plots": [
+    [
+     [
+      [
+       "sport_courts",
+       0,
+       9999,
+       0,
+       9999
+      ]
+     ],
+     "court"
+    ]
+   ],
+   "links": [
+    [
+     [
+      345,
+      438
+     ],
+     [
+      400,
+      434
+     ],
+     [
+      446,
+      440
+     ]
+    ],
+    [
+     [
+      411,
+      380
+     ],
+     [
+      428,
+      410
+     ],
+     [
+      446,
+      432
+     ]
+    ],
+    [
+     [
+      "m",
+      44.8,
+      12
+     ],
+     [
+      455,
+      505
+     ],
+     [
+      466,
+      538
+     ],
+     [
+      480,
+      562
+     ],
+     [
+      535,
+      575
+     ],
+     [
+      563,
+      600
+     ],
+     [
+      563,
+      638
+     ]
+    ],
+    [
+     [
+      "m",
+      92,
+      8
+     ],
+     [
+      590,
+      482
+     ],
+     [
+      622,
+      486
+     ]
+    ]
+   ],
+   "waves": [
+    [
+     440,
+     676
+    ],
+    [
+     715,
+     672
+    ]
+   ],
+   "words": [
+    [
+     "Market|canopy",
+     [
+      288,
+      490
+     ],
+     7.4,
+     "brown",
+     0,
+     "pale"
+    ],
+    [
+     "Green link",
+     [
+      426,
+      550
+     ],
+     8.6,
+     "link",
+     0
+    ],
+    [
+     "Cycle path",
+     [
+      331,
+      548
+     ],
+     8.2,
+     "bike",
+     -20
+    ],
+    [
+     "River side",
+     [
+      562,
+      695
+     ],
+     11,
+     "link",
+     0
+    ],
+    [
+     "Connection hub",
+     [
+      560,
+      402
+     ],
+     8.4,
+     "house_line",
+     0,
+     "paper"
+    ],
+    [
+     "Playground|+ courts",
+     [
+      690,
+      498
+     ],
+     7.4,
+     "brown",
+     0,
+     "pale"
+    ],
+    [
+     "River|terrace",
+     [
+      618,
+      612
+     ],
+     7.4,
+     "brown",
+     0,
+     "pale"
+    ],
+    [
+     "Riverbank|exhibition",
+     [
+      748,
+      590
+     ],
+     7.4,
+     "brown",
+     0,
+     "pale"
+    ]
+   ],
+   "clouds": [
+    {
+     "do": "Restore",
+     "place": "wooded slope",
+     "at": [
+      [
+       260,
+       385,
+       34
+      ],
+      [
+       420,
+       372,
+       30
+      ],
+      [
+       600,
+       384,
+       34
+      ],
+      [
+       770,
+       410,
+       38
+      ]
+     ],
+     "word": [
+      650,
+      384
+     ]
+    },
+    {
+     "do": "Meet",
+     "place": "market canopy",
+     "at": [
+      [
+       245,
+       455,
+       40
+      ],
+      [
+       340,
+       452,
+       36
+      ]
+     ],
+     "word": [
+      285,
+      458
+     ]
+    },
+    {
+     "do": "Play",
+     "place": "playground, courts",
+     "at": [
+      [
+       665,
+       475,
+       46
+      ],
+      [
+       760,
+       500,
+       46
+      ]
+     ],
+     "word": [
+      722,
+      486
+     ]
+    },
+    {
+     "do": "Move",
+     "place": "lawns: sport, picnic",
+     "at": [
+      [
+       300,
+       540,
+       40
+      ],
+      [
+       440,
+       560,
+       36
+      ],
+      [
+       560,
+       560,
+       36
+      ]
+     ],
+     "word": [
+      400,
+      556
+     ]
+    },
+    {
+     "do": "Explore",
+     "place": "riverbank exhibition",
+     "at": [
+      [
+       680,
+       600,
+       38
+      ],
+      [
+       765,
+       595,
+       42
+      ]
+     ],
+     "word": [
+      722,
+      598
+     ]
+    },
+    {
+     "do": "Relax",
+     "place": "river terrace, canopy deck",
+     "at": [
+      [
+       240,
+       620,
+       26
+      ],
+      [
+       390,
+       664,
+       36
+      ],
+      [
+       580,
+       680,
+       38
+      ],
+      [
+       790,
+       694,
+       30
+      ]
+     ],
+     "word": [
+      480,
+      672
+     ]
+    },
+    {
+     "do": "Gather",
+     "place": "around the hub",
+     "at": [
+      [
+       430,
+       455,
+       40
+      ],
+      [
+       590,
+       455,
+       48
+      ]
+     ],
+     "word": [
+      480,
+      414
+     ]
+    }
+   ],
+   "reach": [
+    [
+     [
+      402,
+      452
+     ],
+     [
+      362,
+      452
+     ]
+    ],
+    [
+     [
+      540,
+      436
+     ],
+     [
+      555,
+      408
+     ]
+    ],
+    [
+     [
+      606,
+      465
+     ],
+     [
+      645,
+      470
+     ]
+    ],
+    [
+     [
+      505,
+      500
+     ],
+     [
+      490,
+      530
+     ]
+    ],
+    [
+     [
+      575,
+      505
+     ],
+     [
+      600,
+      640
+     ]
+    ],
+    [
+     [
+      596,
+      500
+     ],
+     [
+      655,
+      570
+     ]
+    ]
+   ],
+   "name": [
+    "Connection|Hub",
+    [
+     521,
+     474
+    ],
+    0,
+    5.6
+   ],
+   "line": [
+    {
+     "do": "Restore",
+     "head": "Restore",
+     "place": "Wooded slope",
+     "w": 1,
+     "people": [
+      [
+       "walk_f01",
+       0.3
+      ],
+      [
+       "@adult_child_1",
+       0.66,
+       1.75
+      ]
+     ],
+     "who": [
+      "Residents walk,",
+      "parents rest"
+     ],
+     "trees": [
+      [
+       "plane_2",
+       0.3,
+       70
+      ],
+      [
+       "ash_3",
+       0.78,
+       62
+      ]
+     ]
+    },
+    {
+     "do": "Meet",
+     "head": "Meet",
+     "place": "Market canopy",
+     "w": 1.1,
+     "people": [
+      [
+       "@stall_1",
+       0.3,
+       2.1
+      ],
+      [
+       "serve_f",
+       0.58
+      ],
+      [
+       "coffee_stand_m",
+       0.84,
+       1
+      ]
+     ],
+     "who": [
+      "Farmers sell,",
+      "neighbours meet"
+     ],
+     "trees": [],
+     "roof": [
+      [
+       [
+        0.04,
+        84
+       ],
+       [
+        0.3,
+        92
+       ],
+       [
+        0.52,
+        84
+       ],
+       [
+        0.74,
+        92
+       ],
+       [
+        0.97,
+        84
+       ]
+      ]
+     ],
+     "posts": [
+      [
+       0.16,
+       0.08,
+       85
+      ],
+      [
+       0.16,
+       0.24,
+       90
+      ],
+      [
+       0.84,
+       0.76,
+       91
+      ],
+      [
+       0.84,
+       0.93,
+       85
+      ]
+     ]
+    },
+    {
+     "do": "Gather",
+     "head": "Gather",
+     "place": "Around the hub",
+     "w": 1.15,
+     "people": [
+      [
+       "coffee_sit_f",
+       0.2
+      ],
+      [
+       "coffee_sit_m",
+       0.44,
+       1
+      ],
+      [
+       "office_laptop_m",
+       0.76
+      ]
+     ],
+     "who": [
+      "Students study,",
+      "visitors chat"
+     ],
+     "trees": [],
+     "roof": [
+      [
+       [
+        0.03,
+        80
+       ],
+       [
+        0.3,
+        96
+       ],
+       [
+        0.55,
+        82
+       ],
+       [
+        0.78,
+        96
+       ],
+       [
+        0.97,
+        86
+       ]
+      ]
+     ],
+     "posts": [
+      [
+       0.08,
+       0.05,
+       82
+      ],
+      [
+       0.92,
+       0.95,
+       86
+      ]
+     ]
+    },
+    {
+     "do": "Play",
+     "head": "Play",
+     "place": "Playground",
+     "w": 1,
+     "people": [
+      [
+       "@child_play_1",
+       0.34,
+       1.35
+      ],
+      [
+       "child_reach_m",
+       0.72
+      ]
+     ],
+     "who": [
+      "Children climb,",
+      "youth play ball"
+     ],
+     "trees": [
+      [
+       "plane_4",
+       0.8,
+       46
+      ]
+     ]
+    },
+    {
+     "do": "Move",
+     "head": "Move",
+     "place": "Lawns",
+     "w": 1.05,
+     "people": [
+      [
+       "stretch_f",
+       0.26
+      ],
+      [
+       "dance_m1",
+       0.5
+      ],
+      [
+       "lounge_f",
+       0.78
+      ]
+     ],
+     "who": [
+      "Residents stretch,",
+      "families picnic"
+     ],
+     "trees": [
+      [
+       "olive_1",
+       0.18,
+       42
+      ]
+     ]
+    },
+    {
+     "do": "Explore",
+     "head": "Explore",
+     "place": "Exhibition",
+     "w": 1,
+     "people": [
+      [
+       "look_m",
+       0.28
+      ],
+      [
+       "photo_f",
+       0.52
+      ],
+      [
+       "read_stand_f",
+       0.76
+      ]
+     ],
+     "who": [
+      "Visitors look,",
+      "take photos"
+     ],
+     "trees": [
+      [
+       "olive_2",
+       0.75,
+       44
+      ]
+     ]
+    },
+    {
+     "do": "Relax",
+     "head": "Relax",
+     "place": "River terrace",
+     "w": 1.15,
+     "people": [
+      [
+       "@sit_step_2",
+       0.24,
+       1.3
+      ],
+      [
+       "@sit_step_1",
+       0.56,
+       1.3
+      ]
+     ],
+     "who": [
+      "Everyone sits",
+      "by the water"
+     ],
+     "trees": []
+    }
+   ],
+   "buffer": [
+    [
+     258,
+     412
+    ],
+    [
+     452,
+     770
+    ]
+   ],
+   "above": [
+    [
+     "Green buffer",
+     600,
+     9.5,
+     "buffer"
+    ],
+    [
+     "Street",
+     430,
+     7.5,
+     "brown"
+    ]
+   ],
+   "mood": {
+    "items": [
+     {
+      "at": [
+       26,
+       44,
+       76,
+       76
+      ],
+      "mat": "ceiling"
+     },
+     {
+      "at": [
+       94,
+       26,
+       156,
+       88
+      ],
+      "pic": "octane_renders_2026-12-25/night_2027-01-01/hub_55_path.jpg"
+     },
+     {
+      "at": [
+       236,
+       50,
+       66,
+       82
+      ],
+      "mat": "plaster"
+     },
+     {
+      "at": [
+       308,
+       108,
+       72,
+       72
+      ],
+      "mat": "floor"
+     },
+     {
+      "at": [
+       34,
+       128,
+       128,
+       82
+      ],
+      "pic": "octane_renders_2026-12-25/interior_night_2027-01-01/hub_66_long_tables.png"
+     },
+     {
+      "at": [
+       206,
+       126,
+       112,
+       78
+      ],
+      "pic": "octane_renders_2026-12-25/interior_night_2027-01-01/hub_63_yoga.png"
+     },
+     {
+      "at": [
+       150,
+       118,
+       58,
+       58
+      ],
+      "mat": "brick"
+     },
+     {
+      "at": [
+       92,
+       196,
+       112,
+       70
+      ],
+      "pic": "octane_renders_2026-12-25/interior_night_2027-01-01/hub_65_cafe.png"
+     },
+     {
+      "at": [
+       252,
+       196,
+       112,
+       70
+      ],
+      "pic": "octane_renders_2026-12-25/night_2027-01-01/river_day.jpg"
+     },
+     {
+      "at": [
+       196,
+       196,
+       64,
+       64
+      ],
+      "mat": "stone"
+     }
+    ],
+    "words": [
+     [
+      "Timber ceiling",
+      [
+       62,
+       30
+      ],
+      [
+       58,
+       52
+      ],
+      0.25
+     ],
+     [
+      "Plaster",
+      [
+       336,
+       64
+      ],
+      [
+       294,
+       76
+      ],
+      -0.2
+     ],
+     [
+      "Brick paving",
+      [
+       46,
+       226
+      ],
+      [
+       154,
+       168
+      ],
+      0.18
+     ],
+     [
+      "Concrete floor",
+      [
+       374,
+       90
+      ],
+      [
+       360,
+       116
+      ],
+      -0.25
+     ],
+     [
+      "River stone",
+      [
+       228,
+       279
+      ],
+      [
+       228,
+       254
+      ],
+      0.2
+     ]
+    ],
+    "colours": [
+     "C9A06C",
+     "E6DECF",
+     "A8705A",
+     "9DB083",
+     "8FB3C2"
+    ],
+    "dots": [
+     318,
+     34
+    ]
+   }
+  },
+  "begum": {
+   "win": [
+    3370,
+    758,
+    4030,
+    1100
+   ],
+   "apron": 4.0,
+   "deck": [
+    "teras_vektor"
+   ],
+   "fields": [],
+   "plots": [
+    [
+     [
+      [
+       "pazar",
+       0,
+       9999,
+       0,
+       9999
+      ]
+     ],
+     "stall"
+    ]
+   ],
+   "links": [
+    [
+     [
+      "m",
+      23,
+      46
+     ],
+     [
+      "m",
+      23,
+      32
+     ],
+     [
+      "m",
+      24.5,
+      20
+     ],
+     [
+      "m",
+      42,
+      13
+     ]
+    ],
+    [
+     [
+      "m",
+      44,
+      8
+     ],
+     [
+      3668,
+      890
+     ],
+     [
+      3656,
+      905
+     ],
+     [
+      3660,
+      946
+     ]
+    ],
+    [
+     [
+      "m",
+      63,
+      0
+     ],
+     [
+      3790,
+      866
+     ],
+     [
+      3850,
+      852
+     ],
+     [
+      3878,
+      868
+     ],
+     [
+      3890,
+      906
+     ]
+    ]
+   ],
+   "waves": [
+    [
+     3450,
+     950
+    ],
+    [
+     3770,
+     962
+    ],
+    [
+     3905,
+     945
+    ]
+   ],
+   "words": [
+    [
+     "Community|production center",
+     [
+      3835,
+      815
+     ],
+     8.0,
+     "house_line",
+     0,
+     "paper"
+    ],
+    [
+     "Green link",
+     [
+      3765,
+      893
+     ],
+     8.6,
+     "link",
+     0
+    ],
+    [
+     "Cycle path",
+     [
+      3488,
+      912
+     ],
+     8.2,
+     "bike",
+     -7
+    ],
+    [
+     "River side",
+     [
+      3640,
+      985
+     ],
+     11,
+     "link",
+     0
+    ],
+    [
+     "Canopy|square",
+     [
+      3494,
+      1061
+     ],
+     7.4,
+     "brown",
+     0,
+     "pale"
+    ],
+    [
+     "Green hill seating",
+     [
+      3660,
+      1052
+     ],
+     7.4,
+     "brown",
+     0,
+     "pale"
+    ],
+    [
+     "Market stalls",
+     [
+      3840,
+      1050
+     ],
+     7.4,
+     "brown",
+     0,
+     "pale"
+    ],
+    [
+     "Seating|steps",
+     [
+      3958,
+      1030
+     ],
+     7.4,
+     "brown",
+     0,
+     "pale"
+    ]
+   ],
+   "clouds": [
+    {
+     "do": "Restore",
+     "place": "trees",
+     "at": [
+      [
+       3415,
+       830,
+       36
+      ],
+      [
+       3500,
+       850,
+       38
+      ]
+     ],
+     "word": [
+      3455,
+      838
+     ]
+    },
+    {
+     "do": "Gather",
+     "place": "courtyard",
+     "at": [
+      [
+       3590,
+       870,
+       42
+      ],
+      [
+       3700,
+       845,
+       48
+      ]
+     ],
+     "word": [
+      3745,
+      872
+     ]
+    },
+    {
+     "do": "Play",
+     "place": "lawns: ball games, picnic",
+     "at": [
+      [
+       3850,
+       835,
+       46
+      ],
+      [
+       3960,
+       830,
+       44
+      ]
+     ],
+     "word": [
+      3905,
+      830
+     ]
+    },
+    {
+     "do": "Move",
+     "place": "walk and cycle along the water",
+     "at": [
+      [
+       3390,
+       920,
+       22
+      ],
+      [
+       3650,
+       938,
+       26
+      ],
+      [
+       3850,
+       915,
+       26
+      ],
+      [
+       4010,
+       880,
+       24
+      ]
+     ],
+     "word": [
+      3880,
+      912
+     ]
+    },
+    {
+     "do": "Meet",
+     "place": "canopy square",
+     "at": [
+      [
+       3420,
+       1035,
+       38
+      ],
+      [
+       3520,
+       1045,
+       40
+      ]
+     ],
+     "word": [
+      3470,
+      1038
+     ]
+    },
+    {
+     "do": "Relax",
+     "place": "green hill, seating steps",
+     "at": [
+      [
+       3650,
+       1030,
+       36
+      ],
+      [
+       3720,
+       1030,
+       36
+      ]
+     ],
+     "word": [
+      3690,
+      1034
+     ]
+    },
+    {
+     "do": "Explore",
+     "place": "market stalls",
+     "at": [
+      [
+       3840,
+       1030,
+       38
+      ],
+      [
+       3950,
+       1020,
+       40
+      ]
+     ],
+     "word": [
+      3890,
+      1028
+     ]
+    }
+   ],
+   "reach": [
+    [
+     [
+      3555,
+      862
+     ],
+     [
+      3515,
+      856
+     ]
+    ],
+    [
+     [
+      3778,
+      830
+     ],
+     [
+      3815,
+      826
+     ]
+    ],
+    [
+     [
+      3650,
+      890
+     ],
+     [
+      3650,
+      930
+     ]
+    ],
+    [
+     [
+      3610,
+      905
+     ],
+     [
+      3535,
+      1000
+     ]
+    ],
+    [
+     [
+      3720,
+      890
+     ],
+     [
+      3850,
+      990
+     ]
+    ]
+   ],
+   "name": [
+    "Community|Production|Center",
+    [
+     3596,
+     864
+    ],
+    10,
+    3.9
+   ],
+   "line": [
+    {
+     "do": "Restore",
+     "head": "Restore",
+     "place": "Trees",
+     "w": 1,
+     "people": [
+      [
+       "walk_m01",
+       0.28
+      ],
+      [
+       "read_f",
+       0.68
+      ]
+     ],
+     "who": [
+      "Residents walk,",
+      "read in the shade"
+     ],
+     "trees": [
+      [
+       "plane_2",
+       0.3,
+       70
+      ],
+      [
+       "ash_3",
+       0.78,
+       62
+      ]
+     ]
+    },
+    {
+     "do": "Play",
+     "head": "Play",
+     "place": "Lawns",
+     "w": 1,
+     "people": [
+      [
+       "@child_play_1",
+       0.34,
+       1.35
+      ],
+      [
+       "lounge_m",
+       0.74
+      ]
+     ],
+     "who": [
+      "Children play,",
+      "families picnic"
+     ],
+     "trees": [
+      [
+       "plane_4",
+       0.8,
+       46
+      ]
+     ]
+    },
+    {
+     "do": "Gather",
+     "head": "Gather",
+     "place": "Courtyard",
+     "w": 1.3,
+     "people": [
+      [
+       "coffee_sit_f",
+       0.14
+      ],
+      [
+       "table_m01",
+       0.36,
+       1
+      ],
+      [
+       "craft_roll_m",
+       0.64
+      ],
+      [
+       "serve_f",
+       0.9
+      ]
+     ],
+     "who": [
+      "Craftspeople work,",
+      "residents eat together"
+     ],
+     "trees": [],
+     "roof": [
+      [
+       [
+        0.02,
+        80
+       ],
+       [
+        0.24,
+        94
+       ],
+       [
+        0.46,
+        80
+       ]
+      ],
+      [
+       [
+        0.54,
+        80
+       ],
+       [
+        0.77,
+        94
+       ],
+       [
+        0.98,
+        80
+       ]
+      ]
+     ],
+     "posts": [
+      [
+       0.06,
+       0.06,
+       81
+      ],
+      [
+       0.42,
+       0.42,
+       81
+      ],
+      [
+       0.58,
+       0.58,
+       81
+      ],
+      [
+       0.94,
+       0.94,
+       81
+      ]
+     ]
+    },
+    {
+     "do": "Move",
+     "head": "Move",
+     "place": "Cycle and river path",
+     "w": 1.3,
+     "people": [
+      [
+       "@bike_1_solid",
+       0.27,
+       1.7
+      ],
+      [
+       "@walk_1",
+       0.78,
+       1.75
+      ]
+     ],
+     "who": [
+      "Cyclists pass,",
+      "couples stroll"
+     ],
+     "trees": []
+    },
+    {
+     "do": "Meet",
+     "head": "Meet",
+     "place": "Canopy square",
+     "w": 1.1,
+     "people": [
+      [
+       "coffee_stand_f",
+       0.32
+      ],
+      [
+       "coffee_stand_m",
+       0.5,
+       1
+      ],
+      [
+       "phone_f",
+       0.72
+      ]
+     ],
+     "who": [
+      "Neighbours talk",
+      "in the shade"
+     ],
+     "trees": [],
+     "roof": [
+      [
+       [
+        0.04,
+        84
+       ],
+       [
+        0.3,
+        92
+       ],
+       [
+        0.52,
+        84
+       ],
+       [
+        0.74,
+        92
+       ],
+       [
+        0.97,
+        84
+       ]
+      ]
+     ],
+     "posts": [
+      [
+       0.16,
+       0.08,
+       85
+      ],
+      [
+       0.16,
+       0.24,
+       90
+      ],
+      [
+       0.84,
+       0.76,
+       91
+      ],
+      [
+       0.84,
+       0.93,
+       85
+      ]
+     ]
+    },
+    {
+     "do": "Explore",
+     "head": "Explore",
+     "place": "Market stalls",
+     "w": 1,
+     "people": [
+      [
+       "@stall_1",
+       0.34,
+       2.3
+      ],
+      [
+       "@stall_buyer_1",
+       0.72,
+       1.75
+      ]
+     ],
+     "who": [
+      "Makers sell,",
+      "visitors buy"
+     ],
+     "trees": []
+    },
+    {
+     "do": "Relax",
+     "head": "Relax",
+     "place": "Green hill, steps",
+     "w": 1.15,
+     "people": [
+      [
+       "@sit_step_2",
+       0.24,
+       1.3
+      ],
+      [
+       "@sit_step_1",
+       0.56,
+       1.3
+      ]
+     ],
+     "who": [
+      "Everyone sits",
+      "by the water"
+     ],
+     "trees": [
+      [
+       "ash_1",
+       0.12,
+       46
+      ]
+     ]
+    }
+   ],
+   "buffer": [
+    [
+     3418,
+     3575
+    ],
+    [
+     3665,
+     3975
+    ]
+   ],
+   "above": [
+    [
+     "Green buffer",
+     3820,
+     9.5,
+     "buffer"
+    ],
+    [
+     "Street",
+     3620,
+     7.5,
+     "brown"
+    ]
+   ],
+   "mood": {
+    "items": [
+     {
+      "at": [
+       26,
+       44,
+       76,
+       76
+      ],
+      "mat": "ceiling"
+     },
+     {
+      "at": [
+       94,
+       26,
+       156,
+       88
+      ],
+      "pic": "octane_renders_2026-12-25/interior_night_2027-01-01/begum_rest_evening.png"
+     },
+     {
+      "at": [
+       236,
+       50,
+       66,
+       82
+      ],
+      "mat": "plaster"
+     },
+     {
+      "at": [
+       308,
+       108,
+       72,
+       72
+      ],
+      "mat": "wool"
+     },
+     {
+      "at": [
+       34,
+       128,
+       128,
+       82
+      ],
+      "pic": "octane_renders_2026-12-25/night_2027-01-01/begum_deck.jpg"
+     },
+     {
+      "at": [
+       206,
+       126,
+       112,
+       78
+      ],
+      "pic": "octane_renders_2026-12-25/interior_night_2027-01-01/begum_dining_hall.png"
+     },
+     {
+      "at": [
+       150,
+       118,
+       58,
+       58
+      ],
+      "mat": "brick"
+     },
+     {
+      "at": [
+       92,
+       196,
+       112,
+       70
+      ],
+      "pic": "octane_renders_2026-12-25/night_2027-01-01/begum_yard.jpg"
+     },
+     {
+      "at": [
+       252,
+       196,
+       112,
+       70
+      ],
+      "pic": "octane_renders_2026-12-25/night_2027-01-01/begum_outside.jpg"
+     },
+     {
+      "at": [
+       196,
+       196,
+       64,
+       64
+      ],
+      "mat": "floor"
+     }
+    ],
+    "words": [
+     [
+      "Timber ceiling",
+      [
+       62,
+       30
+      ],
+      [
+       58,
+       52
+      ],
+      0.25
+     ],
+     [
+      "Plaster",
+      [
+       336,
+       64
+      ],
+      [
+       294,
+       76
+      ],
+      -0.2
+     ],
+     [
+      "Brick paving",
+      [
+       46,
+       226
+      ],
+      [
+       154,
+       168
+      ],
+      0.18
+     ],
+     [
+      "Woven textile",
+      [
+       374,
+       90
+      ],
+      [
+       360,
+       116
+      ],
+      -0.25
+     ],
+     [
+      "Concrete floor",
+      [
+       228,
+       279
+      ],
+      [
+       228,
+       254
+      ],
+      0.2
+     ]
+    ],
+    "colours": [
+     "C9A06C",
+     "E6DECF",
+     "A8705A",
+     "9DB083",
+     "8FB3C2"
+    ],
+    "dots": [
+     318,
+     34
+    ]
+   }
+  },
+  "n6": {
+   "win": [
+    4365,
+    350,
+    5050,
+    770
+   ],
+   "apron": 5.0,
+   "deck": [
+    "sx-timber-deck"
+   ],
+   "fields": [],
+   "plots": [
+    [
+     [
+      [
+       "sera",
+       0,
+       480,
+       0,
+       9999
+      ]
+     ],
+     "glass"
+    ],
+    [
+     [
+      [
+       "sera",
+       480,
+       9999,
+       0,
+       9999
+      ]
+     ],
+     "crop"
+    ],
+    [
+     [
+      [
+       "seed_exchangne",
+       0,
+       9999,
+       0,
+       9999
+      ]
+     ],
+     "stall"
+    ]
+   ],
+   "links": [
+    [
+     [
+      "m",
+      57,
+      25
+     ],
+     [
+      "m",
+      57,
+      0
+     ],
+     [
+      4592,
+      585
+     ],
+     [
+      4575,
+      606
+     ],
+     [
+      4581,
+      634
+     ]
+    ],
+    [
+     [
+      4664,
+      388
+     ],
+     [
+      4676,
+      430
+     ],
+     [
+      4688,
+      456
+     ]
+    ],
+    [
+     [
+      4704,
+      480
+     ],
+     [
+      4716,
+      535
+     ],
+     [
+      4722,
+      582
+     ]
+    ],
+    [
+     [
+      4728,
+      470
+     ],
+     [
+      4780,
+      482
+     ],
+     [
+      4850,
+      502
+     ],
+     [
+      4912,
+      518
+     ]
+    ]
+   ],
+   "waves": [
+    [
+     4860,
+     660
+    ],
+    [
+     4450,
+     715
+    ]
+   ],
+   "words": [
+    [
+     "Park",
+     [
+      4598,
+      385
+     ],
+     8.6,
+     "buffer",
+     0
+    ],
+    [
+     "Greenhouses",
+     [
+      4850,
+      432
+     ],
+     7.4,
+     "brown",
+     0,
+     "pale"
+    ],
+    [
+     "Crop|gardens",
+     [
+      4817,
+      532
+     ],
+     7.0,
+     "house_line",
+     0
+    ],
+    [
+     "Seed exchange",
+     [
+      4921,
+      547
+     ],
+     7.4,
+     "brown",
+     0,
+     "pale"
+    ],
+    [
+     "Cycle path",
+     [
+      4890,
+      612
+     ],
+     8.2,
+     "bike",
+     3
+    ],
+    [
+     "River side",
+     [
+      4760,
+      665
+     ],
+     11,
+     "link",
+     0
+    ],
+    [
+     "River steps",
+     [
+      4620,
+      690
+     ],
+     7.4,
+     "brown",
+     0
+    ],
+    [
+     "Research +|education centre",
+     [
+      4478,
+      445
+     ],
+     8.0,
+     "house_line",
+     0,
+     "paper"
+    ]
+   ],
+   "clouds": [
+    {
+     "do": "Restore",
+     "place": "park",
+     "at": [
+      [
+       4410,
+       440,
+       42
+      ],
+      [
+       4560,
+       420,
+       42
+      ],
+      [
+       4700,
+       395,
+       34
+      ],
+      [
+       4990,
+       410,
+       44
+      ]
+     ],
+     "word": [
+      4560,
+      420
+     ]
+    },
+    {
+     "do": "Gather",
+     "place": "yard and its canopy",
+     "at": [
+      [
+       4490,
+       580,
+       40
+      ],
+      [
+       4640,
+       560,
+       42
+      ]
+     ],
+     "word": [
+      4530,
+      606
+     ]
+    },
+    {
+     "do": "Grow",
+     "place": "greenhouses, crop gardens",
+     "at": [
+      [
+       4745,
+       455,
+       36
+      ],
+      [
+       4800,
+       545,
+       48
+      ]
+     ],
+     "word": [
+      4805,
+      505
+     ]
+    },
+    {
+     "do": "Meet",
+     "place": "seed exchange",
+     "at": [
+      [
+       4920,
+       530,
+       40
+      ],
+      [
+       5000,
+       520,
+       40
+      ]
+     ],
+     "word": [
+      4968,
+      520
+     ]
+    },
+    {
+     "do": "Move",
+     "place": "walk and cycle along the water",
+     "at": [
+      [
+       4390,
+       660,
+       20
+      ],
+      [
+       4600,
+       632,
+       22
+      ],
+      [
+       4800,
+       598,
+       22
+      ],
+      [
+       5030,
+       596,
+       22
+      ]
+     ],
+     "word": [
+      4870,
+      608
+     ]
+    },
+    {
+     "do": "Relax",
+     "place": "river steps",
+     "at": [
+      [
+       4430,
+       730,
+       40
+      ],
+      [
+       4600,
+       705,
+       42
+      ],
+      [
+       4850,
+       690,
+       48
+      ],
+      [
+       5010,
+       690,
+       40
+      ]
+     ],
+     "word": [
+      4700,
+      690
+     ]
+    }
+   ],
+   "reach": [
+    [
+     [
+      4560,
+      500
+     ],
+     [
+      4560,
+      455
+     ]
+    ],
+    [
+     [
+      4712,
+      495
+     ],
+     [
+      4745,
+      490
+     ]
+    ],
+    [
+     [
+      4600,
+      590
+     ],
+     [
+      4600,
+      628
+     ]
+    ],
+    [
+     [
+      4722,
+      545
+     ],
+     [
+      4880,
+      560
+     ]
+    ]
+   ],
+   "name": [
+    "Research + Education Centre",
+    [
+     4555,
+     533
+    ],
+    14.5,
+    5.0
+   ],
+   "line": [
+    {
+     "do": "Restore",
+     "head": "Restore",
+     "place": "Park",
+     "w": 1,
+     "people": [
+      [
+       "walk_f02",
+       0.28
+      ],
+      [
+       "@adult_child_1",
+       0.64,
+       1.75
+      ]
+     ],
+     "who": [
+      "Residents walk,",
+      "parents rest"
+     ],
+     "trees": [
+      [
+       "plane_2",
+       0.3,
+       70
+      ],
+      [
+       "ash_3",
+       0.78,
+       62
+      ]
+     ]
+    },
+    {
+     "do": "Grow",
+     "head": "Grow",
+     "place": "Greenhouses, gardens",
+     "w": 1.3,
+     "people": [
+      [
+       "work_seeds_f",
+       0.15
+      ],
+      [
+       "farm_crouch_m",
+       0.44
+      ],
+      [
+       "farm_tray_m",
+       0.7
+      ],
+      [
+       "work_note_m",
+       0.9
+      ]
+     ],
+     "who": [
+      "Farmers plant, harvest,",
+      "researchers test crops"
+     ],
+     "trees": [],
+     "roof": [
+      [
+       [
+        0.03,
+        0
+       ],
+       [
+        0.03,
+        62
+       ],
+       [
+        0.17,
+        76
+       ],
+       [
+        0.31,
+        62
+       ],
+       [
+        0.31,
+        0
+       ]
+      ]
+     ]
+    },
+    {
+     "do": "Meet",
+     "head": "Meet",
+     "place": "Seed exchange",
+     "w": 1,
+     "people": [
+      [
+       "@stall_1",
+       0.3,
+       2.3
+      ],
+      [
+       "farm_plant_m",
+       0.58,
+       1
+      ],
+      [
+       "office_paper_f",
+       0.8,
+       1
+      ]
+     ],
+     "who": [
+      "Farmers swap",
+      "seeds and advice"
+     ],
+     "trees": [
+      [
+       "olive_2",
+       0.85,
+       42
+      ]
+     ]
+    },
+    {
+     "do": "Gather",
+     "head": "Gather",
+     "place": "Yard and its canopy",
+     "w": 1.2,
+     "people": [
+      [
+       "office_laptop_f",
+       0.24
+      ],
+      [
+       "office_present_m",
+       0.5
+      ],
+      [
+       "read_stand_f",
+       0.68,
+       1
+      ],
+      [
+       "coffee_stand_m",
+       0.82,
+       1
+      ]
+     ],
+     "who": [
+      "Students work outside,",
+      "groups arrive"
+     ],
+     "trees": [],
+     "roof": [
+      [
+       [
+        0.04,
+        84
+       ],
+       [
+        0.3,
+        92
+       ],
+       [
+        0.52,
+        84
+       ],
+       [
+        0.74,
+        92
+       ],
+       [
+        0.97,
+        84
+       ]
+      ]
+     ],
+     "posts": [
+      [
+       0.16,
+       0.08,
+       85
+      ],
+      [
+       0.16,
+       0.24,
+       90
+      ],
+      [
+       0.84,
+       0.76,
+       91
+      ],
+      [
+       0.84,
+       0.93,
+       85
+      ]
+     ]
+    },
+    {
+     "do": "Move",
+     "head": "Move",
+     "place": "Cycle and river path",
+     "w": 1.3,
+     "people": [
+      [
+       "@bike_1_solid",
+       0.27,
+       1.7
+      ],
+      [
+       "walk_m02",
+       0.78
+      ]
+     ],
+     "who": [
+      "Cyclists pass,",
+      "residents run"
+     ],
+     "trees": []
+    },
+    {
+     "do": "Relax",
+     "head": "Relax",
+     "place": "River steps",
+     "w": 1.15,
+     "people": [
+      [
+       "@sit_step_2",
+       0.24,
+       1.3
+      ],
+      [
+       "@sit_step_1",
+       0.56,
+       1.3
+      ]
+     ],
+     "who": [
+      "Everyone sits",
+      "by the water"
+     ],
+     "trees": []
+    }
+   ],
+   "buffer": [
+    [
+     4450,
+     4970
+    ]
+   ],
+   "above": [
+    [
+     "Green buffer",
+     4707,
+     9.5,
+     "buffer"
+    ]
+   ],
+   "mood": {
+    "items": [
+     {
+      "at": [
+       26,
+       44,
+       76,
+       76
+      ],
+      "mat": "ceiling"
+     },
+     {
+      "at": [
+       94,
+       26,
+       156,
+       88
+      ],
+      "pic": "octane_renders_2026-12-25/outdoor_places_2026-12-29/pictures/n6_yard_v1.png"
+     },
+     {
+      "at": [
+       236,
+       50,
+       66,
+       82
+      ],
+      "mat": "plaster"
+     },
+     {
+      "at": [
+       308,
+       108,
+       72,
+       72
+      ],
+      "mat": "floor"
+     },
+     {
+      "at": [
+       34,
+       128,
+       128,
+       82
+      ],
+      "pic": "octane_renders_2026-12-25/buildings/n6_cafe_test_2.png"
+     },
+     {
+      "at": [
+       204,
+       134,
+       112,
+       53
+      ],
+      "pic": "ue5_renders_2026-12-24/test90_n6_laboratory.png"
+     },
+     {
+      "at": [
+       150,
+       118,
+       58,
+       58
+      ],
+      "mat": "brick"
+     },
+     {
+      "at": [
+       92,
+       206,
+       112,
+       53
+      ],
+      "pic": "ue5_renders_2026-12-24/test77_n6_library.png"
+     },
+     {
+      "at": [
+       252,
+       196,
+       112,
+       70
+      ],
+      "pic": "octane_renders_2026-12-25/night_2027-01-01/river_day.jpg"
+     },
+     {
+      "at": [
+       196,
+       196,
+       64,
+       64
+      ],
+      "mat": "stone"
+     }
+    ],
+    "words": [
+     [
+      "Timber ceiling",
+      [
+       62,
+       30
+      ],
+      [
+       58,
+       52
+      ],
+      0.25
+     ],
+     [
+      "Plaster",
+      [
+       336,
+       64
+      ],
+      [
+       294,
+       76
+      ],
+      -0.2
+     ],
+     [
+      "Brick paving",
+      [
+       46,
+       226
+      ],
+      [
+       154,
+       168
+      ],
+      0.18
+     ],
+     [
+      "Concrete floor",
+      [
+       374,
+       90
+      ],
+      [
+       360,
+       116
+      ],
+      -0.25
+     ],
+     [
+      "River stone",
+      [
+       228,
+       279
+      ],
+      [
+       228,
+       254
+      ],
+      0.2
+     ]
+    ],
+    "colours": [
+     "C9A06C",
+     "E6DECF",
+     "A8705A",
+     "9DB083",
+     "8FB3C2"
+    ],
+    "dots": [
+     318,
+     34
+    ]
+   }
+  }
+ }
+}
