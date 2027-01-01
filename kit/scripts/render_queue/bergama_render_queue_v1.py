@@ -234,7 +234,8 @@ def blocked(j, done, failed):
         try:
             v = json.load(open(c["file"], encoding="utf-8-sig")).get(c["key"])
             if v != c.get("is", True): return f"waits: {os.path.basename(c['file'])} says {c['key']} = {v}"
-            if c.get("newer_than") and os.path.getmtime(c["file"]) < done[c["newer_than"]]["started"]: return f"waits for a newer {os.path.basename(c['file'])}"
+            n = c.get("newer_than"); since = 0 if not n else done[n]["started"] if n in done else time.mktime(time.strptime(n, "%Y-%m-%d %H:%M"))      # a job, or a laptop time
+            if os.path.getmtime(c["file"]) < since: return f"waits for a newer {os.path.basename(c['file'])}"
         except Exception as e: return f"waits: {os.path.basename(c['file'])} not readable ({type(e).__name__})"
     miss = [n for n in j.get("needs", []) if not glob.glob(n)]
     if miss: return f"waits for the file {os.path.basename(miss[0])}"
