@@ -3,7 +3,7 @@
 Trunk, legs and shoulders = recorded poses of real people (bergama_people_captured_v1.py); skin, hair and cloth = the detailed recipe of bergama_people_detail_v1.py.
 Make them TWICE with the same work folder: the first run measures the soles of the finished shoes (<key>_lift.txt), the second run puts the hands on the real table top.
 Table .75 m high, 1.20 m wide.  The kit's origin of each person is the middle of the hips: it stands .90 m from the middle of the table, the person looks at the middle.  Seen from above, clockwise: job_table_1, job_table_2, job_table_3, a quarter turn each.
-Hands (1 Jan 2027): recorded from real people, seen from the forearm: round a standing cup, fork held like a pen, folded hands.
+Hands (1 Jan 2027): recorded from real people, seen from the forearm: round a standing cup, folded hands; fork held from above with the index finger along the handle.
 Works when no line has FLAG: skin on the table to 3 mm, wrists bent as recorded, forearms clear of the edge, every head within 3 degrees of its target."""
 EDGE = .30                                                  # edge of the table in front of the hips, metres
 DINE = {                                                    # key: look (degrees to the left, down), busy hand, recorded pose
@@ -13,8 +13,9 @@ DINE = {                                                    # key: look (degrees
 }
 CAPTURED.update({k: v[3] for k, v in DINE.items()})
 SOLE, FORK = {}, {}
-REST = {"drink": ("f_sit_table_gestic_thoughtful@1", .10, .05), "eat": ("f_sit_table_gestic_thoughtful@1", .24, .05)}      # recording of the left hand, its place beside and behind the edge
-FORKROLL = 20
+REST = {"drink": ("f_sit_table_gestic_thoughtful@1", .10, .05), "eat": ("f_sit_table_gestic_thoughtful@1", .15, .12)}      # recording of the left hand, its place beside and behind the edge
+FORKGRIP = {"f_index": (22, 14, 6), "f_middle": (52, 78, 35), "f_ring": (58, 80, 38), "f_pinky": (60, 78, 38)}      # bend of each joint, degrees
+LEAN = {"listen": 6, "eat": 6}                             # degrees per joint of the spine
 IRIS.update(job_table_1="6E4630", job_table_2="5E7385", job_table_3="80502E")
 SMILE.update(job_table_1=.45, job_table_2=.25, job_table_3=.55)
 SKIN.update({k: dict(redness=.9, splotches=.35, normal=1.3, rough=1.25) for k in DINE})
@@ -22,7 +23,17 @@ FLOOR.update({k: (.32, .75) for k in DINE})
 FABRIC.update(job_table_1=("gsg_LinenFabric_White_Washed_Linen_Fabric", "gsg_DenimFabric_Dark_Indigo_Denim_Fabric"),
               job_table_2=("gsg_CottonFabric_Navy_Blue_Jersey_Knit_Cotton_Fabric", "gsg_DenimFabric_Khaki_Denim_Fabric"),
               job_table_3=("gsg_LinenFabric_White_Washed_Linen_Fabric", "gsg_DenimFabric_Black_Denim_Fabric"))
-_before_dine, _tidy_dine, _gear_dine = posed_job, before_tidy, gear
+_before_dine, _tidy_dine, _gear_dine, _tuck_dine = posed_job, before_tidy, gear, tuck
+BENT = []                                                   # bent wrists: the skin there is not pressed under the cuff, else it folds over (black gap)
+
+
+def tuck(o, covers, skin):
+    at = [(v, v.co.copy()) for v in o.data.vertices if any((v.co - w).length < .05 for w in BENT)]
+    n = _tuck_dine(o, covers, skin)
+    for v, c in at:
+        v.co = c
+    o.data.update()
+    return n
 
 
 def forearm(P, s, hip, top):
@@ -63,7 +74,7 @@ def lowest(P, s):
     return min(z)
 
 
-def settle(P, s, top):
+def settle(P, s, top, close=.3):
     """every finger of a resting hand comes down until its tip touches the table, at most 30 degrees"""
     for f in ("f_index", "f_middle", "f_ring", "f_pinky", "thumb"):
         for _ in range(3):
@@ -76,24 +87,25 @@ def settle(P, s, top):
             side = Vector((v.x, v.y, 0)).normalized()
             if f != "thumb":                                # fingers a little closer together
                 h = P.at("f_middle.01." + s) - P.at("hand." + s)
-                side = side.lerp(Vector((h.x, h.y, 0)).normalized(), .3).normalized()
+                side = side.lerp(Vector((h.x, h.y, 0)).normalized(), close).normalized()
             w = side * math.sqrt(max(v.length_squared - (v.z - dz) ** 2, 1e-6)) + Vector((0, 0, v.z - dz))
             q = v.rotation_difference(w)
             P.turn(b.name, Quaternion().slerp(q, min(1, math.radians(30) / max(q.angle, 1e-6))).to_matrix())
 
 
-def rest(P, s, J, to, hip, top, pole, roll=0, above=.002):
+def rest(P, s, J, to, hip, top, pole, roll=0, above=.002, close=.3):
     """recorded hand laid on the table: the wrist goes up or down until the skin touches the top"""
     to = Vector(to)
     for _ in range(4):
         m, c = place(P, s, to, hip, top, pole)
         recorded_hand(P, s, J, roll=roll)
         to.z += top + above - lowest(P, s)
-    settle(P, s, top)
+    settle(P, s, top, close)
     return m, c
 
 
 def posed_job(key, rig, role, extra):
+    BENT.clear()
     if JOBS[key]["act"] == "yoga":                          # the library's pose as it is
         return dict(_posed(key, rig, role, extra) or {})
     if key not in DINE:
@@ -101,9 +113,9 @@ def posed_job(key, rig, role, extra):
     left, down, _, name = DINE[key]
     P, act, H = Pose(rig), JOBS[key]["act"], _CAP["poses"]
     note = captured(key, rig, name, role, extra)
-    if act == "listen":                                     # leans on his forearms, else the arms are too short for the table
+    if act in LEAN:                                         # leans on his forearms, else the arms are too short for the table
         for n in ("spine.001", "spine.002", "spine.003"):
-            P.turn(n, Matrix.Rotation(math.radians(6), 3, "X"))
+            P.turn(n, Matrix.Rotation(math.radians(LEAN[act]), 3, "X"))
     note["look_off_deg"] = round(gaze(P, left, down), 1)
     hip = (P.at("thigh.L") + P.at("thigh.R")) / 2
     SOLE[key] = min(P.at("heel.02." + q).z for q in "LR") - .02
@@ -129,7 +141,7 @@ def posed_job(key, rig, role, extra):
             if _ < 3:
                 mid.z += top + .006 - min(lowest(P, s) for s in "LR")
     else:
-        m, c = rest(P, "L", H[REST[act][0]], (hip.x + REST[act][1], hip.y - EDGE - REST[act][2], top + .05), hip, top, (1.0, .35, -1))
+        m, c = rest(P, "L", H[REST[act][0]], (hip.x + REST[act][1], hip.y - EDGE - REST[act][2], top + .05), hip, top, (1.0, .35, -1), close=.65 if act == "eat" else .3)
         miss.append(m); clear.append(c)
         if act == "drink":                                  # the cup stands on the table, the hand lies round it
             r, to = .038, Vector((hip.x - .19, hip.y - EDGE - .07, top + .05))
@@ -147,26 +159,31 @@ def posed_job(key, rig, role, extra):
                 log("FLAG", key, "a finger stands %.3f m off the cup" % gap)
             at.z = top + .0528
             CUP[key] = (P.r.matrix_world @ at, r)
-        else:                                               # fork held like a pen, recorded from a writing hand: it runs from the fold beside the thumb to the finger tips
-            to = Vector((hip.x - .25, hip.y - EDGE - .01, top + .10))
+        else:                                               # fork from above: index finger along the handle, the other fingers round it, thumb at the side
+            to = Vector((hip.x - .20, hip.y - EDGE - .02, top + .14))
             for _ in range(14):
                 m, c = place(P, "R", to, hip, top, (-.9, .35, -.8))
-                recorded_hand(P, "R", H["f_documents_note@2"], roll=FORKROLL)
-                for f_ in ("f_ring", "f_pinky"):            # the two last fingers fold in under the hand
-                    for e in ("01", "02"):
-                        P.turn("%s.%s.R" % (f_, e), Matrix.Rotation(math.radians(28), 3, (P.at("f_index.01.R") - P.at("f_pinky.01.R")).normalized()))
+                F = P.at("hand.R") - P.at("forearm.R"); F = Vector((F.x, F.y, 0)).normalized()
+                d = (F + Vector((.05, 0, -.22))).normalized()
+                flat(P, "R"); P.hand("R", d, (.40, 0, -1))
                 bpy.context.view_layer.update()
-                i, j, up = P.b["f_index.03.R"].tail.copy(), P.at("f_index.03.R"), P.at("f_index.01.R")
-                web = up + (P.at("thumb.02.R") - up).normalized() * .016 + Vector((0, 0, .013))
-                q = P.at("thumb.03.R") - j; q = (q - (j - up) * q.dot(j - up) / (j - up).length_squared).normalized()
-                h = i.lerp(j, .3) + q * .010                # the handle touches the finger on the side of the thumb
-                a = (h - web).normalized()
-                l1, l2, l3 = (P.b["thumb.0%d.R" % e].length for e in (1, 2, 3))
+                over = (P.at("f_index.01.R") - P.at("f_pinky.01.R")).normalized()      # from the last finger to the first
+                down = d.cross(over); down = -down if down.z > 0 else down
+                curl = Matrix.Rotation(1, 3, over) @ d
+                sg = 1 if curl.dot(down) > 0 else -1
+                for f_, q in FORKGRIP.items():
+                    for e, w in zip(("01", "02", "03"), q):
+                        P.turn("%s.%s.R" % (f_, e), Matrix.Rotation(sg * math.radians(w), 3, over))
+                bpy.context.view_layer.update()
+                up, i = P.at("f_index.01.R"), P.b["f_index.03.R"].tail.copy()
+                pad = (P.at("f_index.03.R") - up).normalized()
+                under = (down - pad * down.dot(pad)).normalized()
+                h = i.lerp(P.at("f_index.03.R"), .4) + under * .010            # the pad of the finger lies on the handle
+                a = (h - (up + under * .024)).normalized()
+                l3 = P.b["thumb.03.R"].length
+                goal = h - a * .050 + over * .012 + under * .002               # the thumb touches the handle from the side
                 root = P.at("thumb.01.R")
-                s_ = next((e * .004 for e in range(3, 16) if (h - a * e * .004 - root).length < (l1 + l2 + l3) * .96), .060)
-                goal = h - a * s_ + q * .009                # the thumb closes on it from the other side, as far down the handle as it reaches
-                wrist3 = goal + ((root + q * .05 - goal).normalized()) * l3
-                P.reach("thumb.01.R", "thumb.02.R", "thumb.03.R", wrist3, q * .6 + P.at("thumb.02.R") - (root + P.at("thumb.03.R")) / 2)
+                P.reach("thumb.01.R", "thumb.02.R", "thumb.03.R", goal + (over * .5 - a).normalized() * l3, over + under * .3)
                 P.turn("thumb.03.R", (P.b["thumb.03.R"].tail - P.at("thumb.03.R")).rotation_difference(goal - P.at("thumb.03.R")).to_matrix())
                 t_ = h + a * .105                           # the tip over the plate
                 off = Vector((hip.x - .08 - t_.x, hip.y - EDGE - .15 - t_.y, top + .032 - t_.z))
@@ -178,10 +195,11 @@ def posed_job(key, rig, role, extra):
             note["thumb_off_fork_mm"] = round(1000 * (P.b["thumb.03.R"].tail - goal).length)
             note["fork_down_deg"] = round(math.degrees(math.asin(-a.z)))
             note["hand_above_table_mm"] = round(1000 * (lowest(P, "R") - top))
-            if off.length > .005 or note["thumb_off_fork_mm"] > 10 or not 25 <= note["fork_down_deg"] <= 65 or note["hand_above_table_mm"] < 0:
+            if off.length > .005 or note["thumb_off_fork_mm"] > 10 or not 20 <= note["fork_down_deg"] <= 65 or note["hand_above_table_mm"] < 0:
                 log("FLAG", key, "the fork does not sit right in the hand")
         miss.append(m); clear.append(c)
     WRIST[:] = [(P.r.pose.bones["hand." + q].head.copy(), .07) for q in "LR"] + [(P.r.pose.bones["neck"].tail.copy(), .17)]      # the skin there stays, else a dark gap shows in the cuff
+    BENT[:] = [P.r.pose.bones["hand." + q].head.copy() for q in "LR"] if act == "listen" else []
     bent = [math.degrees((P.at("hand." + s) - P.at("forearm." + s)).angle(P.at("f_middle.01." + s) - P.at("hand." + s))) for s in "LR"]
     note.update(hands_short_mm=[round(1000 * m) for m in miss], forearm_above_table_mm=[round(1000 * c) for c in clear], skin_above_table_mm=[round(1000 * (lowest(P, s) - top)) for s in "LR"], wrist_bend_deg=[round(q) for q in bent], edge_in_front_of_origin=EDGE)
     if note["look_off_deg"] > 3 or max(miss) > .02 or min(clear) < .02 or min(note["skin_above_table_mm"]) < -3 or max(bent) > 48:
