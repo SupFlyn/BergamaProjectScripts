@@ -51,31 +51,25 @@
  "buildings": {
   "hub": {
    "name": "Connection Hub",
-   "areas_from": "zone areas of Bergama_hub_windows_roof_2026-12-25.pln (Aras's choice of 24 Dec 2026, 21:46 UTC), read by Tapir; co-working is gone, two small studios",
+   "areas_from": "zone areas of Hub_context_v13.pln, 3D export of 31 Dec 2026",
    "rooms": [
     {
      "room": "Multipurpose hall",
-     "m2": 178.4,
+     "m2": 215.0,
      "row": 1,
-     "people": 118
+     "people": 143
     },
     {
      "room": "Exhibition hall",
-     "m2": 143.19,
+     "m2": 141.75,
      "row": 3,
-     "people": 95
+     "people": 94
     },
     {
-     "room": "Swap + repair",
-     "m2": 122.64,
-     "row": 11,
-     "people": 24
-    },
-    {
-     "room": "Cafe + lounge",
-     "m2": 107.82,
-     "row": 1,
-     "people": 71
+     "room": "Dance / movement studio",
+     "m2": 115.93,
+     "row": 12,
+     "people": 23
     },
     {
      "room": "Reading room + library",
@@ -84,28 +78,10 @@
      "people": 11
     },
     {
-     "room": "Quiet study room 1",
-     "m2": 32.49,
-     "row": 13,
-     "people": 3
-    },
-    {
-     "room": "Quiet study room 2",
-     "m2": 33.35,
-     "row": 13,
-     "people": 3
-    },
-    {
-     "room": "Terrace lobby + reading lounge",
-     "m2": 118.58,
-     "row": 6,
-     "people": 79
-    },
-    {
-     "room": "Dance / movement studio",
-     "m2": 106.85,
-     "row": 12,
-     "people": 21
+     "room": "Cafe + lounge",
+     "m2": 109.75,
+     "row": 1,
+     "people": 73
     },
     {
      "room": "Yoga studio",
@@ -114,20 +90,14 @@
      "people": 20
     },
     {
-     "room": "Small studio",
-     "m2": 48.29,
-     "row": 12,
-     "people": 9
-    },
-    {
-     "room": "Small studio",
-     "m2": 46.4,
-     "row": 12,
-     "people": 9
+     "room": "Terrace lobby + reading lounge",
+     "m2": 95.89,
+     "row": 6,
+     "people": 63
     },
     {
      "room": "Youth + gaming lounge",
-     "m2": 78.99,
+     "m2": 79.38,
      "row": 6,
      "people": 52
     },
@@ -136,150 +106,198 @@
      "m2": 73.9,
      "row": 6,
      "people": 49
+    },
+    {
+     "room": "Small studio",
+     "m2": 46.4,
+     "row": 12,
+     "people": 9
+    },
+    {
+     "room": "Small studio",
+     "m2": 38.32,
+     "row": 12,
+     "people": 7
+    },
+    {
+     "room": "Quiet study room 2",
+     "m2": 33.35,
+     "row": 13,
+     "people": 3
+    },
+    {
+     "room": "Quiet study room 1",
+     "m2": 32.49,
+     "row": 13,
+     "people": 3
     }
    ]
   },
   "begum": {
    "name": "Community Production Center",
-   "areas_from": "zone areas of Begum_community_plan_SON2.pln as its 1:200 plans print them (23 Dec 2026), same as on the Panel III PDF; the model export adds the door niches, 2 m2 each in exhibition and textile",
+   "areas_from": "zone areas of Community_canopies_context_v16.pln, 3D export of 31 Dec 2026",
    "rooms": [
     {
-     "room": "Dining",
-     "m2": 134.82,
+     "room": "restaurant",
+     "m2": 194.34,
      "row": 1,
-     "people": 89
+     "people": 129
     },
     {
-     "room": "Cafe",
-     "m2": 137.16,
+     "room": "cafe",
+     "m2": 165.6,
      "row": 1,
-     "people": 91
+     "people": 110
     },
     {
-     "room": "Event hall",
-     "m2": 97.79,
+     "room": "conference hall",
+     "m2": 103.85,
      "row": 1,
-     "people": 65
+     "people": 69
     },
     {
-     "room": "Exhibition",
-     "m2": 122.43,
+     "room": "parchment production",
+     "m2": 92.73,
+     "row": 11,
+     "people": 18
+    },
+    {
+     "room": "parchment workshop",
+     "m2": 92.73,
+     "row": 11,
+     "people": 18
+    },
+    {
+     "room": "carpet workshop",
+     "m2": 91.24,
+     "row": 11,
+     "people": 18
+    },
+    {
+     "room": "carpet production",
+     "m2": 91.07,
+     "row": 11,
+     "people": 18
+    },
+    {
+     "room": "exhibition",
+     "m2": 57.16,
      "row": 3,
-     "people": 81
+     "people": 38
     },
     {
-     "room": "Kitchen workshop",
-     "m2": 39.91,
-     "row": 11,
-     "people": 7
+     "room": "exhibition",
+     "m2": 56.54,
+     "row": 3,
+     "people": 37
     },
     {
-     "room": "Textile workshop",
-     "m2": 84.69,
+     "room": "educational kitchen",
+     "m2": 50.04,
      "row": 11,
-     "people": 16
+     "people": 10
     },
     {
-     "room": "Scroll workshop, ground floor",
-     "m2": 88.54,
-     "row": 11,
-     "people": 17
+     "room": "exhibition",
+     "m2": 35.11,
+     "row": 3,
+     "people": 23
     },
     {
-     "room": "Scroll workshop, first floor",
-     "m2": 88.54,
-     "row": 11,
-     "people": 17
+     "room": "exhibition",
+     "m2": 35.11,
+     "row": 3,
+     "people": 23
     }
    ]
   },
   "n6": {
    "name": "Research + Education Centre",
-   "areas_from": "zone areas of Bergama_N6_building_v122.pln (zone plan v27), read by Tapir on 25 Dec 2026",
+   "areas_from": "zone areas of Guideline_N6_v26.pln, 3D export of 31 Dec 2026 (the building is unchanged in v29)",
    "rooms": [
     {
      "room": "Exhibition",
-     "m2": 387.9,
+     "m2": 394.57,
      "row": 3,
-     "people": 258
+     "people": 263
     },
     {
      "room": "Cafe",
-     "m2": 188.8,
+     "m2": 189.74,
      "row": 1,
-     "people": 125
-    },
-    {
-     "room": "Classroom A",
-     "m2": 72.2,
-     "row": 5,
-     "people": 48
-    },
-    {
-     "room": "Classroom B",
-     "m2": 75.5,
-     "row": 5,
-     "people": 50
-    },
-    {
-     "room": "Meeting room 1",
-     "m2": 49.3,
-     "row": 5,
-     "people": 32
-    },
-    {
-     "room": "Meeting room 2",
-     "m2": 49.3,
-     "row": 5,
-     "people": 32
-    },
-    {
-     "room": "Farmer workshop",
-     "m2": 75.1,
-     "row": 11,
-     "people": 15
-    },
-    {
-     "room": "Library",
-     "m2": 97.9,
-     "row": 13,
-     "people": 9
+     "people": 126
     },
     {
      "room": "Library working area",
-     "m2": 151.5,
+     "m2": 153.87,
      "row": 13,
      "people": 15
     },
     {
-     "room": "Teaching lab",
-     "m2": 46.8,
-     "row": 22,
-     "people": 9
-    },
-    {
      "room": "Soil + water lab",
-     "m2": 106.2,
+     "m2": 108.84,
      "row": 21,
      "people": 5
     },
     {
      "room": "Plant + seed lab",
-     "m2": 97.8,
+     "m2": 100.22,
      "row": 21,
-     "people": 4
+     "people": 5
+    },
+    {
+     "room": "Library",
+     "m2": 100.22,
+     "row": 13,
+     "people": 10
+    },
+    {
+     "room": "Classroom B",
+     "m2": 76.57,
+     "row": 5,
+     "people": 51
+    },
+    {
+     "room": "Farmer workshop",
+     "m2": 76.37,
+     "row": 11,
+     "people": 15
+    },
+    {
+     "room": "Classroom A",
+     "m2": 74.35,
+     "row": 5,
+     "people": 49
     },
     {
      "room": "Research office",
-     "m2": 62.0,
+     "m2": 63.16,
      "row": 13,
      "people": 6
     },
     {
      "room": "Administration",
-     "m2": 59.5,
+     "m2": 61.41,
      "row": 13,
-     "people": 5
+     "people": 6
+    },
+    {
+     "room": "Meeting room 2",
+     "m2": 50.23,
+     "row": 5,
+     "people": 33
+    },
+    {
+     "room": "Meeting room 1",
+     "m2": 50.23,
+     "row": 5,
+     "people": 33
+    },
+    {
+     "room": "Teaching lab",
+     "m2": 48.48,
+     "row": 22,
+     "people": 9
     }
    ],
    "seats_drawn": {

@@ -281,7 +281,7 @@ def main():
             L["Ground floor"].append((P, fill(k), False, k))        # a ramp stays whole
             count["ramp parts"] = count.get("ramp parts", 0) + 1
             continue
-        if c == "ROOF":
+        if c in ("ROOF", "CANOPY"):                                  # the canopies on the deck hang in the roof layer
             L["Roof"].append((P, fill(k), False, k))
             count["roof parts"] = count.get("roof parts", 0) + 1
             continue

@@ -1,0 +1,1816 @@
+{
+ "what": "Uses, entrances, people and pictures for bergama_personal_diagrams_v1.py. Which room belongs to which use = Claude's reading of the room names, 2 Jan 2027, not checked by the three students yet. One use has one colour on all three sheets; the colours are toned from element_pens_v7 and the six node tones, nothing brighter.",
+ "uses": {
+  "Meet": [
+   "D2AA80",
+   "coffee_sit_f"
+  ],
+  "Explore": [
+   "E6D6B4",
+   "look_f"
+  ],
+  "Gather": [
+   "BD9388",
+   "listen_m"
+  ],
+  "Learn": [
+   "A3B7C2",
+   "read_f"
+  ],
+  "Make": [
+   "DDB9AC",
+   "craft_stand_f"
+  ],
+  "Move": [
+   "AFBBA0",
+   "stretch_f"
+  ],
+  "Play": [
+   "CDBF85",
+   "child_blocks_m"
+  ],
+  "Research": [
+   "8C9F98",
+   "work_microscope_f"
+  ],
+  "Service": [
+   "CFCDC8",
+   null
+  ],
+  "Stairs": [
+   "E7E3DC",
+   null
+  ]
+ },
+ "buildings": {
+  "hub": {
+   "title": "Connection Hub",
+   "rooms": {
+    "Meet": [
+     "Cafe + lounge",
+     "Foyer + info",
+     "Entry + info",
+     "Terrace lobby + reading lounge",
+     "Info"
+    ],
+    "Explore": [
+     "Exhibition hall"
+    ],
+    "Gather": [
+     "Multipurpose hall"
+    ],
+    "Learn": [
+     "Reading room + library",
+     "Quiet study room 1",
+     "Quiet study room 2"
+    ],
+    "Move": [
+     "Dance / movement studio",
+     "Yoga studio",
+     "Small studio"
+    ],
+    "Play": [
+     "Kids play room",
+     "Youth + gaming lounge"
+    ],
+    "Stairs": [
+     "Stair + lift"
+    ]
+   },
+   "say": {
+    "0Meet": "Café, foyer",
+    "1Meet": "Reading lounge",
+    "0Explore": "Exhibition",
+    "0Gather": "Hall",
+    "0Learn": "Reading, study",
+    "1Move": "Yoga, dance",
+    "1Play": "Youth, children"
+   },
+   "site": {
+    "win": [
+     218,
+     335,
+     838,
+     712
+    ],
+    "deck": [
+     "teras_vektor"
+    ],
+    "green": [
+     [
+      [
+       232,
+       372
+      ],
+      [
+       320,
+       350
+      ],
+      [
+       402,
+       358
+      ]
+     ],
+     [
+      [
+       424,
+       388
+      ],
+      [
+       560,
+       385
+      ],
+      [
+       720,
+       392
+      ],
+      [
+       800,
+       452
+      ]
+     ]
+    ],
+    "links": [
+     [
+      [
+       345,
+       440
+      ],
+      [
+       400,
+       434
+      ],
+      [
+       448,
+       440
+      ]
+     ],
+     [
+      [
+       411,
+       384
+      ],
+      [
+       426,
+       412
+      ],
+      [
+       446,
+       434
+      ]
+     ],
+     [
+      [
+       "m",
+       44.8,
+       14
+      ],
+      [
+       455,
+       505
+      ],
+      [
+       466,
+       538
+      ],
+      [
+       480,
+       562
+      ],
+      [
+       535,
+       575
+      ],
+      [
+       563,
+       600
+      ],
+      [
+       563,
+       640
+      ]
+     ],
+     [
+      [
+       "m",
+       91,
+       8
+      ],
+      [
+       585,
+       478
+      ],
+      [
+       610,
+       496
+      ]
+     ]
+    ],
+    "waves": [
+     [
+      440,
+      655,
+      1
+     ],
+     [
+      700,
+      668,
+      1
+     ],
+     [
+      270,
+      640,
+      1
+     ]
+    ],
+    "words": [
+     [
+      "Green buffer",
+      [
+       620,
+       411
+      ],
+      "g"
+     ],
+     [
+      "Green link",
+      [
+       470,
+       592
+      ],
+      "b"
+     ],
+     [
+      "Cycle path",
+      [
+       310,
+       617
+      ],
+      "r"
+     ],
+     [
+      "Selinos",
+      [
+       480,
+       690
+      ],
+      "w"
+     ],
+     [
+      "Market canopy",
+      [
+       286,
+       465
+      ],
+      "k"
+     ],
+     [
+      "Street",
+      [
+       418,
+       376
+      ],
+      "k"
+     ],
+     [
+      "Playground + courts",
+      [
+       642,
+       466
+      ],
+      "k"
+     ],
+     [
+      "Canopy deck",
+      [
+       386,
+       656
+      ],
+      "k"
+     ],
+     [
+      "River terrace",
+      [
+       590,
+       682
+      ],
+      "k"
+     ],
+     [
+      "Roman Riverbank Exhibition",
+      [
+       752,
+       600
+      ],
+      "k"
+     ]
+    ]
+   },
+   "arrows": [
+    [
+     [
+      44.8,
+      37
+     ],
+     [
+      44.8,
+      27.5
+     ]
+    ],
+    [
+     [
+      44.8,
+      -10
+     ],
+     [
+      44.8,
+      -0.5
+     ]
+    ]
+   ],
+   "structure": "Frame + posts",
+   "users": [
+    [
+     "Residents",
+     "Move, gather",
+     [
+      "stretch_f",
+      "dance_m1",
+      "listen_f",
+      "dance_f1"
+     ],
+     [
+      "Move",
+      "Move",
+      "Gather",
+      "Move"
+     ]
+    ],
+    [
+     "Students",
+     "Read, study",
+     [
+      "read_f",
+      "office_laptop_m",
+      "read_stand_f"
+     ],
+     [
+      "Learn",
+      "Learn",
+      "Learn"
+     ]
+    ],
+    [
+     "Youth",
+     "Play, hang out",
+     [
+      "child_blocks_m",
+      "child_dance_f",
+      "lounge_m"
+     ],
+     [
+      "Play",
+      "Play",
+      "Play"
+     ]
+    ],
+    [
+     "Visitors",
+     "Look, meet",
+     [
+      "walk_m01",
+      "look_f",
+      "coffee_sit_f",
+      "coffee_stand_m"
+     ],
+     [
+      "Explore",
+      "Explore",
+      "Meet",
+      "Meet"
+     ]
+    ]
+   ],
+   "mood": {
+    "colours": [
+     "C99C6B",
+     "E4DFD6",
+     "B9B6B0",
+     "A97864",
+     "93A08A",
+     "8FA7B2"
+    ],
+    "pictures": [
+     [
+      "octane_renders_2026-12-25/interior_night_2027-01-01/hub_62_terrace.png",
+      [
+       0.42,
+       0.02,
+       0.72,
+       0.2
+      ],
+      [
+       22,
+       24,
+       46,
+       46
+      ]
+     ],
+     [
+      "octane_renders_2026-12-25/night_2027-01-01/hub_55_path.jpg",
+      [
+       0.05,
+       0.2,
+       1,
+       0.86
+      ],
+      [
+       88,
+       18,
+       136,
+       76
+      ]
+     ],
+     [
+      "octane_renders_2026-12-25/interior_night_2027-01-01/hub_62_terrace.png",
+      [
+       0.03,
+       0.1,
+       0.24,
+       0.5
+      ],
+      [
+       60,
+       62,
+       40,
+       52
+      ]
+     ],
+     [
+      "octane_renders_2026-12-25/night_2027-01-01/hub_55_path.jpg",
+      [
+       0.6,
+       0.8,
+       0.95,
+       1
+      ],
+      [
+       212,
+       50,
+       42,
+       54
+      ]
+     ],
+     [
+      "octane_renders_2026-12-25/interior_night_2027-01-01/hub_66_long_tables.png",
+      [
+       0.08,
+       0,
+       1,
+       1
+      ],
+      [
+       36,
+       106,
+       98,
+       58
+      ]
+     ],
+     [
+      "octane_renders_2026-12-25/interior_night_2027-01-01/hub_63_yoga.png",
+      [
+       0,
+       0,
+       1,
+       0.95
+      ],
+      [
+       150,
+       86,
+       92,
+       54
+      ]
+     ],
+     [
+      "octane_renders_2026-12-25/night_2027-01-01/hub_55_path.jpg",
+      [
+       0.3,
+       0.8,
+       0.5,
+       0.93
+      ],
+      [
+       120,
+       132,
+       50,
+       40
+      ]
+     ],
+     [
+      "octane_renders_2026-12-25/night_2027-01-01/river_day.jpg",
+      [
+       0,
+       0.38,
+       0.4,
+       0.72
+      ],
+      [
+       228,
+       112,
+       46,
+       46
+      ]
+     ],
+     [
+      "octane_renders_2026-12-25/night_2027-01-01/river_day.jpg",
+      [
+       0.3,
+       0.56,
+       0.75,
+       0.76
+      ],
+      [
+       74,
+       154,
+       54,
+       32
+      ]
+     ],
+     [
+      "octane_renders_2026-12-25/interior_night_2027-01-01/hub_66_long_tables.png",
+      [
+       0.15,
+       0.8,
+       0.5,
+       1
+      ],
+      [
+       176,
+       148,
+       58,
+       34
+      ]
+     ]
+    ],
+    "words": [
+     [
+      "Timber ceiling",
+      [
+       45,
+       17
+      ],
+      [
+       40,
+       34
+      ],
+      "c"
+     ],
+     [
+      "Plaster",
+      [
+       20,
+       92
+      ],
+      [
+       64,
+       96
+      ],
+      "l"
+     ],
+     [
+      "Planting",
+      [
+       236,
+       40
+      ],
+      [
+       238,
+       58
+      ],
+      "c"
+     ],
+     [
+      "Brick paving",
+      [
+       150,
+       182
+      ],
+      [
+       146,
+       164
+      ],
+      "c"
+     ],
+     [
+      "River stone",
+      [
+       256,
+       172
+      ],
+      [
+       256,
+       150
+      ],
+      "c"
+     ],
+     [
+      "Water",
+      [
+       44,
+       182
+      ],
+      [
+       80,
+       176
+      ],
+      "l"
+     ],
+     [
+      "Concrete floor",
+      [
+       206,
+       194
+      ],
+      [
+       206,
+       176
+      ],
+      "c"
+     ]
+    ]
+   }
+  },
+  "begum": {
+   "title": "Community Production Center",
+   "rooms": {
+    "Meet": [
+     "cafe",
+     "restaurant",
+     "lounge"
+    ],
+    "Explore": [
+     "exhibition"
+    ],
+    "Gather": [
+     "conference hall"
+    ],
+    "Make": [
+     "educational kitchen",
+     "carpet production",
+     "carpet workshop",
+     "parchment production",
+     "parchment workshop"
+    ]
+   },
+   "say": {
+    "0Meet": "Restaurant, lounge",
+    "1Meet": "Café, lounge",
+    "0Explore": "Exhibition",
+    "1Explore": "Exhibition",
+    "0Gather": "Hall",
+    "0Make": "Carpet, parchment, kitchen",
+    "1Make": "Carpet, parchment"
+   },
+   "site": {
+    "win": [
+     3400,
+     768,
+     4010,
+     1086
+    ],
+    "deck": [
+     "teras_vektor"
+    ],
+    "green": [
+     [
+      [
+       3415,
+       800
+      ],
+      [
+       3500,
+       788
+      ],
+      [
+       3585,
+       800
+      ]
+     ],
+     [
+      [
+       3778,
+       812
+      ],
+      [
+       3870,
+       808
+      ],
+      [
+       3995,
+       788
+      ]
+     ]
+    ],
+    "links": [
+     [
+      [
+       "m",
+       23,
+       45
+      ],
+      [
+       "m",
+       23,
+       32
+      ],
+      [
+       "m",
+       24.5,
+       20
+      ],
+      [
+       "m",
+       42,
+       13
+      ]
+     ],
+     [
+      [
+       "m",
+       44,
+       10
+      ],
+      [
+       3668,
+       890
+      ],
+      [
+       3656,
+       905
+      ],
+      [
+       3660,
+       948
+      ]
+     ],
+     [
+      [
+       "m",
+       62,
+       0
+      ],
+      [
+       3790,
+       866
+      ],
+      [
+       3850,
+       852
+      ],
+      [
+       3878,
+       868
+      ],
+      [
+       3890,
+       908
+      ]
+     ]
+    ],
+    "waves": [
+     [
+      3480,
+      958,
+      1
+     ],
+     [
+      3760,
+      968,
+      1
+     ],
+     [
+      3900,
+      945,
+      1
+     ]
+    ],
+    "words": [
+     [
+      "Green buffer",
+      [
+       3465,
+       828
+      ],
+      "g"
+     ],
+     [
+      "Green link",
+      [
+       3830,
+       838
+      ],
+      "b"
+     ],
+     [
+      "Cycle path",
+      [
+       3540,
+       920
+      ],
+      "r"
+     ],
+     [
+      "Selinos",
+      [
+       3650,
+       985
+      ],
+      "w"
+     ],
+     [
+      "Street",
+      [
+       3640,
+       786
+      ],
+      "k"
+     ],
+     [
+      "Riverside canopy square",
+      [
+       3500,
+       1047
+      ],
+      "k"
+     ],
+     [
+      "Green hill seating",
+      [
+       3680,
+       1040
+      ],
+      "k"
+     ],
+     [
+      "Market stalls",
+      [
+       3835,
+       1030
+      ],
+      "k"
+     ],
+     [
+      "Amphibious seating",
+      [
+       3925,
+       1005
+      ],
+      "k"
+     ],
+     [
+      "Canopy",
+      [
+       3852,
+       892
+      ],
+      "k"
+     ]
+    ]
+   },
+   "arrows": [
+    [
+     [
+      22,
+      44
+     ],
+     [
+      22,
+      34.5
+     ]
+    ],
+    [
+     [
+      46.0,
+      -6
+     ],
+     [
+      46.0,
+      3
+     ]
+    ]
+   ],
+   "structure": "Timber posts",
+   "users": [
+    [
+     "Craftspeople",
+     "Make, teach",
+     [
+      "craft_roll_m",
+      "craft_sit_f",
+      "craft_stand_f",
+      "cook_cut_m"
+     ],
+     [
+      "Make",
+      "Make",
+      "Make",
+      "Make"
+     ]
+    ],
+    [
+     "Residents",
+     "Eat, gather",
+     [
+      "coffee_sit_m",
+      "serve_f",
+      "listen_f",
+      "listen_m"
+     ],
+     [
+      "Meet",
+      "Meet",
+      "Gather",
+      "Gather"
+     ]
+    ],
+    [
+     "Visitors",
+     "Look, rest",
+     [
+      "walk_f01",
+      "look_m",
+      "photo_f",
+      "coffee_sit_f"
+     ],
+     [
+      "Explore",
+      "Explore",
+      "Explore",
+      "Meet"
+     ]
+    ]
+   ],
+   "mood": {
+    "colours": [
+     "C99C6B",
+     "E4DFD6",
+     "BD9388",
+     "A97864",
+     "93A08A",
+     "8FA7B2"
+    ],
+    "pictures": [
+     [
+      "octane_renders_2026-12-25/interior_night_2027-01-01/begum_lounge.png",
+      [
+       0.36,
+       0.03,
+       0.66,
+       0.3
+      ],
+      [
+       22,
+       24,
+       46,
+       46
+      ]
+     ],
+     [
+      "octane_renders_2026-12-25/night_2027-01-01/begum_yard.jpg",
+      [
+       0.12,
+       0,
+       1,
+       0.98
+      ],
+      [
+       88,
+       18,
+       136,
+       76
+      ]
+     ],
+     [
+      "octane_renders_2026-12-25/night_2027-01-01/begum_over_yard.jpg",
+      [
+       0.0,
+       0.05,
+       0.11,
+       0.55
+      ],
+      [
+       60,
+       62,
+       40,
+       52
+      ]
+     ],
+     [
+      "octane_renders_2026-12-25/night_2027-01-01/begum_deck.jpg",
+      [
+       0.38,
+       0.3,
+       0.68,
+       0.95
+      ],
+      [
+       212,
+       50,
+       42,
+       54
+      ]
+     ],
+     [
+      "octane_renders_2026-12-25/interior_night_2027-01-01/begum_dining_hall.png",
+      [
+       0,
+       0.05,
+       1,
+       1
+      ],
+      [
+       36,
+       106,
+       98,
+       58
+      ]
+     ],
+     [
+      "octane_renders_2026-12-25/night_2027-01-01/begum_over_yard.jpg",
+      [
+       0,
+       0.05,
+       1,
+       1
+      ],
+      [
+       150,
+       86,
+       92,
+       54
+      ]
+     ],
+     [
+      "octane_renders_2026-12-25/night_2027-01-01/begum_yard.jpg",
+      [
+       0.72,
+       0.88,
+       1,
+       1
+      ],
+      [
+       120,
+       132,
+       50,
+       40
+      ]
+     ],
+     [
+      "octane_renders_2026-12-25/interior_night_2027-01-01/begum_dining_hall.png",
+      [
+       0.835,
+       0.4,
+       0.94,
+       0.57
+      ],
+      [
+       228,
+       112,
+       46,
+       46
+      ]
+     ],
+     [
+      "octane_renders_2026-12-25/night_2027-01-01/river_day.jpg",
+      [
+       0.3,
+       0.56,
+       0.75,
+       0.76
+      ],
+      [
+       74,
+       154,
+       54,
+       32
+      ]
+     ],
+     [
+      "octane_renders_2026-12-25/night_2027-01-01/begum_outside.jpg",
+      [
+       0.2,
+       0.72,
+       0.7,
+       0.95
+      ],
+      [
+       176,
+       148,
+       58,
+       34
+      ]
+     ]
+    ],
+    "words": [
+     [
+      "Timber ceiling",
+      [
+       45,
+       17
+      ],
+      [
+       40,
+       34
+      ],
+      "c"
+     ],
+     [
+      "Plaster",
+      [
+       20,
+       92
+      ],
+      [
+       64,
+       96
+      ],
+      "l"
+     ],
+     [
+      "Canopy",
+      [
+       236,
+       40
+      ],
+      [
+       238,
+       58
+      ],
+      "c"
+     ],
+     [
+      "Brick paving",
+      [
+       150,
+       182
+      ],
+      [
+       146,
+       164
+      ],
+      "c"
+     ],
+     [
+      "Textile",
+      [
+       256,
+       172
+      ],
+      [
+       256,
+       150
+      ],
+      "c"
+     ],
+     [
+      "Water",
+      [
+       44,
+       182
+      ],
+      [
+       80,
+       176
+      ],
+      "l"
+     ],
+     [
+      "Lawn",
+      [
+       206,
+       194
+      ],
+      [
+       206,
+       176
+      ],
+      "c"
+     ]
+    ]
+   }
+  },
+  "n6": {
+   "title": "Research + Education Centre",
+   "rooms": {
+    "Meet": [
+     "Cafe",
+     "Info",
+     "Info desk",
+     "Foyer + break lounge"
+    ],
+    "Explore": [
+     "Exhibition"
+    ],
+    "Gather": [
+     "Conference hall",
+     "Stage"
+    ],
+    "Make": [
+     "Farmer workshop"
+    ],
+    "Learn": [
+     "Library",
+     "Library working area",
+     "Classroom A",
+     "Classroom B",
+     "Teaching lab",
+     "Prep room",
+     "Study lounge"
+    ],
+    "Research": [
+     "Soil + water lab",
+     "Plant + seed lab",
+     "Instrument + balance room",
+     "Wash-up + drying room",
+     "Growth chambers + seed suite",
+     "Sample receiving + prep",
+     "Research office",
+     "Lead researchers' office",
+     "Director",
+     "Meeting room 1",
+     "Meeting room 2",
+     "Administration",
+     "Office service + archive",
+     "Staff lounge + recreation"
+    ],
+    "Stairs": [
+     "Stairs",
+     "Stair core"
+    ]
+   },
+   "say": {
+    "0Meet": "Info, foyer",
+    "1Meet": "Café",
+    "0Explore": "Exhibition",
+    "0Gather": "Hall",
+    "0Make": "Farmer workshop",
+    "1Learn": "Library, classrooms",
+    "0Research": "Labs",
+    "1Research": "Offices"
+   },
+   "site": {
+    "win": [
+     4410,
+     382,
+     5000,
+     742
+    ],
+    "deck": [
+     "sx-timber-deck"
+    ],
+    "green": [
+     [
+      [
+       4495,
+       455
+      ],
+      [
+       4570,
+       430
+      ],
+      [
+       4650,
+       440
+      ]
+     ],
+     [
+      [
+       4700,
+       395
+      ],
+      [
+       4800,
+       405
+      ],
+      [
+       4905,
+       428
+      ]
+     ]
+    ],
+    "links": [
+     [
+      [
+       "m",
+       57,
+       24
+      ],
+      [
+       "m",
+       57,
+       0
+      ],
+      [
+       4592,
+       585
+      ],
+      [
+       4575,
+       606
+      ],
+      [
+       4581,
+       636
+      ]
+     ],
+     [
+      [
+       4664,
+       390
+      ],
+      [
+       4676,
+       430
+      ],
+      [
+       4688,
+       458
+      ]
+     ],
+     [
+      [
+       4700,
+       468
+      ],
+      [
+       4760,
+       480
+      ],
+      [
+       4850,
+       502
+      ],
+      [
+       4912,
+       520
+      ]
+     ],
+     [
+      [
+       4704,
+       480
+      ],
+      [
+       4716,
+       535
+      ],
+      [
+       4722,
+       584
+      ]
+     ]
+    ],
+    "waves": [
+     [
+      4650,
+      660,
+      1
+     ],
+     [
+      4850,
+      640,
+      1
+     ],
+     [
+      4500,
+      705,
+      1
+     ]
+    ],
+    "words": [
+     [
+      "Green buffer",
+      [
+       4560,
+       418
+      ],
+      "g"
+     ],
+     [
+      "Green link",
+      [
+       4812,
+       480
+      ],
+      "b"
+     ],
+     [
+      "Cycle path",
+      [
+       4880,
+       582
+      ],
+      "r"
+     ],
+     [
+      "Selinos",
+      [
+       4760,
+       668
+      ],
+      "w"
+     ],
+     [
+      "Park",
+      [
+       4640,
+       394
+      ],
+      "k"
+     ],
+     [
+      "Greenhouses",
+      [
+       4738,
+       420
+      ],
+      "k"
+     ],
+     [
+      "Crop gardens",
+      [
+       4775,
+       568
+      ],
+      "k"
+     ],
+     [
+      "Seed exchange",
+      [
+       4890,
+       548
+      ],
+      "k"
+     ],
+     [
+      "Amphibious steps",
+      [
+       4600,
+       672
+      ],
+      "k"
+     ],
+     [
+      "Yard canopy",
+      [
+       4655,
+       585
+      ],
+      "k"
+     ]
+    ]
+   },
+   "arrows": [
+    [
+     [
+      57,
+      30
+     ],
+     [
+      57,
+      19.5
+     ]
+    ],
+    [
+     [
+      57,
+      -12
+     ],
+     [
+      57,
+      -1.5
+     ]
+    ],
+    [
+     [
+      83,
+      -13.5
+     ],
+     [
+      91.5,
+      -13.5
+     ]
+    ]
+   ],
+   "structure": "Timber structure",
+   "users": [
+    [
+     "Visitors",
+     "Look, meet",
+     [
+      "walk_f02",
+      "look_m",
+      "photo_f",
+      "coffee_sit_f"
+     ],
+     [
+      "Explore",
+      "Explore",
+      "Explore",
+      "Meet"
+     ]
+    ],
+    [
+     "Farmers",
+     "Try, exchange",
+     [
+      "farm_tray_m",
+      "farm_crouch_m",
+      "listen_m"
+     ],
+     [
+      "Make",
+      "Make",
+      "Gather"
+     ]
+    ],
+    [
+     "Students",
+     "Learn, test",
+     [
+      "read_f",
+      "office_laptop_m",
+      "read_stand_f"
+     ],
+     [
+      "Learn",
+      "Learn",
+      "Learn"
+     ]
+    ],
+    [
+     "Researchers",
+     "Study soil, plants, water",
+     [
+      "work_microscope_f",
+      "work_pipette_m",
+      "work_rack_m"
+     ],
+     [
+      "Research",
+      "Research",
+      "Research"
+     ]
+    ]
+   ],
+   "mood": {
+    "colours": [
+     "C99C6B",
+     "E4DFD6",
+     "8C9F98",
+     "A97864",
+     "93A08A",
+     "8FA7B2"
+    ],
+    "pictures": [
+     [
+      "ue5_renders_2026-12-24/test77_n6_library.png",
+      [
+       0.38,
+       0.03,
+       0.7,
+       0.38
+      ],
+      [
+       22,
+       24,
+       46,
+       46
+      ]
+     ],
+     [
+      "octane_renders_2026-12-25/outdoor_places_2026-12-29/pictures/n6_yard_v1.png",
+      [
+       0,
+       0.03,
+       1,
+       0.98
+      ],
+      [
+       88,
+       18,
+       136,
+       76
+      ]
+     ],
+     [
+      "ue5_renders_2026-12-24/test90_n6_laboratory.png",
+      [
+       0.1,
+       0.05,
+       0.5,
+       0.38
+      ],
+      [
+       60,
+       62,
+       40,
+       52
+      ]
+     ],
+     [
+      "octane_renders_2026-12-25/outdoor_places_2026-12-29/pictures/n6_yard_v1.png",
+      [
+       0.86,
+       0.82,
+       1,
+       1
+      ],
+      [
+       212,
+       50,
+       42,
+       54
+      ]
+     ],
+     [
+      "octane_renders_2026-12-25/buildings/n6_cafe_test_2.png",
+      [
+       0,
+       0,
+       1,
+       1
+      ],
+      [
+       36,
+       106,
+       98,
+       58
+      ]
+     ],
+     [
+      "ue5_renders_2026-12-24/test90_n6_laboratory.png",
+      [
+       0,
+       0,
+       1,
+       1
+      ],
+      [
+       150,
+       86,
+       92,
+       54
+      ]
+     ],
+     [
+      "octane_renders_2026-12-25/outdoor_places_2026-12-29/pictures/n6_yard_v1.png",
+      [
+       0.1,
+       0.8,
+       0.5,
+       0.98
+      ],
+      [
+       120,
+       132,
+       50,
+       40
+      ]
+     ],
+     [
+      "ue5_renders_2026-12-24/test94_n6_open_way_rails.png",
+      [
+       0.28,
+       0,
+       0.72,
+       0.3
+      ],
+      [
+       228,
+       112,
+       46,
+       46
+      ]
+     ],
+     [
+      "octane_renders_2026-12-25/night_2027-01-01/river_day.jpg",
+      [
+       0.3,
+       0.56,
+       0.75,
+       0.76
+      ],
+      [
+       74,
+       154,
+       54,
+       32
+      ]
+     ],
+     [
+      "ue5_renders_2026-12-24/test77_n6_library.png",
+      [
+       0.05,
+       0.45,
+       0.28,
+       0.9
+      ],
+      [
+       176,
+       148,
+       58,
+       34
+      ]
+     ]
+    ],
+    "words": [
+     [
+      "Timber ceiling",
+      [
+       45,
+       17
+      ],
+      [
+       40,
+       34
+      ],
+      "c"
+     ],
+     [
+      "Plaster",
+      [
+       20,
+       92
+      ],
+      [
+       64,
+       96
+      ],
+      "l"
+     ],
+     [
+      "Lavender",
+      [
+       236,
+       40
+      ],
+      [
+       238,
+       78
+      ],
+      "c"
+     ],
+     [
+      "Brick paving",
+      [
+       150,
+       182
+      ],
+      [
+       146,
+       164
+      ],
+      "c"
+     ],
+     [
+      "Timber fold",
+      [
+       256,
+       172
+      ],
+      [
+       238,
+       136
+      ],
+      "c"
+     ],
+     [
+      "Water",
+      [
+       44,
+       182
+      ],
+      [
+       80,
+       176
+      ],
+      "l"
+     ],
+     [
+      "Books",
+      [
+       206,
+       194
+      ],
+      [
+       206,
+       176
+      ],
+      "c"
+     ]
+    ]
+   }
+  }
+ }
+}

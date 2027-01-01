@@ -43,7 +43,7 @@ def view(az=-45.0):
 
 
 # box, columns, drawn mm per m, open ground between the volumes (x0 y0 x1 y1, model m; a ramp also has its height at x0 and x1), words of the three steps
-IDEA = {"n6": {"box": (88.25, 105.0), "cols": 1, "k": 0.45, "open": [(57.0, 0.0, 69.0, 18.0)], "h": 3.3, "close": 2,
+IDEA = {"n6": {"box": (88.25, 105.0), "cols": 1, "k": 0.45, "open": [(51.0, 0.0, 63.0, 18.0)], "h": 3.3, "close": 2,
                "say": ["Public, teaching, labs", "An open way through", "One roof over all"]},
         # court = open ground between the houses; ways = lines from it to the street and to the stream, m; lift = roofs drawn lifted
         "begum": {"box": (341.0, 76.0), "k": 0.98, "h": 2.9, "court": (28.5, 3.5, 56.5, 21.4), "ways": [[(42.5, 12.5), (25.6, 18.5), (25.6, 44.0)], [(42.5, 12.5), (42.5, -14.0)]], "lift": 9.0,
