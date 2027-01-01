@@ -53,6 +53,7 @@ RECIPE.update(pebbles=(20, 150), cobbles=(1.0, 20.0), size=(.04, .16, .16, .45),
 RECIPE.update(boulders=0.0, boulder=(.45, 1.10), swell=0.0, cloud=16, uneven=False)
 RECIPE.update(scatter=RP.WATER["scatter"], swallow=RP.WATER["swallow"], deep=.30, lift=(.62, .64, .56), pebbles=(70, 150), cobbles=(7.0, 20.0), size=(.05, .16, .18, .50), boulders=.45, wind=.8, calm=.05, swell=.03, cloud=7, uneven=True)      # Aras 31 Dec 16:26 on calc_9: "Those look like older water".  Clear water of the river picture he praised: 4 times less scattered light, half the density, a bright bed of gravel, stones and big mossy stones to the far edge, long soft waves in place of even ripples, clouds with edges in the mirror
 RECIPE.update(mix=None, blue=.35)                           # mix: our own long waves + this share of the calculated ones (None = calculated ones alone when they are there);  blue: share of the sky's colour in the mirror
+RECIPE.update(mix=.15, wind=.40, calm=.10, swell=.010, speed=.50, pebbles=(25, 150), cobbles=(3.0, 20.0), boulders=.15, tones=.45)      # Aras 1 Jan 21:08 on the sheet of 13: "these waters are too dense for this big pictures", on our long waves "even calmer than this", "make it match with our outdoor renders however make it more calmer".  Colour, index and sky stay those of the outdoor river;  tones: share of the contrast between the stones that stays
 RECIPE.update(dense=0.0)                                    # more plants on soil and bank (share of those that are there), more rushes, dry stones and rocks (Aras 31 Dec 17:33: "make the scenes more detailed")
 RECIPE.update(rounded=True, earth=(.45, .43, .46))          # the bank of 27 Dec that Aras called good: rounded boulders, dark brown soil (factor on the sandy ground picture; None = off)
 RECIPE.update(json.loads(os.environ.get("BGA_WATER", "{}")))
@@ -309,7 +310,7 @@ def scatter(sc, D, w):
             if at(REL, x_, y_) < .10:
                 k_ = me.name, 4 if kind == 2 and r.uniform() < .6 else int(r.choice(4, p=(.4, .3, .15, .15)))
                 if k_ not in wetm:
-                    wetm[k_] = wet_copy(me, tuple(RECIPE["stones"] * c for c in ((.74, .72, .68), (.56, .62, .68), (1.0, .96, .86), (.40, .43, .44), (.50, .58, .34))[k_[1]]))      # grey, blue-grey, pale, dark: river gravel of several stones
+                    wetm[k_] = wet_copy(me, tuple(RECIPE["stones"] * (m_ + RECIPE["tones"] * (c - m_)) for m_, c in zip((.65, .66, .63), ((.74, .72, .68), (.56, .62, .68), (1.0, .96, .86), (.40, .43, .44), (.50, .58, .34))[k_[1]])))      # grey, blue-grey, pale, dark: river gravel of several stones
                 me = wetm[k_]
             s_ = lo * (hi / lo) ** (r.uniform() ** 1.5)
             if max(abs(x_), abs(y_)) + .62 * s_ > 11.97:    # nothing pokes through the cut faces
