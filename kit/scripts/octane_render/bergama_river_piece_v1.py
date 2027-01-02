@@ -546,8 +546,17 @@ def river_sheet(lev, at, flow, aim, most=110000, wide=None):
     has, far = ~np.isnan(lev), np.hypot(x, y)
     seen = has & (np.abs((np.arctan2(y, x) - aim + math.pi) % (2 * math.pi) - math.pi) < .85)
     r = np.sort(far[seen])[min(seen.sum(), most) - 1] if seen.any() else 0
-    V, F, n = [], [], 0
-    for step, on, w in ((1, seen & (far <= r), wave), (3, has & ~(seen & (far <= r)), soft(wave, 1.5))):
+    V, F, n, wave3 = [], [], 0, soft(wave, 1.5)
+    if wide is not None:                                     # beyond the field: longer waves only, as steep as near by; both mixed over the last 15 m, the change along one line looked like an edge (n6_whole, 2 Jan)
+        L, far_d = len(wide), .3
+        steep = lambda a, q: float(np.sqrt(np.mean(np.gradient(a, q, axis=0) ** 2 + np.gradient(a, q, axis=1) ** 2)))
+        long_ = waves(seed=31, lo=.75, hi=3.0, to=math.degrees(math.atan2(flow[1], flow[0])) + WIND, focus=1.5, shape=(L + 1, L + 1), d=far_d)
+        long_ = long_ * min(.045 * WINDY, steep(wave3, d) / max(steep(long_, far_d), 1e-6))
+        g = ((np.arange(N) - N / 2 + .5) * d) / far_d + L / 2; g0 = np.clip(g.astype(int), 0, L - 1); k = (g - g0).astype(np.float32)
+        a = long_[g0] * (1 - k[:, None]) + long_[g0 + 1] * k[:, None]; a = a[:, g0] * (1 - k) + a[:, g0 + 1] * k
+        q = (np.arange(N) - N / 2 + .5) * d; end = M * D / 2; b = np.clip((np.hypot(q[:, None], q[None]) - end + 15) / 14.5, 0, 1); b = (b * b * (3 - 2 * b)).astype(np.float32)
+        wave, wave3 = wave * (1 - b) + a * b, wave3 * (1 - b) + a * b
+    for step, on, w in ((1, seen & (far <= r), wave), (3, has & ~(seen & (far <= r)), wave3)):
         j, i = np.nonzero(on)
         if not len(j):
             continue
@@ -559,12 +568,12 @@ def river_sheet(lev, at, flow, aim, most=110000, wide=None):
         use, f = np.unique(np.stack([q, q + 1 * step, q + step * N + step, q + step * N], 1), return_inverse=True); f = f.reshape(-1, 4)
         h = np.zeros(len(use), np.float32); h[f.ravel()] = np.repeat(z, 4)
         V.append(np.stack([cx + (use % N - N / 2 + .5) * d, cy + (use // N - N / 2 + .5) * d, h + w.ravel()[use]], 1)); F.append(f + n); n += len(use)
-    if wide is not None:                                     # beyond the field: longer waves only, as steep as near by
-        M, D = len(wide), .3
+    if wide is not None:
+        M, D = L, far_d
         y, x = np.mgrid[0:M, 0:M]; x, y = (x + .5 - M / 2) * D, (y + .5 - M / 2) * D
         j, i = np.nonzero(~np.isnan(wide) & (np.hypot(x, y) > len(lev) * at[2] / 2 - .3) & (np.abs((np.arctan2(y, x) - aim + math.pi) % (2 * math.pi) - math.pi) < 1.2))
         if len(j):
-            w = .045 * WINDY * waves(seed=31, lo=.75, hi=3.0, to=math.degrees(math.atan2(flow[1], flow[0])) + WIND, focus=1.5, shape=(M + 1, M + 1), d=D)
+            w = long_
             q = j * (M + 1) + i
             use, f = np.unique(np.stack([q, q + 1, q + M + 2, q + M + 1], 1), return_inverse=True); f = f.reshape(-1, 4)
             h = np.zeros(len(use), np.float32); h[f.ravel()] = np.repeat(wide[j, i], 4)
