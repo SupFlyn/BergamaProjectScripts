@@ -147,6 +147,50 @@ def brown(sc):
     log("%ssoil and bank darker: %d materials" % ("" if n else "FLAG ", n))
 
 
+PLANKS = ((.88, .93, 1.02), (.70, .74, .82), (1.02, 1.08, 1.20))      # three tones of the boards: factors on the oak, a little greyer than before (the orange floor looked painted)
+
+
+def planks(sc):
+    """every board of a wooden deck gets one of three tones and its own height, up to 3 mm (Aras 1 Jan 2027: "make the wooden pavement over here more 3D just like real life outside wooden floor, right now it looks like a vinyl")"""
+    R_, n = np.random.default_rng(5), 0
+    for o in sc.objects:
+        if o.type != "MESH" or not o.name.startswith("stones__deck") or not len(o.data.polygons) or not o.data.materials or not o.data.materials[0]:
+            continue
+        me = o.data; v = points(me); me.calc_loop_triangles()
+        t = np.empty(len(me.loop_triangles) * 3, np.int32); me.loop_triangles.foreach_get("vertices", t); t = t.reshape(-1, 3)
+        _, w = np.unique(np.round(v, 3), axis=0, return_inverse=True); w = w.reshape(-1)
+        k, up_ = w[t], np.arange(w.max() + 1)
+        while True:                                         # triangles that share points are one board
+            m = up_[k].min(1); new = up_.copy()
+            for c in range(3):
+                np.minimum.at(new, k[:, c], m)
+            new = new[new]
+            if (new == up_).all():
+                break
+            up_ = new
+        b = up_[w]                                          # board of each point
+        ids, b = np.unique(b, return_inverse=True); b = b.reshape(-1); n += len(ids)
+        v = v.copy(); v[:, 2] -= R_.uniform(0, .003, len(ids))[b]
+        me.vertices.foreach_set("co", v.astype(np.float32).ravel())
+        m0 = me.materials[0]; me.materials.clear()
+        for f_ in PLANKS:
+            c = m0.copy(); nt = c.node_tree
+            for u in [q for q in nt.nodes if q.inputs.get("Albedo")]:
+                a, k_, g = u.inputs["Albedo"], nt.nodes.new("OctaneMultiplyTexture"), nt.nodes.new("OctaneRGBColor")
+                g.a_value = f_
+                if a.is_linked:
+                    nt.links.new(a.links[0].from_socket, k_.inputs["Texture 1"])
+                else:
+                    q = nt.nodes.new("OctaneRGBColor"); q.a_value = tuple(a.default_value)[:3]
+                    nt.links.new(q.outputs[0], k_.inputs["Texture 1"])
+                nt.links.new(g.outputs[0], k_.inputs["Texture 2"]); nt.links.new(k_.outputs[0], a)
+            me.materials.append(c)
+        first = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get("loop_start", first)
+        lv_ = np.empty(len(me.loops), np.int32); me.loops.foreach_get("vertex_index", lv_)
+        me.polygons.foreach_set("material_index", R_.choice(3, len(ids), p=(.5, .25, .25))[b[lv_[first]]].astype(np.int32)); me.update()
+    log("wooden deck: %d boards in three tones" % n)
+
+
 def round_rocks(sc):
     """the big rocks of the finished scene: every sharp sandstone takes the shape and surface of a rounded river stone, in the same place, size and height"""
     LIB = LL.Lib(os.path.join(ROOT, "cached", "render_library_kit"), _H["tree"], _H["pic"], _H["plain"], log)
@@ -636,6 +680,7 @@ def main2():
         brown(sc)
     if RECIPE["rounded"] and not B_HARD:
         round_rocks(sc)
+    planks(sc)
     if not B_HARD:
         REL = true_ground(sc)
     Z = REL
