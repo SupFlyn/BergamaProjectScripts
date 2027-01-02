@@ -35,9 +35,14 @@ if "steps" in sys.argv[2:]:                                  # heritage_steps ra
     J = [dict(q, feedback={"id": sys.argv[-2], "text": sys.argv[-1]}) for q in J if q["picture"] == "heritage_steps"]
 if "again" in sys.argv[2:]:                                  # ... again <message id> "<Aras's exact words>" <view> <view> ...: a second round, only with Aras's own words
     _i = sys.argv.index("again"); _id, _text, _views = sys.argv[_i + 1], sys.argv[_i + 2], sys.argv[_i + 3:]
-    _t = dict(PLACES, hub_v51_south="Hub from the south", hub_v53_west="Hub from the west", hub_v55_path="Hub from the path", hub_v56_north="Hub from the north", n6_whole="N6, whole building", n6_entrance="N6, yard and public entrance", n6_terrace="N6, roof terrace", n6_fields="N6, fields and greenhouses")
+    _t = dict(PLACES, hub_v51_south="Hub from the south", hub_v53_west="Hub from the west", hub_v55_path="Hub from the path", hub_v56_north="Hub from the north", n6_whole="N6, whole building", n6_entrance="N6, yard and public entrance", n6_terrace="N6, roof terrace", n6_fields="N6, fields and greenhouses", begum_outside="Community building, outside", begum_over_yard="Community building, over the yard", begum_deck="Community building, deck", begum_southeast="Community building, south-east", begum_yard="Community building, yard")
     C_ = "C:/Users/Administrator/Downloads/Bergama/Assets/cached/render_outdoor/outdoor_"
     J = [{"picture": v, "title": _t[v], "rendered_before": True, "feedback": {"id": _id, "text": _text}, "only_if": WATER, "needs": [C_ + v + e for e in (".npz", ".json")], "ways": ways(v), "results": [H + v + "_*_ooc*_pro.png"]} for v in _views]
+if "n6new" in sys.argv[2:]:                                  # ... n6new <message id> "<Aras's exact words>" [view ...]: the eight cameras Aras picked on 2 Jan 2027, version 33 of the building
+    _i = sys.argv.index("n6new"); _w = {"id": sys.argv[_i + 1], "text": sys.argv[_i + 2]}
+    C_ = "C:/Users/Administrator/Downloads/Bergama/Assets/cached/"
+    _t = dict(n6_air="N6, whole building from above", n6_court="N6, both entrances", n6_corner="N6, south and east facade", n6_from_river="N6, from across the river", n6_greenhouse="N6, path to the greenhouses", n6_terrace_river="N6, roof terrace and river", n6_west="N6, arriving from the west", n6_north="N6, north side")
+    J = [{"picture": v, "title": _t[v], "rendered_before": False, "feedback": _w, "last": True, "only_if": WATER, "needs": [C_ + "render_outdoor/outdoor_%s%s" % (v, e) for e in (".npz", "_water.npz", "_deck.npz", "_farm.npz", ".json")] + [C_ + "bergama_ue5/ifc/N6_v33" + e for e in (".glb", ".rooms.json")], "ways": ways(v), "results": [H + v + "_*_ooc*_pro.png"]} for v in (sys.argv[_i + 3:] or _t)]
 os.makedirs(OUT, exist_ok=True)
 for i, j in enumerate(J):
     json.dump(j, open(os.path.join(OUT, "%02d_%s.json" % (i + 1, j["picture"])), "w"), indent=1)
