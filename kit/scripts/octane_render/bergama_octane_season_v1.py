@@ -574,6 +574,11 @@ def clean(p):
     inside[:p.shape[0] if LONG else int(p.shape[0] * .41)] = False
     al[seam | inside] = 1
     al[~grow(al > .5)] = 0
+    if not LONG:                                            # loose dots along the lower edges of the store (summer, 2 Jan): less than 12 solid points in 9 x 9
+        c = np.pad((al > .1).astype(np.int32), ((5, 4), (5, 4))).cumsum(0).cumsum(1)
+        few = (c[9:, 9:] - c[:-9, 9:] - c[9:, :-9] + c[:-9, :-9]) < 12
+        few[:int(p.shape[0] * .41)] = False
+        log("clean: %d loose dots out" % (few & (al > 0)).sum()); al[few] = 0
     p[..., 3] = al
     log("clean: %d pixels of hairlines closed" % seam.sum())
     return p
