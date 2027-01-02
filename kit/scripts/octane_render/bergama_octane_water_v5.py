@@ -55,6 +55,7 @@ RECIPE.update(scatter=RP.WATER["scatter"], swallow=RP.WATER["swallow"], deep=.30
 RECIPE.update(mix=None, blue=.35)                           # mix: our own long waves + this share of the calculated ones (None = calculated ones alone when they are there);  blue: share of the sky's colour in the mirror
 RECIPE.update(mix=.15, wind=.40, calm=.10, swell=.010, speed=.50, pebbles=(25, 150), cobbles=(3.0, 20.0), boulders=.15, tones=.45)      # Aras 1 Jan 21:08 on the sheet of 13: "these waters are too dense for this big pictures", on our long waves "even calmer than this", "make it match with our outdoor renders however make it more calmer".  Colour, index and sky stay those of the outdoor river;  tones: share of the contrast between the stones that stays
 RECIPE.update(clouds=False, mix=.5)                         # Aras 1 Jan 22:56 "no in every render please": the shared calm calculated water (main 62d084d5) under the normal sky; mix .5 = half of its relief on our long waves
+RECIPE.update(dig=.08, clear=.65, blue=.60)                 # 2 Jan, edge block 1 came out darker and greener than the accepted water: about 38 cm of water instead of 60, 0.65 of the density, more of the sky's blue in the mirror; tried on the saved light of block 1, tone step 1.0 0 0 1.2
 RECIPE.update(dense=0.0)                                    # more plants on soil and bank (share of those that are there), more rushes, dry stones and rocks (Aras 31 Dec 17:33: "make the scenes more detailed")
 RECIPE.update(rounded=True, earth=(.45, .43, .46))          # the bank of 27 Dec that Aras called good: rounded boulders, dark brown soil (factor on the sandy ground picture; None = off)
 RECIPE.update(json.loads(os.environ.get("BGA_WATER", "{}")))
@@ -761,8 +762,8 @@ def main2():
         r.a_value = tuple(x / top_ for x in c)
         nt.links.new(r.outputs[0], s.inputs[nm])
     even = float(np.clip(RECIPE["deep"] / max(flat, .05), 1.0, 4.0))      # look choice: every block has the same depth of colour, however deep its bed lies
-    s.inputs["Density"].default_value, s.inputs["Invert absorption"].default_value = top_ * even, False
-    log("water density x %.2f" % even)
+    s.inputs["Density"].default_value, s.inputs["Invert absorption"].default_value = top_ * even * RECIPE["clear"], False
+    log("water density x %.2f" % (even * RECIPE["clear"]))
     log("recipe: " + json.dumps(RECIPE))
     nt.links.new(s.outputs[0], u.inputs["Medium"])
     w = body(h, Z, m)
