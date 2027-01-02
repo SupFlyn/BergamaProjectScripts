@@ -101,9 +101,9 @@ def at(a, x, y):
 
 
 # ---- helpers of the blocks script (materials, instances), taken from its file so there is one version of them
-_H = dict(bpy=bpy, os=os, np=np, math=math, log=log, SHEEN=.35, PUT={})
+_H = dict(bpy=bpy, os=os, np=np, math=math, log=log, SHEEN=.35, PUT={}, __file__=os.path.join(HERE, "bergama_octane_blocks_v5.py"))
 _p = os.path.join(HERE, "bergama_octane_blocks_v5.py")
-exec(compile(ast.Module([n for n in ast.parse(open(_p, encoding="utf-8").read()).body if isinstance(n, ast.FunctionDef) and n.name in ("tree", "pic", "plain", "spread")], []), _p, "exec"), _H)
+exec(compile(ast.Module([n for n in ast.parse(open(_p, encoding="utf-8").read()).body if isinstance(n, ast.FunctionDef) and n.name in ("tree", "pic", "plain", "spread", "canopy_new", "thin_edges", "box_uv")], []), _p, "exec"), _H)
 
 
 def true_ground(sc):
@@ -748,6 +748,16 @@ def main2():
         round_rocks(sc)
     if KEY.startswith("a_"):
         corner_out(sc)
+    if KEY.startswith("f1_"):                               # canopies of 2 Jan; the saved scene has the older ones
+        _H["canopy_new"](list(sc.objects))
+        for o in [o for o in sc.objects if o.type == "MESH" and o.name.split(".")[0] in ("site__glass", "site__timber")]:
+            if "glass" in o.name:
+                _H["thin_edges"](o.data)
+            elif len(o.data.uv_layers):                     # wood grain on the new beams too
+                while o.data.uv_layers:
+                    o.data.uv_layers.remove(o.data.uv_layers[0])
+                _H["box_uv"](o.data, LT.ORBX["timber"][1])
+            o.data.update()
     if KEY.startswith("c1_"):                               # a leftover strip of quay on the bed, seen as a pale streak
         n_ = 0
         for o in [o for o in sc.objects if o.type == "MESH" and re.match("site__quay|stones__quay", o.name)]:
