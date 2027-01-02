@@ -24,7 +24,7 @@ sys.argv = _O
 
 BASE = dict(NEW["n6_cafe_lib"], offset=(0, 0), sit=[], walk=[], lamps=[], pots=[], study=False)
 HUB = dict(BASE, model="hub_v08", pack="hub_hall", sun=(183.0, 20.0))
-BEG = dict(BASE, model="community_v20c", pack="begum_hall", sun=(194.5, 20.0))
+BEG = dict(BASE, model="community_v20d", pack="begum_hall", sun=(194.5, 20.0))
 # cam: x, y, z of the eye, x, y looked at, in metres of the building;  sit: chair place, person;  walk: x, y, direction, person
 ROOMS = {
     "begum_rest": dict(BEG, hall="03", cam=(6.80, 9.60, 1.75, 30.0, 9.0), shift=.0519, sun=None, sky=("qwantani_dusk_2_puresky_4k.hdr", 0.0), seen=("scythian_tombs_puresky", (0.58, 0.82, 1.30), 22.0), lamps_on=True,
@@ -125,7 +125,7 @@ RULES2[:0] = [] if N6 else [("BEAM|COLUMN", "concrete|beton", "concrete"), (".*"
               (".*", "seramik|porselen|beyaz|pianokeywhite", "white"), (".*", "deri", "leather"), (".*", "kum beji|şeftali|peach|yellow", "fabric")]
 if V["model"] == "hub_v15":                                 # timber sills and posts of the south glass fronts, same pine as the windows
     RULES2[:0] = [("SLAB|COLUMN|CEILING", "pine grained horizontal", "in_timber")]
-if V["model"] == "community_v20c":                           # its columns and beams stand in the white walls and shall not show; only the roof beams are timber
+if V["model"] == "community_v20d":                           # its columns and beams stand in the white walls and shall not show; only the roof beams are timber
     RULES2[:0] = [("BEAM|COLUMN", "concrete|beton|açık gri", "in_plaster")]
 LAB = [("tabac|amber", "lab_amber", "4A2410", .08, 0), ("bergama ground", "lab_soil", "8A6A48", .95, 0), ("earth - brown|soil brown", "lab_earth", "4F3B2C", .95, 0), ("ochre", "lab_sand", "B8935A", .95, 0), ("golden beige|sand beige|oak light|n6 b(read|ook)", "lab_paper", "C2A274", .9, 0), ("pale blue", "lab_water", "A9C3CC", .06, 0),
        ("cobalt|royal blue", "lab_blue", "2F5F8A", .4, 0), ("vermilion", "lab_red", "A8322A", .4, 0), ("lead oxide yellow|cadmium orange", "lab_yellow", "C98A2B", .15, 0), ("brass", "lab_brass", "B08D4A", .3, 1.0), ("pink|terracotta", "lab_pink", "B9776A", .5, 0)]
