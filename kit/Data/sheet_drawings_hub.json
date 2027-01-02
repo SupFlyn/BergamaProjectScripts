@@ -36,7 +36,7 @@
    "north": -46.2,
    "out": "ground_floor_1_200.pdf",
    "notes": {
-    "entrances": [
+    "views": [["3", [79.3, 11.5], [78.3, 3]], ["4", [30.2, 23.6], [44, 16]]], "entrances": [
      [
       [
        54.6,
@@ -266,7 +266,7 @@
      ]
     ]
    },
-   "names": {
+   "at": {"Reading room + library": [38.0, 23.5], "Caf\u00e9 + lounge": [75.6, 7.6]}, "names": {
     "Cafe + lounge": "Café + lounge",
     "Cafe kitchen": "Café kitchen",
     "Cafe store": "Café store"

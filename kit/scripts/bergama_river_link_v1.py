@@ -38,13 +38,13 @@ PLACE = {"begum": {"origin": (30523.937, 31516.079), "rot": 321.588, "offset": (
                 "levels": [("±0.00 = +50.20", (80.0, 26.0))],
                 # both cameras stand outside the window, (59, -110) and (62, 97): the marks sit where their line of sight enters it
                 "views": [("Title", (61.0, -86.7), (63.0, -63.4)), ("4", (60.5, 52.5), (59.2, 12.5))]},
-         "hub": {"origin": (29695.203, 32668.687), "rot": 310.094, "offset": (14, 1), "court": (44.5, 18.5), "say": "Entrance", "at": (0.58, 0.315), "win": 261.0, "file": "link_to_the_river",
+         "hub": {"origin": (29695.203, 32668.687), "rot": 310.094, "offset": (14, 1), "court": (44.5, 18.5), "say": "Entrance", "street_dx": 12, "street_dy": 5.5, "at": (0.58, 0.315), "win": 261.0, "file": "link_to_the_river",
                  # two ways in, drawn as one figure: the space between the blocks and the ramp that starts there and runs along the stream front; the way to the stream is measured from the foot of the ramp
                  "figure": [(39.6, 14.0, 49.6, 28.0), (39.45, -2.2, 42.2, 21.0), (42.2, -2.2, 88.7, 0.2)], "tip": ((88.7, -1.0), (93.2, -1.0)), "from": {"stream": (40.8, -4.0)}, "under": ("Ramp up", (90.0, -5.5)),
                  # places around the building; levels as the masterplan writes them, floor 0 = PLACE of the render script; views = cameras of the pictures on the sheet (place, looks to)
                  "names": [("Market square", (-32.0, 44.0)), ("Play area", (117.0, 8.0)), ("River walk", (66.0, -57.5))],
                  "levels": [("+89.22", (-17.0, 61.0)), ("+76.59", (50.0, -49.5)), ("±0.00 = +81.92", (85.0, 27.5))],
-                 "views": [("Title", (116, -87), (64, 1)), ("1", (10.6, -0.4), (44.6, 8.6)), ("2", (48, 4.8), (74, 0.4))]}}
+                 "views": [("Title", (32, -31), (48.7, 15.4)), ("1", (-8, -27), (28.4, 6.6)), ("2", (40, 71), (45.9, 22.8))]}}
 CELL = 0.5                                                          # m, raster of the ways
 
 
@@ -176,7 +176,7 @@ def main():
         s.text(t[0] + (3 if name == "stream" else -3), t[1] + 1.5, "%.0f m" % m, "drawing_label", al="l" if name == "stream" else "r", halo=True)
         t = on(p[-1:])[0]
         left = name in P.get("left", ())
-        s.text(t[0] + (-4 if left else 4), t[1] + (4.5 if name == "stream" else 2.5), "Stream" if name == "stream" else "Street", "drawing_label", bold=True, al="r" if left else "l", halo=True)
+        s.text(t[0] + (-4 if left else 4) + (P.get("street_dx", 0) if name == "street" else 0), t[1] + (4.5 if name == "stream" else P.get("street_dy", 2.5)), "Stream" if name == "stream" else "Street", "drawing_label", bold=True, al="r" if left else "l", halo=True)
     if "title" in P:
         s.text(3, H - 3, P["title"], "drawing_title", halo=True)
     for t, p in P.get("names", []):

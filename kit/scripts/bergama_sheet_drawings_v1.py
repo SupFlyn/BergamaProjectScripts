@@ -219,7 +219,7 @@ def place_rooms(p, page, R, on_page, K, Z):
                 i = np.unravel_index(cost.argmin(), cost.shape)
                 if cost[i] < 9 and (found is None or cost[i] + .05 * (found[6] != words) < found[0] - .12): found = (cost[i], (i[1] + x0) / z, (i[0] + y0) / z, w, h, rot, words, hh, tuple(base / 255))
             if found and found[0] < .22: break
-        if n in K.get("at", {}):                                                       # place given by hand
+        if n in K.get("at", {}):                                                       # place given by hand, model metres in the list
             words, hh = [n, "%.1f m²" % a], [2.5, 2.3]; q = on_page(*K["at"][n]); found = (1, *q, max(N.F[0].text_length(t, h / N.CAP) for t, h in zip(words, hh)), 6.1, 0, words, hh, (.84, .84, .84))
         if not found: FLAGS.append("no place for %s %.1f" % (n, a)); continue
         c, x, y, w, h, rot, words, hh, base = found
@@ -252,7 +252,7 @@ def north(p, x, y, deg, r=4.2):
 def foot(p, K, W, H):
     y = H - 5; x = 4; x += p.text(x, y, K["title"] + "  1:200", "drawing_title") + 5
     if K.get("level"): p.text(x, y, K["level"], "drawing_label")
-    x1 = W - (16 if "north" in K else 4); s = x1 - 100
+    x1 = W - (20 if "north" in K else 4); s = x1 - 100
     for a, b, t in ((0, 25, "0"), (25, 50, "5"), (50, 100, "10")):
         p.poly([(s + a, y - 1), (s + b, y - 1), (s + b, y), (s + a, y)], INK if a != 25 else (1, 1, 1), INK, .13); p.text(s + a, y - 2.4, t, "drawing_label", al="c")
     p.text(s + 100, y - 2.4, "20 m", "drawing_label", al="c" if "north" in K else "r")
@@ -277,7 +277,7 @@ def main():
             page.show_pdf_page(fitz.Rect(0, 0, W * MM, H0 * MM), s, 0, clip=fitz.Rect(X[0] * MM, h - Y[1] * MM, X[1] * MM, h - Y[0] * MM))
         on = lambda x, y: (ox + kx * x - X[0], Y[1] - oy - ky * y)
         if K["kind"] != "plan" and st.get("top"): zt = (st["top"] - oy) / ky; K.setdefault("levels", []).append([zt, "+%.2f" % zt]); print("highest roof edge %+.2f m" % zt)
-        if K.get("texts"): R, hp = rooms(key, K, on); place_rooms(p, page, [r for r in R if X[0] < r[2] < X[1]], lambda x, y: (x - X[0], y - (hp - Y[1])), K, zones(os.path.join(SRC, K["file"])))
+        if K.get("texts"): R, hp = rooms(key, K, on); K["at"] = {n: (ox + kx * v[0], hp - oy - ky * v[1]) for n, v in K.get("at", {}).items()}; place_rooms(p, page, [r for r in R if X[0] < r[2] < X[1]], lambda x, y: (x - X[0], y - (hp - Y[1])), K, zones(os.path.join(SRC, K["file"])))
         N.notes(p, K.get("notes", {}), on)
         for z, t in K.get("levels", []):
             x, y = 2, on(0, z)[1] if ax[0] == "x" else Y[1] - oy - ky * z
