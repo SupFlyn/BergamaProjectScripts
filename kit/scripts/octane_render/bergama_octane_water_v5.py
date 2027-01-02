@@ -58,6 +58,7 @@ RECIPE.update(clouds=False, mix=.5)                         # Aras 1 Jan 22:56 "
 RECIPE.update(dig=.08, clear=.65, blue=.60)                 # 2 Jan, edge block 1 came out darker and greener than the accepted water: about 38 cm of water instead of 60, 0.65 of the density, more of the sky's blue in the mirror; tried on the saved light of block 1, tone step 1.0 0 0 1.2
 RECIPE.update(dense=0.0)                                    # more plants on soil and bank (share of those that are there), more rushes, dry stones and rocks (Aras 31 Dec 17:33: "make the scenes more detailed")
 RECIPE.update(rounded=True, earth=(.45, .43, .46))          # the bank of 27 Dec that Aras called good: rounded boulders, dark brown soil (factor on the sandy ground picture; None = off)
+RECIPE.update(slope=0.0, fill=0.0)                         # slope: metres of depth per metre from a planted bank; fill: plants per square metre thrown over the whole bare bank
 RECIPE.update(json.loads(os.environ.get("BGA_WATER", "{}")))
 if RECIPE["rounded"]:                                       # the library's round river stones and its granite as boulders, in place of the sharp yellow sandstone
     LT.STONES = LT.PEBBLES + [q for q in LT.STONES if "Granite" in q]
@@ -123,11 +124,11 @@ def true_ground(sc):
     return (Z - LEVEL).astype(np.float32)
 
 
-def brown(sc):
+def brown(sc, which=("site__bank", "site__soil"), f=None):
     """soil and bank take a darker brown: a factor on their own ground picture"""
     n, new = 0, {}
     for o in sc.objects:
-        if o.type != "MESH" or not o.name.startswith(("site__bank", "site__soil")):
+        if o.type != "MESH" or not o.name.startswith(which):
             continue
         for i, m in enumerate(o.data.materials):
             if not m or not m.use_nodes:
@@ -136,7 +137,7 @@ def brown(sc):
                 c = m.copy(); nt = c.node_tree
                 for u in [q for q in nt.nodes if q.inputs.get("Albedo")]:
                     a, k = u.inputs["Albedo"], nt.nodes.new("OctaneMultiplyTexture")
-                    g = nt.nodes.new("OctaneRGBColor"); g.a_value = tuple(RECIPE["earth"])
+                    g = nt.nodes.new("OctaneRGBColor"); g.a_value = tuple(f or RECIPE["earth"])
                     if a.is_linked:
                         nt.links.new(a.links[0].from_socket, k.inputs["Texture 1"])
                     else:
@@ -145,7 +146,7 @@ def brown(sc):
                     nt.links.new(g.outputs[0], k.inputs["Texture 2"]); nt.links.new(k.outputs[0], a); n += 1
                 new[m.name] = c
             o.data.materials[i] = new[m.name]
-    log("%ssoil and bank darker: %d materials" % ("" if n else "FLAG ", n))
+    log("%scolour factor on %s: %d materials" % ("" if n else "FLAG ", which[0], n))
 
 
 PLANKS = ((.84, .89, 1.0), (.66, .70, .79), (.76, .82, .93))      # three tones of the boards: factors on the oak, a little greyer than before (the orange floor looked painted)
@@ -422,6 +423,7 @@ def dense(sc, D):
     def ground(x, y):
         p, _, i, _ = T.ray_cast(Vector((x, y, 200.0)), Vector((0, 0, -1)))
         return (None, 0) if p is None else (p.z, own[i])
+    kinds = max(sum(1 for o in sc.objects if o.type == "MESH" and o.name.startswith("places_lib_btq_") and re.search("Grass|Weed|Flower", o.name) and not re.search("Grass-Cut|Phalaris|Calamagrostis|Juncus", o.name)), 1)
     for o in list(sc.objects):
         if o.type != "MESH" or not o.name.startswith("places_lib_btq_") or not re.search("Grass|Weed|Flower", o.name) or "Grass-Cut" in o.name:
             continue
@@ -442,6 +444,12 @@ def dense(sc, D):
             if not kind or (at(REL, x, y) < .05 and not reed) or (reed and at(D, x, y) < -.9):
                 continue
             new.append(((x, y, z - .01), A["turn"][i] + np.array([0, 0, r.uniform(0, 6.28)]), A["size"][i] * r.uniform(.70, 1.05)))
+        if RECIPE["fill"] and not reed:                      # the gaps between the clumps (Aras 2 Jan: bare soil on blocks 1, 2, 5)
+            for x, y in r.uniform(-11.75, 11.75, (int(RECIPE["fill"] * 552 / kinds), 2)):
+                z, kind = ground(x, y)
+                if kind == 2 and at(REL, x, y) > .05:
+                    i = r.integers(len(p))
+                    new.append(((x, y, z - .01), A["turn"][i] + np.array([0, 0, r.uniform(0, 6.28)]), A["size"][i] * r.uniform(.60, 1.0)))
         if not new:
             continue
         me.vertices.add(len(new))
@@ -663,6 +671,46 @@ def photo_sky():
     return picture("sky", a.astype(np.float32))
 
 
+def corner_out(sc, x0=11.2, y0=9.45):
+    """block a: the small end of the opposite bank (wall, paving, glass railing) in its right corner is out (Aras 2 Jan: "Remove that"); bank and bed run on to the edge"""
+    import bmesh
+    from mathutils.bvhtree import BVHTree
+    n_, cut, low = 0, None, 0.0
+    for o in list(sc.objects):
+        if o.type != "MESH" or not re.match("site__(quay|wall|glass|railing|timber|cut)|stones__", o.name):
+            continue
+        b = bmesh.new(); b.from_mesh(o.data)
+        if o.name.startswith("site__cut"):
+            cut = o; low = min(v.co.z for v in b.verts)
+            for co, no in (((x0, 0, 0), (1, 0, 0)), ((0, y0, 0), (0, 1, 0))):
+                bmesh.ops.bisect_plane(b, geom=b.verts[:] + b.edges[:] + b.faces[:], plane_co=co, plane_no=no)
+            F_ = [f for f in b.faces if (c := f.calc_center_median()).x > x0 and c.y > y0 and abs(f.normal.z) < .5]
+        else:
+            F_ = [f for f in b.faces if all(v.co.x > x0 and v.co.y > y0 for v in f.verts)]
+        if F_:
+            n_ += len(F_)
+            bmesh.ops.delete(b, geom=F_, context="FACES"); b.to_mesh(o.data); o.data.update()
+        b.free()
+    T = [BVHTree.FromPolygons([v.co for v in o.data.vertices], [q.vertices[:] for q in o.data.polygons]) for o in sc.objects if o.type == "MESH" and len(o.data.polygons) and re.match("site__(bank|riverbed|soil|ground|lawn|meadow)", o.name)]
+
+    def top(x, y):
+        z = [h[0].z for t in T for h in [t.ray_cast(Vector((min(x, 11.97), min(y, 11.97), 90.0)), Vector((0, 0, -1)))] if h[0] is not None]
+        return max(z) if z else np.nan
+    V, Q, miss = [], [], 0
+    for P in ([(11.999, y) for y in np.linspace(y0, 11.999, 60)], [(x, 11.999) for x in np.linspace(x0, 11.999, 20)]):
+        z = np.array([top(*q) for q in P]); ok = np.isfinite(z); miss += int((~ok).sum())
+        if not ok.any():
+            log("FLAG corner: no bank found under the piece"); return
+        z = np.interp(np.arange(len(P)), np.nonzero(ok)[0], z[ok])
+        k = len(V); V += [(*q, zz) for q, zz in zip(P, z)] + [(*q, low) for q in P]
+        Q += [(k + i, k + i + 1, k + i + 1 + len(P), k + i + len(P)) for i in range(len(P) - 1)]
+    me = bpy.data.meshes.new("site__cut_corner"); me.from_pydata(V, [], Q)
+    if cut is not None and len(cut.data.materials):
+        me.materials.append(cut.data.materials[0])
+    sc.collection.objects.link(bpy.data.objects.new("site__cut_corner", me))
+    log("%scorner piece out: %d faces, new edge %.2f to %.2f m, %d points without ground" % ("" if cut is not None and n_ else "FLAG ", n_, min(v[2] for v in V[:60]), max(v[2] for v in V[:60]), miss))
+
+
 def main2():
     bpy.ops.wm.open_mainfile(filepath=os.path.join(BL, KEY + ".blend"))
     sc = bpy.context.scene
@@ -681,6 +729,17 @@ def main2():
         brown(sc)
     if RECIPE["rounded"] and not B_HARD:
         round_rocks(sc)
+    if KEY.startswith("a_"):
+        corner_out(sc)
+    if KEY.startswith("c1_"):                               # a leftover strip of quay on the bed, seen as a pale streak
+        n_ = 0
+        for o in [o for o in sc.objects if o.type == "MESH" and re.match("site__quay|stones__quay", o.name)]:
+            b = bmesh.new(); b.from_mesh(o.data)
+            F_ = [q for q in b.faces if all(v.co.x > 5.3 and v.co.y < -9 and v.co.z < 69 for v in q.verts)]; n_ += len(F_)
+            bmesh.ops.delete(b, geom=F_, context="FACES"); b.to_mesh(o.data); o.data.update(); b.free()
+        log("%sstrip of quay on the bed out: %d faces" % ("" if n_ else "FLAG ", n_))
+    if KEY.startswith("j_"):                                # asphalt looked dark blue
+        brown(sc, ("site__asphalt",), (1.06, 1.0, .80))
     planks(sc)
     if not B_HARD:
         REL = true_ground(sc)
@@ -691,6 +750,9 @@ def main2():
     flat = -np.median(Z[Z < -.02])                          # middle depth before the banks
     REL = Z = (Z + RECIPE["mounds"] * sst(.3, 1.6, -D) * sst(-1.3, 1.3, up(MARK.grain(45, 1.6, 600), 1200)) * (Z < -.20)).astype(np.float32)      # raised only, nothing is dug
     REL = Z = np.where((Z < -.15) & (D < -.8), np.maximum(Z, np.minimum(blur(Z, 35), -.12)), Z).astype(np.float32)      # the bed of the model has a straight step of 11 cm: here a slope of gravel, in the picture only
+    if RECIPE["slope"] and KEY.startswith(("e1_", "e2_", "d1_", "i1_", "f1_")):      # transparency by depth (Aras 2 Jan: "make transparancy height based"): gravel falls gently from the planted bank, raised only, in the picture only
+        REL = Z = np.where((Z < -.03) & (D < 0), np.maximum(Z, D * RECIPE["slope"] - .03), Z).astype(np.float32)
+        log("gravel slope: depth 0.5 / 2 / 4 m from the bank %s m" % [round(float(-np.median(Z[np.abs(D + q_) < .1])), 2) if (np.abs(D + q_) < .1).any() else None for q_ in (.5, 2, 4)])
     if RECIPE["dig"]:                                       # the bed falls away from the bank, as in the river picture: clear stones at the edge, deep blue-green in the middle
         REL = Z = (Z - RECIPE["dig"] * sst(1.6, 6.0, -D)).astype(np.float32)
         n_ = 0

@@ -65,15 +65,27 @@ if FOLDS < 1:
     e_, _ = even_of(mi, wet, a.shape[1] / 1280 * 30)
     sky_ = np.array(json.loads(os.environ.get("BGA_MIRROR", "null")) or e_, float)      # BGA_MIRROR: one colour of mirrored sky for all blocks (Aras 2 Jan: "make all water in samecolour", "The bluish colour is beter"); walls and bridges mirrored it brown or green
     print("mirror, even part: middle %s, share of ripples kept %.2f" % (np.median(e_[wet > .9], 0).round(4).tolist() if (wet > .9).any() else None, FOLDS))
+    GLOSS = float(os.environ.get("BGA_GLOSS", "0"))             # Aras 2 Jan: "a little bit more reflective": banks, walls and sky stay readable in the mirror as light and dark; its colour stays the one of all blocks
+    if GLOSS and (wet > .9).any():
+        s_, _ = even_of(mi, wet, a.shape[1] / 1280 * 7)
+        s_ = s_.mean(-1); sky_ = sky_ * (np.clip(s_ / max(np.median(s_[wet > .9]), 1e-9), .45, 1.5) ** GLOSS)[..., None]
     mi = mi * (1 - wet[..., None]) + (sky_ + FOLDS * (mi - e_)) * wet[..., None]
+DEEP = 1.0
 MURK = float(os.environ.get("BGA_MURK", "0"))                # trial without the card: share of the bed hidden by cloudy water away from the bank; the real cloud comes from the render
 if MURK:
     l_ = a[..., :3] + f("sky")[..., :3]
     e_, n = even_of(l_, wet, a.shape[1] / 1280 * 30)
     k_ = (MURK * np.clip(1.6 * n - .8, 0, 1) * wet)[..., None]
+    q = os.path.join(W, KEY + "_depth.npy")                 # trial: depth of the water per pixel, metres (Aras 2 Jan: "make transparancy height based"); clear where it is shallow
+    if os.path.isfile(q):
+        d_ = np.asarray(Image.fromarray(np.load(q).astype(np.float32)).resize((a.shape[1], a.shape[0]), Image.BILINEAR), float)
+        g_, _ = even_of(d_[..., None], wet * (d_ > .01), a.shape[1] / 1280 * 9)
+        t_ = np.clip((g_ / np.median(d_[(wet > .9) & (d_ > .01)]) - .25) / .75, 0, 1)
+        DEEP = (t_ * t_ * (3 - 2 * t_)) * np.clip(1.6 * n - .8, .0, 1)[..., None]
+        k_ = MURK * DEEP * wet[..., None]
     a[..., :3] += k_ * (e_ - l_)
 CLEAR = np.array(json.loads(os.environ.get("BGA_CLEAR", "[1, 1, 1]")))      # trial without the card: what clearer or shallower water would let through, red green blue
-a[..., :3] = GAIN * CLEAR * (a[..., :3] + f("sky")[..., :3]) + mi * MIR
+a[..., :3] = GAIN * (1 + (CLEAR - 1) * DEEP) * (a[..., :3] + f("sky")[..., :3]) + mi * MIR
 EVEN = np.median(mi[m[..., 0] > .5 * m.max()], 0)
 m = np.clip(m / (np.percentile(m, 99.5) if (m > .5 * m.max()).mean() > .01 else np.percentile(m[m > .5 * m.max()], 50)), 0, 1)      # small water: middle value of the lit pixels
 if not KEY.startswith("e2_"):                               # water in the shade of decks and walls keeps its colour instead of going black: a share of the sunlit water of e2 (the picture Aras picked)
@@ -89,7 +101,7 @@ mid = np.median(a[..., :3][k], 0) if k.any() else np.ones(3)
 LEVEL = json.loads(os.environ.get("BGA_LEVEL", "null"))      # the one water colour of all blocks (middle value of the light, red green blue): every block is brought to it, its ripples and stones stay
 if LEVEL:
     g = np.clip(np.array(LEVEL) / np.maximum(mid, 1e-6), .4, 2.5)
-    a[..., :3] *= 1 + (g - 1) * wet[..., None]
+    a[..., :3] *= 1 + (g - 1) * wet[..., None] * (.4 + .6 * DEEP)
     print("one water colour: this block x %s" % g.round(2).tolist())
 print("water, middle of the light:", mid.round(5).tolist())
 c = m[..., 0]
