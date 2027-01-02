@@ -29,3 +29,4 @@ Version 2 of N4 and N5 (27 Dec 2026), from site export 17: `mkprop17.py`, `mkpro
 - `unp.py`, `under.py N5`: point of the model under a picture pixel; people who stand under a roof.
 - `frame_N?.json` and the values UP, WM in `lab_n?.py` must fit each other. `chain6.sh` = all steps of N6 after the check picture.
 - Muted red and yellow are set in `node_render.py`.
+- N6 v3 and the new water: `mkprop34.py 34` also writes `crops34.json` (crops of the site model, drawn by `ex_n6.py`). River surface: set `WATER=<path without ending>`, a .npy with heights in metres and a .json with its `size` in metres, made from `plugins_2026-12-31/open_water/open_water_height_mm.tif`; `chainw.sh` renders N6, then N5 with it.

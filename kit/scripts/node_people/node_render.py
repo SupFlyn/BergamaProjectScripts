@@ -16,14 +16,34 @@ def joints(m,k,s):
     t=N('ShaderNodeTexNoise'); t.inputs['Scale'].default_value=1.3; t.inputs['Detail'].default_value=8; L(g.outputs['Position'],t.inputs['Vector']); r=N('ShaderNodeMapRange'); r.inputs[1].default_value=.3; r.inputs[2].default_value=.7; r.inputs[3].default_value=.86; r.inputs[4].default_value=1.1; L(t.outputs[0],r.inputs[0]); x=N('ShaderNodeVectorMath'); x.operation='SCALE'; L(b.outputs[0],x.inputs[0]); L(r.outputs[0],x.inputs['Scale']); L(x.outputs[0],p.inputs['Base Color'])
 def imp(f):
     a=set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=f); return [o for o in bpy.data.objects if o not in a]
+def river(m,f):      # the shared calm water: f.npy = height in metres (seamless), f.json = size in metres; gravel and stones shine through, as in side_by_side_v5
+    h=np.load(f+'.npy').astype(np.float32); J=json.load(open(f+'.json')); lo,hi=float(h.min()),float(h.max()); n=h.shape
+    im=bpy.data.images.new('river_h',n[1],n[0],float_buffer=True,is_data=True); q=np.ones((n[0],n[1],4),np.float32); q[...,:3]=((h-lo)/(hi-lo))[...,None]; im.pixels.foreach_set(q.ravel()); im.pack()
+    nt=m.node_tree; N=nt.nodes.new; L=nt.links.new; b=nt.nodes['Principled BSDF']; g=N('ShaderNodeNewGeometry')
+    mp=N('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(1/J['size'],)*3; mp.inputs['Rotation'].default_value=(0,0,-math.pi/2); L(g.outputs['Position'],mp.inputs['Vector']); t=N('ShaderNodeTexImage'); t.image=im; t.extension='REPEAT'; t.interpolation='Cubic'; L(mp.outputs[0],t.inputs[0])
+    u=N('ShaderNodeBump'); u.inputs['Strength'].default_value=1; u.inputs['Distance'].default_value=(hi-lo)*float(os.environ.get('WAVE','1')); L(t.outputs['Color'],u.inputs['Height']); L(u.outputs[0],b.inputs['Normal'])
+    def tone(node,out,lo_,hi_,c0,c1,under):      # c0 to c1 over the values lo_ to hi_, multiplied on what lies under it
+        r=N('ShaderNodeMapRange'); r.inputs[1].default_value=lo_; r.inputs[2].default_value=hi_; L(node.outputs[out],r.inputs[0]); x=N('ShaderNodeMix'); x.data_type='RGBA'; x.inputs[6].default_value=(*c0,1); x.inputs[7].default_value=(*c1,1); L(r.outputs[0],x.inputs[0])
+        if under is None: return x.outputs[2]
+        y=N('ShaderNodeMix'); y.data_type='RGBA'; y.blend_type='MULTIPLY'; y.inputs[0].default_value=1; L(under,y.inputs[6]); L(x.outputs[2],y.inputs[7]); return y.outputs[2]
+    far=N('ShaderNodeTexNoise'); far.inputs['Scale'].default_value=.11; far.inputs['Detail'].default_value=3; L(g.outputs['Position'],far.inputs['Vector'])
+    c=tone(far,0,.35,.65,lin('33474C')[:3],lin('5C6960')[:3],None)
+    mid_=N('ShaderNodeTexNoise'); mid_.inputs['Scale'].default_value=.6; mid_.inputs['Detail'].default_value=5; L(g.outputs['Position'],mid_.inputs['Vector']); c=tone(mid_,0,.35,.65,(.74,)*3,(1.22,)*3,c)
+    for sc_,k in ((2.4,.84),(5.5,.86)):      # round stones: light middle, dark gaps, each another grey
+        v=N('ShaderNodeTexVoronoi'); v.inputs['Scale'].default_value=sc_; L(g.outputs['Position'],v.inputs['Vector']); c=tone(v,'Distance',.1,.65,(1.10,)*3,(.72,)*3,c); c=tone(v,'Color',.1,.9,(k,)*3,(2-k,)*3,c)
+    dt=N('ShaderNodeVectorMath'); dt.operation='DOT_PRODUCT'; dt.inputs[1].default_value=mathutils.Vector((.35,1,0)).normalized(); L(u.outputs[0],dt.inputs[0])      # the side of a wave that turns to the light sky shows it
+    r=N('ShaderNodeMapRange'); r.inputs[1].default_value=.02; r.inputs[2].default_value=.16; r.inputs[4].default_value=float(os.environ.get('SHEEN','.42')); L(dt.outputs['Value'],r.inputs[0])
+    x=N('ShaderNodeMix'); x.data_type='RGBA'; x.inputs[7].default_value=(*lin('A9BDC6')[:3],1); z_=N('ShaderNodeSeparateXYZ'); L(g.outputs['True Normal'],z_.inputs[0]); up=N('ShaderNodeMath'); up.operation='GREATER_THAN'; up.inputs[1].default_value=.9; L(z_.outputs['Z'],up.inputs[0]); k_=N('ShaderNodeMath'); k_.operation='MULTIPLY'; L(r.outputs[0],k_.inputs[0]); L(up.outputs[0],k_.inputs[1]); L(k_.outputs[0],x.inputs[0]); L(c,x.inputs[6]); c=x.outputs[2]
+    L(c,b.inputs['Base Color']); b.inputs['Roughness'].default_value=.03; b.inputs['IOR'].default_value=1.333
 for part in ('site','things','water'):
     if os.path.getsize(D+'/'+part+'.glb')<400: continue
     for o in imp(D+'/'+part+'.glb'):
         if o.type!='MESH': continue
         n=o.name; q=n.split('__')[-1]
-        if 'hex_' in n or n.startswith('hex__'): h=n.split('hex_')[-1].strip('_')[:6]; m=mat(n,h,.75)
+        if 'hex_' in n or n.startswith('hex__'): h=n.split('hex_')[-1].strip('_')[:6]; h={'A8574A':'8E4F46','D3A24E':'BE9557'}.get(h,h); m=mat(n,h,.75)
         elif n.startswith('water'):
             m=mat(n,'36504B',.06); m.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value=.5
+            if os.environ.get('WATER'): river(m,os.environ['WATER'])
         else:
             k=next((z for z in sorted(C,key=len,reverse=True) if q.startswith(z)),None)
             if k is None: print('FLAG no colour',n)
@@ -45,7 +65,7 @@ for q in list(bpy.data.objects):      # loose pieces beside the cut
         bm.free()
 if PLAY:
     for o in imp(PLAY):
-        n=o.name; m=mat(n+'p',n.split('hex_')[1][:6] if 'hex_' in n else C['timber' if 'timber' in n else 'metal'],.7); o.data.materials.clear(); o.data.materials.append(m)
+        n=o.name; m=mat(n+'p',{'A8574A':'8E4F46','D3A24E':'BE9557'}.get(n.split('hex_')[1][:6],n.split('hex_')[1][:6]) if 'hex_' in n else C['timber' if 'timber' in n else 'metal'],.7); o.data.materials.clear(); o.data.materials.append(m)
 kit={}; MAP=dict(turf='kit_short',mead='kit_mid',straw='kit_dry',weed='kit_herb',cistus='kit_mound',oleander='kit_shrub')
 with bpy.data.libraries.load('/home/user/w/kit/kit_real.blend') as (A_,B_): B_.objects=A_.objects
 for o in B_.objects:
