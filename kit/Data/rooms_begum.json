@@ -1,5 +1,5 @@
 {
-"what": "Rooms (zones cut into rectangles) and floor slabs of Community Production Center, m in the building's own axes, from Community_canopies_context_v16.pln (31 Dec 2026); west block and the changed rooms from version 20d (2 Jan 2027). access + users = Claude's reading, unchecked. people = zone area / m2 per person, rates in capacities_v1.json (estimate).",
+"what": "Rooms (zones cut into rectangles) and floor slabs of Community Production Center, m in the building's own axes, from Community_canopies_context_v16.pln (31 Dec 2026); west block and the changed rooms from version 20f (2 Jan 2027). access + users = Claude's reading, unchecked. people = zone area / m2 per person, rates in capacities_v1.json (estimate).",
 "building": "begum",
 "groups": [
 "Craftspeople",
@@ -20,9 +20,9 @@
 "name": "restaurant",
 "floor": 0,
 "rect": [
--2.47,
-4.15,
-27.27,
+-2.49,
+4.18,
+27.28,
 10.48
 ],
 "space": "z0",
@@ -38,16 +38,16 @@
 "floor": 1,
 "rect": [
 -2.49,
-4.16,
-2.82,
-10.64
+4.18,
+3.0,
+10.57
 ],
 "space": "z1",
 "access": "open",
 "users": [
 "Visitors"
 ],
-"people": 118
+"people": 119
 },
 {
 "key": "26_1",
@@ -55,7 +55,7 @@
 "floor": 1,
 "rect": [
 -2.49,
-10.64,
+10.57,
 10.02,
 22.04
 ],
@@ -64,7 +64,7 @@
 "users": [
 "Visitors"
 ],
-"people": null
+"people": 0
 },
 {
 "key": "16_2",
@@ -152,55 +152,38 @@
 "people": 15
 },
 {
-"key": "40_6",
+"key": "40_0",
 "name": "carpet workshop",
 "floor": 1,
 "rect": [
 57.93,
-4.19,
+4.18,
 73.87,
-9.91
+10.61
 ],
 "space": "z6",
 "access": "booked",
 "users": [
 "Craftspeople"
 ],
-"people": 18
+"people": 20
 },
 {
-"key": "21_7",
+"key": "21_2",
 "name": "carpet production",
 "floor": 0,
 "rect": [
 57.93,
-4.19,
+4.18,
 73.87,
-9.89
+10.59
 ],
 "space": "z7",
 "access": "booked",
 "users": [
 "Craftspeople"
 ],
-"people": 18
-},
-{
-"key": "21_7",
-"name": "carpet production",
-"floor": 0,
-"rect": [
-57.93,
-9.89,
-73.87,
-9.91
-],
-"space": "z7",
-"access": "booked",
-"users": [
-"Craftspeople"
-],
-"people": null
+"people": 21
 },
 {
 "key": "32_8",
@@ -276,7 +259,7 @@
 "floor": 0,
 "rect": [
 -2.49,
-10.73,
+10.63,
 2.87,
 15.48
 ],
@@ -363,7 +346,7 @@
 54.09,
 22.28,
 63.36,
-26.07
+26.12
 ],
 "space": "z13",
 "access": "open",
@@ -380,7 +363,7 @@
 54.09,
 22.28,
 63.36,
-26.07
+26.12
 ],
 "space": "z14",
 "access": "open",
@@ -405,14 +388,14 @@
 "people": null
 },
 {
-"key": "22_16",
+"key": "22_0",
 "name": "exhibition",
 "floor": 0,
 "rect": [
 57.93,
-10.04,
+10.74,
 74.02,
-10.61
+12.89
 ],
 "space": "z16",
 "access": "open",
@@ -422,48 +405,14 @@
 "people": 23
 },
 {
-"key": "22_16",
-"name": "exhibition",
-"floor": 0,
-"rect": [
-57.68,
-10.61,
-74.02,
-12.11
-],
-"space": "z16",
-"access": "open",
-"users": [
-"Visitors"
-],
-"people": null
-},
-{
-"key": "22_16",
-"name": "exhibition",
-"floor": 0,
-"rect": [
-57.68,
-12.11,
-74.02,
-12.2
-],
-"space": "z16",
-"access": "open",
-"users": [
-"Visitors"
-],
-"people": null
-},
-{
-"key": "39_17",
+"key": "39_0",
 "name": "exhibition",
 "floor": 1,
 "rect": [
-57.68,
-10.02,
+57.93,
+10.74,
 74.02,
-10.59
+12.89
 ],
 "space": "z17",
 "access": "open",
@@ -473,98 +422,34 @@
 "people": 23
 },
 {
-"key": "39_17",
-"name": "exhibition",
-"floor": 1,
-"rect": [
-57.68,
-10.59,
-74.02,
-12.09
-],
-"space": "z17",
-"access": "open",
-"users": [
-"Visitors"
-],
-"people": null
-},
-{
-"key": "39_17",
-"name": "exhibition",
-"floor": 1,
-"rect": [
-57.93,
-12.09,
-74.02,
-12.18
-],
-"space": "z17",
-"access": "open",
-"users": [
-"Visitors"
-],
-"people": null
-},
-{
-"key": "23_18",
+"key": "23_0",
 "name": "storage",
 "floor": 0,
 "rect": [
 74.02,
-4.19,
+4.18,
 77.64,
-7.36
+8.04
 ],
 "space": "z18",
 "access": "service",
 "users": [],
-"people": null
+"people": 0
 },
 {
-"key": "23_18",
-"name": "storage",
-"floor": 0,
-"rect": [
-74.02,
-7.36,
-76.34,
-7.37
-],
-"space": "z18",
-"access": "service",
-"users": [],
-"people": null
-},
-{
-"key": "43_19",
+"key": "43_0",
 "name": "storage",
 "floor": 1,
 "rect": [
 74.02,
-4.19,
+4.18,
 77.64,
-7.36
+8.04
 ],
 "space": "z19",
 "access": "service",
 "users": [],
-"people": null
-},
-{
-"key": "43_19",
-"name": "storage",
-"floor": 1,
-"rect": [
-74.02,
-7.36,
-76.34,
-7.37
-],
-"space": "z19",
-"access": "service",
-"users": [],
-"people": null
+"people": 0
 },
 {
 "key": "17_20",
@@ -942,64 +827,64 @@
 "people": null
 },
 {
-"key": "25_39",
+"key": "25_0",
 "name": "wc",
 "floor": 0,
 "rect": [
-75.86,
-9.83,
+75.87,
+10.54,
 77.64,
-12.2
+12.88
 ],
 "space": "z39",
 "access": "service",
 "users": [],
-"people": null
+"people": 0
 },
 {
-"key": "41_40",
+"key": "41_0",
 "name": "wc",
 "floor": 1,
 "rect": [
-75.86,
-9.83,
+75.87,
+10.54,
 77.64,
-12.2
+12.88
 ],
 "space": "z40",
 "access": "service",
 "users": [],
-"people": null
+"people": 0
 },
 {
-"key": "24_41",
+"key": "24_0",
 "name": "wc",
 "floor": 0,
 "rect": [
 75.87,
-7.5,
+8.19,
 77.64,
-9.68
+10.38
 ],
 "space": "z41",
 "access": "service",
 "users": [],
-"people": null
+"people": 0
 },
 {
-"key": "42_42",
+"key": "42_0",
 "name": "wc",
 "floor": 1,
 "rect": [
 75.87,
-7.5,
+8.19,
 77.64,
-9.68
+10.38
 ],
 "space": "z42",
 "access": "service",
 "users": [],
-"people": null
+"people": 0
 }
 ],
 "decks": [

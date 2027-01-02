@@ -46,7 +46,7 @@ def sort_texts(S):
     for s in S:
         if s["b"] or not 6.6 < s["z"] < 7.4: continue
         d, q = raised(s)
-        if s["t"].endswith(("m", "m\u00b2")):
+        if re.fullmatch(r"[\d.]+ m\u00b2?", s["t"]):
             n = min((n for n in names if n["up"] == s["up"] and not n["area"]), key=lambda n: abs(n["r"].x0 - s["r"].x0) + abs(n["r"].y1 - s["r"].y0) if not s["up"] else abs(n["r"].y1 - s["r"].y1) + abs(n["r"].x1 - s["r"].x0))
             n["area"] = s["t"].rstrip("\u00b2") + "\u00b2"; n["s"] += [s] + ([q] if q else []); n["r"] |= s["r"]
         else:
