@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Bergama: light of the water render -> picture; the land of a full view comes from this render (31 Dec: its rocks and soil changed); BGA_LAND=final takes it from the finished block picture.  v2, 26 Dec 2026
 v2: water in the shade is measured against the sunlit water of the same picture
-Run: python bergama_water_tone_v2.py <block> <version>-<view> [mirror strength] [shade] [veil] [light in the water]"""
+Run: python bergama_water_tone_v2.py <block> <version>-<view> [mirror strength] [shade] [veil] [light in the water] [ripples in the mirror]"""
 import json, os, sys
 import numpy as np
 from PIL import Image
@@ -13,6 +13,7 @@ SHADE = float(sys.argv[4]) if len(sys.argv) > 4 else .28      # clear water (v5)
 MIR = float(sys.argv[3]) if len(sys.argv) > 3 else 2.0
 VEIL = float(sys.argv[5]) if len(sys.argv) > 5 else 0.0      # share of the even part of the mirror taken off, as a polarising filter does: deeper colour, the bright folds stay
 GAIN = float(sys.argv[6]) if len(sys.argv) > 6 else 1.0      # light that comes out of the water (bed and stones) times this; the mirror stays: the bed of the river pictures is about as bright as their dry stones
+FOLDS = float(sys.argv[7]) if len(sys.argv) > 7 else 1.0     # share of the ripples in the mirror that stays; its even brightness stays whole (Aras 2 Jan on the 13 blocks: "too ripply")
 W = os.path.join(T.ROOT, "output", "bergama_octane", "water")
 LAP = 128
 
@@ -46,6 +47,29 @@ mi = f("mirror")[..., :3]
 if os.path.isfile(os.path.join(W, "%s_%s_open.npy" % (KEY, MODE))):      # high decks and walls mirror as one dark flat field: half of the open sky is mixed in, so the ripples stay visible
     mi += .5 * np.clip(f("open")[..., :3] - mi, 0, None)
 land = a.copy(); land[..., :3] += f("sky")[..., :3] + f("mirror")[..., :3]      # the land of this render, with its own rocks and soil
+
+
+def even_of(q, k, px):
+    """soft mean over px pixels, only from pixels where k counts: nothing of the land runs into the water"""
+    H, B_ = q.shape[:2]
+    fy, fx = np.fft.fftfreq(2 * H)[:, None], np.fft.rfftfreq(2 * B_)[None]
+    G = np.exp(-2 * (np.pi * px) ** 2 * (fy ** 2 + fx ** 2))
+    f_ = lambda z: np.fft.irfft2(np.fft.rfft2(z, (2 * H, 2 * B_)) * G, (2 * H, 2 * B_))[:H, :B_]
+    n = np.maximum(f_(k), 1e-4)
+    return np.stack([f_(q[..., i] * k) for i in range(q.shape[2])], -1) / n[..., None], n
+
+
+wet = np.clip(m[..., 0] / max(np.percentile(m, 99.5), 1e-9), 0, 1)
+wet = np.where(wet > .6, wet, 0)
+if FOLDS < 1:
+    e_, _ = even_of(mi, wet, a.shape[1] / 1280 * 30)
+    mi = mi * (1 - wet[..., None]) + (e_ + FOLDS * (mi - e_)) * wet[..., None]
+MURK = float(os.environ.get("BGA_MURK", "0"))                # trial without the card: share of the bed hidden by cloudy water away from the bank; the real cloud comes from the render
+if MURK:
+    l_ = a[..., :3] + f("sky")[..., :3]
+    e_, n = even_of(l_, wet, a.shape[1] / 1280 * 30)
+    k_ = (MURK * np.clip(1.6 * n - .8, 0, 1) * wet)[..., None]
+    a[..., :3] += k_ * (e_ - l_)
 CLEAR = np.array(json.loads(os.environ.get("BGA_CLEAR", "[1, 1, 1]")))      # trial without the card: what clearer or shallower water would let through, red green blue
 a[..., :3] = GAIN * CLEAR * (a[..., :3] + f("sky")[..., :3]) + mi * MIR
 EVEN = np.median(mi[m[..., 0] > .5 * m.max()], 0)
