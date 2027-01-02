@@ -83,7 +83,7 @@ def put(p, I, x, y, w, h):
     p.pg.insert_image(fitz.Rect(x * MM, y * MM, (x + w) * MM, (y + h) * MM), stream=b.getvalue())
 
 
-EXP = {"hub": dict(box=(300, 455), k=2.3, lift=29.0), "begum": dict(box=(300, 395), k=2.1, lift=29.0), "n6": dict(box=(300, 430), k=1.75, lift=37.0)}
+EXP = {"hub": dict(box=(300, 455), k=2.3, lift=29.0), "begum": dict(box=(300, 395), k=2.1, lift=43.5), "n6": dict(box=(300, 430), k=1.75, lift=37.0)}
 
 
 def exploded(key, K, D, model, out, px):
