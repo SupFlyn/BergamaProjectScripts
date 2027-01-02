@@ -638,7 +638,7 @@ def riverside(eye):
     N, rnd, P, n = NP.New(BL["tree"], BL["pic"], log, V["sun"][0]), random.Random(VIEW + "river"), BL["PUT"], {}
     a0, half = math.atan2(ty - y, tx - x), math.atan(18 / V["lens"]) + .06
     small = [(me, *box_of(me)) for me in (LIB.load(k) for k in LT.PEBBLES) if me]
-    wet_small = [(me, *box_of(me)) for me in (RP.darker(globals(), q[0], RP.TINT["stone"], "wet_") for q in small)]
+    wet_small = [(me, *box_of(me)) for me in (RP.darker(globals(), q[0], tuple(.72 * c for c in RP.TINT["stone"]), "wet_") for q in small)]      # darker and fewer under water: pale and close together they read as dry gravel where the water mirrors grey steps
     big = [(me, *box_of(me)) for me in (RP.darker(globals(), RP.slim(bpy, q, 1500), tuple(.95 * c for c in RP.TINT["stone"]), "bed_", .45) for q in (LIB.load(k) for k in LT.STONES) if q)]      # rounded and tinted as in the river pictures; untouched they came out yellow and creased
 
     def floor(px, py):
@@ -661,7 +661,7 @@ def riverside(eye):
     for _ in range(160000):                                  # they also cover the straight edge of the deep line
         px, py, d = spot(2, 48)
         q = floor(px, py)
-        if q:
+        if q and (q[1] is None or rnd.random() < .55):
             lay(small if q[1] is None else wet_small, px, py, q[0], rnd.uniform(.05, .13) * (1 + d / 40) if rnd.random() < .88 else rnd.uniform(.14, .34), "pebbles")      # one in eight clearly larger: even stones read as gravel
     cell = {}
     for _ in range(200000):
