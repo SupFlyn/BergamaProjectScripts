@@ -265,6 +265,12 @@ if WHOLE and "34" in SITE:                                   # eight glass raili
                 t = np.array([(0, 2, 1), (0, 3, 2), (4, 5, 6), (4, 6, 7)] + [x for i in range(4) for x in ((i, (i + 1) % 4, (i + 1) % 4 + 4), (i, (i + 1) % 4 + 4, i + 4))])
                 V[r_].append(v); T[r_].append(t + NV[r_]); NV[r_] += 8
             n["railing pieces from the list"] += 1
+    for b in json.load(open(G34 + "SITE_34_point_rail.json"))["wall_morphs"]:      # railing round the point of the lower river deck (Aras, 2 Jan 2027 10:25 UTC), not in the export yet
+        v = world(b["vertices"])
+        if np.hypot(*(v[:, :2] - MID).T).min() < NEAR:
+            r_ = {"Glass": "glass", "Aluminium": "canopy_steel"}.get(b["material"], "canopy_wood")      # the handrail is no deck: as "timber" it would get boards
+            t = np.array([q for w in b["polygons"] for q in tri(v, w, [])])
+            V[r_].append(v); T[r_].append(t + NV[r_]); NV[r_] += len(v); n["railing of the deck's point"] += 1
 
 if DECK:
     from shapely.ops import unary_union
