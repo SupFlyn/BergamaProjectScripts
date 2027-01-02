@@ -639,7 +639,7 @@ def riverside(eye):
     a0, half = math.atan2(ty - y, tx - x), math.atan(18 / V["lens"]) + .06
     small = [(me, *box_of(me)) for me in (LIB.load(k) for k in LT.PEBBLES) if me]
     wet_small = [(me, *box_of(me)) for me in (RP.darker(globals(), q[0], tuple(.72 * c for c in RP.TINT["stone"]), "wet_") for q in small)]      # darker and fewer under water: pale and close together they read as dry gravel where the water mirrors grey steps
-    big = [(me, *box_of(me)) for me in (RP.darker(globals(), RP.slim(bpy, q, 1500), tuple(.95 * c for c in RP.TINT["stone"]), "bed_", .45) for q in (LIB.load(k) for k in LT.STONES) if q)]      # rounded and tinted as in the river pictures; untouched they came out yellow and creased
+    big = [(me, *box_of(me)) for me in (RP.darker(globals(), RP.slim(bpy, q, 1500), tuple(.70 * c for c in RP.TINT["stone"]), "bed_", .45) for q in (LIB.load(k) for k in LT.STONES) if q)]      # rounded and tinted as in the river pictures; untouched they came out yellow and creased
 
     def floor(px, py):
         """(bed, water or None, on a ramp) where the river bed lies open, else None"""
@@ -661,7 +661,7 @@ def riverside(eye):
     for _ in range(160000):                                  # they also cover the straight edge of the deep line
         px, py, d = spot(2, 48)
         q = floor(px, py)
-        if q and (q[1] is None or rnd.random() < .55):
+        if q and (q[1] is None or rnd.random() < .35):
             lay(small if q[1] is None else wet_small, px, py, q[0], rnd.uniform(.05, .13) * (1 + d / 40) if rnd.random() < .88 else rnd.uniform(.14, .34), "pebbles")      # one in eight clearly larger: even stones read as gravel
     cell = {}
     for _ in range(200000):
@@ -669,14 +669,14 @@ def riverside(eye):
         q = floor(px, py)
         if not q or _ >= 70000 and not q[2]:
             continue
-        up = rnd.random() < .03                              # Aras 31 Dec: "too much rocks are standing out from the river": his 20 cm stones, 2 to 6 cm under water, three in a hundred larger ones look out
+        up = rnd.random() < .015                              # Aras 31 Dec: "too much rocks are standing out from the river": his 20 cm stones, 2 to 6 cm under water, about one in seventy larger ones looks out
         L_ = (rnd.uniform(.30, .45) if up else rnd.triangular(.15, .27, .20)) if q[2] else rnd.triangular(.15, .50, .24)
         if q[2]:                                             # ramps: packed, side by side
             k = int(px // .6), int(py // .6)
             if any(math.hypot(px - a, py - b) < .43 * (L_ + c) for i in (-1, 0, 1) for j in (-1, 0, 1) for a, b, c in cell.get((k[0] + i, k[1] + j), ())):
                 continue
             cell.setdefault(k, []).append((px, py, L_))
-        elif rnd.random() > .10 + .25 * (math.sin(.7 * px + 1.3) * math.sin(.6 * py) > .35) or q[1] is not None and .65 * (.05 + .33 * L_) > q[1] - q[0] and rnd.random() > .04:      # on the bed in groups, nearly all of them under water
+        elif rnd.random() > .08 + .08 * (math.sin(.7 * px + 1.3) * math.sin(.6 * py) > .35) or q[1] is not None and .65 * (.05 + .33 * L_) > q[1] - q[0] - .05 and rnd.random() > .01:      # on the bed in groups, nearly all at least 5 cm under water: pale groups just below the surface seemed to float
             continue
         lay(big, px, py, q[0], L_, "stones on ramps" if q[2] else "stones", .35, None if not q[2] or q[1] is None else q[1] + (rnd.uniform(.02, .06) if up else -rnd.uniform(.02, .06)))
     had = []
