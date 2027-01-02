@@ -275,6 +275,7 @@ def river_waves(across, length, deep):
 
 def materials(sc, lib, roles):
     M, new, old = json.load(open(os.path.join(DIR, "materials.json"))), {}, {}
+    M["canopy_white"] = {"alpha": 1, "colour": (.905, .896, .863), "rough": .45}      # closed roof panels: their mean colour so far
     def make(n):
         r = M.get(n)
         if not r:
@@ -730,6 +731,8 @@ def canopy_new(sc):
                 raise RuntimeError("canopy part %s stands elsewhere: %s, new %s" % (n, a.round(2).tolist(), e.round(2).tolist()))
             for m in o.data.materials:
                 me.materials.append(m)
+            if r == "panels":                               # the old colour picture was made for the old panels: on the new ones it came out black
+                me.materials.clear(); me.materials.append(bpy.data.materials.new("canopy_white"))
             o.data = me
     log("canopy: roofs and supports of version 12")
 
@@ -804,6 +807,9 @@ def main():
     i = cam.data.octane.imager
     i.denoiser, i.denoiser_type = True, "Open Image Denoise"
     np.save(os.path.join(OUT, "_card_mirror.npy"), np.load(os.path.join(OUT, "_card_sky.npy")))
+    if LONG or "ooc" in A:                                  # pictures of the surfaces may lie in normal memory: the long section filled the card (7701 MB)
+        sc.octane.out_of_core_enable, sc.octane.out_of_core_limit, sc.octane.out_of_core_gpu_headroom = True, 24576, 600
+        log("pictures of the surfaces may lie in normal memory")
     path = os.path.join(OUT, SEASON)
     if "keep" in A and all(os.path.isfile(path + "_%s.npy" % n) for n in ("sun", "sky", "mirror")):
         log("light of the last run kept")                   # only the picture steps again
