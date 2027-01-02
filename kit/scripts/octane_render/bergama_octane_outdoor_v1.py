@@ -211,6 +211,29 @@ def around():
     log("surroundings: %d triangles in %d surfaces" % (n, len(Z.files) // 2))
 
 
+def farm():
+    """ploughed soil of the fields and of the raised beds (bergama_farm_fields_v1.py; Aras 2 Jan 2027: "the brown dirt should be underneath the crops and etc. Just like in real life"), soil in the greenhouse beds"""
+    f = os.path.join(PACK, "outdoor_%s_farm.npz" % V["pack"])
+    beds = bpy.data.objects.get("SITE_seat_ground")
+    if not os.path.isfile(f):
+        return
+    m, nt, u = BL["tree"]("soil")
+    p, k, c = LT.pictures(KIT_DIR, LIB.kit, "pbr_GroundTexture_ground_18"), nt.nodes.new("OctaneMultiplyTexture"), nt.nodes.new("OctaneRGBColor")
+    c.a_value = (.50, .43, .38)                              # moist, freshly turned: darker than the dry earth of the picture
+    nt.links.new(BL["pic"](nt, p["col"], False).outputs["Texture out"], k.inputs["Texture 1"]); nt.links.new(c.outputs[0], k.inputs["Texture 2"])
+    nt.links.new(k.outputs[0], u.inputs["Albedo"]); nt.links.new(BL["pic"](nt, p["nor"], True).outputs["Texture out"], u.inputs["Normal"])
+    u.inputs["Specular"].default_value, u.inputs["Roughness"].default_value = .05, .95
+    Z = np.load(f); v, t = Z["soil__v"], Z["soil__t"]
+    me = bpy.data.meshes.new("SITE_soil")
+    me.vertices.add(len(v)); me.vertices.foreach_set("co", v.ravel())
+    me.loops.add(t.size); me.loops.foreach_set("vertex_index", t.ravel())
+    me.polygons.add(len(t)); me.polygons.foreach_set("loop_start", np.arange(0, t.size, 3, dtype=np.int32)); me.update(calc_edges=True)
+    bpy.context.scene.collection.objects.link(bpy.data.objects.new("SITE_soil", me))
+    for q in [me] + ([beds.data] if beds else []):
+        q.materials.clear(); q.materials.append(m); lay(q, 2.0)
+    log("farmland: %d triangles of soil, %d crops%s" % (len(t), len(Z["crops"]), "" if beds else " FLAG no soil in the greenhouses"))
+
+
 def drains():
     """drain channels lie 3 mm over the paving beside them: up to 15 mm under or over it, they came out with a ragged edge"""
     from mathutils.bvhtree import BVHTree
@@ -354,7 +377,11 @@ def green(eye):
         k = h / float(hi[2] - lo[2])
         P.setdefault(me.name, []).append(Matrix.Translation((q[1], q[2], q[3] - .03 - float(lo[2]) * k)) @ Matrix.Rotation(rnd.uniform(0, 6.283), 4, "Z") @ Matrix.Scale(k, 4))
     J_ = json.load(open(os.path.join(PACK, "outdoor_%s.json" % V["pack"]), encoding="utf-8"))
+    FARM = os.path.join(PACK, "outdoor_%s_farm.npz" % V["pack"])
+    FARM = np.load(FARM) if os.path.isfile(FARM) else None
     for q in J_:
+        if FARM is not None and np.hypot(*(FARM["places"] - q[1:3]).T).min() < .3:
+            continue                                         # stands in the crop rows below
         lib, sp = (q[0].split("|") + [""])[:2]
         a, b = q[1] - eye[0], q[2] - eye[1]
         d, front = math.hypot(a, b), a * ux + b * uy
@@ -371,12 +398,17 @@ def green(eye):
         elif "Abelia" in lib:
             place(S, q, q[6]); w = "shrub"
         elif re.search("lavender|rosemary|rockrose", lib):
-            place(OWN["rockrose"] if "rockrose" in lib and "rockrose" in OWN else M, q, .75 * q[6]); w = "low mound"
+            place(OWN["rockrose"] if "rockrose" in lib and "rockrose" in OWN else M, q, (1.0 if sp == "crop" and FARM is not None else .75) * q[6]); w = "low mound"
         elif "daisy" in lib:
             place(D, q, .5); w = "white flowers"
         else:
             w = lib + " NOT DRAWN"
         n[w] = n.get(w, 0) + 1
+    if FARM is not None:                                     # rosemary = grey-green sagebrush, lavender, Abelia = the green rhododendron: the nearest looks of the library
+        CROP = [S, M, fetch(LT.PLANTS["shrub"][3:])]
+        for kind, a, b, c, h in FARM["crops"]:
+            if (a - eye[0]) * ux + (b - eye[1]) * uy > -3:
+                place(CROP[int(kind)], (0, a, b, c), h); n["crops in rows"] = n.get("crops in rows", 0) + 1
     G_ = fetch(LT.PLANTS["short"])
     a0, m = math.atan2(uy, ux), 0
     bpy.context.view_layer.update()
@@ -397,7 +429,7 @@ def green(eye):
         trees = [(M.translation.x, M.translation.y) for nm, L in P.items() for M in L if any(nm == q[0].name for K in T.values() for q in K)]
         who = [(o.location.x, o.location.y) for o in sc.objects if o.name.startswith("person_")]
         KIND = {"olive": T["olive"], "reed": fetch(LT.PLANTS["reed"][3:]), "shrub": S + (OWN.get("rockrose") or fetch(LT.PLANTS["shrub"][3:])), "mound": M, "tall": fetch(LT.PLANTS["tall"]), "blue": fetch(LT.PLANTS["blue"]), "white": D}
-        for q in lush(under, eye, V["cam"][3:], V["lens"], trees, who, random.Random(VIEW + "lush"), V["model"], [q[1:3] for q in J_ if q[0].endswith("|crop")], V.get("near_trees", True)):
+        for q in lush(under, eye, V["cam"][3:], V["lens"], trees, who, random.Random(VIEW + "lush"), V["model"], [q[1:3] for q in J_ if q[0].endswith("|crop")] + ([] if FARM is None else FARM["crops"][:, 1:3].tolist()), V.get("near_trees", True)):
             place(KIND[q[0]], q, q[4]); n["fuller " + q[0]] = n.get("fuller " + q[0], 0) + 1
     if HALF:
         halve_plants(P)
@@ -834,6 +866,7 @@ def main():
         outer_walls(J)
         open_floors(J)
     around()
+    farm()
     drains()
     bpy.context.view_layer.update()
     z = ground_at(*eye[:2])
