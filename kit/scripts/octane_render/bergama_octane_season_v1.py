@@ -42,7 +42,7 @@ GROUND = ("30", "31", "32", "33", "35", "36") if LONG else ("1", "2", "3", "4", 
 # elements of the season pictures that are no complete .orbx: (picture of the kit, width in metres, colour of its mean, how far)
 LAWN = {"spring": "83A04A", "summer": "869A4A", "autumn": "978F50", "winter": "858A55"}
 SOFT = {"lawn": ("pbr_GrassTexture_grass_25", 2.2, LAWN.get(BASE, LAWN["summer"]), .85), "soil": ("pbr_GroundTexture_ground_18", 2.0, "80664C", .7), "bank": ("pbr_GroundTexture_ground_08", 2.5, "8E7C62", .6)}
-PLAIN = {"canopy_steel": ("C9CBCB", .35, 1.0), "dark": ("2E3032", .45, 0), "steel": ("B9BBBC", .28, 1.0), "white": ("E9E8E4", .25, 0), "leather": ("8A5A38", .5, 0), "fabric": ("C9BDA6", .9, 0), "green": ("3C4733", .7, 0), "blue": ("5C7A86", .7, 0), "red": ("8B2D2D", .6, 0), "cut": ("171614", .9, 0)}      # as in the interior and outdoor renders
+PLAIN = {"canopy_steel": ("C9CBCB", .35, 1.0), "dark": ("2E3032", .45, 0), "steel": ("B9BBBC", .28, 1.0), "white": ("E9E8E4", .25, 0), "leather": ("8A5A38", .5, 0), "fabric": ("C9BDA6", .9, 0), "green": ("3C4733", .7, 0), "blue": ("5C7A86", .7, 0), "red": ("8B2D2D", .6, 0), "cut": ("171614", .9, 0), "joints": ("4E4943", .95, 0)}      # joints: dark grit between the slabs, rain runs through (Aras 2 Jan); others as in the interior and outdoor renders
 # colours of the season for models that exist in the library in their summer dress only (start of the model name)
 TONES = {"long": {"btq_Tree_Olea": ("9EA08C", 1.0), "cgx_67": ("8C9E74", .9)}, "spring": {"cgx_54": ("9DB35E", .85)}, "autumn": {"cgx_54": ("B9782F", .95), "btq_Grass_Phalaris": ("B08A4A", .9), "btq_Grass_Calamagrostis": ("B08A4A", .9), "btq_Grass": ("9C9048", .85), "btq_Grass-Cut": ("978F50", .9)},
          "winter": {"btq_Grass_Phalaris": ("A98E5C", .9), "btq_Grass_Calamagrostis": ("A98E5C", .9), "btq_Grass": ("83874F", .85), "btq_Grass-Cut": ("858A55", .9), "btq_Flower_Lavandula": ("8C8C72", .8)}}
@@ -143,13 +143,41 @@ def lay(me, role):
         me.uv_layers[0].data.foreach_get("uv", q); me.uv_layers[0].data.foreach_set("uv", q / w)
 
 
+def open_joints(v, t, lo, hi, s=.004):
+    """paving that lets the rain through (Aras 2 Jan: no rain channel, "something that is permuable to water and water drops between them"): every slab s smaller on all sides, dark grit 10 mm below its top.
+    16 to 20 mm between the slabs, the same look as in the outdoor renders, a choice for the picture -> slabs, points and triangles of the grit"""
+    far = np.zeros(len(v), np.int64)                        # the points of a slab stand together: a new slab starts where no triangle reaches across
+    np.maximum.at(far, t.min(1), t.max(1))
+    cut = np.flatnonzero(np.maximum.accumulate(far)[:-1] == np.arange(len(v) - 1)) + 1
+    v, P, F, m = v.copy(), [], [], 0
+    for i in np.split(np.arange(len(v)), cut):
+        k = len(i) // 3                                     # three rings: foot, edge, top
+        q = v[i]; d = q[:, :2] - (q[:k, :2].min(0) + q[:k, :2].max(0)) / 2
+        f = np.c_[q[:k, :2] + np.sign(d[:k]) * .018, q[2 * k:, 2] - .010]
+        f[:, :2] = np.clip(f[:, :2], lo, hi)
+        v[i, :2] = q[:, :2] - np.sign(d) * np.minimum(np.abs(d) * .3, s)
+        P.append(f); F += [(m, m + j, m + j + 1) for j in range(1, k - 1)]; m += k
+    return v, np.concatenate(P).astype(np.float32), np.array(F, np.int32)
+
+
 def assets(sc, lib, D):
     """what the pack adds: single stones, kerbs, the N6 piece, plants, trees, furniture (Aras 29 Dec 2026: "update the assets in those renders to fit with others")"""
     from mathutils import Matrix
     from mathutils.bvhtree import BVHTree
     key, Z, n = "long" if LONG else "season", np.load(os.path.join(HERE, "water_assets.npz")), 0
-    for k in sorted(q[:-2] for q in Z.files if q.startswith(key + "|") and q.endswith("|v")):
-        role, v, t = k.split("|")[1], Z[k + "|v"], Z[k + "|t"]
+    Z = {q: Z[q] for q in Z.files}
+    if not LONG:                                            # one grid of slabs over terrace and quay: the straight line between them read as a rain channel
+        S = np.load(os.path.join(HERE, "paving_season_v1.npz"))
+        Z.update({q: S[q] for q in S.files})
+    L = [q for q in Z if q.startswith(key + "|stones__paving") and q.endswith("|v")]
+    lo, hi = np.min([Z[q].min(0)[:2] for q in L], 0), np.max([Z[q].max(0)[:2] for q in L], 0)
+    if not LONG:
+        lo, hi = np.maximum(lo, -12), np.minimum(hi, 12)
+    for i, q in enumerate(L):
+        Z[q], Z["%s|joints %d|v" % (key, i)], Z["%s|joints %d|t" % (key, i)] = open_joints(Z[q], Z[q[:-1] + "t"], lo, hi)
+    log("paving: open joints with grit, %d triangles" % sum(len(Z[q]) for q in Z if "|joints " in q and q.endswith("|t")))
+    for k in sorted(q[:-2] for q in Z if q.startswith(key + "|") and q.endswith("|v")):
+        role, v, t = k.split("|")[1].split(" ")[0], Z[k + "|v"], Z[k + "|t"]
         me = bpy.data.meshes.new("asset_" + role)
         me.vertices.add(len(v)); me.vertices.foreach_set("co", v.ravel())
         me.loops.add(t.size); me.loops.foreach_set("vertex_index", t.ravel())
@@ -158,7 +186,7 @@ def assets(sc, lib, D):
         me.attributes.new("sharp_face", "BOOLEAN", "FACE").data.foreach_set("value", np.ones(len(t), bool))
         r = role if role.startswith("stones__") else role.replace("n6__", "")
         me.materials.append(surf(r, lib))
-        if k + "|u" in Z.files:
+        if k + "|u" in Z:
             me.uv_layers.new(name="lay").data.foreach_set("uv", Z[k + "|u"][t.ravel()].astype(np.float32).ravel())
         else:
             lay(me, r)
