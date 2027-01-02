@@ -386,8 +386,8 @@ def building(J):
         log("%sfurniture list %s: %d pieces" % ("" if os.path.isfile(f) else "FLAG missing ", V["furn"], len(J["furniture"])))
     if V["model"] == "N6_v32":
         clear_seats(J)
-    if V["model"] == "community_v19":                       # one free chair stands in the new column W of the dining hall
-        J["furniture"] = [f for f in J["furniture"] if math.hypot(f["at"][0] - 15.328, f["at"][1] - 4.914) > .05]
+    if V["model"] == "community_v19":                       # two free chairs stand in new columns: dining hall, upper floor
+        J["furniture"] = [f for f in J["furniture"] if min(math.hypot(f["at"][0] - x, f["at"][1] - y) for x, y in ((15.328, 4.914), (2.758, 16.189))) > .05]
     old = set(bpy.context.scene.objects)
     _building(J)
     if not V.get("through"):
@@ -440,19 +440,19 @@ def furniture(J, eye):
         if me:
             put(me, x, y, V["up"], a - 90, name="person_" + k)
     wall = max(p[1] for p in ROOM["poly"])
-    for x, w, g in V.get("hangings", []):                   # 1.9 m high, lower edge .85 m over the floor, 2 cm before the wall
+    for x, w, g in V.get("hangings", []):                   # 1.9 m high, lower edge .47 m over the floor, under the beams of version 19, 2 cm before the wall
         d = os.path.join(KIT_DIR, "gsg", g)
         if not os.path.isdir(d):
             log("FLAG hanging: %s is not in the kit" % g)
             continue
-        bpy.ops.mesh.primitive_cube_add(size=1, location=(x, wall - .03, 1.80))
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(x, wall - .03, 1.42))
         o = bpy.context.object
         o.name, o.scale = "hanging", (w, .012, 1.9)
         bpy.context.view_layer.update()
         o.data.transform(o.matrix_world); o.matrix_world = Matrix()
         o.data.materials.append(OX.orbx_load(d, None, 1, lift=0.0, log=log))
         lay(o.data, 1.0, None)
-        bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=.012, depth=w + .12, location=(x, wall - .03, 2.76), rotation=(0, math.pi / 2, 0))
+        bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=.012, depth=w + .12, location=(x, wall - .03, 2.38), rotation=(0, math.pi / 2, 0))
         bpy.context.object.data.materials.append(surf("in_timber"))
     return out
 
