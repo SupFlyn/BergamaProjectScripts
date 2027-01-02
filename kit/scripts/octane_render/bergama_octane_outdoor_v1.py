@@ -56,7 +56,7 @@ def strip():
     return max(0, round(FULL * (i - 1) / n) - LAP), min(FULL, round(FULL * i / n) + LAP)
 LIBRARY = os.path.join(os.path.expanduser("~"), "Downloads", "Render Library", "GreyScale Gorilla - Octane Material Collection (12-03-2026) [.orbx]", "Greyscalegorilla")
 NEW_ORBX = {"out_plaster": "Textured Plaster Materials/Plaster Sand.orbx", "canopy_wood": "Colorwash Pine Materials/Natural Pine Wood 01.orbx"}      # not in the kit folder: opened from the library itself
-PLAIN.update({"canopy_white": ("F2F2F0", .45, 0), "canopy_steel": ("C9CBCB", .35, 1.0), "drain": ("54585A", .55, 0), "drain_grate": ("2E3133", .6, 0), "drain_dark": ("0C0D0E", .95, 0), "house_a": ("D8CDBB", .9, 0), "house_b": ("CFC6BC", .9, 0), "house_c": ("C4B49C", .95, 0), "house_red": ("8A5E4C", .95, 0), "rooftile": ("93503A", .9, 0), "gravelroof": ("A9A49A", .95, 0), "oldstone": ("9A8F80", .95, 0)})
+PLAIN.update({"canopy_white": ("F2F2F0", .45, 0), "canopy_steel": ("C9CBCB", .35, 1.0), "joint": ("4E4943", .95, 0), "house_a": ("D8CDBB", .9, 0), "house_b": ("CFC6BC", .9, 0), "house_c": ("C4B49C", .95, 0), "house_red": ("8A5E4C", .95, 0), "rooftile": ("93503A", .9, 0), "gravelroof": ("A9A49A", .95, 0), "oldstone": ("9A8F80", .95, 0)})
 if __name__ == "__main__" and (V["model"] or "").startswith(("community_v1", "community_v2")) and V["model"] != "community_v15":      # exports with Turkish surface names and the canopies on the deck; table of the interior script (bergama_octane_rooms_v1.py), canopy parts as on the site
     RULES2[:0] = [("BEAM|ROOF", "roof glass", "glass"), ("ROOF", "shading facet", "canopy_white"), ("BEAM", "canopy timber|yatay|horizontal", "canopy_wood"), ("BEAM|COLUMN", "beton|açık gri", "in_plaster"), ("BEAM", ".*", "canopy_steel"),
                   (".*", r"^cam\b|railing glass", "glass"), ("CEILING", ".*", "in_ceiling"), ("SLAB", ".*", "in_floor"), ("WALL|COLUMN", "aerated|cement plaster|insulation|light gray|açık gri", "in_plaster"),
@@ -151,7 +151,7 @@ def around():
     Z, n = np.load(os.path.join(PACK, "outdoor_%s.npz" % V["pack"])), 0
     w = os.path.join(PACK, "outdoor_%s_water.npz" % V["pack"])
     deck = os.path.join(PACK, "outdoor_%s_deck.npz" % V["pack"])
-    for k in sorted({q[:-3] for q in Z.files if q.endswith("__v")} | ({"water"} if os.path.isfile(w) else set())):
+    for k in sorted({q[:-3] for q in Z.files if q.endswith("__v") and q != "drain__v"} | ({"water"} if os.path.isfile(w) else set())):
         v, t = (Z[k + "__v"], Z[k + "__t"]) if k + "__v" in Z.files else (None, None)
         if k == "water":
             if os.path.isfile(w):                            # the one water of all renders (Aras 31 Dec: "update all waters to be created in the same way")
@@ -301,115 +301,6 @@ def park(eye):
         if where == "walk" and key.startswith("hg_"):
             WALK.append((o, face, key))
     log("park: %s" % n)
-
-
-def drains():
-    """slot drains let into the paving (Aras, 2 Jan 2027: "Fix these gray lines"): straight in plan as in the site file, two thin steel edges, dark grating with cross slots; the paving beside a run is eased by a few cm so that the run does not wave with every slab, and the slabs are cut clean at it; pieces on timber decks or without paving go"""
-    from mathutils.bvhtree import BVHTree
-    import bmesh
-    o = bpy.data.objects.get("SITE_drain")
-    if o is None:
-        return
-    G = [q for q in bpy.data.objects if q.type == "MESH" and re.match("SITE_(stones|pavers|quay|cycle|asphalt|timber|deck)", q.name) and len(q.data.polygons)]
-    T = [(q.name, BVHTree.FromPolygons([v.co[:] for v in q.data.vertices], [p.vertices[:] for p in q.data.polygons])) for q in G]
-    up = list(range(len(o.data.vertices)))
-
-    def root(i):
-        while up[i] != i:
-            up[i] = up[up[i]]; i = up[i]
-        return i
-    for e in o.data.edges:
-        up[root(e.vertices[0])] = root(e.vertices[1])
-    runs = {}
-    for i in range(len(up)):
-        runs.setdefault(root(i), []).append(i)
-
-    def soft(s, z, w):                                       # height along the run, straightened over w metres
-        k = np.exp(-.5 * ((s[:, None] - s) / w) ** 2); n_ = k.sum(1); m = (k * s).sum(1) / n_; h = (k * z).sum(1) / n_
-        b = (k * (s - m[:, None]) * (z - h[:, None])).sum(1) / np.maximum((k * (s - m[:, None]) ** 2).sum(1), 1e-9)
-        return h + b * (s - m)
-    parts, gone = [], 0
-    for I in runs.values():                                  # corners of one run: left top, right top, left bottom, right bottom
-        m = len(I) // 4
-        L = np.array([(o.data.vertices[I[k]].co + o.data.vertices[I[m + k]].co) / 2 for k in range(m)])
-        f = (L[-1] - L[0])[:2]; n_ = np.hypot(*f); f = f / n_; w = np.array([-f[1], f[0]])
-        S = np.linspace(0, n_, max(2, round(n_ / .2) + 1)); zc = np.interp(S, (L[:, :2] - L[0, :2]) @ f, L[:, 2]); H = []
-        for q, z in zip(S, zc):
-            h = []
-            for d in (-.12, -.06, 0, .06, .12):
-                x, y = L[0, :2] + q * f + d * w
-                c = max(((r.z, nm) for nm, b in T if (r := b.ray_cast(Vector((x, y, z + .15)), Vector((0, 0, -1)), .3)[0]) is not None), default=None)
-                h += [c] if c else []
-            H.append(None if len(h) < 3 or any(re.search("timber|deck", q_[1]) for q_ in h) else float(np.median([q_[0] for q_ in h])))
-        k = 0
-        while k < len(S):
-            j = k
-            while j < len(S) and H[j] is not None and (j == k or abs(H[j] - H[j - 1]) < .06):      # a step in the paving ends a piece
-                j += 1
-            if j - k >= 8:
-                z = np.array(H[k:j]); parts.append((L[0, :2], f, w, S[k:j], soft(S[k:j], z, .35), soft(S[k:j], z, 2.2)))
-            elif j > k:
-                gone += 1
-            k = max(j, k + 1)
-    parts = [(*q[:5], q[4] + np.clip(q[5] - q[4], -.06, .06)) for q in parts]
-    most = max([float(abs(q[5] - q[4]).max()) for q in parts], default=0)
-    for q in G:                                              # paving: eased, then cut
-        if re.search("timber|deck", q.name):
-            continue
-        me = q.data; co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3); cuts = []; old = co.copy()
-        for p0, f, w, S, z0, z1 in parts:
-            s, d = (old[:, :2] - p0) @ f, (old[:, :2] - p0) @ w
-            k = np.nonzero((abs(d) < 1.5) & (s > S[0] - 1.3) & (s < S[-1] + 1.3))[0]
-            k = k[abs(old[k, 2] - np.interp(s[k], S, z0)) < .25]
-            if len(k):
-                fade = np.clip((1.5 - abs(d[k])) / 1.3, 0, 1) * np.clip(1 - np.maximum(S[0] - s[k], s[k] - S[-1]) / 1.3, 0, 1)
-                co[k, 2] += fade * np.interp(s[k], S, z1 - z0); cuts.append((p0, f, w, S, z1))
-        if not cuts:
-            continue
-        me.vertices.foreach_set("co", co.ravel()); bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table()
-        t = np.empty(len(me.loops), np.int32); me.loops.foreach_get("vertex_index", t); t = co[t.reshape(-1, 3)]; hit = []
-        for p0, f, w, S, z1 in cuts:
-            s, d = (t[:, :, :2] - p0) @ f, (t[:, :, :2] - p0) @ w
-            k = np.nonzero((d.min(1) < .0499) & (d.max(1) > -.0499) & (s.min(1) < S[-1]) & (s.max(1) > S[0]))[0]
-            hit.append([bm.faces[i] for i in k[abs(t[k, :, 2].mean(1) - np.interp(s[k].mean(1), S, z1)) < .3]])
-        for (p0, f, w, S, z1), F_ in zip(cuts, hit):
-            F_ = [a for a in F_ if a.is_valid]
-            for c, n_ in ((p0 + .05 * w, w), (p0 - .05 * w, w), (p0 + S[0] * f, f), (p0 + S[-1] * f, f)):
-                E = {e for a in F_ for e in a.edges}; W = {v for a in F_ for v in a.verts}
-                r = bmesh.ops.bisect_plane(bm, geom=list(F_) + list(E) + list(W), plane_co=(*c, 0), plane_no=(*n_, 0), dist=1e-5)
-                F_ = [a for a in r["geom"] if isinstance(a, bmesh.types.BMFace)]
-            bad = []
-            for a in F_:
-                c = a.calc_center_median(); s, d = (c.x - p0[0]) * f[0] + (c.y - p0[1]) * f[1], (c.x - p0[0]) * w[0] + (c.y - p0[1]) * w[1]
-                if abs(d) < .05 and S[0] < s < S[-1]:
-                    bad.append(a)
-            bmesh.ops.delete(bm, geom=bad, context="FACES")
-        bm.to_mesh(me); bm.free(); me.update()
-    M = {"drain": ([], []), "drain_grate": ([], []), "drain_dark": ([], [])}; eye = np.array(V["cam"][:2], float)
-
-    def slab(k, p0, f, w, s0, s1, d0, d1, a0, a1, deep):     # top with four sides
-        v, t = M[k]; i = len(v)
-        for dz in (0, deep):
-            for s, d, z in ((s0, d0, a0), (s1, d0, a1), (s1, d1, a1), (s0, d1, a0)):
-                x = p0 + s * f + d * w; v.append((float(x[0]), float(x[1]), float(z - dz)))
-        t.extend([(i, i + 1, i + 2, i + 3), (i, i + 4, i + 5, i + 1), (i + 1, i + 5, i + 6, i + 2), (i + 2, i + 6, i + 7, i + 3), (i + 3, i + 7, i + 4, i)])
-    for p0, f, w, S, _z, z1 in parts:
-        zz = lambda s: float(np.interp(s, S, z1)) + .002
-        for a, b in zip(S, S[1:]):
-            for d in (-.05, .042):
-                slab("drain", p0, f, w, a, b, d, d + .008, zz(a), zz(b), .07)
-            slab("drain_dark", p0, f, w, a, b, -.042, .042, zz(a) - .03, zz(b) - .03, .001)
-            if np.hypot(*(p0 + a * f - eye)) > 30:
-                slab("drain_grate", p0, f, w, a, b, -.042, .042, zz(a) - .004, zz(b) - .004, .02)
-        for a in np.arange(S[0], S[-1] - .02, .028):         # bars 17 mm, slots 11 mm
-            if np.hypot(*(p0 + a * f - eye)) <= 30.2:
-                slab("drain_grate", p0, f, w, a, a + .017, -.042, .042, zz(a) - .003, zz(a + .017) - .003, .025)
-    bpy.data.objects.remove(o)
-    for k, (v, t) in M.items():
-        if t:
-            me = bpy.data.meshes.new("SITE_" + k); me.from_pydata(v, [], t); me.update()
-            o = bpy.data.objects.new("SITE_" + k, me); bpy.context.scene.collection.objects.link(o); dress(o, k)
-    log("slot drains: %d pieces, %d short ones left out, paving beside them eased by at most %.0f mm" % (len(parts), gone, 1000 * most))
 
 
 def in_half(x, y, r):
@@ -1045,7 +936,6 @@ def main():
         open_floors(J)
     around()
     farm()
-    drains()
     bpy.context.view_layer.update()
     z = ground_at(*eye[:2])
     if z is None:
