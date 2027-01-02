@@ -58,7 +58,7 @@ ROOMS["begum_dining"]["plates"] = tuple(q[2] for q in ROOMS["begum_dining"]["sit
 H13 = dict(HUB, model="hub_v13", px=(3840, 2160))
 ROOMS.update({
     "hub13_terrace": dict(H13, pack="hub_hall_river", hall="E22", cam=(39.2, 16.5, 5.1, 42.0, -2.0), lens=15.10, shift=-.06, things=[("hg_w20", 41.41, 11.97, 3.5, -156), ("hg_m19", 42.40, 10.00, 3.5, 24), ("hg_w19", 41.58, 9.63, 3.5, 24), ("hg_w16", 40.14, 9.77, 3.5, 114), ("hg_m15", 40.46, 9.07, 3.5, 114)]),      # three at the bench table, two at the railing who look over the park
-    "hub13_yoga": dict(H13, hall="E21", cam=(58.0, 12.5, 5.5, 58.0, 5.0), lens=13.08, shift=-.09, things=[("job_yoga_1|hg_w12", 56.90, 7.91, 3.5, -90), ("job_yoga_2|hg_m12", 59.61, 7.91, 3.5, 180), ("job_yoga_3", 54.19, 7.91, 3.5, 180)]),      # a small class, each in the middle of a mat with a free mat between, towards the angled windows; hg_ only until job_yoga_ is in the kit
+    "hub13_yoga": dict(H13, hall="E21", dress={"job_yoga_3|sweater_1_female": "gsg_CottonFabric_Navy_Blue_Jersey_Knit_Cotton_Fabric"}, cam=(58.0, 12.5, 5.5, 58.0, 5.0), lens=13.08, shift=-.09, things=[("job_yoga_1|hg_w12", 56.90, 7.91, 3.5, -90), ("job_yoga_2|hg_m12", 59.61, 7.91, 3.5, 180), ("job_yoga_3", 54.19, 7.91, 3.5, 180)]),      # a small class, each in the middle of a mat with a free mat between, towards the angled windows; hg_ only until job_yoga_ is in the kit
     "hub13_cafe": dict(H13, hall="E03", cam=(55.3, 13.5, 1.7, 54.3, 5.0), lens=13.56, shift=-.08, sit=[(55.20, 8.48, "job_caf_mid_w"), (56.90, 8.48, "job_caf_mid_m"), (49.66, 8.32, "job_caf_out_m"), (48.49, 8.60, "job_caf_out_w"), (56.05, 7.63, "hg_w20")],
                        walk=[(54.0, 10.3, 300.0, "job_caf_tray"), (52.4, 9.2, 200.0, "job_caf_guest")]),
     "hub13_tables": dict(H13, hall="W01", cam=(6.2, 25.6, 1.6, 20.0, 18.0), lens=15.10, shift=-.06, study=True, sit=[(8.65, 20.95, "hg_w19"), (7.75, 20.95, "hg_m18"), (10.55, 22.25, "hg_m19"), (11.45, 20.95, "hg_w20"), (16.12, 22.02, "job_researcher_sit")], walk=[(12.4, 24.2, 90.0, "hg_w01")]),
@@ -192,7 +192,8 @@ def shelf_rows(share=1.0):
     rnd, n = random.Random(7), 0
     mx, my = (sum(p[i] for p in ROOM["poly"]) / len(ROOM["poly"]) for i in (0, 1))
     for a, b, c, d, z in sorted(set(tuple(round(q, 3) for q in t) for t in BOARDS)):
-        if share < 1 and rnd.random() > share:
+        top = share < 1 and not any(q[4] > z + .1 and q[0] - .05 < (a + b) / 2 < q[1] + .05 and q[2] - .05 < (c + d) / 2 < q[3] + .05 for q in BOARDS)      # the top of a low shelf stays free
+        if top or share < 1 and rnd.random() > share:
             continue
         me = LIB.load(rnd.choice(("cgx_23_01", "cgx_23_04", "cgx_23_05", "cgx_23_06", "cgx_43_01") if N6 else ("cgx_43_01", "cgx_43_16")))
         if not me:
