@@ -1,5 +1,5 @@
 {
-"what": "Rooms (zones cut into rectangles) and floor slabs of Community Production Center, m in the building's own axes, from Community_canopies_context_v16.pln (31 Dec 2026); west block from version 20 (2 Jan 2027). access + users = Claude's reading, unchecked. people = zone area / m2 per person, rates in capacities_v1.json (estimate).",
+"what": "Rooms (zones cut into rectangles) and floor slabs of Community Production Center, m in the building's own axes, from Community_canopies_context_v16.pln (31 Dec 2026); west block and the changed rooms from version 20d (2 Jan 2027). access + users = Claude's reading, unchecked. people = zone area / m2 per person, rates in capacities_v1.json (estimate).",
 "building": "begum",
 "groups": [
 "Craftspeople",
@@ -20,7 +20,7 @@
 "name": "restaurant",
 "floor": 0,
 "rect": [
-3.01,
+-2.47,
 4.15,
 27.27,
 10.48
@@ -30,7 +30,7 @@
 "users": [
 "Residents"
 ],
-"people": 103
+"people": 128
 },
 {
 "key": "26_0",
@@ -118,12 +118,12 @@
 "people": null
 },
 {
-"key": "10_4",
+"key": "10_0",
 "name": "parchment production",
 "floor": 0,
 "rect": [
 40.98,
-24.96,
+26.23,
 53.99,
 32.09
 ],
@@ -132,15 +132,15 @@
 "users": [
 "Craftspeople"
 ],
-"people": 18
+"people": 15
 },
 {
-"key": "33_5",
+"key": "33_0",
 "name": "parchment workshop",
 "floor": 1,
 "rect": [
 40.98,
-24.96,
+26.23,
 53.99,
 32.09
 ],
@@ -149,7 +149,7 @@
 "users": [
 "Craftspeople"
 ],
-"people": 18
+"people": 15
 },
 {
 "key": "40_6",
@@ -276,7 +276,7 @@
 "floor": 0,
 "rect": [
 -2.49,
-4.17,
+10.73,
 2.87,
 15.48
 ],
@@ -285,7 +285,7 @@
 "users": [
 "Residents"
 ],
-"people": null
+"people": 0
 },
 {
 "key": "31_0",
@@ -356,38 +356,38 @@
 "people": 12
 },
 {
-"key": "15_13",
+"key": "15_0",
 "name": "lounge",
 "floor": 0,
 "rect": [
 54.09,
 22.28,
 63.36,
-27.6
+26.07
 ],
 "space": "z13",
 "access": "open",
 "users": [
 "Visitors"
 ],
-"people": null
+"people": 0
 },
 {
-"key": "38_14",
+"key": "38_0",
 "name": "lounge",
 "floor": 1,
 "rect": [
 54.09,
 22.28,
 63.36,
-27.6
+26.07
 ],
 "space": "z14",
 "access": "open",
 "users": [
 "Visitors"
 ],
-"people": null
+"people": 0
 },
 {
 "key": "01_0",
