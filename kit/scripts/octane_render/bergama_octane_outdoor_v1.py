@@ -295,22 +295,57 @@ def park(eye):
 
 
 def drains():
-    """drain channels lie 3 mm over the paving beside them: up to 15 mm under or over it, they came out with a ragged edge"""
+    """drain channels: rebuilt as a smooth strip, 10 cm wide, measured on the paving every 20 cm and 4 mm above the highest stone beside it (moving only the corners left ragged edges between them); pieces on timber decks or without paving go"""
     from mathutils.bvhtree import BVHTree
     o = bpy.data.objects.get("SITE_drain")
     if o is None:
         return
-    T = [BVHTree.FromPolygons([v.co[:] for v in q.data.vertices], [p.vertices[:] for p in q.data.polygons]) for q in bpy.data.objects if q.type == "MESH" and re.match("SITE_(stones|pavers|quay|cycle|asphalt|timber)", q.name) and len(q.data.polygons)]
-    V_, n = o.data.vertices, 0
-    top = {}
-    for v in V_:
-        k = round(v.co.x, 2), round(v.co.y, 2); top[k] = max(top.get(k, -999), v.co.z)
-    for k, z in top.items():
-        h = [q.z for t in T for a, b in ((0, 0), (.08, 0), (-.08, 0), (0, .08), (0, -.08)) if (q := t.ray_cast(Vector((k[0] + a, k[1] + b, z + .06)), Vector((0, 0, -1)), .12)[0]) is not None]
-        top[k] = max(h) + .003 - z if h else 0
-    for v in V_:
-        v.co.z += top[round(v.co.x, 2), round(v.co.y, 2)]; n += 1
-    o.data.update(); log("drain channels laid on the paving: %d corners, moved by at most %.3f m" % (n, max(map(abs, top.values()), default=0)))
+    T = [(q.name, BVHTree.FromPolygons([v.co[:] for v in q.data.vertices], [p.vertices[:] for p in q.data.polygons])) for q in bpy.data.objects if q.type == "MESH" and re.match("SITE_(stones|pavers|quay|cycle|asphalt|timber|deck)", q.name) and len(q.data.polygons)]
+    up = list(range(len(o.data.vertices)))
+
+    def root(i):
+        while up[i] != i:
+            up[i] = up[up[i]]; i = up[i]
+        return i
+    for e in o.data.edges:
+        up[root(e.vertices[0])] = root(e.vertices[1])
+    runs = {}
+    for i in range(len(up)):
+        runs.setdefault(root(i), []).append(i)
+    v, t, n, gone = [], [], 0, 0
+    for I in runs.values():                                  # corners of one run: left top, right top, left bottom, right bottom
+        m = len(I) // 4
+        L = [(o.data.vertices[I[k]].co + o.data.vertices[I[m + k]].co) / 2 for k in range(m)]
+        S = []
+        for a, b in zip(L, L[1:]):
+            k = max(1, round((b - a).length / .2)); S += [a.lerp(b, w / k) for w in range(k)]
+        S.append(L[-1]); R_ = []
+        for k, c in enumerate(S):
+            f = (S[min(k + 1, len(S) - 1)] - S[max(k - 1, 0)]); f.z = 0; f.normalize(); w = Vector((-f.y, f.x, 0)); h = []
+            for d in (-.09, -.05, 0, .05, .09):
+                for u in (-.1, 0, .1):
+                    p = c + w * d + f * u
+                    h += [(q.z, nm) for nm, b in T if (q := b.ray_cast(Vector((p.x, p.y, c.z + .15)), Vector((0, 0, -1)), .3)[0]) is not None]
+            top = max(h) if h else None
+            R_.append((c, w, top[0] if top and not re.search("timber|deck", top[1]) else None))
+        part = []
+        for k in range(len(R_) + 1):
+            if k < len(R_) and R_[k][2] is not None:
+                part.append(R_[k]); continue
+            if len(part) * .2 < 1.5:
+                gone += bool(part); part = []; continue
+            z = [max(q[2] for q in part[max(0, a - 1):a + 2]) for a in range(len(part))]
+            z = [sum(z[max(0, a - 2):a + 3]) / len(z[max(0, a - 2):a + 3]) for a in range(len(z))]
+            z = [max(a, q[2]) + .004 for a, q in zip(z, part)]; i0 = len(v)
+            for (c, w, _), h in zip(part, z):
+                v += [(c.x + w.x * .05, c.y + w.y * .05, h), (c.x - w.x * .05, c.y - w.y * .05, h), (c.x - w.x * .05, c.y - w.y * .05, h - .1), (c.x + w.x * .05, c.y + w.y * .05, h - .1)]
+            for a in range(len(part) - 1):
+                e = i0 + 4 * a; t += [(e, e + 1, e + 5, e + 4), (e + 1, e + 2, e + 6, e + 5), (e + 3, e, e + 4, e + 7)]
+            n += 1; part = []
+    me = bpy.data.meshes.new("SITE_drain"); me.from_pydata(v, [], t); me.update()
+    for q in o.data.materials:
+        me.materials.append(q)
+    o.data = me; log("drain channels rebuilt on the paving: %d pieces, %d short ones left out" % (n, gone))
 
 
 def in_half(x, y, r):
