@@ -27,7 +27,7 @@ if sys.argv[1] in VIEWS:
 KEY, OUT = sys.argv[1:3]
 (E, N, TURN, Z0), (SX, SY), CTX, WIN = B[KEY]
 C, S = math.cos(math.radians(TURN)), math.sin(math.radians(TURN))
-CAM = {"n6": (58.0, 2.0, 72.0, 34.0, 50.0, 62.0), "n6_cafe": (22.6, 42.4, 9.0, 35.5, 48.0, 50.0), "hub_hall": (65.9, 18.3, 78.5, 8.0, 50.0, 40.0), "begum_hall": (6.8, 9.6, 30.0, 9.0, 50.0, 40.0)}.get(KEY) or (*VIEWS[KEY]["cam"], 58.0, 45.0)                  # eye, point looked at, half angle of the block field, how far it goes (m)
+CAM = {"n6": (58.0, 2.0, 72.0, 34.0, 50.0, 62.0), "n6_cafe": (22.6, 42.4, 9.0, 35.5, 48.0, 50.0), "hub_hall": (65.9, 18.3, 78.5, 8.0, 50.0, 40.0), "begum_hall": (6.8, 9.6, 30.0, 9.0, 50.0, 40.0)}.get(KEY) or (*VIEWS[KEY]["cam"], 58.0, VIEWS[KEY].get("pave", 45.0))                  # eye, point looked at, half angle of the block field, how far it goes (m)
 NEAR, FAR = (170.0, 430.0) if KEY == "n6" else (330.0, 700.0)      # metres round the middle of the building: site, old town
 MID = np.array([50.0, 24.0] if KEY == "n6" else CAM[:2])
 SOUTH = -18.0 if KEY == "n6" else -1e9                      # the yard looks away from the river; the cafe sees over it
