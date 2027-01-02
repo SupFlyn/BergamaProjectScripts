@@ -63,10 +63,16 @@ def arrow(p, a, d, size=4.6, col=MARK):
 
 
 def notes(p, N, on):
-    for t, a, to in N.get("views", []):                             # eye point with its opening, number of the picture
+    for t, a, to, *small in N.get("views", []):                             # eye point with its opening, number of the picture
         a, b = np.array(on(*a)), np.array(on(*to))
         d = (b - a) / np.hypot(*(b - a))
         n = np.array((-d[1], d[0]))
+        if small:                                                   # inside a room: a small number whose short line shows where one looks (Aras 2 Jan 2027: no big triangle inside, viewpoints stay)
+            p.poly([a + d * 1.9, a + d * 4.6], None, INK, 0.35, False)
+            p.dot(a[0], a[1], 1.9, INK)
+            h = 1.9
+            p.g.insert_text(((a[0] - p.width(t, "drawing_label", 1) * h / T["drawing_label"] / 2) * MM, (a[1] + h / 2) * MM), t, fontsize=h / CAP * MM, fontname="N1", fontfile=FONT[1], color=(1, 1, 1))
+            continue
         p.poly([a, a + d * 8 + n * 4.2, a + d * 8 - n * 4.2], INK)
         q = a - d * 3.4
         p.dot(q[0], q[1], 3.3, INK)
