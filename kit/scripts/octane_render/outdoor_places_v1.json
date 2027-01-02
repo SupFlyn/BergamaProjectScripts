@@ -2912,5 +2912,403 @@
   "lens": 20.0,
   "no_tree": [],
   "note": "surroundings for the N6 rooms of the interior thread"
+ },
+ "n6_court": {
+  "place": "n6",
+  "model": "N6_v33",
+  "sun": [
+   207.4,
+   27.2
+  ],
+  "time": "25 September 16:30, calculated",
+  "floors": [
+   0.0,
+   3.5
+  ],
+  "near": 70.0,
+  "rooms_at": [
+   [
+    20,
+    40
+   ],
+   [
+    50,
+    40
+   ],
+   [
+    80,
+    40
+   ],
+   [
+    104,
+    24
+   ]
+  ],
+  "sky_want": 2.6,
+  "px": [
+   3840,
+   2160
+  ],
+  "shift": 0.0,
+  "cam": [
+   48,
+   -8.5,
+   62.98,
+   28.59
+  ],
+  "z": 1.76,
+  "tz": 3.0,
+  "lens": 25,
+  "no_tree": [
+   [
+    54.9,
+    -1.0
+   ]
+  ],
+  "note": "yard entrance and hall entrance in one view; Aras 2 Jan 2027: 'For 1st one make it show both building enterances'"
+ },
+ "n6_from_river": {
+  "place": "n6",
+  "model": "N6_v33",
+  "sun": [
+   207.4,
+   27.2
+  ],
+  "time": "25 September 16:30, calculated",
+  "floors": [
+   0.0,
+   3.5
+  ],
+  "near": 130.0,
+  "rooms_at": [
+   [
+    20,
+    40
+   ],
+   [
+    50,
+    40
+   ],
+   [
+    80,
+    40
+   ],
+   [
+    104,
+    24
+   ]
+  ],
+  "sky_want": 2.6,
+  "px": [
+   3840,
+   2160
+  ],
+  "shift": 0.0,
+  "cam": [
+   52,
+   -60,
+   80,
+   15
+  ],
+  "z": -1.76,
+  "tz": 4,
+  "lens": 35,
+  "no_tree": [],
+  "note": "whole building from the opposite bank, across the water"
+ },
+ "n6_west": {
+  "place": "n6",
+  "model": "N6_v33",
+  "sun": [
+   207.4,
+   27.2
+  ],
+  "time": "25 September 16:30, calculated",
+  "floors": [
+   0.0,
+   3.5
+  ],
+  "near": 70.0,
+  "rooms_at": [
+   [
+    20,
+    40
+   ],
+   [
+    50,
+    40
+   ],
+   [
+    80,
+    40
+   ],
+   [
+    104,
+    24
+   ]
+  ],
+  "sky_want": 2.6,
+  "px": [
+   3840,
+   2160
+  ],
+  "shift": 0.0,
+  "cam": [
+   -8,
+   8,
+   40,
+   25
+  ],
+  "z": 2.02,
+  "tz": 3.4,
+  "lens": 30,
+  "no_tree": [],
+  "note": "arriving from the west along the front"
+ },
+ "n6_corner": {
+  "place": "n6",
+  "model": "N6_v33",
+  "sun": [
+   122.2,
+   46.7
+  ],
+  "time": "25 September 12:00, calculated",
+  "floors": [
+   0.0,
+   3.5
+  ],
+  "near": 130.0,
+  "rooms_at": [
+   [
+    20,
+    40
+   ],
+   [
+    50,
+    40
+   ],
+   [
+    80,
+    40
+   ],
+   [
+    104,
+    24
+   ]
+  ],
+  "sky_want": 2.6,
+  "px": [
+   3840,
+   2160
+  ],
+  "shift": 0.0,
+  "cam": [
+   131,
+   -20.5,
+   108,
+   12
+  ],
+  "z": 4.5,
+  "tz": 3.0,
+  "lens": 28,
+  "no_tree": [],
+  "note": "south and east facade from the corner; Aras: 'Merge 7-8 into a single one give a little bit more space in front of both front and backside facade'"
+ },
+ "n6_greenhouse": {
+  "place": "n6",
+  "model": "N6_v33",
+  "sun": [
+   122.2,
+   46.7
+  ],
+  "time": "25 September 12:00, calculated",
+  "floors": [
+   0.0,
+   3.5
+  ],
+  "near": 130.0,
+  "rooms_at": [
+   [
+    20,
+    40
+   ],
+   [
+    50,
+    40
+   ],
+   [
+    80,
+    40
+   ],
+   [
+    104,
+    24
+   ]
+  ],
+  "sky_want": 2.6,
+  "px": [
+   3840,
+   2160
+  ],
+  "shift": 0.0,
+  "cam": [
+   162,
+   23.5,
+   120,
+   42
+  ],
+  "z": 0.44,
+  "tz": 2.6,
+  "lens": 28,
+  "no_tree": [],
+  "note": "path between fields and greenhouses"
+ },
+ "n6_terrace_river": {
+  "place": "n6",
+  "model": "N6_v33",
+  "sun": [
+   207.4,
+   27.2
+  ],
+  "time": "25 September 16:30, calculated",
+  "floors": [
+   0.0,
+   3.5
+  ],
+  "near": 70.0,
+  "rooms_at": [
+   [
+    20,
+    40
+   ],
+   [
+    50,
+    40
+   ],
+   [
+    80,
+    40
+   ],
+   [
+    104,
+    24
+   ]
+  ],
+  "sky_want": 2.6,
+  "px": [
+   3840,
+   2160
+  ],
+  "shift": 0.0,
+  "cam": [
+   108.6,
+   5.6,
+   66,
+   -3
+  ],
+  "z": 5.15,
+  "tz": 4.0,
+  "lens": 26,
+  "no_tree": [],
+  "note": "roof terrace and river"
+ },
+ "n6_north": {
+  "place": "n6",
+  "model": "N6_v33",
+  "sun": [
+   51.8,
+   34.9
+  ],
+  "time": "21 June 09:00, calculated",
+  "floors": [
+   0.0,
+   3.5
+  ],
+  "near": 70.0,
+  "rooms_at": [
+   [
+    20,
+    40
+   ],
+   [
+    50,
+    40
+   ],
+   [
+    80,
+    40
+   ],
+   [
+    104,
+    24
+   ]
+  ],
+  "sky_want": 2.6,
+  "px": [
+   3840,
+   2160
+  ],
+  "shift": 0.0,
+  "cam": [
+   113,
+   57.5,
+   72,
+   50
+  ],
+  "z": 1.4,
+  "tz": 3.4,
+  "lens": 28,
+  "no_tree": [],
+  "note": "north side and its path; the sun reaches this side only on summer mornings"
+ },
+ "n6_air": {
+  "place": "n6",
+  "model": "N6_v33",
+  "sun": [
+   122.2,
+   46.7
+  ],
+  "time": "25 September 12:00, calculated",
+  "floors": [
+   0.0,
+   3.5
+  ],
+  "near": 130.0,
+  "rooms_at": [
+   [
+    20,
+    40
+   ],
+   [
+    50,
+    40
+   ],
+   [
+    80,
+    40
+   ],
+   [
+    104,
+    24
+   ]
+  ],
+  "sky_want": 2.6,
+  "px": [
+   3840,
+   2160
+  ],
+  "shift": 0.0,
+  "cam": [
+   146,
+   -34,
+   88.0,
+   25
+  ],
+  "z": 15.0,
+  "tz": 3.5,
+  "lens": 30,
+  "no_tree": [],
+  "note": "whole building from above; Aras: 'For 12 bring the camera a little bit back so sll building fits'",
+  "near_trees": false
  }
 }
