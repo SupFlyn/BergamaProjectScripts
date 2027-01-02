@@ -147,7 +147,7 @@ def brown(sc):
     log("%ssoil and bank darker: %d materials" % ("" if n else "FLAG ", n))
 
 
-PLANKS = ((.88, .93, 1.02), (.70, .74, .82), (1.02, 1.08, 1.20))      # three tones of the boards: factors on the oak, a little greyer than before (the orange floor looked painted)
+PLANKS = ((.84, .89, 1.0), (.66, .70, .79), (.76, .82, .93))      # three tones of the boards: factors on the oak, a little greyer than before (the orange floor looked painted)
 
 
 def planks(sc):
@@ -175,8 +175,8 @@ def planks(sc):
         m0 = me.materials[0]; me.materials.clear()
         for f_ in PLANKS:
             c = m0.copy(); nt = c.node_tree
-            for u in [q for q in nt.nodes if q.inputs.get("Albedo")]:
-                a, k_, g = u.inputs["Albedo"], nt.nodes.new("OctaneMultiplyTexture"), nt.nodes.new("OctaneRGBColor")
+            for u in [q for q in nt.nodes if q.inputs.get("Albedo") or q.inputs.get("Base color")]:
+                a, k_, g = u.inputs.get("Albedo") or u.inputs.get("Base color"), nt.nodes.new("OctaneMultiplyTexture"), nt.nodes.new("OctaneRGBColor")
                 g.a_value = f_
                 if a.is_linked:
                     nt.links.new(a.links[0].from_socket, k_.inputs["Texture 1"])
