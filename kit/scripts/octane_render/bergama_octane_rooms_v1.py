@@ -24,7 +24,7 @@ sys.argv = _O
 
 BASE = dict(NEW["n6_cafe_lib"], offset=(0, 0), sit=[], walk=[], lamps=[], pots=[], study=False)
 HUB = dict(BASE, model="hub_v08", pack="hub_hall", sun=(183.0, 20.0))
-BEG = dict(BASE, model="community_v17", pack="begum_hall", sun=(194.5, 20.0))
+BEG = dict(BASE, model="community_v19", pack="begum_hall", sun=(194.5, 20.0))
 # cam: x, y, z of the eye, x, y looked at, in metres of the building;  sit: chair place, person;  walk: x, y, direction, person
 ROOMS = {
     "begum_rest": dict(BEG, hall="03", cam=(6.80, 9.60, 1.75, 30.0, 9.0), shift=.0519, sun=None, sky=("qwantani_dusk_2_puresky_4k.hdr", 0.0), seen=("scythian_tombs_puresky", (0.58, 0.82, 1.30), 22.0), lamps_on=True,
@@ -51,8 +51,8 @@ ROOMS["begum_dining"] = dict(BEG, hall="03", cam=(20.8194, 3.8649, 1.8260, 16.66
          (10.06, 7.63, "hg_m09"), (11.26, 8.83, "hg_w20"), (7.02, 8.83, "hg_w09"), (8.22, 7.63, "hg_m18"), (5.91, 11.43, "hg_w10"), (7.11, 10.23, "hg_m08")],      # six groups, free tables between them
     walk=[(16.05, 9.55, 320.0, "job_caf_tray"), (12.4, 9.5, 200.0, "hg_w01")],
     upper=[(7.6, 13.0, 20.0, "job_talk_1"), (8.7, 13.4, 200.0, "job_talk_2")],
-    plants=[("cgx_60_12", 15.95, 11.65, 0.0, 30), ("cgx_60_14", 7.95, 11.70, 0.0, 100), ("cgx_60_12", 4.45, 11.55, 0.0, 200), ("cgx_60_14", 3.55, 9.0, 0.0, 10), ("cgx_60_14", 9.6, 12.7, 3.0, 60)],
-    hangings=[(15.0, 1.3, "gsg_ArchitecturalCarpet_Deep_Earth_Orange"), (9.0, 1.3, "gsg_ArchitecturalCarpet_Linear_Patch_Green"), (6.4, 1.3, "gsg_ArchitecturalCarpet_Geometric_Patch_Beige")])      # woven pieces on the long wall, as from the building's own carpet workshop: an addition, not in Archicad
+    plants=[("cgx_60_12", 15.10, 11.65, 0.0, 30), ("cgx_60_14", 7.95, 11.70, 0.0, 100), ("cgx_60_12", 4.45, 11.55, 0.0, 200), ("cgx_60_14", 3.55, 9.0, 0.0, 10), ("cgx_60_14", 9.6, 12.7, 3.0, 60)],
+    hangings=[(16.6, 1.3, "gsg_ArchitecturalCarpet_Deep_Earth_Orange"), (9.0, 1.3, "gsg_ArchitecturalCarpet_Linear_Patch_Green"), (6.4, 1.3, "gsg_ArchitecturalCarpet_Geometric_Patch_Beige")])      # woven pieces on the long wall, as from the building's own carpet workshop: an addition, not in Archicad
 ROOMS["begum_dining"]["plates"] = tuple(q[2] for q in ROOMS["begum_dining"]["sit"])
 # Nil's hub, version 13: the inside views Aras picked on 31 Dec ("62 63 65 66 67"); cameras of hub_v13_render_views_r5_inside_2026-12-31/cameras.json minus (24, -2), lens = 18 / tan(half the angle)
 H13 = dict(HUB, model="hub_v13", px=(3840, 2160))
@@ -97,7 +97,7 @@ if MODE in ("480", "720"):
     W, HT, SPP = 2 * round(int(MODE) * V["px"][0] / V["px"][1] / 2), int(MODE), 256
 FULL = W
 
-RULES2[:0] = [] if N6 else [("BEAM|COLUMN", "concrete", "concrete"), (".*", r"^cam\b|roof glass|railing glass", "glass"), ("CEILING", ".*", "in_ceiling"), ("SLAB", ".*", "in_floor"), (".*", "shading facet", "white"), ("BEAM", "canopy timber|yatay", "in_timber"), ("BEAM", ".*", "dark"),
+RULES2[:0] = [] if N6 else [("BEAM|COLUMN", "concrete|beton", "concrete"), (".*", r"^cam\b|roof glass|railing glass", "glass"), ("CEILING", ".*", "in_ceiling"), ("SLAB", ".*", "in_floor"), (".*", "shading facet", "white"), ("BEAM", "canopy timber|yatay", "in_timber"), ("BEAM", ".*", "dark"),
               ("WALL|COLUMN", "aerated|cement plaster|insulation|light gray|açık gri", "in_plaster"), ("STAIR", "beton|concrete|stone", "step"), (".*", "retaining", "concrete"), (".*", "granit", "terrace"),
               (".*", "ahşap|kereste|laminat|wood|timber", "in_timber"), (".*", "krom|çelik|nickel|stainless", "steel"), (".*", "demir|çinko|siyah|koyu|pianokeyblack|pianopedals|pianostrings|buttons|pcdesktop|pictmat", "dark"),
               (".*", "seramik|porselen|beyaz|pianokeywhite", "white"), (".*", "deri", "leather"), (".*", "kum beji|şeftali|peach|yellow", "fabric")]
@@ -386,6 +386,8 @@ def building(J):
         log("%sfurniture list %s: %d pieces" % ("" if os.path.isfile(f) else "FLAG missing ", V["furn"], len(J["furniture"])))
     if V["model"] == "N6_v32":
         clear_seats(J)
+    if V["model"] == "community_v19":                       # one free chair stands in the new column W of the dining hall
+        J["furniture"] = [f for f in J["furniture"] if math.hypot(f["at"][0] - 15.328, f["at"][1] - 4.914) > .05]
     old = set(bpy.context.scene.objects)
     _building(J)
     if not V.get("through"):
