@@ -246,6 +246,8 @@ def brackets():
     o = bpy.data.objects.get("SITE_step")
     if o:
         me = o.data; c = np.empty(len(me.polygons) * 3, np.float32); me.polygons.foreach_get("center", c); c = c.reshape(-1, 3); k = np.zeros(len(c), bool)
+        if not any((np.abs(c[:, :2] - (x - ox, y - oy)).max(1) < .2).any() for x, y, z0, z1 in L["posts"] if z1 > 69):
+            log("river decks: this scene has the decks of the newer site file already, nothing changed"); return
         for x, y, z0, z1 in L["posts"]:
             k |= (np.abs(c[:, :2] - (x - ox, y - oy)).max(1) < .2) & (c[:, 2] > z0 - oz - .1) & (c[:, 2] < z1 - oz + .1)
         gone = int(k.sum())
