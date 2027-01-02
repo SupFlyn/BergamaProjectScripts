@@ -292,7 +292,7 @@ SLIM = {"plane": 2, "ash": 1, "willow": 3, "olive": 5} if "full" in WORD else {"
 
 def own_plants():
     """tamarisk and rockrose of the library, converted from 3ds Max, with our own Octane materials: light goes through the leaves (Aras 1 Jan: "we can use our superior octane special made materials anyways") -> {name: [(mesh, low corner, high corner)]}"""
-    f, L = os.path.join(ROOT, "output", "render_library", "outdoor_plants.blend"), {}
+    f, L = os.path.normpath(os.path.join(ROOT, "output", "render_library", "outdoor_plants.blend")), {}
     f = f if os.path.isfile(f) else f.replace(os.sep + "Assets" + os.sep, os.sep)
     if not os.path.isfile(f):
         log("FLAG own plants: no file " + f); return L
