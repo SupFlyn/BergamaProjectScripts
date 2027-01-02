@@ -1,5 +1,5 @@
 {
- "what": "Research + Education Centre, version 30 of 2 Jan 2027, metres of the N6 file; drawings of archicad_rebuild_2026-12-25/n6/v30_drawings",
+ "what": "Research + Education Centre, version 32 of 2 Jan 2027, metres of the N6 file; drawings of archicad_rebuild_2026-12-25/n6/v32_drawings",
  "coord": "n6_%s",
  "tones": {
   "BDBDBD": "room_service",
@@ -29,8 +29,8 @@
     "x",
     1
    ],
-   "file": "N6_v30_ground-floor-plan_no-room-texts_1-200.pdf",
-   "texts": "N6_v30_ground-floor-plan_1-200.pdf",
+   "file": "N6_v32_ground-floor-plan_no-room-texts_1-200.pdf",
+   "texts": "N6_v32_ground-floor-plan_1-200.pdf",
    "crop": [
     -1,
     -37,
@@ -206,10 +206,44 @@
        11
       ]
      ]
+    ],
+    "views": [
+     [
+      "1",
+      [
+       23,
+       -28
+      ],
+      [
+       59,
+       -3
+      ]
+     ],
+     [
+      "4",
+      [
+       108.9,
+       6.4
+      ],
+      [
+       113.96,
+       12.05
+      ]
+     ]
     ]
    },
    "names": {
     "Cafe": "Café"
+   },
+   "at": {
+    "Soil + water lab": [
+     113.9,
+     6.9
+    ],
+    "Plant + seed lab": [
+     112.4,
+     -28.1
+    ]
    }
   },
   "plan_1": {
@@ -218,8 +252,8 @@
     "x",
     1
    ],
-   "file": "N6_v30_first-floor-plan_no-room-texts_1-200.pdf",
-   "texts": "N6_v30_first-floor-plan_1-200.pdf",
+   "file": "N6_v32_first-floor-plan_no-room-texts_1-200.pdf",
+   "texts": "N6_v32_first-floor-plan_1-200.pdf",
    "crop": [
     -1,
     -37,
@@ -364,10 +398,40 @@
        -13.5
       ]
      ]
+    ],
+    "views": [
+     [
+      "2",
+      [
+       115,
+       -28.7
+      ],
+      [
+       93,
+       -15
+      ]
+     ],
+     [
+      "3",
+      [
+       24.5,
+       1.2
+      ],
+      [
+       19.56,
+       11.9
+      ]
+     ]
     ]
    },
    "names": {
     "Cafe": "Café"
+   },
+   "at": {
+    "Classroom A": [
+     82.4,
+     14.0
+    ]
    }
   },
   "north": {
@@ -376,8 +440,8 @@
     "x",
     -1
    ],
-   "file": "N6_v30_north-elevation_no-trees_1-200.pdf",
-   "trees": "N6_v30_north-elevation_1-200.pdf",
+   "file": "N6_v32_north-elevation_no-trees_1-200.pdf",
+   "trees": "N6_v32_north-elevation_1-200.pdf",
    "crop": [
     130,
     -3,
@@ -451,8 +515,8 @@
     "x",
     1
    ],
-   "file": "N6_v30_south-elevation_no-trees_1-200.pdf",
-   "trees": "N6_v30_south-elevation_1-200.pdf",
+   "file": "N6_v32_south-elevation_no-trees_1-200.pdf",
+   "trees": "../v30_drawings/N6_v30_south-elevation_1-200.pdf",
    "crop": [
     -7,
     -3,
@@ -537,8 +601,8 @@
     "y",
     1
    ],
-   "file": "N6_v30_east-elevation_no-trees_1-200.pdf",
-   "trees": "N6_v30_east-elevation_1-200.pdf",
+   "file": "N6_v32_east-elevation_no-trees_1-200.pdf",
+   "trees": "N6_v32_east-elevation_1-200.pdf",
    "crop": [
     -36,
     -3,
@@ -564,8 +628,8 @@
     "y",
     -1
    ],
-   "file": "N6_v30_west-elevation_no-trees_1-200.pdf",
-   "trees": "N6_v30_west-elevation_1-200.pdf",
+   "file": "N6_v32_west-elevation_no-trees_1-200.pdf",
+   "trees": "N6_v32_west-elevation_1-200.pdf",
    "crop": [
     24,
     -3,

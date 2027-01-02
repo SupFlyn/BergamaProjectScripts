@@ -1241,7 +1241,8 @@
      "Meeting room 2",
      "Administration",
      "Office service + archive",
-     "Staff lounge + recreation"
+     "Staff lounge + recreation",
+      "Staff kitchen"
     ],
     "Stairs": [
      "Stairs",
@@ -1502,7 +1503,7 @@
      ]
     ]
    ],
-   "structure": "Timber structure",
+   "structure": "Columns and beams",
    "users": [
     [
      "Visitors",
