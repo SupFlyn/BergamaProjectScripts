@@ -32,9 +32,12 @@ _P = os.path.join(_D, "outdoor_places_v1.json")            # further places: nam
 if os.path.isfile(_P):
     for _k, _v in json.load(open(_P)).items():
         OUTDOOR[_k] = dict(OUTDOOR["n6_yard"], model=_v.get("model"), pack=_v.get("pack", _k), cam=tuple(_v["cam"]), lens=_v["lens"], shift=_v.get("shift", .06), sun=tuple(_v["sun"]), px=tuple(_v.get("px", (3840, 2160))), z=_v.get("z"), tz=_v.get("tz"), near=_v.get("near", 70.0), near_trees=_v.get("near_trees", True), sit=_v.get("sit", []), no_tree=_v.get("no_tree", []), people=[tuple(q) for q in _v["people"]] if "people" in _v else "auto", rooms_at=tuple(map(tuple, _v.get("rooms_at", ()))), floors=tuple(_v.get("floors", (0.0,))))
+_F = os.path.join(_D, "outdoor_fill_v1.json")             # place -> plants [kind, x, y, height], benches and bicycles [what, x, y, turn], people [key, x, y, direction, where]: our own additions round N6
+FILL = json.load(open(_F)) if os.path.isfile(_F) else {}
 if __name__ == "__main__":
     VIEW, MODE = _B
     V = OUTDOOR[VIEW]
+    FILL = FILL.get("n6" if (V["model"] or "").startswith("N6") else "", {})
     V["clouds"] = "clouds" in WORD                           # word clouds: small test first, see seen_sky()
     SPP = {"test": 96, "final": 700}.get(MODE, 16)
     W, HT = (1600, round(1600 * V["px"][1] / V["px"][0])) if MODE != "final" else V["px"]
@@ -234,6 +237,28 @@ def farm():
     log("farmland: %d triangles of soil, %d crops%s" % (len(t), len(Z["crops"]), "" if beds else " FLAG no soil in the greenhouses"))
 
 
+def park(eye):
+    """library benches, bicycles and people on the lawns and the promenade (Aras 2 Jan 2027: "Fill those greenary areas with few things right now they are too empty"); places = our choice, not in the Archicad model"""
+    n, used, seat = {}, {k for _o, _f, k in WALK}, .45
+    for what, x, y, turn in FILL.get("things", []):
+        key = {"bench0": "cgx_30_05", "bench1": "cgx_30_15", "bike": "veh_Bicycle"}[what]
+        me, z = LIB.load(key), ground_at(x, y)
+        if me is None or z is None:
+            log("FLAG %s at %.1f, %.1f not placed" % (key, x, y)); continue
+        if what != "bike":
+            lo, hi = box_of(me); seat = BE.seat(me)[0] or .45
+            turn += 0 if hi[0] - lo[0] >= hi[1] - lo[1] else 90
+        put(me, x, y, z, turn - (90 if what == "bike" else 0), name="park_" + what); n[what[:5]] = n.get(what[:5], 0) + 1
+    for key, x, y, face, where in FILL.get("people", []):
+        me, z = LIB.load(key) if key not in used else None, ground_at(x, y, only="SITE_")
+        if me is None or z is None or math.hypot(x - eye[0], y - eye[1]) < 4:
+            continue
+        o = put(me, x, y, z + (seat if where == "bench" else 0), face - 90, name="person_" + key); n["people"] = n.get("people", 0) + 1
+        if where == "walk" and key.startswith("hg_"):
+            WALK.append((o, face, key))
+    log("park: %s" % n)
+
+
 def drains():
     """drain channels lie 3 mm over the paving beside them: up to 15 mm under or over it, they came out with a ragged edge"""
     from mathutils.bvhtree import BVHTree
@@ -409,6 +434,12 @@ def green(eye):
         for kind, a, b, c, h in FARM["crops"]:
             if (a - eye[0]) * ux + (b - eye[1]) * uy > -3:
                 place(CROP[int(kind)], (0, a, b, c), h); n["crops in rows"] = n.get("crops in rows", 0) + 1
+    KF = {"olive": T["olive"], "shrub": S[:3], "mound": M, "white": D, "blue": fetch(LT.PLANTS["blue"]), "tall": fetch(LT.PLANTS["tall"]), "reed": fetch(LT.PLANTS["reed"][3:])} if FILL else {}
+    for kind, a, b, h in FILL.get("plants", []):
+        if math.hypot(a - eye[0], b - eye[1]) > (6 if kind == "olive" else 2.2) and (a - eye[0]) * ux + (b - eye[1]) * uy > -6:
+            c = ground_at(a, b)
+            if c is not None:
+                place(KF[kind], (kind, a, b, c), h); n["park " + kind] = n.get("park " + kind, 0) + 1
     G_ = fetch(LT.PLANTS["short"])
     a0, m = math.atan2(uy, ux), 0
     bpy.context.view_layer.update()
@@ -429,7 +460,7 @@ def green(eye):
         trees = [(M.translation.x, M.translation.y) for nm, L in P.items() for M in L if any(nm == q[0].name for K in T.values() for q in K)]
         who = [(o.location.x, o.location.y) for o in sc.objects if o.name.startswith("person_")]
         KIND = {"olive": T["olive"], "reed": fetch(LT.PLANTS["reed"][3:]), "shrub": S + (OWN.get("rockrose") or fetch(LT.PLANTS["shrub"][3:])), "mound": M, "tall": fetch(LT.PLANTS["tall"]), "blue": fetch(LT.PLANTS["blue"]), "white": D}
-        for q in lush(under, eye, V["cam"][3:], V["lens"], trees, who, random.Random(VIEW + "lush"), V["model"], [q[1:3] for q in J_ if q[0].endswith("|crop")] + ([] if FARM is None else FARM["crops"][:, 1:3].tolist()), V.get("near_trees", True)):
+        for q in lush(under, eye, V["cam"][3:], V["lens"], trees, who, random.Random(VIEW + "lush"), V["model"], [q[1:3] for q in J_ if q[0].endswith("|crop")] + ([] if FARM is None else FARM["crops"][:, 1:3].tolist()) + [q[1:3] for q in FILL.get("plants", [])], V.get("near_trees", True)):
             place(KIND[q[0]], q, q[4]); n["fuller " + q[0]] = n.get("fuller " + q[0], 0) + 1
     if HALF:
         halve_plants(P)
@@ -888,6 +919,7 @@ def main():
     crowd_auto() if V["people"] == "auto" else crowd()
     if "full" in WORD and V["people"] == "auto":
         crowd_full()
+    park(eye)
     riverside(eye)
     green(eye)
     lights(J, eye)
