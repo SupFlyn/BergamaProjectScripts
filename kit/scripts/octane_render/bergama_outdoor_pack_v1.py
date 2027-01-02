@@ -19,7 +19,8 @@ B["hub_hall"] = ((29695.203, 32668.687, 310.094, 81.915), (-24, 2), _S + "CTX_HU
 B["begum_hall"] = ((30523.937, 31516.079, 321.588, 54.479), (-54, 77), _S + "CTX_BEGUM.json", (49.3, -80.8, 144.8, -41.2))
 # whole places from site file 28c (29 Dec): the building's frame in the survey, no cut-out; canopies from the list of the building's surroundings
 L_ = P + "building_context_2026-12-27/lists/CTX_%s.json"
-PLACE = {"hub": ((29695.203, 32668.687, 310.094, 81.915), (-24, 2), L_ % "HUB", None), "begum": ((30523.937, 31516.079, 321.588, 54.479), (-54, 77), L_ % "BEGUM", None)}
+PLACE = {"hub": ((29695.203, 32668.687, 310.094, 81.915), (-24, 2), L_ % "HUB", None), "begum": ((30523.937, 31516.079, 321.588, 54.479), (-54, 77), L_ % "BEGUM", None),
+         "n6": (B["n6"][0], (-7, 30), "", None)}          # with the yard canopy of the canopy list
 VIEWS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "outdoor_places_v1.json")))      # name -> place, camera of the paver blocks
 if sys.argv[1] in VIEWS:
     B[sys.argv[1]] = PLACE[VIEWS[sys.argv[1]]["place"]] if VIEWS[sys.argv[1]]["place"] in PLACE else ((*VIEWS[sys.argv[1]]["survey"],), (0, 0), "", None)
@@ -34,7 +35,7 @@ ROOM = KEY != "n6"
 WHOLE = KEY in VIEWS
 ROLE = [("Bergama water", "river"), ("river bed", "riverbed"), ("rubble", "oldstone"), ("roadway", "asphalt"), ("cycle path", "cycle"), ("park green", "lawn"), ("kerb granite", "kerb"), ("concrete pavers", "pavers"), ("quay paving", "quay"), ("stepped terrace", "step"), ("timber deck", "timber"), ("ground", "ground"), ("retaining wall", "wall"),
         ("road surface", "asphalt"), ("bridge stone", "oldstone"), ("clay tile", "rooftile"), ("gravel", "gravelroof"), ("stair", "step"), ("historic red", "house_red"), ("traditional", "house_c"), ("apartment", "house_a"), ("large / public", "house_b"),
-        ("planned low-rise", "house_a"), ("gecekondu", "house_b"), ("floor|Concrete - Structural", "concrete"), ("CLT", "canopy_wood"), ("Steel", "canopy_steel"), ("Glass", "glass")]
+        ("planned low-rise", "house_a"), ("gecekondu", "house_b"), ("floor|Concrete - Structural", "concrete"), ("CLT", "canopy_wood"), ("Steel|Aluminium", "canopy_steel"), ("Glass", "glass")]
 V, T, NV = collections.defaultdict(list), collections.defaultdict(list), collections.Counter()
 
 
@@ -202,9 +203,17 @@ own = []                                                     # railings of the b
 if WHOLE and VIEWS[KEY]["model"]:
     from scipy.spatial import cKDTree
     f_ = {"hub_v08": "hub_v08_export_3d/hub_v08.glb", "hub_v13": "building_context_2026-12-27/hub_v13/export_3d/hub_v13.glb", "community_v15": "archicad_rebuild_2026-12-25/community/export_3d/community_v15.glb",
-          "community_v14_outside": "building_context_2026-12-27/begum_v14_wide/export_3d/community_v14_outside.glb"}[VIEWS[KEY]["model"]]
+          "N6_v30": "building_context_2026-12-27/n6_v30/export_3d/N6_v30.glb", "community_v14_outside": "building_context_2026-12-27/begum_v14_wide/export_3d/community_v14_outside.glb"}[VIEWS[KEY]["model"]]
     own = [v for name, v, w in glb(P + f_) if name.startswith("RAILING")]
     own = cKDTree(np.concatenate(own)) if own else []
+G34 = F + "rebuild_guide_2026-12-25/site34/"
+if WHOLE and "34" in SITE:                                   # the beds beside N6 and in its greenhouses are in the objects file; the greenhouses themselves are in the site file
+    FD = json.load(open(G34 + "OBJECTS_34_fields.json"))
+    for i in FD["boxes_replace"] + FD["boxes_new"]:
+        c = np.array(i["corners"], float); m = len(c); c = c if Polygon(c).exterior.is_ccw else c[::-1]
+        v = world(np.vstack([np.c_[c, np.full(m, i["z1"])], np.c_[c, np.full(m, i["z0"])]]))
+        if np.hypot(*(v[:, :2] - MID).T).min() < NEAR:
+            add(i["material"], v, [(list(range(m)), []), (list(range(m, 2 * m))[::-1], [])] + [([(k + 1) % m, k, k + m, (k + 1) % m + m], []) for k in range(m)], "seat_"); n["beds"] += 1
 for e in pickle.load(lzma.open(F + (SITE if WHOLE else "site_ground_up27/geo_site_ground_up27.pkl.xz")))["el"]:
     if WHOLE and e["type"] == "Railing" and "hidden" not in e["layer"]:      # glass railings on the river walls, left out until 31 Dec; the export names no material, only a surface number
         for b in e["bodies"]:
@@ -530,12 +539,20 @@ if WHOLE and "34" in SITE:                                   # objects 24 -> 34:
         else:
             o["x"], o["y"], o["z"] = q.get("to") or q["to_model"]
         o["dim"] = q.get("size") or q["dim_after"]; k += 1
+    for q in FD["moves"]:                                    # crops in rows parallel to N6, plants in the greenhouses
+        o = at.get(q["id"])
+        if o:
+            o["x"], o["y"], o["z"] = q["to"]; o["dim"] = q["size"]; k += 1
+        else:
+            n["crop without object"] += 1
+    small = {(g["house"], g["part"]): g["new_size"] for g in json.load(open(F + "site_ground_up34/PLANTS_34.json"))["groups"]}
+    OBJ += [dict(part=q["part"], id=q["id"], x=q["at"][0], y=q["at"][1], z=q["at"][2], dim=small.get((q["id"][:12], q["part"]), q["size"]), angle=math.radians(q["angle_deg"])) for q in FD["plants_new"]]
     print("objects of site 34: %d changed, %d in all" % (k, len(OBJ)))
 for o in OBJ:
     p = world([(o["x"], o["y"], o["z"])])[0]
     if np.hypot(*(p[:2] - MID)) < (260 if KEY == "n6" else 420) and p[1] > SOUTH:
         d, j = KD.query((o["x"], o["y"]))
-        L.append([o["part"] + ("|" + SP[j]["species"] if "Tree" in o["part"] and d < .6 else ""), *(round(float(q), 3) for q in p), *o["dim"], round(math.degrees(o["angle"]) - TURN, 1)])
+        L.append([o["part"] + ("|" + SP[j]["species"] if "Tree" in o["part"] and d < .6 else "|crop" if re.search("CROP|GREENHOUSE", o.get("id", "")) else ""), *(round(float(q), 3) for q in p), *o["dim"], round(math.degrees(o["angle"]) - TURN, 1)])
 json.dump(L, open(os.path.join(OUT, "outdoor_%s.json" % KEY), "w"), separators=(",", ":"))
 print(dict(n), "%d polygons not cut into triangles" % BAD[0], collections.Counter(q[0] for q in L).most_common())
 if BAD[0] > 20:

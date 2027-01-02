@@ -31,7 +31,7 @@ OUTDOOR = {"n6_yard": {"model": "Guideline_N6_v18", "pack": "n6", "sit": [], "no
 _P = os.path.join(_D, "outdoor_places_v1.json")            # further places: name -> model or null, survey turn, camera, lens, sun; one pack per view (bergama_outdoor_pack_v1.py)
 if os.path.isfile(_P):
     for _k, _v in json.load(open(_P)).items():
-        OUTDOOR[_k] = dict(OUTDOOR["n6_yard"], model=_v.get("model"), pack=_v.get("pack", _k), cam=tuple(_v["cam"]), lens=_v["lens"], shift=_v.get("shift", .06), sun=tuple(_v["sun"]), px=tuple(_v.get("px", (3840, 2160))), z=_v.get("z"), tz=_v.get("tz"), near=_v.get("near", 70.0), sit=_v.get("sit", []), no_tree=_v.get("no_tree", []), people=[tuple(q) for q in _v["people"]] if "people" in _v else "auto", rooms_at=tuple(map(tuple, _v.get("rooms_at", ()))), floors=tuple(_v.get("floors", (0.0,))))
+        OUTDOOR[_k] = dict(OUTDOOR["n6_yard"], model=_v.get("model"), pack=_v.get("pack", _k), cam=tuple(_v["cam"]), lens=_v["lens"], shift=_v.get("shift", .06), sun=tuple(_v["sun"]), px=tuple(_v.get("px", (3840, 2160))), z=_v.get("z"), tz=_v.get("tz"), near=_v.get("near", 70.0), near_trees=_v.get("near_trees", True), sit=_v.get("sit", []), no_tree=_v.get("no_tree", []), people=[tuple(q) for q in _v["people"]] if "people" in _v else "auto", rooms_at=tuple(map(tuple, _v.get("rooms_at", ()))), floors=tuple(_v.get("floors", (0.0,))))
 if __name__ == "__main__":
     VIEW, MODE = _B
     V = OUTDOOR[VIEW]
@@ -295,7 +295,7 @@ def own_plants():
     if not os.path.isfile(f):
         log("FLAG own plants: no file " + f); return L
     with bpy.data.libraries.load(f, link=False) as (a, b):
-        b.objects = [n for n in a.objects if n in ("Tamarix_gallica_05", "MT77_rockrose_01_01")]
+        b.objects = [n for n in a.objects if n == "MT77_rockrose_01_01" or n == "Tamarix_gallica_05" and "tamarisk" in WORD]      # tamarisk only with the word tamarisk: its flowers came out a loud magenta (test of 2 Jan)
     for o in b.objects:
         me = o.data; me.name = "own_" + o.name; me.use_fake_user = True
         for i, old in enumerate(list(me.materials)):
@@ -332,7 +332,8 @@ def green(eye):
         me, lo, hi = min(L, key=lambda m: abs(math.log(float(m[2][2] - m[1][2]) / h)) + .35 * rnd.random())      # the model whose own height fits best
         k = h / float(hi[2] - lo[2])
         P.setdefault(me.name, []).append(Matrix.Translation((q[1], q[2], q[3] - .03 - float(lo[2]) * k)) @ Matrix.Rotation(rnd.uniform(0, 6.283), 4, "Z") @ Matrix.Scale(k, 4))
-    for q in json.load(open(os.path.join(PACK, "outdoor_%s.json" % V["pack"]), encoding="utf-8")):
+    J_ = json.load(open(os.path.join(PACK, "outdoor_%s.json" % V["pack"]), encoding="utf-8"))
+    for q in J_:
         lib, sp = (q[0].split("|") + [""])[:2]
         a, b = q[1] - eye[0], q[2] - eye[1]
         d, front = math.hypot(a, b), a * ux + b * uy
@@ -374,8 +375,8 @@ def green(eye):
             return (o.name, p.z) if hit else None
         trees = [(M.translation.x, M.translation.y) for nm, L in P.items() for M in L if any(nm == q[0].name for K in T.values() for q in K)]
         who = [(o.location.x, o.location.y) for o in sc.objects if o.name.startswith("person_")]
-        KIND = {"olive": T["olive"], "reed": fetch(LT.PLANTS["reed"][3:]), "shrub": S + fetch(LT.PLANTS["shrub"][3:]), "mound": M, "tall": fetch(LT.PLANTS["tall"]), "blue": fetch(LT.PLANTS["blue"]), "white": D}
-        for q in lush(under, eye, V["cam"][3:], V["lens"], trees, who, random.Random(VIEW + "lush"), V["model"]):
+        KIND = {"olive": T["olive"], "reed": fetch(LT.PLANTS["reed"][3:]), "shrub": S + (OWN.get("rockrose") or fetch(LT.PLANTS["shrub"][3:])), "mound": M, "tall": fetch(LT.PLANTS["tall"]), "blue": fetch(LT.PLANTS["blue"]), "white": D}
+        for q in lush(under, eye, V["cam"][3:], V["lens"], trees, who, random.Random(VIEW + "lush"), V["model"], [q[1:3] for q in J_ if q[0].endswith("|crop")], V.get("near_trees", True)):
             place(KIND[q[0]], q, q[4]); n["fuller " + q[0]] = n.get("fuller " + q[0], 0) + 1
     if HALF:
         halve_plants(P)
@@ -385,8 +386,8 @@ def green(eye):
     log("plants: %s" % n)
 
 
-def lush(under, eye, aim, lens, trees, people, rnd, model):
-    """fuller planting (Aras 1 Jan 2027: "make the greenary more fuller in the related images they are too empty to feel alive in anyway"): beds of shrubs, tall grasses and flowers along the lawn edges, round the trees and as islands; small olive trees at the sides; olive trees between the houses behind.  Places by chance, our choice.
+def lush(under, eye, aim, lens, trees, people, rnd, model, crops=(), near_trees=True):
+    """fuller planting (Aras 1 Jan 2027: "make the greenary more fuller in the related images they are too empty to feel alive in anyway"): beds of shrubs, tall grasses and flowers along the lawn edges, round the trees and as islands; small olive trees at the sides; olive trees between the houses behind.  Places by chance, our choice.  Crop rows and 2 m round them stay free; near_trees False = no olive trees before the building.
     under(x, y) -> (name, height) of what one sees from above.  Paths, doors and walls stay free: every plant keeps its own width from the edge of the lawn -> [(kind, x, y, z, height)]"""
     a0, half, out, step = math.atan2(aim[1] - eye[1], aim[0] - eye[0]), math.atan(18 / lens), [], .7
     wave = lambda x, y, k: math.sin(k * x + 1.7 * math.sin(.6 * k * y)) + math.sin(.9 * k * y + 1.3 * math.sin(.7 * k * x))      # -2 to 2, patches about 3 / k metres wide
@@ -406,12 +407,13 @@ def lush(under, eye, aim, lens, trees, people, rnd, model):
             E = np.where(np.roll(K, (di, dj), (0, 1)) == 0, np.minimum(E, step * math.hypot(di, dj)), E)
     T, n = list(trees), 0
     far = lambda L, x, y, r: all((x - q[0]) ** 2 + (y - q[1]) ** 2 > r * r for q in L)
-    lawn = [(i, j) for i, j in np.argwhere(K == 1)]
+    rows = {(round(x / 2), round(y / 2)) for x, y in crops}; rows = {(a + i, b + j) for a, b in rows for i in (-1, 0, 1) for j in (-1, 0, 1)}
+    lawn = [(i, j) for i, j in np.argwhere(K == 1) if (round((eye[0] + (i - N) * step) / 2), round((eye[1] + (j - N) * step) / 2)) not in rows]
     rnd.shuffle(lawn)
     for i, j in lawn:                                        # small trees on the lawn, at the sides of the picture or far behind, never before the middle
         x, y = eye[0] + (i - N) * step, eye[1] + (j - N) * step
         d, a = math.hypot(x - eye[0], y - eye[1]), abs((math.atan2(y - eye[1], x - eye[0]) - a0 + math.pi) % (2 * math.pi) - math.pi) / half
-        if n < 16 and E[i, j] >= 2.8 and d > 16 and (a > .68 or d > 62 and not model) and far(T, x, y, 5.5) and far(people, x, y, 3):
+        if near_trees and n < 16 and E[i, j] >= 2.8 and d > 16 and (a > .68 or d > 62 and not model) and far(T, x, y, 5.5) and far(people, x, y, 3):
             out.append(("olive", x, y, Z[i, j], rnd.uniform(4.2, 6.2))); T.append((x, y)); n += 1
     for i, j in lawn:
         x, y = eye[0] + (i - N + rnd.uniform(-.5, .5)) * step, eye[1] + (j - N + rnd.uniform(-.5, .5)) * step
@@ -427,7 +429,7 @@ def lush(under, eye, aim, lens, trees, people, rnd, model):
             out.append((kind, x + rnd.uniform(-.3, .3), y + rnd.uniform(-.3, .3), Z[i, j], rnd.uniform(lo, max(lo + .05, min(hi, top)))))
     n, green_ = 0, re.compile("SITE_(far_ground|far_lawn|lawn|ground)")
     for _ in range(9000):                                    # between the houses behind: every crown clear of roofs and streets
-        d, a = 75 + 345 * rnd.random() ** .8, a0 + rnd.uniform(-1.08, 1.08) * half
+        d, a = (75 if near_trees else 190) + 345 * rnd.random() ** .8, a0 + rnd.uniform(-1.08, 1.08) * half
         x, y = eye[0] + d * math.cos(a), eye[1] + d * math.sin(a)
         if n >= 650 or not far(T, x, y, 6):
             continue
