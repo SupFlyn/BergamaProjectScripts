@@ -288,7 +288,7 @@
  },
  "begum_outside": {
   "place": "begum",
-  "model": "community_v14_outside",
+  "model": "community_v20_outside",
   "cam": [
    -24.14,
    -46.1,
@@ -538,7 +538,7 @@
  },
  "begum_yard": {
   "place": "begum",
-  "model": "community_v14_outside",
+  "model": "community_v20_outside",
   "cam": [
    65.2,
    20.65,
@@ -708,7 +708,7 @@
  },
  "begum_over_yard": {
   "place": "begum",
-  "model": "community_v14_outside",
+  "model": "community_v20_outside",
   "cam": [
    21.02,
    17.94,
@@ -871,7 +871,7 @@
  },
  "begum_deck": {
   "place": "begum",
-  "model": "community_v14_outside",
+  "model": "community_v20_outside",
   "cam": [
    21.87,
    -0.47,
@@ -1023,7 +1023,7 @@
  },
  "begum_southeast": {
   "place": "begum",
-  "model": "community_v14_outside",
+  "model": "community_v20_outside",
   "cam": [
    92.38,
    -67.653,

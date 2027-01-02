@@ -37,7 +37,7 @@ FILL = json.load(open(_F)) if os.path.isfile(_F) else {}
 if __name__ == "__main__":
     VIEW, MODE = _B
     V = OUTDOOR[VIEW]
-    FILL = FILL.get("n6" if (V["model"] or "").startswith("N6") else "", {})
+    FILL = FILL.get("n6" if (V["model"] or "").startswith("N6") else "begum" if (V["model"] or "").startswith("community_v2") else "", {})
     V["clouds"] = "clouds" in WORD                           # word clouds: small test first, see seen_sky()
     SPP = {"test": 96, "final": 700}.get(MODE, 16)
     W, HT = (1600, round(1600 * V["px"][1] / V["px"][0])) if MODE != "final" else V["px"]
@@ -57,10 +57,10 @@ def strip():
 LIBRARY = os.path.join(os.path.expanduser("~"), "Downloads", "Render Library", "GreyScale Gorilla - Octane Material Collection (12-03-2026) [.orbx]", "Greyscalegorilla")
 NEW_ORBX = {"out_plaster": "Textured Plaster Materials/Plaster Sand.orbx", "canopy_wood": "Colorwash Pine Materials/Natural Pine Wood 01.orbx"}      # not in the kit folder: opened from the library itself
 PLAIN.update({"canopy_white": ("F2F2F0", .45, 0), "canopy_steel": ("C9CBCB", .35, 1.0), "drain": ("8D9193", .45, 1.0), "house_a": ("D8CDBB", .9, 0), "house_b": ("CFC6BC", .9, 0), "house_c": ("C4B49C", .95, 0), "house_red": ("8A5E4C", .95, 0), "rooftile": ("93503A", .9, 0), "gravelroof": ("A9A49A", .95, 0), "oldstone": ("9A8F80", .95, 0)})
-if __name__ == "__main__" and (V["model"] or "").startswith("community_v1") and V["model"] != "community_v15":      # exports with Turkish surface names and the canopies on the deck; table of the interior script (bergama_octane_rooms_v1.py), canopy parts as on the site
-    RULES2[:0] = [("BEAM|ROOF", "roof glass", "glass"), ("ROOF", "shading facet", "canopy_white"), ("BEAM", "canopy timber|yatay|horizontal", "canopy_wood"), ("BEAM", ".*", "canopy_steel"),
+if __name__ == "__main__" and (V["model"] or "").startswith(("community_v1", "community_v2")) and V["model"] != "community_v15":      # exports with Turkish surface names and the canopies on the deck; table of the interior script (bergama_octane_rooms_v1.py), canopy parts as on the site
+    RULES2[:0] = [("BEAM|ROOF", "roof glass", "glass"), ("ROOF", "shading facet", "canopy_white"), ("BEAM", "canopy timber|yatay|horizontal", "canopy_wood"), ("BEAM|COLUMN", "beton|açık gri", "in_plaster"), ("BEAM", ".*", "canopy_steel"),
                   (".*", r"^cam\b|railing glass", "glass"), ("CEILING", ".*", "in_ceiling"), ("SLAB", ".*", "in_floor"), ("WALL|COLUMN", "aerated|cement plaster|insulation|light gray|açık gri", "in_plaster"),
-                  ("STAIR", "beton|concrete|stone", "step"), (".*", "retaining", "concrete"), (".*", "granite", "terrace"), (".*", "ahşap|kereste|laminat|wood|timber", "in_timber"), (".*", "krom|çelik|nickel|stainless", "steel"),
+                  ("STAIR", "beton|concrete|stone", "step"), (".*", "retaining", "concrete"), (".*", "granit", "terrace"), (".*", "ahşap|kereste|laminat|wood|timber", "in_timber"), (".*", "krom|çelik|nickel|stainless", "steel"),
                   (".*", "demir|çinko|siyah|koyu", "dark"), (".*", "seramik|porselen|beyaz", "white"), (".*", "deri", "leather"), (".*", "kum beji|şeftali|peach|yellow", "fabric")]
     for _f in json.load(open(os.path.join(IFC, V["model"] + ".rooms.json"), encoding="utf-8"))["furniture"]:      # Turkish furniture names, lib_en holds the English one
         _k = {"Chair 02": "chair", "Dining Chair 01": "chair", "Round Table 01": "round", "Dining Table 01": "table", "Office Table": "table", "Coffee Table 02": "low", "Sofa 02": "cgx_68_07", "Sofa": "cgx_68_07", "Armchair 02": "cgx_78_15", "Bar Stool": "cgx_99_11", "Office Chair 02": "cgx_80_05"}.get(_f.get("lib_en") or _f["lib"])

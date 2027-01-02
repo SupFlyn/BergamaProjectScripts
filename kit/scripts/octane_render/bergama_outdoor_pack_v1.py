@@ -203,7 +203,7 @@ own = []                                                     # railings of the b
 if WHOLE and VIEWS[KEY]["model"]:
     from scipy.spatial import cKDTree
     f_ = {"hub_v08": "hub_v08_export_3d/hub_v08.glb", "hub_v13": "building_context_2026-12-27/hub_v13/export_3d/hub_v13.glb", "community_v15": "archicad_rebuild_2026-12-25/community/export_3d/community_v15.glb",
-          "N6_v30": "building_context_2026-12-27/n6_v30/export_3d/N6_v30.glb", "N6_v33": next((q for q in ("building_context_2026-12-27/n6_v%d/export_3d/N6_v%d.glb" % (n, n) for n in (33, 32)) if os.path.isfile(P + q)), ""), "community_v14_outside": "building_context_2026-12-27/begum_v14_wide/export_3d/community_v14_outside.glb"}[VIEWS[KEY]["model"]]
+          "N6_v30": "building_context_2026-12-27/n6_v30/export_3d/N6_v30.glb", "N6_v33": next((q for q in ("building_context_2026-12-27/n6_v%d/export_3d/N6_v%d.glb" % (n, n) for n in (33, 32)) if os.path.isfile(P + q)), ""), "community_v20_outside": "building_context_2026-12-27/begum_v20/export_3d_v20c/community_v20_building.glb", "community_v14_outside": "building_context_2026-12-27/begum_v14_wide/export_3d/community_v14_outside.glb"}[VIEWS[KEY]["model"]]
     own = [v for name, v, w in glb(P + f_) if name.startswith("RAILING")]
     own = cKDTree(np.concatenate(own)) if own else []
 G34 = F + "rebuild_guide_2026-12-25/site34/"
