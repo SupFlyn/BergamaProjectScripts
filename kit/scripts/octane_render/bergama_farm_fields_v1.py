@@ -11,6 +11,8 @@ from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
 LIST = "/mnt/project-files/archicad_rebuild_2026-12-25/n6/fields_greenhouses_2027-01-02/FIELDS_N6_r2.json"
 SHIFT, STEP, RIDGE = np.array([-7.0, 30.0, 0.0]), .09, .14      # own metres of N6 -> metres of its .glb; grid of the soil; height of a ridge over the furrow
 VIEW, OUT = sys.argv[1:3]
+if not VIEW.startswith("n6"):                                # the list is in the coordinates of N6: in the hub, heritage and Begum scenes the fields stood in the wrong place (2 Jan)
+    sys.exit("fields: only for the N6 views, nothing written")
 D, R = json.load(open(LIST)), np.random.default_rng(7)
 Z = np.load(os.path.join(OUT, "outdoor_%s.npz" % VIEW))
 KIND = {"BGA Flowers rosemary": 0, "BGA Flowers lavender": 1}

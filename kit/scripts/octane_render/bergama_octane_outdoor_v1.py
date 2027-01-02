@@ -225,7 +225,7 @@ def farm():
     """ploughed soil of the fields and of the raised beds (bergama_farm_fields_v1.py; Aras 2 Jan 2027: "the brown dirt should be underneath the crops and etc. Just like in real life"), soil in the greenhouse beds"""
     f = os.path.join(PACK, "outdoor_%s_farm.npz" % V["pack"])
     beds = bpy.data.objects.get("SITE_seat_ground")
-    if not os.path.isfile(f):
+    if not os.path.isfile(f) or not VIEW.startswith("n6"):
         return
     m, nt, u = BL["tree"]("soil")
     p, k, c = LT.pictures(KIT_DIR, LIB.kit, "pbr_GroundTexture_ground_18"), nt.nodes.new("OctaneMultiplyTexture"), nt.nodes.new("OctaneRGBColor")
@@ -480,7 +480,7 @@ def green(eye):
         P.setdefault(me.name, []).append(Matrix.Translation((q[1], q[2], q[3] - .03 - float(lo[2]) * k)) @ Matrix.Rotation(rnd.uniform(0, 6.283), 4, "Z") @ Matrix.Scale(k, 4))
     J_ = json.load(open(os.path.join(PACK, "outdoor_%s.json" % V["pack"]), encoding="utf-8"))
     FARM = os.path.join(PACK, "outdoor_%s_farm.npz" % V["pack"])
-    FARM = np.load(FARM) if os.path.isfile(FARM) else None
+    FARM = np.load(FARM) if os.path.isfile(FARM) and VIEW.startswith("n6") else None
     for q in J_:
         if FARM is not None and np.hypot(*(FARM["places"] - q[1:3]).T).min() < .3:
             continue                                         # stands in the crop rows below
