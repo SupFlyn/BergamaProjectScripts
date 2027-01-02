@@ -457,11 +457,12 @@ def pro_relief(shape, d, to):
         return None
     try:
         h, ok, pd = PRO_DATA
+        h = (h - (np.where(ok, h, 0).sum(1) / np.maximum(ok.sum(0), 1))[:, None]).astype(np.float32)      # without the wave that stands straight across the whole box: laid side by side it drew lines over the river (2 Jan 2027)
         S = np.pad(ok.astype(np.int64).cumsum(0).cumsum(1), ((1, 0), (1, 0)))
         n = min(int(PRO_HOW["piece"] / pd), min(ok.shape) - 1)      # side of a piece in cells, less if the clear water is smaller
         while n * pd > .5:
             full = S[n:, n:] - S[:-n, n:] - S[n:, :-n] + S[:-n, :-n] == n * n
-            if full.sum() >= 20:
+            if full.sum() >= 20 and np.ptp(np.nonzero(full.any(0))[0]) >= .4 * n:      # enough different places along the flow, else the same wave comes back every half piece
                 break
             n = int(n * .92)
         else:
@@ -473,10 +474,13 @@ def pro_relief(shape, d, to):
         y, x = np.mgrid[0:shape[0], 0:shape[1]].astype(np.float32) * d
         u, v = x * math.cos(a) + y * math.sin(a), -x * math.sin(a) + y * math.cos(a)
         out, power = np.zeros(shape, np.float32), np.zeros(shape, np.float32)
-        for ou in (0, .5):
-            for ov in (0, .5):
-                U, V = u / L + ou, v / L + ov
-                iu, iv = np.floor(U).astype(int), np.floor(V).astype(int)
+        for ov in (0, .5):
+            slip = R.random(64).astype(np.float32)           # every row of pieces starts somewhere else, like bricks: waves across the flow cannot line up
+            for ou in (0, .5):
+                V = v / L + ov
+                iv = np.floor(V).astype(int)
+                U = u / L + ou + slip[iv % 64]
+                iu = np.floor(U).astype(int)
                 U, V = U - iu, V - iv
                 w = (np.sin(math.pi * U) * np.sin(math.pi * V)) ** 2
                 pick, when = R.integers(len(at), size=(64, 64)), R.integers(len(h), size=(64, 64))
@@ -494,6 +498,17 @@ def pro_relief(shape, d, to):
     except Exception as e:
         PRO = False
         print("water: our own (result not usable: %s)" % e); return None
+
+
+def straight_lines(a, d, long=6.0):
+    """check for joints that show: the bend of the surface averaged along straight lines `long` metres long, as a share of its usual bend -> (spread, strongest line), the worse of across and along the flow.
+    Made-up waves with a line every half piece gave up to .44 and 2.65, without lines up to .29 and 1.43, our own water .21 and 1.20; more than .32 or 1.6 = not for use"""
+    n, out = int(long / d), []
+    for q in (a, a.T):
+        g = np.gradient(np.gradient(q, d)[1], d)[1]
+        m = g[:len(g) // n * n].reshape(-1, n, g.shape[1]).mean(1)
+        out.append((float(m.std() / g.std()), float(np.abs(m).max() / g.std())))
+    return tuple(map(max, zip(*out)))
 
 
 def wind_relief(shape=None, d=DX, to=WIND, seed=20):
