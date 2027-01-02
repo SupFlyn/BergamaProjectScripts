@@ -23,6 +23,20 @@ if n>=34:
     q=J('site34/OBJECTS_34.json')
     for t in q['moves']: move(t['id'],t['to_model'],z=t['to_model'][2])
     O=[o for o in O if not any(k in o['id'] for k in q['delete_id_contains'])]
+# fields of N6 parallel to the building, furnished greenhouses (site 34, 2 Jan 2027)
+if n>=34:
+    q=J('site34/OBJECTS_34_fields.json'); by_={o['id']:o for o in O}; far=0
+    for t in q['moves']:
+        o=by_[t['id']]; far=max(far,math.dist(t['from'][:2],(o['x'],o['y']))); o['x'],o['y'],o['z']=t['to']
+    print('crops moved',len(q['moves']),'largest difference of the old place %.3f m'%far)
+    for t in q['plants_new']: O.append(dict(id=t['id'],part=t['part'],x=t['at'][0],y=t['at'][1],z=t['at'][2],dim=t['size'],angle=math.radians(t['angle_deg']),layer=t['layer']))
+    bed=next(e for e in el if e['id']=='FURNITURE-CROP-BED-001'); soil=next(e for e in el if e.get('mat')=='Bergama ground')['bodies'][0]['polygons'][0]['surfaceId']
+    def box(t):
+        e=copy.deepcopy(bed); c_=t['corners']; z0,z1=t['z0'],t['z1']; e.update(id=t['id'],g=t['id'],mat=t['material'],box=[min(p[0] for p in c_),min(p[1] for p in c_),z0,max(p[0] for p in c_),max(p[1] for p in c_),z1])
+        if (c_[1][0]-c_[0][0])*(c_[2][1]-c_[1][1])-(c_[1][1]-c_[0][1])*(c_[2][0]-c_[1][0])<0: c_=c_[::-1]
+        sf=soil if 'ground' in t['material'] else bed['bodies'][0]['polygons'][0]['surfaceId']
+        e['bodies']=[dict(vertices=[dict(x=p[0],y=p[1],z=z) for z in(z0,z1) for p in c_],polygons=[dict(vertexIds=v,surfaceId=sf) for v in([3,2,1,0],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7])])]; return e
+    gone={t['id'] for t in q['boxes_replace']}; el=[e for e in el if e['id'] not in gone]+[box(t) for t in q['boxes_replace']+q['boxes_new']]
 PL=('Tree','Pine','Plant','BGA Reed','BGA Shrub'); old=pickle.load(open('objs_el0.pkl','rb')); by={e['id']:e for e in old}; src=collections.defaultdict(list); P0={p['id']:p for p in P['plants'] if p['origin']}; L0={o['id']:o for o in json.load(open('SITE_objects24b.json'))['objects']}
 for e in old:
     if e['id'] in P0: src[e['lib']].append(e)
@@ -39,6 +53,8 @@ for o in O:
         for q in e['bodies']:
             for v in q['vertices']: X,Y=v['x']-f['x'],v['y']-f['y']; v['x'],v['y'],v['z']=o['x']+ca*X-sa*Y,o['y']+sa*X+ca*Y,o['z']+v['z']-f['z']
         V=np.array([(v['x'],v['y'],v['z']) for q in e['bodies'] for v in q['vertices']]); e['box']=[*map(float,V.min(0)),*map(float,V.max(0))]; e['id']=o['id']; e['g']=o['id']; objs.append(e)
+crop=lambda i: i.startswith('FURNITURE-CROP-') and 'BED' not in i or i.startswith('GREENHOUSE-') and '-PLANT-' in i      # drawn by ex_n6.py at the same places (rows of earth, rounder plants)
+json.dump([(p['id'],p['lib'],p['origin']['x'],p['origin']['y'],p['origin']['z'],p['dim']['x']) for p in plants if crop(p['id'])],open('crops34.json','w')); plants=[p for p in plants if not crop(p['id'])]; objs=[e for e in objs if not crop(e['id'])]
 print(c); print(len(objs),'objects',len(plants),'plants')
 pickle.dump(dict(P,el=el,plants=plants),open('prop17.pkl','wb'),4); pickle.dump(objs,open('objs_el.pkl','wb'),4)
 # surroundings without the ground pieces that the site file has itself
