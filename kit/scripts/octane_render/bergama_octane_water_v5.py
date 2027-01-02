@@ -423,10 +423,11 @@ def dense(sc, D):
     def ground(x, y):
         p, _, i, _ = T.ray_cast(Vector((x, y, 200.0)), Vector((0, 0, -1)))
         return (None, 0) if p is None else (p.z, own[i])
-    kinds = max(sum(1 for o in sc.objects if o.type == "MESH" and o.name.startswith("places_lib_btq_") and re.search("Grass|Weed|Flower", o.name) and not re.search("Grass-Cut|Phalaris|Calamagrostis|Juncus", o.name)), 1)
+    kinds = max(sum(1 for o in sc.objects if o.type == "MESH" and o.name.startswith("places_lib_btq_") and re.search("Grass|Weed|Flower", o.name) and not re.search("Phalaris|Calamagrostis|Juncus", o.name)), 1)
     for o in list(sc.objects):
-        if o.type != "MESH" or not o.name.startswith("places_lib_btq_") or not re.search("Grass|Weed|Flower", o.name) or "Grass-Cut" in o.name:
+        if o.type != "MESH" or not o.name.startswith("places_lib_btq_") or not re.search("Grass|Weed|Flower", o.name) or ("Grass-Cut" in o.name and not RECIPE["fill"]):
             continue
+        cut = "Grass-Cut" in o.name                         # short grass only fills the bare soil
         me = o.data
         p, A = points(me), {}
         for a in me.attributes:
@@ -435,7 +436,7 @@ def dense(sc, D):
         if len(A) != 2 or not len(p):
             continue
         reed, new = bool(re.search("Phalaris|Calamagrostis|Juncus", o.name)), []
-        for i in r.choice(len(p), min(int(len(p) * RECIPE["dense"] * (.5 if reed else 1)), 1500), replace=True):
+        for i in r.choice(len(p), 0 if cut else min(int(len(p) * RECIPE["dense"] * (.5 if reed else 1)), 1500), replace=True):
             w, s = r.uniform(0, 2 * math.pi), r.uniform(.30, 1.0)
             x, y = float(p[i, 0] + s * math.cos(w)), float(p[i, 1] + s * math.sin(w))
             if max(abs(x), abs(y)) > 11.75:
