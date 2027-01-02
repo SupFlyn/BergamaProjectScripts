@@ -55,7 +55,7 @@ ROOMS["begum_dining"] = dict(BEG, hall="03", cam=(20.8194, 3.8649, 1.8260, 16.66
     hangings=[(16.6, 1.3, "gsg_ArchitecturalCarpet_Deep_Earth_Orange"), (9.0, 1.3, "gsg_ArchitecturalCarpet_Linear_Patch_Green"), (6.4, 1.3, "gsg_ArchitecturalCarpet_Geometric_Patch_Beige")])      # woven pieces on the long wall, as from the building's own carpet workshop: an addition, not in Archicad
 ROOMS["begum_dining"]["plates"] = tuple(q[2] for q in ROOMS["begum_dining"]["sit"])
 # Nil's hub, version 13: the inside views Aras picked on 31 Dec ("62 63 65 66 67"); cameras of hub_v13_render_views_r5_inside_2026-12-31/cameras.json minus (24, -2), lens = 18 / tan(half the angle)
-H13 = dict(HUB, model="hub_v13", px=(3840, 2160))
+H13 = dict(HUB, model="hub_v15", px=(3840, 2160))
 ROOMS.update({
     "hub13_terrace": dict(H13, pack="hub_hall_river", hall="E22", cam=(39.2, 16.5, 5.1, 42.0, -2.0), lens=15.10, shift=-.06, things=[("hg_w20", 41.41, 11.97, 3.5, -156), ("hg_m19", 42.40, 10.00, 3.5, 24), ("hg_w19", 41.58, 9.63, 3.5, 24), ("hg_w16", 40.14, 9.77, 3.5, 114), ("hg_m15", 40.46, 9.07, 3.5, 114)]),      # three at the bench table, two at the railing who look over the park
     "hub13_yoga": dict(H13, hall="E21", dress={"job_yoga_3|sweater_1_female": "gsg_CottonFabric_Navy_Blue_Jersey_Knit_Cotton_Fabric"}, cam=(58.0, 12.5, 5.5, 58.0, 5.0), lens=13.08, shift=-.09, things=[("job_yoga_1|hg_w12", 56.90, 7.91, 3.5, -90), ("job_yoga_2|hg_m12", 59.61, 7.91, 3.5, 180), ("job_yoga_3", 54.19, 7.91, 3.5, 180)]),      # a small class, each in the middle of a mat with a free mat between, towards the angled windows; hg_ only until job_yoga_ is in the kit
@@ -119,6 +119,8 @@ RULES2[:0] = [] if N6 else [("BEAM|COLUMN", "concrete|beton", "concrete"), (".*"
               ("WALL|COLUMN", "aerated|cement plaster|insulation|light gray|açık gri", "in_plaster"), ("STAIR", "beton|concrete|stone", "step"), (".*", "retaining", "concrete"), (".*", "granit", "terrace"),
               (".*", "ahşap|kereste|laminat|wood|timber", "in_timber"), (".*", "krom|çelik|nickel|stainless", "steel"), (".*", "demir|çinko|siyah|koyu|pianokeyblack|pianopedals|pianostrings|buttons|pcdesktop|pictmat", "dark"),
               (".*", "seramik|porselen|beyaz|pianokeywhite", "white"), (".*", "deri", "leather"), (".*", "kum beji|şeftali|peach|yellow", "fabric")]
+if V["model"] == "hub_v15":                                 # timber sills and posts of the south glass fronts, same pine as the windows
+    RULES2[:0] = [("SLAB|COLUMN|CEILING", "pine grained horizontal", "in_timber")]
 if V["model"] == "community_v20c":                           # its columns and beams stand in the white walls and shall not show; only the roof beams are timber
     RULES2[:0] = [("BEAM|COLUMN", "concrete|beton|açık gri", "in_plaster")]
 LAB = [("tabac|amber", "lab_amber", "4A2410", .08, 0), ("bergama ground", "lab_soil", "8A6A48", .95, 0), ("earth - brown|soil brown", "lab_earth", "4F3B2C", .95, 0), ("ochre", "lab_sand", "B8935A", .95, 0), ("golden beige|sand beige|oak light|n6 b(read|ook)", "lab_paper", "C2A274", .9, 0), ("pale blue", "lab_water", "A9C3CC", .06, 0),
