@@ -203,7 +203,7 @@ own = []                                                     # railings of the b
 if WHOLE and VIEWS[KEY]["model"]:
     from scipy.spatial import cKDTree
     f_ = {"hub_v08": "hub_v08_export_3d/hub_v08.glb", "hub_v13": "building_context_2026-12-27/hub_v13/export_3d/hub_v13.glb", "hub_v15": "building_context_2026-12-27/hub_v15/export_3d/hub_v15.glb", "community_v15": "archicad_rebuild_2026-12-25/community/export_3d/community_v15.glb",
-          "N6_v30": "building_context_2026-12-27/n6_v30/export_3d/N6_v30.glb", "N6_v33": next((q for q in ("building_context_2026-12-27/n6_v%d/export_3d/N6_v%d.glb" % (n, n) for n in (33, 32)) if os.path.isfile(P + q)), ""), "community_v20_outside": "building_context_2026-12-27/begum_v20/export_3d_v20c/community_v20_building.glb", "community_v14_outside": "building_context_2026-12-27/begum_v14_wide/export_3d/community_v14_outside.glb"}[VIEWS[KEY]["model"]]
+          "N6_v30": "building_context_2026-12-27/n6_v30/export_3d/N6_v30.glb", "N6_v33": next((q for q in ("building_context_2026-12-27/n6_v%d/export_3d/N6_v%d.glb" % (n, n) for n in (33, 32)) if os.path.isfile(P + q)), ""), "community_v20_outside": "building_context_2026-12-27/begum_v20/export_3d_v20d/community_v20_building.glb", "community_v14_outside": "building_context_2026-12-27/begum_v14_wide/export_3d/community_v14_outside.glb"}[VIEWS[KEY]["model"]]
     own = [v for name, v, w in glb(P + f_) if name.startswith("RAILING")]
     own = cKDTree(np.concatenate(own)) if own else []
 G34 = F + "rebuild_guide_2026-12-25/site34/"
@@ -216,6 +216,8 @@ if WHOLE and "34" in SITE:                                   # the beds beside N
             add(i["material"], v, [(list(range(m)), []), (list(range(m, 2 * m))[::-1], [])] + [([(k + 1) % m, k, k + m, (k + 1) % m + m], []) for k in range(m)], "seat_"); n["beds"] += 1
 RAILS = []
 for e in pickle.load(lzma.open(F + (SITE if WHOLE else "site_ground_up27/geo_site_ground_up27.pkl.xz")))["el"]:
+    if e["type"] == "Stair" and not e["mat"]:                # the export of site 34 names no material for its 21 stairs: the steps were missing in the hub views (2 Jan); in site 28 all were this stone
+        e["mat"] = "Bergama stepped terrace stone"; n["stairs without a material name"] += 1
     if WHOLE and e["type"] == "Railing" and "hidden" not in e["layer"]:      # glass railings on the river walls, left out until 31 Dec; the export names no material, only a surface number
         for b in e["bodies"]:
             v = world([(q["x"], q["y"], q["z"]) for q in b["vertices"]]) if b["vertices"] else None
@@ -311,7 +313,7 @@ if WHOLE and not CTX:                                        # open places: the 
             v = np.vstack([a + o, a - o, a + o - (0, 0, .1), a - o - (0, 0, .1)]); i = np.arange(m - 1)[:, None]
             t = np.vstack([i + w for w in ((0, m, m + 1), (0, m + 1, 1), (2 * m, 0, 1), (2 * m, 1, 2 * m + 1), (m, 3 * m, 3 * m + 1), (m, 3 * m + 1, m + 1))] + [[(0, 2 * m, 3 * m), (0, 3 * m, m), (m - 1, 4 * m - 1, 3 * m - 1), (m - 1, 2 * m - 1, 4 * m - 1)]])
             V["drain"].append(v); T["drain"].append(t + NV["drain"]); NV["drain"] += len(v); n["drain channels"] += 1
-    for k, P_ in json.load(open(P + "archicad_rebuild_2026-12-25/canopies/build_input_v10/support_pieces.json")).items():
+    for k, P_ in json.load(open(P + "archicad_rebuild_2026-12-25/canopies/build_input_v11/support_pieces.json")).items():
         for q in P_:
             if q["k"] == "plate":                            # upright plate: outline on both sides, moved half the thickness out
                 a = world(np.array(q["pts"]) - (30300, 31800, 0)); m = len(a)
