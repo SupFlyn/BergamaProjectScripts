@@ -2,6 +2,7 @@
 """bergama_sheet_drawings_v1.py (2 Jan 2027): turns the plans and elevations that Archicad published (vector PDF, 1:200, one PDF per drawing, positions.json
 beside them) into drawings for the A0 sheets: pens and fills of kit/Data/element_pens_v7.json, cropped round the building, with room names,
 entrances, section marks, viewpoints, dimensions, material names, levels, title, scale bar and north arrow. Nothing is moved or scaled.
+"as_is": true in a drawing = the Archicad plan stays as it is (its own colours, texts, axes, dimensions, levels); only the crop and the notes are added.
   python bergama_sheet_drawings_v1.py kit/Data/sheet_drawings_n6.json --in DIR --out DIR [--only plan_0,east]
 Works when the last line says RESULT ok. Needs PyMuPDF, numpy, scipy."""
 import json, math, os, re, sys
@@ -20,6 +21,7 @@ J = json.load(open(sys.argv[1], encoding="utf-8")); SRC, OUT = arg("--in"), arg(
 POS = json.load(open(os.path.join(SRC, "positions.json"), encoding="utf-8")); POS = POS.get("files") or POS["drawings"]
 val = lambda e, a: e["model"][a] if "model" in e else e["model_m"][a] if "model_m" in e else e["height"] if a == "z" else e[J["coord"] % a]
 PENS = J.get("pens_ready")                                                              # the Archicad file already has the pens of the sheets
+_fill = N.fill; N.fill = lambda k: rgb(k) if re.fullmatch("[0-9A-F]{6}", k) else _fill(k)
 TONE = {k: N.fill(v) for k, v in J["tones"].items()}                                  # fill of the zones in the Archicad file -> room tone of the sheet
 MID, SOFT = rgb("7B7C79"), rgb("B4B4B4")
 hx = lambda c: "%02X%02X%02X" % tuple(round(v * 255) for v in c)
@@ -282,11 +284,11 @@ def main():
         jobs = ([(K["trees"], "Trees", None)] if K.get("trees") else []) + [(K["file"], None, "Trees" if K["kind"] != "plan" and not PENS else None)]
         for f, only, skip in jobs:
             s = open_(os.path.join(SRC, f)); names = {x: v["name"] for x, v in s.get_ocgs().items()}; h = s[0].rect.height
-            st = recolour(s, plan if K["kind"] == "plan" else elevation, box, names, only, skip)
+            st = {} if K.get("as_is") else recolour(s, plan if K["kind"] == "plan" else elevation, box, names, only, skip)
             page.show_pdf_page(fitz.Rect(0, 0, W * MM, H0 * MM), s, 0, clip=fitz.Rect(X[0] * MM, h - Y[1] * MM, X[1] * MM, h - Y[0] * MM))
         on = lambda x, y: (ox + kx * x - X[0], Y[1] - oy - ky * y)
         if K["kind"] != "plan" and st.get("top"): zt = (st["top"] - oy) / ky; K.setdefault("levels", []).append([zt, "+%.2f" % zt]); print("highest roof edge %+.2f m" % zt)
-        if K.get("texts"): R, hp = rooms(key, K, on); K["at"] = {n: (ox + kx * v[0], hp - oy - ky * v[1]) for n, v in K.get("at", {}).items()}; place_rooms(p, page, [r for r in R if X[0] < r[2] < X[1]], lambda x, y: (x - X[0], y - (hp - Y[1])), K, zones(os.path.join(SRC, K["file"])))
+        if K.get("texts") and not K.get("as_is"): R, hp = rooms(key, K, on); K["at"] = {n: (ox + kx * v[0], hp - oy - ky * v[1]) for n, v in K.get("at", {}).items()}; place_rooms(p, page, [r for r in R if X[0] < r[2] < X[1]], lambda x, y: (x - X[0], y - (hp - Y[1])), K, zones(os.path.join(SRC, K["file"])))
         N.notes(p, K.get("notes", {}), on)
         for z, t in K.get("levels", []):
             x, y = 2, on(0, z)[1] if ax[0] == "x" else Y[1] - oy - ky * z

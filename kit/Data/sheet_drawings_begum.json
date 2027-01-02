@@ -1,5 +1,5 @@
 {
- "what": "Begüm's community building, version 19 of 2 Jan 2027, metres of the Archicad file (54, -77 more than the export); drawings of building_context_2026-12-27/begum_v19/drawings_1-200",
+ "what": "Begüm's community building, version 20 of 2 Jan 2027, metres of the Archicad file (54, -77 more than the export); drawings of building_context_2026-12-27/begum_v20/drawings_1-200",
  "pens_ready": true,
  "layers": {
   "2D Çizim - Genel": "Plan - 2D",
@@ -34,13 +34,13 @@
     "x",
     1
    ],
-   "file": "Begum_v19_ground_floor_plan_1-200.pdf",
-   "texts": "Begum_v19_ground_floor_plan_1-200.pdf",
+   "file": "Begum_v20_ground_floor_1-200.pdf",
+   "texts": "Begum_v20_ground_floor_1-200.pdf",
    "crop": [
     45,
-    -82,
+    -83.2,
     148,
-    -37.5
+    -38.7
    ],
    "title": "Ground floor",
    "level": "±0.00",
@@ -51,11 +51,11 @@
      [
       "2",
       [
-       118.3,
-       -56.760000000000005
+       116.0,
+       -57.8
       ],
       [
-       100.97999999999999,
+       100.98,
        -64.61
       ]
      ],
@@ -68,78 +68,6 @@
       [
        70.66,
        -70.45
-      ]
-     ]
-    ],
-    "entrances": [
-     [
-      [
-       74.6,
-       -62.6
-      ],
-      [
-       -1,
-       0
-      ]
-     ],
-     [
-      [
-       81.1,
-       -49.6
-      ],
-      [
-       1,
-       0
-      ]
-     ],
-     [
-      [
-       102.2,
-       -55.4
-      ],
-      [
-       0,
-       1
-      ]
-     ],
-     [
-      [
-       65.5,
-       -73.5
-      ],
-      [
-       0,
-       1
-      ]
-     ],
-     [
-      [
-       121.2,
-       -56.4
-      ],
-      [
-       1,
-       0
-      ]
-     ],
-     [
-      [
-       115.4,
-       -64.1
-      ],
-      [
-       0,
-       -1
-      ]
-     ],
-     [
-      [
-       121.4,
-       -73.5
-      ],
-      [
-       0,
-       1
       ]
      ]
     ],
@@ -158,8 +86,8 @@
      [
       "Stream",
       [
-       92,
-       -79.0
+       90,
+       -80.9
       ],
       [
        0,
@@ -174,36 +102,29 @@
        95.5,
        -61.5
       ]
-     ],
-     [
-      "Drying courtyard",
-      [
-       90.9,
-       -51.1
-      ]
      ]
     ],
     "key": {
      "mm": [
       128,
-      233
+      232.5
      ],
      "rows": [
       [
-       "room_public",
+       "DED9D2",
        "Open to all"
       ],
       [
-       "room_lab",
-       "Workshops, hall, exhibition"
+       "D0BFBF",
+       "Active"
       ],
       [
-       "room_service",
+       "CCCAC4",
        "Service"
       ],
       [
-       "room_circ",
-       "Halls, corridors"
+       "FFFFFF",
+       "Corridors"
       ]
      ]
     },
@@ -211,11 +132,11 @@
      [
       "A",
       [
-       48.5,
+       50.6,
        -59.7
       ],
       [
-       144.5,
+       142.2,
        -58.4
       ],
       [
@@ -257,54 +178,16 @@
       "B",
       [
        125,
-       -41.8
+       -44.3
       ],
       [
        125,
-       -75.8
+       -76.2
       ],
       [
        -1,
        0
       ]
-     ]
-    ],
-    "chains": [
-     [
-      [
-       51.15,
-       74.38,
-       81.43,
-       117.72,
-       121.49,
-       141.76999999999998
-      ],
-      -40.8,
-      "x"
-     ],
-     [
-      [
-       51.15,
-       141.76999999999998
-      ],
-      -39.0,
-      "x"
-     ],
-     [
-      [
-       -73.2,
-       -54.6
-      ],
-      47.8,
-      "y"
-     ],
-     [
-      [
-       -60.989999999999995,
-       -44.55
-      ],
-      145.5,
-      "y"
      ]
     ]
    },
@@ -323,7 +206,8 @@
     "exhibition": "Exhibition",
     "educational kitchen": "Educational kitchen"
    },
-   "at": {}
+   "at": {},
+   "as_is": true
   },
   "plan_1": {
    "kind": "plan",
@@ -331,13 +215,13 @@
     "x",
     1
    ],
-   "file": "Begum_v19_first_floor_plan_1-200.pdf",
-   "texts": "Begum_v19_first_floor_plan_1-200.pdf",
+   "file": "Begum_v20_first_floor_1-200.pdf",
+   "texts": "Begum_v20_first_floor_1-200.pdf",
    "crop": [
     45,
-    -82,
+    -83.2,
     148,
-    -37.5
+    -38.7
    ],
    "title": "First floor",
    "level": "+3.00",
@@ -359,55 +243,48 @@
     ],
     "words": [
      [
-      "Canopy deck",
-      [
-       89,
-       -63.6
-      ]
-     ],
-     [
       "Void",
       [
        65.5,
-       -66.7
+       -68.8
       ]
      ],
      [
       "Void",
       [
        90.9,
-       -50
+       -46.4
       ]
      ],
      [
       "Exhibition",
       [
        83.9,
-       -53.8
+       -54.0
       ]
      ]
     ],
     "key": {
      "mm": [
       128,
-      233
+      232.5
      ],
      "rows": [
       [
-       "room_public",
+       "DED9D2",
        "Open to all"
       ],
       [
-       "room_lab",
-       "Workshops, hall, exhibition"
+       "D0BFBF",
+       "Active"
       ],
       [
-       "room_service",
+       "CCCAC4",
        "Service"
       ],
       [
-       "room_circ",
-       "Halls, corridors"
+       "FFFFFF",
+       "Corridors"
       ]
      ]
     },
@@ -415,11 +292,11 @@
      [
       "A",
       [
-       48.5,
+       50.6,
        -59.7
       ],
       [
-       144.5,
+       142.2,
        -58.4
       ],
       [
@@ -461,11 +338,11 @@
       "B",
       [
        125,
-       -41.8
+       -44.3
       ],
       [
        125,
-       -75.8
+       -76.2
       ],
       [
        -1,
@@ -473,42 +350,17 @@
       ]
      ]
     ],
-    "chains": [
+    "names": [
      [
+      "Canopy deck",
       [
-       51.15,
-       74.38,
-       81.43,
-       117.72,
-       121.49,
-       141.76999999999998
+       88,
+       -76.6
       ],
-      -40.8,
-      "x"
-     ],
-     [
       [
-       51.15,
-       141.76999999999998
-      ],
-      -39.0,
-      "x"
-     ],
-     [
-      [
-       -73.2,
-       -54.6
-      ],
-      47.8,
-      "y"
-     ],
-     [
-      [
-       -60.989999999999995,
-       -44.55
-      ],
-      145.5,
-      "y"
+       88,
+       -72.2
+      ]
      ]
     ]
    },
@@ -527,7 +379,8 @@
     "exhibition": "Exhibition",
     "educational kitchen": "Educational kitchen"
    },
-   "at": {}
+   "at": {},
+   "as_is": true
   },
   "south": {
    "kind": "elevation",
