@@ -99,7 +99,7 @@ def exploded(key, K, D, model, out, px):
     Z, M = zones(K, D)
     gap = lambda g: g.buffer(-0.12, join_style=2)
     plate = lambda f: unary_union([Polygon(d["rings"][0], d["rings"][1:]) for d in D["decks"] if d["floor"] == f])
-    L = [[(P, rgb("E9D9C2") if "ROOF" in c else rgb("E1E1DE"), False, "furniture" if c == "CANOPY" else "proposed") for P, c, k, loose, lo, hi, _f in todo if c in ("ROOF", "CANOPY") and (key != "hub" or hi > lev[1] + .6)],
+    L = [[(P, rgb("E9D9C2") if "ROOF" in c else rgb("E1E1DE"), False, "furniture" if c == "CANOPY" else "proposed") for P, c, k, loose, lo, hi, _f in todo if c in ("ROOF", "CANOPY") and (key != "hub" or hi > lev[1] + .6) and (key != "begum" or c == "ROOF" or hi > lev[1] + 3)],        # Begüm: without the drain pipes under the deck canopy
          [(P, rgb("D9BE99") if k == "timber" else rgb("DCDAD6"), False, "furniture") for P, c, k, loose, lo, hi, _f in todo if c in ("COLUMN", "BEAM")]]
     ramp = []
     F = []

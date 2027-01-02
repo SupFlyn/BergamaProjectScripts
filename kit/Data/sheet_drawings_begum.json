@@ -1,0 +1,721 @@
+{
+ "what": "Begüm's community building, version 19 of 2 Jan 2027, metres of the Archicad file (54, -77 more than the export); drawings of building_context_2026-12-27/begum_v19/drawings_1-200",
+ "pens_ready": true,
+ "layers": {
+  "2D Çizim - Genel": "Plan - 2D",
+  "Ek Açıklama - Etiket": "Annotation - Label",
+  "Kabuk - Çatı": "Shell - Roof",
+  "Model Birimi - Mahal": "Model Unit - Zone",
+  "Yapısal - Kolonlar (eksik katman)": "Structural - Columns",
+  "Yapısal - Merdiven & Korkuluk": "Structural - Stair & Railing",
+  "Yapısal - Taşıyıcı": "Structural - Bearing",
+  "İç - Merdiven & Korkuluk": "Interior - Stair & Railing",
+  "İç - Mobilya": "Interior - Furniture"
+ },
+ "tones": {
+  "CCCAC4": "room_service",
+  "FFFFFF": "room_circ",
+  "DED9D2": "room_public",
+  "BAC5BF": "room_lab",
+  "D0BFBF": "room_lab"
+ },
+ "wall_fill": [],
+ "hatch": [],
+ "swap": {
+  "Site:C1C7BB": "D4DCC9",
+  "Site:F0F0F0": "DEDCD7",
+  "*:D5D9DE": "C4C9C6",
+  "*:E9DECF": "F8EBD1"
+ },
+ "drawings": {
+  "plan_0": {
+   "kind": "plan",
+   "axis": [
+    "x",
+    1
+   ],
+   "file": "Begum_v19_ground_floor_plan_1-200.pdf",
+   "texts": "Begum_v19_ground_floor_plan_1-200.pdf",
+   "crop": [
+    45,
+    -82,
+    148,
+    -37.5
+   ],
+   "title": "Ground floor",
+   "level": "±0.00",
+   "north": -38.4,
+   "out": "ground_floor_1_200.pdf",
+   "notes": {
+    "views": [
+     [
+      "2",
+      [
+       118.3,
+       -56.760000000000005
+      ],
+      [
+       100.97999999999999,
+       -64.61
+      ]
+     ],
+     [
+      "4",
+      [
+       74.82,
+       -73.14
+      ],
+      [
+       70.66,
+       -70.45
+      ]
+     ]
+    ],
+    "entrances": [
+     [
+      [
+       74.6,
+       -62.6
+      ],
+      [
+       -1,
+       0
+      ]
+     ],
+     [
+      [
+       81.1,
+       -49.6
+      ],
+      [
+       1,
+       0
+      ]
+     ],
+     [
+      [
+       102.2,
+       -55.4
+      ],
+      [
+       0,
+       1
+      ]
+     ],
+     [
+      [
+       65.5,
+       -73.5
+      ],
+      [
+       0,
+       1
+      ]
+     ],
+     [
+      [
+       121.2,
+       -56.4
+      ],
+      [
+       1,
+       0
+      ]
+     ],
+     [
+      [
+       115.4,
+       -64.1
+      ],
+      [
+       0,
+       -1
+      ]
+     ],
+     [
+      [
+       121.4,
+       -73.5
+      ],
+      [
+       0,
+       1
+      ]
+     ]
+    ],
+    "ways": [
+     [
+      "Street",
+      [
+       75.5,
+       -42.5
+      ],
+      [
+       0,
+       1
+      ]
+     ],
+     [
+      "Stream",
+      [
+       92,
+       -79.0
+      ],
+      [
+       0,
+       -1
+      ]
+     ]
+    ],
+    "words": [
+     [
+      "Shared court",
+      [
+       95.5,
+       -61.5
+      ]
+     ],
+     [
+      "Drying courtyard",
+      [
+       90.9,
+       -51.1
+      ]
+     ]
+    ],
+    "key": {
+     "mm": [
+      128,
+      233
+     ],
+     "rows": [
+      [
+       "room_public",
+       "Open to all"
+      ],
+      [
+       "room_lab",
+       "Workshops, hall, exhibition"
+      ],
+      [
+       "room_service",
+       "Service"
+      ],
+      [
+       "room_circ",
+       "Halls, corridors"
+      ]
+     ]
+    },
+    "cuts": [
+     [
+      "A",
+      [
+       48.5,
+       -59.7
+      ],
+      [
+       144.5,
+       -58.4
+      ],
+      [
+       0,
+       -1
+      ],
+      [
+       [
+        [
+         113.5,
+         -59.7
+        ],
+        [
+         117,
+         -59.7
+        ],
+        [
+         117,
+         -59.2
+        ]
+       ],
+       [
+        [
+         120.5,
+         -58.4
+        ],
+        [
+         117,
+         -58.4
+        ],
+        [
+         117,
+         -58.9
+        ]
+       ]
+      ]
+     ],
+     [
+      "B",
+      [
+       125,
+       -41.8
+      ],
+      [
+       125,
+       -75.8
+      ],
+      [
+       -1,
+       0
+      ]
+     ]
+    ],
+    "chains": [
+     [
+      [
+       51.15,
+       74.38,
+       81.43,
+       117.72,
+       121.49,
+       141.76999999999998
+      ],
+      -40.8,
+      "x"
+     ],
+     [
+      [
+       51.15,
+       141.76999999999998
+      ],
+      -39.0,
+      "x"
+     ],
+     [
+      [
+       -73.2,
+       -54.6
+      ],
+      47.8,
+      "y"
+     ],
+     [
+      [
+       -60.989999999999995,
+       -44.55
+      ],
+      145.5,
+      "y"
+     ]
+    ]
+   },
+   "names": {
+    "storage": "Storage",
+    "wc": "WC",
+    "restaurant": "Restaurant",
+    "restaurant kitchen": "Restaurant kitchen",
+    "cafe": "Café",
+    "lounge": "Lounge",
+    "conference hall": "Conference hall",
+    "parchment production": "Parchment production",
+    "parchment workshop": "Parchment workshop",
+    "carpet production": "Carpet production",
+    "carpet workshop": "Carpet workshop",
+    "exhibition": "Exhibition",
+    "educational kitchen": "Educational kitchen"
+   },
+   "at": {}
+  },
+  "plan_1": {
+   "kind": "plan",
+   "axis": [
+    "x",
+    1
+   ],
+   "file": "Begum_v19_first_floor_plan_1-200.pdf",
+   "texts": "Begum_v19_first_floor_plan_1-200.pdf",
+   "crop": [
+    45,
+    -82,
+    148,
+    -37.5
+   ],
+   "title": "First floor",
+   "level": "+3.00",
+   "north": -38.4,
+   "out": "first_floor_1_200.pdf",
+   "notes": {
+    "views": [
+     [
+      "3",
+      [
+       75.87,
+       -77.47
+      ],
+      [
+       82.73,
+       -58.69
+      ]
+     ]
+    ],
+    "words": [
+     [
+      "Canopy deck",
+      [
+       89,
+       -63.6
+      ]
+     ],
+     [
+      "Void",
+      [
+       65.5,
+       -66.7
+      ]
+     ],
+     [
+      "Void",
+      [
+       90.9,
+       -50
+      ]
+     ],
+     [
+      "Exhibition",
+      [
+       83.9,
+       -53.8
+      ]
+     ]
+    ],
+    "key": {
+     "mm": [
+      128,
+      233
+     ],
+     "rows": [
+      [
+       "room_public",
+       "Open to all"
+      ],
+      [
+       "room_lab",
+       "Workshops, hall, exhibition"
+      ],
+      [
+       "room_service",
+       "Service"
+      ],
+      [
+       "room_circ",
+       "Halls, corridors"
+      ]
+     ]
+    },
+    "cuts": [
+     [
+      "A",
+      [
+       48.5,
+       -59.7
+      ],
+      [
+       144.5,
+       -58.4
+      ],
+      [
+       0,
+       -1
+      ],
+      [
+       [
+        [
+         113.5,
+         -59.7
+        ],
+        [
+         117,
+         -59.7
+        ],
+        [
+         117,
+         -59.2
+        ]
+       ],
+       [
+        [
+         120.5,
+         -58.4
+        ],
+        [
+         117,
+         -58.4
+        ],
+        [
+         117,
+         -58.9
+        ]
+       ]
+      ]
+     ],
+     [
+      "B",
+      [
+       125,
+       -41.8
+      ],
+      [
+       125,
+       -75.8
+      ],
+      [
+       -1,
+       0
+      ]
+     ]
+    ],
+    "chains": [
+     [
+      [
+       51.15,
+       74.38,
+       81.43,
+       117.72,
+       121.49,
+       141.76999999999998
+      ],
+      -40.8,
+      "x"
+     ],
+     [
+      [
+       51.15,
+       141.76999999999998
+      ],
+      -39.0,
+      "x"
+     ],
+     [
+      [
+       -73.2,
+       -54.6
+      ],
+      47.8,
+      "y"
+     ],
+     [
+      [
+       -60.989999999999995,
+       -44.55
+      ],
+      145.5,
+      "y"
+     ]
+    ]
+   },
+   "names": {
+    "storage": "Storage",
+    "wc": "WC",
+    "restaurant": "Restaurant",
+    "restaurant kitchen": "Restaurant kitchen",
+    "cafe": "Café",
+    "lounge": "Lounge",
+    "conference hall": "Conference hall",
+    "parchment production": "Parchment production",
+    "parchment workshop": "Parchment workshop",
+    "carpet production": "Carpet production",
+    "carpet workshop": "Carpet workshop",
+    "exhibition": "Exhibition",
+    "educational kitchen": "Educational kitchen"
+   },
+   "at": {}
+  },
+  "south": {
+   "kind": "elevation",
+   "axis": [
+    "x",
+    1
+   ],
+   "file": "Begum_v19_elevation_south_1-200.pdf",
+   "crop": [
+    42,
+    -4.5,
+    148,
+    13.5
+   ],
+   "title": "South elevation",
+   "out": "south_elevation_1_200.pdf",
+   "levels": [
+    [
+     0,
+     "±0.00"
+    ],
+    [
+     3,
+     "+3.00"
+    ]
+   ],
+   "notes": {
+    "names": [
+     [
+      "Plaster",
+      [
+       56.5,
+       11.6
+      ],
+      [
+       56.5,
+       7
+      ]
+     ],
+     [
+      "Timber roof",
+      [
+       66,
+       11.6
+      ],
+      [
+       66,
+       6.85
+      ]
+     ],
+     [
+      "Glass",
+      [
+       69.3,
+       11.6
+      ],
+      [
+       69.3,
+       5.2
+      ]
+     ],
+     [
+      "Steel and timber canopy",
+      [
+       91,
+       11.6
+      ],
+      [
+       91,
+       7.3
+      ]
+     ],
+     [
+      "Timber V posts",
+      [
+       56.38,
+       -2.2
+      ],
+      [
+       56.38,
+       1.6
+      ]
+     ],
+     [
+      "Glass railing",
+      [
+       86,
+       -2.2
+      ],
+      [
+       86,
+       3.6
+      ]
+     ],
+     [
+      "Folding doors",
+      [
+       120,
+       -2.2
+      ],
+      [
+       120,
+       1.0
+      ]
+     ]
+    ]
+   }
+  },
+  "north": {
+   "kind": "elevation",
+   "axis": [
+    "x",
+    -1
+   ],
+   "file": "Begum_v19_elevation_north_1-200.pdf",
+   "crop": [
+    153,
+    -4.5,
+    45,
+    13.5
+   ],
+   "title": "North elevation",
+   "out": "north_elevation_1_200.pdf",
+   "levels": [
+    [
+     0,
+     "±0.00"
+    ],
+    [
+     3,
+     "+3.00"
+    ]
+   ],
+   "notes": {}
+  },
+  "east": {
+   "kind": "elevation",
+   "axis": [
+    "y",
+    1
+   ],
+   "file": "Begum_v19_elevation_east_1-200.pdf",
+   "crop": [
+    -87,
+    -4.5,
+    -37.5,
+    13.5
+   ],
+   "title": "East elevation",
+   "out": "east_elevation_1_200.pdf",
+   "levels": [
+    [
+     0,
+     "±0.00"
+    ],
+    [
+     3,
+     "+3.00"
+    ]
+   ],
+   "notes": {}
+  },
+  "west": {
+   "kind": "elevation",
+   "axis": [
+    "y",
+    -1
+   ],
+   "file": "Begum_v19_elevation_west_1-200.pdf",
+   "crop": [
+    -33,
+    -4.5,
+    -82,
+    13.5
+   ],
+   "title": "West elevation",
+   "out": "west_elevation_1_200.pdf",
+   "levels": [
+    [
+     0,
+     "±0.00"
+    ],
+    [
+     3,
+     "+3.00"
+    ]
+   ],
+   "notes": {}
+  }
+ }
+}

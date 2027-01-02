@@ -18,7 +18,7 @@ MM, T, FLAGS = N.MM, N.T, N.FLAGS
 arg, rgb, INK, GREY = N.arg, N.rgb, N.INK, N.GREY
 J = json.load(open(sys.argv[1], encoding="utf-8")); SRC, OUT = arg("--in"), arg("--out"); os.makedirs(OUT, exist_ok=True)
 POS = json.load(open(os.path.join(SRC, "positions.json"), encoding="utf-8")); POS = POS.get("files") or POS["drawings"]
-val = lambda e, a: e["model"][a] if "model" in e else e["height"] if a == "z" else e[J["coord"] % a]
+val = lambda e, a: e["model"][a] if "model" in e else e["model_m"][a] if "model_m" in e else e["height"] if a == "z" else e[J["coord"] % a]
 PENS = J.get("pens_ready")                                                              # the Archicad file already has the pens of the sheets
 TONE = {k: N.fill(v) for k, v in J["tones"].items()}                                  # fill of the zones in the Archicad file -> room tone of the sheet
 MID, SOFT = rgb("7B7C79"), rgb("B4B4B4")
@@ -77,6 +77,14 @@ def elevation(lay, line, c, w):
 
 
 num = re.compile(rb"^-?[\d.]+(?: -?[\d.]+)* (m|l|c|re)$")
+
+
+def open_(f):
+    """the PDF with English layer names: "layers" of the json translates the names of an Archicad file with Turkish layers"""
+    d = fitz.open(f)
+    for x, v in d.get_ocgs().items():
+        if v["name"] in J.get("layers", {}): d.xref_set_key(x, "Name", fitz.get_pdf_str(J["layers"][v["name"]]))
+    return d if not J.get("layers") else fitz.open("pdf", d.tobytes())
 
 
 def recolour(doc, style, box, names, only=None, skip=None):
@@ -150,7 +158,7 @@ def recolour(doc, style, box, names, only=None, skip=None):
 def zones(f):
     """outline of every zone fill, page mm from the upper left corner"""
     Z = []
-    for g in fitz.open(f)[0].get_drawings():
+    for g in open_(f)[0].get_drawings():
         if "Zone" not in (g.get("layer") or "") or g["fill"] is None: continue
         P, ring = None, []
         def close():
@@ -175,11 +183,11 @@ def rooms(key, K, at):
     for b in d[0].get_text("dict")["blocks"]:
         for l in b.get("lines", []):
             t = "".join(s["text"] for s in l["spans"]).strip(); bb = l["bbox"]
-            if l["spans"][0]["size"] > 5 and t: L.append((t, bb[0] / MM, (bb[1] + bb[3]) / 2 / MM) if abs(l["dir"][1]) < .5 else (t, -bb[3] / MM + 1e4, (bb[0] + bb[2]) / 2 / MM + 1e4))     # turned stamps: along and across the line
-    for i, (t, x, y) in enumerate(L):
+            if l["spans"][0]["size"] > 5 and t: L.append((t, bb[0] / MM, (bb[1] + bb[3]) / 2 / MM, (bb[0] + bb[2]) / 2 / MM) if abs(l["dir"][1]) < .5 else (t, -bb[3] / MM + 1e4, (bb[0] + bb[2]) / 2 / MM + 1e4, -(bb[1] + bb[3]) / 2 / MM + 1e4))     # turned stamps: along and across the line
+    for i, (t, x, y, mid) in enumerate(L):
         m = re.match(r"([\d.,]+) m.$", t)
         if m and not t.endswith(" m"):
-            a = float(m[1]); up = [o for o in L if y - 9 < o[2] < y - 1 and abs(o[1] - x) < 4 and not re.match(r"[\d.,/ -]+( m.?)?$", o[0])]
+            a = float(m[1]); up = [o for o in L if y - 9 < o[2] < y - 1 and (abs(o[1] - x) < 4 or abs(o[3] - mid) < 2) and not re.match(r"[\d.,/ -]+( m.?)?$", o[0])]
             n = min(up, key=lambda o: o[2])[0] if up else "?"
             R.append((n, a, x, y) if x < 5e3 else (n, a, y - 1e4, 1e4 - x))
     return R, d[0].rect.height / MM
@@ -273,7 +281,7 @@ def main():
         W, H0 = X[1] - X[0], Y[1] - Y[0]; H = H0 + 15; doc = fitz.open(); page = doc.new_page(width=W * MM, height=H * MM); p = N.Paper(page)
         jobs = ([(K["trees"], "Trees", None)] if K.get("trees") else []) + [(K["file"], None, "Trees" if K["kind"] != "plan" and not PENS else None)]
         for f, only, skip in jobs:
-            s = fitz.open(os.path.join(SRC, f)); names = {x: v["name"] for x, v in s.get_ocgs().items()}; h = s[0].rect.height
+            s = open_(os.path.join(SRC, f)); names = {x: v["name"] for x, v in s.get_ocgs().items()}; h = s[0].rect.height
             st = recolour(s, plan if K["kind"] == "plan" else elevation, box, names, only, skip)
             page.show_pdf_page(fitz.Rect(0, 0, W * MM, H0 * MM), s, 0, clip=fitz.Rect(X[0] * MM, h - Y[1] * MM, X[1] * MM, h - Y[0] * MM))
         on = lambda x, y: (ox + kx * x - X[0], Y[1] - oy - ky * y)
