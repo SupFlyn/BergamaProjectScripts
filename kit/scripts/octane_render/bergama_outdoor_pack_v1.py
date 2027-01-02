@@ -141,7 +141,7 @@ J = json.load(open(CTX)) if CTX else {"covers": [], "plates": [], "wall_morphs":
 if WHOLE:
     J = {"covers": [], "plates": [], "wall_morphs": [i for i in J["wall_morphs"] if re.match("CLT|Steel|Glass|Concrete - Structural", i["material"])]}
     WIN = (1e6, 1e6, 1e6 + 1, 1e6 + 1)
-DEEP, LONG, WIDE, GAP = .03, .30, .15, .008
+DEEP, LONG, WIDE = .03, .30, .15
 quay, flat = [], []                                                    # paving of the frame: (outline, corner points, triangles)
 for i in J["covers"]:
     v, t = lay_flat(i)
@@ -309,16 +309,6 @@ if WHOLE and not CTX:                                        # open places: the 
             bar(a, .10, .20, "Steel")
         for a in c_["slats"]:
             bar(a, .05, .15, "CLT")
-
-        for q in c_["drain_runs"]:                           # drain channel in the paving: one smooth piece, 10 cm wide (Aras 31 Dec: "smooth it out as a single piece")
-            a = world(np.array(q) - (30300, 31800, 0))
-            if np.hypot(*(a[:, :2] - MID).T).min() > NEAR:
-                continue
-            f = np.diff(a[:, :2], axis=0); f /= np.hypot(*f.T)[:, None]; f = np.vstack([f[:1], f[:-1] + f[1:], f[-1:]]); f /= np.hypot(*f.T)[:, None]
-            o = np.c_[-f[:, 1], f[:, 0], 0 * f[:, 0]] * .05; m = len(a)
-            v = np.vstack([a + o, a - o, a + o - (0, 0, .1), a - o - (0, 0, .1)]); i = np.arange(m - 1)[:, None]
-            t = np.vstack([i + w for w in ((0, m, m + 1), (0, m + 1, 1), (2 * m, 0, 1), (2 * m, 1, 2 * m + 1), (m, 3 * m, 3 * m + 1), (m, 3 * m + 1, m + 1))] + [[(0, 2 * m, 3 * m), (0, 3 * m, m), (m - 1, 4 * m - 1, 3 * m - 1), (m - 1, 2 * m - 1, 4 * m - 1)]])
-            V["drain"].append(v); T["drain"].append(t + NV["drain"]); NV["drain"] += len(v); n["drain channels"] += 1
     for k, P_ in json.load(open(P + "archicad_rebuild_2026-12-25/canopies/build_input_v12/support_pieces.json")).items():
         for q in P_:
             if q["k"] == "plate":                            # upright plate: outline on both sides, moved half the thickness out
@@ -419,8 +409,13 @@ def blocks(tone, C_):
     n, k = C_.shape[:2]
     m = C_.mean(1, keepdims=True)
     inn = (m - C_) / np.maximum(np.linalg.norm(m - C_, axis=2, keepdims=True), 1e-6)
-    lo, up = C_ + inn * GAP * .7, C_ + inn * (GAP * .7 + .004 + .004 * R.random((n, k, 1)))
+    half_ = .008 if tone > 2 else .006                       # open joints, 16 mm between slabs, 12 mm between small pavers, filled with dark grit 10 mm below the top: the rain drops through (Aras, 2 Jan 2027: "Forget the rain channel everwhere think the material something that is permuable to water and water drops between them")
+    if k == 4 and np.allclose(np.abs(np.diff(C_, axis=1)).min(2), 0):
+        inn = np.sign(m - C_)
+    lo, up = C_ + inn * half_, C_ + inn * (half_ + .003 + .003 * R.random((n, k, 1)))
     z = level(C_)
+    V["joint"].append(np.dstack([C_ - inn * .002, z - .010]).reshape(-1, 3))
+    T["joint"].append((np.stack([np.zeros(k - 2, int), np.arange(1, k - 1), np.arange(2, k)], 1)[None] + (np.arange(n) * k)[:, None, None]).reshape(-1, 3) + NV["joint"]); NV["joint"] += n * k
     tilt = ((C_ - m) * R.uniform(-.018, .018, (n, 1, 2))).sum(2) * (.2 if tone > 2 else 1) + R.uniform(-.0035, .0025, (n, 1)) * (.5 if tone > 2 else 1)
     pts = np.concatenate([np.dstack([lo, z - DEEP - .01]), np.dstack([lo, z + tilt - .004]), np.dstack([up, z + tilt])], 1)
     a = np.arange(k); b = (a + 1) % k
