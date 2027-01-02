@@ -2,7 +2,7 @@
 """bergama_canopy_system_v5.py (2 Jan 2027): concept sheet A0-2, box "Canopy system" (395.5 x 121 mm without its title).
 One real canopy of the build lists (canopies v12, folds both ways, crossed steel and timber blades; Aras 2 Jan 2027: "update the canopy sheet according to the new changes"):
 large with the names and sizes of its parts, three steps of the rule that makes it, and three simulations with the floor pulled out below it: felt temperature (UTCI) at summer and winter noon, and rain.
-v5: reads canopy_roofs.json + support_list.json + support_pieces.json instead of exported shapes; drains = drain_runs of the list. v4 = slim canopy before the crossed blades.
+v5: reads canopy_roofs.json + support_list.json + support_pieces.json instead of exported shapes; rain drops through permeable paving, no drains (Aras 2 Jan 2027). v4 = slim canopy before the crossed blades.
 Runs without Archicad: python bergama_canopy_system_v5.py --canopies build_input_v12 --no 10 --out DIR [--only hero,steps,sum,win,rain]
 Names, figures of people and their places = kit/Data/canopy_system_v5.json (canopy metres from its middle), another file with --people.
 What the numbers rest on is written at comfort() and rainfall() and in the log. Works when it ends with "RESULT ok". Needs numpy, scipy, numba, shapely, pillow, pymupdf, mapbox_earcut, pythermalcomfort."""
@@ -178,7 +178,6 @@ class Canopy:
         s.plates = np.array([[f["x"], f["y"], f["ground"]] for f in S]) - s.org
         g = np.c_[s.plates[:, :2], np.ones(len(s.plates))]           # ground = level plane through the feet
         s.pl = np.linalg.lstsq(g, s.plates[:, 2], rcond=None)[0]
-        s.runs = [np.array(l, float) - s.org for l in c["drain_runs"]]
         h = np.array([f["beam_underside_middle"] - f["ground"] for f in S])
         log("canopy %d: %d squares (%d with a crossing), %.0f m2, %d columns, beams %.2f to %.2f m over the ground at the columns, %d panels, %d slats; feet off the drawn ground plane at most %.2f m"
             % (no, len(s.cell), sum(v == "X" for v in s.cell.values()), 9 * len(s.cell), len(S), h.min(), h.max(), sum(k in ("glass", "solid") for k, *_ in s.parts), len(c["slats"]), np.abs(g @ s.pl - s.plates[:, 2]).max()))
@@ -607,13 +606,15 @@ def page(cv, out):
             low.draw(s, ox, top, (), COL, floor=lambda xy: col(fl.at(r["map"], xy)), people=who(key))
             s.poly(posts, None, LINE, 0.13, close=False, dash="[1.2 1.2] 0")
             up.draw(s, ox, top, ALL, COL, ground=False, shadow=0.85)
-            s.text(ox, 54.0, "%.0f m\u00b3 a year, stored below paving" % r["year"], "drawing_label")
+            s.text(ox, 54.0, "%.0f m\u00b3 a year, through the paving" % r["year"], "drawing_label")
             s.text(ox + cw, 48.5, "%.0f %% stays dry" % (r["dry"] * 100), "caption", al="r")
-            low.lines(s, ox, top, [cv.ground(e[i:i + 2, :2]) for e in cv.runs for i in range(len(e) - 1)], INK, 0.5)
+            paving(cv, s, low, fl, ox, top)
             rain_lines(cv, s, r, up, low, ox, top)
             x = ox
-            for c, w in ((dry, "dry"), (tint(WET, 0.75), "rain"), (INK, "slot drain")):
+            for c, w in ((dry, "dry"), (tint(WET, 0.75), "rain"), (None, "permeable paving")):
                 s.poly([[(x, 116.4), (x + 3.4, 116.4), (x + 3.4, 119.8), (x, 119.8)]], c, LINE, 0.13)
+                if c is None:
+                    s.poly([[(x + 1.7, 116.4), (x + 1.7, 119.8)], [(x, 118.1), (x + 3.4, 118.1)]], None, JOINT, 0.25, close=False)
                 x = s.text(x + 4.8, 119.8, w, "drawing_label") + 4.0
     if "hero" in only:
         hero(cv, s, View, who("hero"), P["hero_labels"])
@@ -621,6 +622,21 @@ def page(cv, out):
     s.doc.save(os.path.join(out, "canopy_system.pdf"), garbage=4, deflate=True)
     s.pg.get_pixmap(dpi=300).save(os.path.join(out, "canopy_system_preview.png"))
     log("FLAG in the log" if any("FLAG" in t for t in LOG) else "RESULT ok")
+
+
+JOINT = np.array([0.42, 0.47, 0.50])
+
+
+def paving(cv, s, low, fl, ox, oy):
+    """permeable paving (Aras 2 Jan 2027: no rain channel, the water drops between the stones): joints on the floor, drops below its two front edges.
+    The 1 m joint grid is a symbol, not a laying plan."""
+    a, b = fl.lo, fl.lo + fl.n * fl.res
+    L = [[(x, a[1]), (x, b[1])] for x in np.arange(a[0] + 1, b[0] - 0.3)] + [[(a[0], y), (b[0], y)] for y in np.arange(a[1] + 1, b[1] - 0.3)]
+    low.lines(s, ox, oy, [cv.ground(np.array(l) @ cv.R) for l in L], JOINT, 0.1)
+    for l in L:
+        p = low.mm(cv.ground(np.array(l) @ cv.R))[:, :2]
+        q = p[np.argmax(p[:, 1])] + [ox, oy]
+        s.poly([[q + [0, 0.5], q + [0, 1.5]], [q + [0, 2.1], q + [0, 2.9]]], None, DROP * 0.8, 0.26, close=False)
 
 
 def rain_lines(cv, s, r, up, low, ox, oy):
