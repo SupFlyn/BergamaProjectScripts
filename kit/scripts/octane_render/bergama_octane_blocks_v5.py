@@ -221,6 +221,33 @@ def covers(obs):
 OLD = os.environ.get("BGA_OLD") == "1"                     # 1 = older people, bicycles, animals beside the library (Aras 27 Dec: "you shouldnt be using any of the older assets")
 
 
+def canopy_new(new):
+    """timber deck block: the canopies get the roofs and supports of version 12 (Aras 2 Jan); file canopy_f1_v12.npz beside this script"""
+    import bmesh
+    Z = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "canopy_f1_v12.npz"))
+    out = {"facet": lambda c: True, "frame_grey": lambda c: True, "timber": lambda c: c.x < .2, "glass": lambda c: c.z > 48.6, "cut": lambda c: c.z > 47.6 and c.x < .2}      # the rest is the railing and the ground
+    t = []
+    for r, old in out.items():
+        o = next((o for o in new if o.type == "MESH" and o.name.split(".")[0] == "site__" + r), None)
+        if o is None:
+            raise RuntimeError("canopy part site__%s is not in the block" % r)
+        M, I = o.matrix_world.copy(), np.array(o.matrix_world.inverted())
+        V = Z[r].astype(float) @ I[:3, :3].T + I[:3, 3]
+        me = bpy.data.meshes.new("canopy_v12_" + r)
+        me.from_pydata(V.tolist(), [], Z[r + "_faces"].tolist())
+        b = bmesh.new(); b.from_mesh(o.data)
+        k = [f for f in b.faces if old(M @ f.calc_center_median())]
+        t.append("%s %d out, %d in, %d stay" % (r, len(k), len(me.polygons), len(b.faces) - len(k)))
+        bmesh.ops.delete(b, geom=k, context="FACES")
+        b.from_mesh(me)
+        for f in b.faces:
+            f.smooth = False
+        b.to_mesh(o.data); b.free()
+        if "custom_normal" in o.data.attributes:            # normals of the old faces
+            o.data.attributes.remove(o.data.attributes["custom_normal"])
+    log("canopy: roofs and supports of version 12; " + "; ".join(t))
+
+
 def block():
     global LIB
     G, seen, rocks = ground(), {}, []
@@ -237,6 +264,8 @@ def block():
             continue
         n = 0
         new = list(new_objects(lambda: bpy.ops.import_scene.gltf(filepath=p)))
+        if part == "site" and os.path.basename(SRC.rstrip("/\\")).startswith("f1_timber_deck"):
+            canopy_new(new)
         over = covers([o for o in new if o.type == "MESH" and o.name.startswith("site__bridge")])
         for o in new:
             if o.type != "MESH":
