@@ -4,6 +4,7 @@
 #   python bergama_render_queue_v1.py remove <picture>             takes a waiting job out (moved to removed\, not deleted)
 #   pythonw bergama_render_queue_v1.py run                         the runner (the Windows task "Bergama render queue" starts it)
 # RULES: the queue never waits for feedback. The SAME picture comes back only with Aras's feedback, always at the back.
+#   Renders of the changed buildings (n6, begum in the picture name, or "last": true) stay last; every other new job comes right before them.
 #   A job that fails goes to the back once, then to failed\. Only processes started here are ever ended.
 #   PAUSE.txt in the queue folder: the runner ends after the job it is on and stays off until the file is gone.
 import sys, os, json, time, glob, shutil, subprocess, re, ctypes, html, traceback
@@ -35,6 +36,8 @@ def write(path, text):
         try: os.replace(tmp, path); return
         except PermissionError: time.sleep(.3)
 
+def changed_building(j): return bool(j.get("last", re.search(r"(^|_)(n6|begum)(_|$)", j["picture"])))      # Aras, 2 Jan 2027: renders of the changed buildings always stay last, every other new job comes before them
+
 BROKEN = set()
 def jobs(where):
     out = []
@@ -49,6 +52,7 @@ def jobs(where):
                 continue
             for k, v in (("version", 1), ("tries", 0), ("interrupted", 0)): j.setdefault(k, v)
             j["_dir"] = os.path.join(Q, where, n); out.append(j)
+    if where == "waiting": out.sort(key=changed_building)      # stable: inside each group the order stays
     return out
 
 def save(j): write(os.path.join(j["_dir"], "job.json"), json.dumps({k: v for k, v in j.items() if k[0] != "_"}, indent=1, ensure_ascii=False))

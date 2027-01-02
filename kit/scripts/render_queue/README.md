@@ -4,6 +4,7 @@ One runner renders job after job without Claude. Installed in `Bergama\Blender_O
 ## Rules (Aras, 1 Jan 2027, 23:05 to 23:07 UTC)
 - The queue NEVER waits for feedback. Pictures 1, 2, 3, 4, 5 run one after another, day and night.
 - Only the SAME picture needs his feedback before it renders again. It is improved by exactly that feedback and goes to the back.
+- Renders of the changed buildings always stay last (Aras, 2 Jan 2027, 06:54 UTC); every other new job comes right before them, whenever it is added. The queue does this by itself: a picture name with `n6` or `begum` counts as one; `"last": true` or `false` in the job overrides the name. If such a building is not ready, the others go on.
 - Prepare scenes while the queue renders; never stop it for that. No thread starts Octane beside it, and no thread writes CARD_TURN.txt.
 
 ## Add a job
