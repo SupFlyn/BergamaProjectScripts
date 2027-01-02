@@ -2,7 +2,7 @@
 """Enlarges the texts of an Archicad floor plan PDF (1:200) so that they can be read on the A0 print. Nothing else changes.
 Room names, areas, dimensions, levels, axis letters and stair texts are taken out and set again larger, in the nearest free place in the same room.
 Use: python3 bergama_plan_texts_v1.py <plan.pdf> <out.pdf> [moves.json]
-moves.json (optional): {"Text@x,y": {"at": [x, y], "rot": 0, "rows": 0, "lead": [x, y]}} in mm from the top left of the page; x, y after the @ = where the text stands now (5 mm tolerance), "rows" = which line break ("lines": "Youth +|gaming|lounge" = own line breaks), "lead" = a thin line to that point.
+moves.json (optional): {"Text@x,y": {"at": [x, y], "rot": 0, "rows": 0, "lead": [x, y]}} in mm from the top left of the page; x, y after the @ = where the text stands now (5 mm tolerance), "rows" = which line break ("lines": "Youth +|gaming|lounge" = own line breaks), "scale": 0.9 = smaller for a narrow room, "lead" = a thin line to that point.
 Prints every text that found no free place."""
 import sys, json, re
 import numpy as np, pymupdf
@@ -38,12 +38,17 @@ def sort_texts(S):
     T, names = [], []
     for s in S:
         if s["b"] and 7.5 < s["z"] < 8.2: names.append(dict(k="name", s=[s], name=s["t"], area="", up=s["up"], r=pymupdf.Rect(s["r"])))
+    for a in names[:]:                                                      # a name written in two or three rows is one name
+        for b in names:
+            r, q = a["r"], b["r"]; gap, side = (q.y0 - r.y1, min(abs(q.x0 - r.x0), abs(q.x0 + q.x1 - r.x0 - r.x1) / 2)) if not a["up"] else (q.x0 - r.x1, min(abs(q.y1 - r.y1), abs(q.y0 + q.y1 - r.y0 - r.y1) / 2))
+            if a is not b and a["up"] == b["up"] and -5 < gap < 2.5 and side < 1.5:
+                b["name"] = a["name"] + " " + b["name"]; b["s"] = a["s"] + b["s"]; b["r"] = r | q; names.remove(a); break
     for s in S:
         if s["b"] or not 6.6 < s["z"] < 7.4: continue
         d, q = raised(s)
-        if s["t"].endswith("m"):
+        if s["t"].endswith(("m", "m\u00b2")):
             n = min((n for n in names if n["up"] == s["up"] and not n["area"]), key=lambda n: abs(n["r"].x0 - s["r"].x0) + abs(n["r"].y1 - s["r"].y0) if not s["up"] else abs(n["r"].y1 - s["r"].y1) + abs(n["r"].x1 - s["r"].x0))
-            n["area"] = s["t"] + "\u00b2"; n["s"] += [s] + ([q] if q else []); n["r"] |= s["r"]
+            n["area"] = s["t"].rstrip("\u00b2") + "\u00b2"; n["s"] += [s] + ([q] if q else []); n["r"] |= s["r"]
         else:
             k = "level" if s["t"][0] in "+-\u00b1\u2212" else "dim"
             T.append(dict(k=k, s=[s] + ([q] if q else []), name=s["t"], sup=d, up=s["up"], r=pymupdf.Rect(s["r"])))
@@ -158,6 +163,7 @@ def main(src, out, moves=None):
         if not m: todo.append(g); continue
         L = layouts(g) if g["k"] == "name" else [[(g["name"], FR, SIZE[g["k"]])]]
         if m.get("lines"): L[0] = [(t, FB, SIZE["name"]) for t in m["lines"].split("|")] + [r for r in L[0] if r[1] is FR]
+        if m.get("scale"): L[m.get("rows", 0)] = [(t, f, z * m["scale"]) for t, f, z in L[m.get("rows", 0)]]
         b = fixed(m, L[m.get("rows", 0)]); put(sh, L[b[1]], *b[3:], b[2], sup=g.get("sup", "")); F.used.append(b[3:])
     for g in sorted((g for g in todo if g["k"] == "name"), key=lambda g: -len(g["name"])):
         L = layouts(g); b = best(F, mid(g), [extent(x) for x in L], 16)
