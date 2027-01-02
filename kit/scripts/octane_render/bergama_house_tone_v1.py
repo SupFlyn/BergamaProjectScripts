@@ -58,7 +58,7 @@ _f = lambda g: os.path.join(D, "%s_%s_%s.npy" % (VIEW, MODE, g))
 if os.path.isfile(_f("air")) and os.path.getmtime(_f("air")) > os.path.getmtime(_f("sky")):      # rays in the air (bergama_octane_effects_v1.py), rendered last; an older file belongs to another run
     _l = "sun" if "sun" in SET["groups"] else "lamps"
     SET = dict(SET, groups=dict(SET["groups"], air=(0.02 if _l == "sun" else 0.03, SET["groups"][_l][1])))
-s = cover = ref = None
+s = cover = ref = seen_ = None
 for g, (share, col) in sorted(SET["groups"].items(), key=lambda q: q[0] == "seen"):      # the visible sky last
     f = os.path.join(D, "%s_%s_%s.npy" % (VIEW, MODE, g))
     if not os.path.isfile(f):
@@ -93,10 +93,13 @@ for g, (share, col) in sorted(SET["groups"].items(), key=lambda q: q[0] == "seen
             if .002 < sky_.mean() < .98:
                 k = FX.sky(a, float(opt.get("sky_want", SET["sky_want"])), float(np.median((s @ Y)[~sky_])), sky_)
                 a = a * k; print("visible sky x %.2f" % k)
+                seen_ = a
         s = a if s is None else s + a
         if "like" in opt:
             b = b / m * share * (c / (c @ Y))
             ref = b if ref is None else ref + b
+if seen_ is not None and ref is None:
+    s, k = FX.rim(s, seen_); print("light line at the edge of the sky taken away on %.2f %% of the picture" % (100 * k))
 f = os.path.join(D, "%s_%s_ao.npy" % (VIEW, MODE))
 if float(opt.get("corners", SET.get("corners", 0))) and os.path.isfile(f):
     ao = np.array(Image.fromarray(np.load(f).astype(np.float32)).resize((s.shape[1], s.shape[0]))) if np.load(f).shape != s.shape[:2] else np.load(f)

@@ -153,6 +153,8 @@ def around():
                 log("FLAG older water: %s missing" % w)
         if k == "timber" and os.path.isfile(deck):
             t = np.delete(t, np.load(deck)["cut"], 0)
+        if k == "river" and len(t):                          # the model's water blocks still have sides and undersides: they showed as thin dark lines through the clear water
+            a = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); t = t[a[:, 2] > .5 * np.linalg.norm(a, axis=1)]
         me = bpy.data.meshes.new("SITE_" + k)
         me.vertices.add(len(v)); me.vertices.foreach_set("co", v.ravel())
         me.loops.add(t.size); me.loops.foreach_set("vertex_index", t.ravel())
@@ -567,38 +569,69 @@ def riverside(eye):
     down = lambda t, x, y, z=60.0: t.ray_cast(Vector((x, y, z)), Vector((0, 0, -1)), 150)[0]
     import bergama_river_piece_v1 as RP
     x, y, _z, tx, ty = V["cam"]
-    ramp = None
-    if "oldstone" in part:                                   # the stone ramps of the site file are plain slabs 5 cm above the water: 15 cm lower, so that single stones carry the picture and water runs between them
+    R_ = lambda t, X, Y: np.array([[(q.z if (q := t.ray_cast(Vector((u, v, 60)), Vector((0, 0, -1)), 150)[0]) is not None else np.nan) for u in X] for v in Y], np.float32)
+    ramp = None                                              # the stone ramps of the site file are plain slabs: 15 cm lower and part of the bed sheet, so that they run out softly and single stones carry the picture
+    if "oldstone" in part:
         me = part["oldstone"]
         low = [p for p in me.polygons if p.normal.z > .9 and (b := down(bed, *p.center[:2])) is not None and .02 < p.center.z - b.z < .6]
         if low:
-            v = [q.co[:] for q in me.vertices]
-            ramp = BVHTree.FromPolygons([(q[0], q[1], q[2] - .15) for q in v], [p.vertices[:] for p in low])
-            keep = {p.index for p in low}
-            part["walls"] = bpy.data.meshes.new("walls"); part["walls"].from_pydata(v, [], [p.vertices[:] for p in me.polygons if p.index not in keep])
-            for i in {i for p in low for i in p.vertices}:
-                me.vertices[i].co.z -= .15
-            me.update(); del part["oldstone"]
-    D_, N_ = .2, 700                                         # the bed near the camera as a fine sheet with rounded edges: the straight edge of the deep line looked drawn
-    H = np.full((N_, N_), np.nan, np.float32)
-    X_, Y_ = x + (np.arange(N_) - N_ / 2) * D_, y + (np.arange(N_) - N_ / 2) * D_
-    for j in range(N_):
-        for i in range(N_):
-            q = bed.ray_cast(Vector((X_[i], Y_[j], 60)), Vector((0, 0, -1)), 150)[0]
-            if q is not None:
-                H[j, i] = q.z
-    on = ~np.isnan(H); h = np.where(on, H, 0); w_ = RP.soft(on.astype(np.float32), 3)
-    h = np.where(on, RP.soft(h, 3) / np.maximum(w_, 1e-3), 0) + .03 * RP.noise(71, 1.6, (N_, N_), D_) + .015 * RP.noise(72, .6, (N_, N_), D_)
-    j, i = np.nonzero(on[:-1, :-1] & on[1:, :-1] & on[:-1, 1:] & on[1:, 1:])
-    if len(j):
-        q = j * N_ + i; use, F = np.unique(np.stack([q, q + 1, q + N_ + 1, q + N_], 1), return_inverse=True); F = F.reshape(-1, 4)
-        co = np.stack([X_[use % N_], Y_[use // N_], h.ravel()[use]], 1)
+            co = [q.co[:] for q in me.vertices]
+            ramp = BVHTree.FromPolygons([(q[0], q[1], q[2] - .15) for q in co], [p.vertices[:] for p in low])
+            slab = []                                        # corners on, in or under a ramp
+            for c in co:
+                q = ramp.find_nearest(Vector(c), .7)[0]
+                slab.append(q is not None and math.hypot(q.x - c[0], q.y - c[1]) < .12 and -.65 < c[2] - q.z < .16)
+            gone = {p.index for p in me.polygons if all(slab[i] for i in p.vertices)}      # the slab with its sides and underside
+            import bmesh
+            bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table()
+            bmesh.ops.delete(bm, geom=[bm.faces[i] for i in gone], context="FACES"); bm.to_mesh(me); bm.free(); me.update()
+            log("stone ramps: %d faces of the slabs go into the bed" % len(gone))
+
+    def bed_field(cx, cy, D, n):
+        """heights of bed and ramps on squares of D metres, all edges rounded; which squares are ramp"""
+        X, Y = cx + (np.arange(n) - n / 2) * D, cy + (np.arange(n) - n / 2) * D
+        H = R_(bed, X, Y); on = ~np.isnan(H); h = np.where(on, H, 0); up = np.zeros_like(h)
+        if ramp:
+            r = R_(ramp, X, Y); r = np.where(np.isnan(r) | ~on, 0, np.maximum(r - h, 0))
+            j, i = np.mgrid[0:n, 0:n]                        # the outline wanders by about 60 cm
+            jj, ii = (np.clip(np.round(q + .6 / D * RP.noise(k, 2.5, (n, n), D)).astype(int), 0, n - 1) for q, k in ((j, 73), (i, 74)))
+            up = np.where(on[jj, ii], r[jj, ii], r)
+        w, W = (np.maximum(RP.soft(on.astype(np.float32), q / D), 1e-3) for q in (.6, .9))
+        up = RP.soft(up, .9 / D) / W
+        h = np.where(on, RP.soft(h, .6 / D) / w + up, 0)
+        return X, Y, on, h, up > .02
+    lx, ly = tx - x, ty - y; l_ = max(math.hypot(lx, ly), 1e-6); lx, ly = lx / l_, ly / l_
+    cx, cy = x + 45 * lx, y + 45 * ly                        # fine squares from 25 m behind the camera to 115 m before it, coarse ones to 300 m
+    V_, F_, n_, near_ = [], [], 0, None
+    for D_, N_, mx, my in ((.2, 700, cx, cy), (.8, 500, x + 110 * lx, y + 110 * ly)):
+        X_, Y_, on, h, isr = bed_field(mx, my, D_, N_)
+        h = h + .03 * RP.noise(71, 1.6, (N_, N_), D_) + (.015 * RP.noise(72, .6, (N_, N_), D_) if near_ is None else 0)
+        ok = on[:-1, :-1] & on[1:, :-1] & on[:-1, 1:] & on[1:, 1:]
+        if near_ is None:
+            near_ = X_, Y_, isr
+        else:                                                # not under the fine sheet; 4 m overlap, a little lower there
+            gx, gy = np.meshgrid(X_, Y_); k = np.maximum(abs(gx - cx), abs(gy - cy))
+            h = np.where(k < 71, h - .06, h); ok &= k[:-1, :-1] > 66; wide_ = X_, Y_, isr
+        j, i = np.nonzero(ok)
+        if len(j):
+            q = j * N_ + i; use, F = np.unique(np.stack([q, q + 1, q + N_ + 1, q + N_], 1), return_inverse=True); F = F.reshape(-1, 4)
+            V_.append(np.stack([X_[use % N_], Y_[use // N_], h.ravel()[use]], 1)); F_.append(F + n_); n_ += len(use)
+
+    def on_ramp(px, py):
+        for X, Y, m in (near_, wide_):
+            i, j = int((px - X[0]) / (X[1] - X[0]) + .5), int((py - Y[0]) / (Y[1] - Y[0]) + .5)
+            if 0 <= i < len(X) and 0 <= j < len(Y):
+                return bool(m[j, i])
+        return False
+    if V_:
+        co, F = np.concatenate(V_), np.concatenate(F_)
         old = bpy.data.objects["SITE_riverbed"]; old.location.z -= .4
         me = bpy.data.meshes.new("bed_near"); me.from_pydata(co.tolist(), [], F.tolist()); me.polygons.foreach_set("use_smooth", np.ones(len(F), bool))
         o = bpy.data.objects.new("RIVERBED_near", me); bpy.context.scene.collection.objects.link(o)
         dress(o, "riverbed"); bed = tree(me)
         wet_ = RP.darker(globals(), me, RP.TINT["bed"], "wet_", .35); me.materials.append(wet_.materials[0]); bpy.data.meshes.remove(wet_)      # under water the bed is wet and darker: pale ground below 15 cm of clear water read as grey gravel
         me.polygons.foreach_set("material_index", np.array([(q := down(sea, *p.center[:2])) is not None and q.z > p.center.z for p in me.polygons], np.int32))
+        log("river bed sheet: %d squares" % len(F))
     far_ = tree(part["river"]) if "river" in part else sea        # flat water beyond the sheet with waves
     solid = [tree(me) for k, me in part.items() if re.fullmatch("lawn|step|quay|wall|walls|pavers|cycle|asphalt|oldstone|kerb", k)]
     NP.TONE["stone"] = ("8F8775", .90, 1.0, .4)                  # dry tops as pale as the other stones
@@ -610,12 +643,11 @@ def riverside(eye):
 
     def floor(px, py):
         """(bed, water or None, on a ramp) where the river bed lies open, else None"""
-        r = down(ramp, px, py) if ramp else None
-        b = r or down(bed, px, py)
+        b = down(bed, px, py)
         if b is None or any((q := t.ray_cast(b + Vector((0, 0, .02)), Vector((0, 0, 1)), 30)[0]) is not None for t in solid):
             return None
         w = down(sea, px, py) or down(far_, px, py)
-        return b.z, w.z if w is not None and w.z > b.z else None, r is not None
+        return b.z, w.z if w is not None and w.z > b.z else None, on_ramp(px, py)
 
     def lay(L, px, py, z, size, what, sink=.3, top=None):
         me, lo, hi = L[rnd.randrange(len(L))]
