@@ -24,7 +24,7 @@ sys.argv = _O
 
 BASE = dict(NEW["n6_cafe_lib"], offset=(0, 0), sit=[], walk=[], lamps=[], pots=[], study=False)
 HUB = dict(BASE, model="hub_v08", pack="hub_hall", sun=(183.0, 20.0))
-BEG = dict(BASE, model="community_v20d", pack="begum_hall", sun=(194.5, 20.0))
+BEG = dict(BASE, model="community_v20f", pack="begum_hall", sun=(194.5, 20.0))
 # cam: x, y, z of the eye, x, y looked at, in metres of the building;  sit: chair place, person;  walk: x, y, direction, person
 ROOMS = {
     "begum_rest": dict(BEG, hall="03", cam=(6.80, 9.60, 1.75, 30.0, 9.0), shift=.0519, sun=None, sky=("qwantani_dusk_2_puresky_4k.hdr", 0.0), seen=("scythian_tombs_puresky", (0.58, 0.82, 1.30), 22.0), lamps_on=True,
@@ -104,7 +104,7 @@ ROOMS.update({
     "hub13_hall": dict(H13, **{**NEAR, "shift": -.06}, hall="E09", sun=(205.0, 12.7), cam=(75.20, 14.90, 1.25, 72.0, 4.8), sit=[(72.66, 12.13, "job_caf_mid_w"), (74.20, 12.13, "job_caf_mid_m")]),
     "begum_cafe_close": dict(BEG, **NEAR, hall="26", sun=(178.0, 30.0), cam=(1.70, 9.30, 4.25, -.4, 4.2), sit=[(-.39, 6.79, "job_caf_mid_w"), (.81, 5.59, "job_caf_mid_m")], table_turn=[(.21, 6.19, 135)]),
     "begum_dining_close": dict(BEG, **{**NEAR, "shift": .12}, hall="03", sun=(203.0, 13.0), cam=(19.70, 7.50, 1.25, 8.0, 6.5), plates=("job_caf_mid_w", "job_caf_mid_m"), bread=True,      # the hall in its full height, folding doors on the left, the cafe above the far end
-        table_turn=[(15.38, 5.96, 135), (7.52, 5.96, 135), (12.76, 8.78, 225)], sit=[(14.78, 6.56, "job_caf_mid_w"), (15.98, 5.36, "job_caf_mid_m"), (12.16, 8.18, "hg_w20"), (13.36, 9.38, "hg_m19"), (6.92, 6.56, "job_caf_out_w"), (8.12, 5.36, "job_caf_out_m")], walk=[(11.30, 7.40, 340.0, "job_caf_tray")])})
+        table_turn=[(15.38, 5.96, 135), (7.52, 5.96, 135), (12.76, 8.78, 225)], sit=[(14.78, 6.56, "job_caf_mid_w"), (15.98, 5.36, "job_caf_mid_m"), (12.16, 8.18, "hg_w20"), (13.36, 9.38, "hg_m19"), (6.92, 6.56, "job_caf_out_w"), (8.12, 5.36, "job_caf_out_m")], walk=[(12.90, 7.35, 95.0, "job_caf_tray")])})
 MORE = {"begum_cafe": 2, "begum_rest": 2, "cafe_evening_n6": 0, "n6_cafe_lib": 0, "n6_library_lib": 0, "n6_lab_lib": 0, "begum_lounge": 0, "begum_carpet": 0, "hub13_cafe": 0, "hub13_tables": 0, "hub13_computers": 0, "hub_hall_lib": 0, "hub_read": 0, "hub_cafe": 0, "hub_lounge": 0, "hub_read_evening": 0, "hub13_hall": 0, "hub13_exhibition": 0, "hub13_reading_evening": 0, "hub13_reading": 0, "hub13_youth": 0, "hub13_yoga_close": 0, "hub13_cafe_close": 0, "hub13_tables_close": 0, "hub13_computers_close": 0, "begum_cafe_close": 0, "begum_dining_close": 0}      # few groups with free space between them (Aras 1 Jan: "dont cramp the spaces with people")
 VIEW, MODE = _B
 V = ROOMS[VIEW]
@@ -125,7 +125,7 @@ RULES2[:0] = [] if N6 else [("BEAM|COLUMN", "concrete|beton", "concrete"), (".*"
               (".*", "seramik|porselen|beyaz|pianokeywhite", "white"), (".*", "deri", "leather"), (".*", "kum beji|şeftali|peach|yellow", "fabric")]
 if V["model"] == "hub_v15":                                 # timber sills and posts of the south glass fronts, same pine as the windows
     RULES2[:0] = [("SLAB|COLUMN|CEILING", "pine grained horizontal", "in_timber")]
-if V["model"] == "community_v20d":                           # its columns and beams stand in the white walls and shall not show; only the roof beams are timber
+if V["model"] == "community_v20f":                           # its columns and beams stand in the white walls and shall not show; only the roof beams are timber
     RULES2[:0] = [("BEAM|COLUMN", "concrete|beton|açık gri", "in_plaster")]
 LAB = [("tabac|amber", "lab_amber", "4A2410", .08, 0), ("bergama ground", "lab_soil", "8A6A48", .95, 0), ("earth - brown|soil brown", "lab_earth", "4F3B2C", .95, 0), ("ochre", "lab_sand", "B8935A", .95, 0), ("golden beige|sand beige|oak light|n6 b(read|ook)", "lab_paper", "C2A274", .9, 0), ("pale blue", "lab_water", "A9C3CC", .06, 0),
        ("cobalt|royal blue", "lab_blue", "2F5F8A", .4, 0), ("vermilion", "lab_red", "A8322A", .4, 0), ("lead oxide yellow|cadmium orange", "lab_yellow", "C98A2B", .15, 0), ("brass", "lab_brass", "B08D4A", .3, 1.0), ("pink|terracotta", "lab_pink", "B9776A", .5, 0)]
