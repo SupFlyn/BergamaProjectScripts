@@ -527,6 +527,35 @@ def furniture(J, eye):
 def lights(J, eye):
     """fill light of a high hall from four wide soft disks over its middle line: 25 small ones left bright spots high on the walls"""
     _lights(J, eye)
+    sc = bpy.context.scene
+    bpy.context.view_layer.update()
+    dg, moved = bpy.context.evaluated_depsgraph_get(), 0
+    for o in [o for o in sc.objects if o.name.startswith("lamp_fill")]:      # a small disk beside a beam leaves a bright spot on it, one inside a shelf lights the books only
+        p = o.location.copy()
+        hit, q, *_ = sc.ray_cast(dg, Vector((p.x, p.y, ROOM["z0"] + 2.5)), Vector((0, 0, 1)), distance=12)
+        if hit:
+            p.z = max(q.z - .55, ROOM["z0"] + 2.0)
+        for _ in range(8):
+            near = [(q - p).length for d in range(24) for hit, q, *_r in [sc.ray_cast(dg, p, Vector((math.cos(d * math.pi / 12), math.sin(d * math.pi / 12), 0)), distance=.6)] if hit]
+            if not near:
+                break
+            best = None
+            for d in range(24):                              # one step of 15 cm to the side that leaves most room
+                t = p + .15 * Vector((math.cos(d * math.pi / 12), math.sin(d * math.pi / 12), 0))
+                if inside(t[:2], ROOM["poly"]) and not sc.ray_cast(dg, p, t - p, distance=.15)[0]:
+                    m = min([(q - t).length for e in range(24) for hit, q, *_r in [sc.ray_cast(dg, t, Vector((math.cos(e * math.pi / 12), math.sin(e * math.pi / 12), 0)), distance=.6)] if hit] + [.6])
+                    best = max(best or (0, t), (m, t), key=lambda k: k[0])
+            if not best:
+                break
+            p = best[1]
+        moved += (p - o.location).length > .01
+        o.location = p
+    for o in [o for o in sc.objects if o.type == "LIGHT" and o.name.split(".")[0] == "sun"]:      # its disk is not seen through the glass: it stood as a white dot in the sky
+        for e in o.data.node_tree.nodes:
+            for q in e.inputs:
+                if "visible on specular" in q.name.lower():
+                    q.default_value = False
+    log("fill disks moved away from beams and shelves: %d" % moved)
     for x, y, z, r, k in V.get("faces", []):
         pool((x, y, z), r, "fill", k)
     if V.get("soft_fill"):
