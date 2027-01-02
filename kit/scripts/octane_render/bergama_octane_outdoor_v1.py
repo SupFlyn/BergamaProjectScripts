@@ -237,6 +237,45 @@ def farm():
     log("farmland: %d triangles of soil, %d crops%s" % (len(t), len(Z["crops"]), "" if beds else " FLAG no soil in the greenhouses"))
 
 
+def brackets():
+    """river decks fixed to the wall (Aras 2 Jan 2027: "Make these decks connected to the walls"): the posts of the site file go, steel beams and slanting struts stand out from the wall; list deck_brackets_v1.json, sizes = our choice, not calculated"""
+    f, sv = os.path.join(_D, "deck_brackets_v1.json"), json.load(open(_P))[VIEW].get("survey") if os.path.isfile(_P) else None
+    if not os.path.isfile(f) or not sv or sv[2]:
+        return
+    L, gone, ox, oy, oz = json.load(open(f)), 0, sv[0] - 30300, sv[1] - 31800, sv[3]
+    o = bpy.data.objects.get("SITE_step")
+    if o:
+        me = o.data; c = np.empty(len(me.polygons) * 3, np.float32); me.polygons.foreach_get("center", c); c = c.reshape(-1, 3); k = np.zeros(len(c), bool)
+        for x, y, z0, z1 in L["posts"]:
+            k |= (np.abs(c[:, :2] - (x - ox, y - oy)).max(1) < .2) & (c[:, 2] > z0 - oz - .1) & (c[:, 2] < z1 - oz + .1)
+        gone = int(k.sum())
+        if gone:
+            import bmesh
+            b = bmesh.new(); b.from_mesh(me); b.faces.ensure_lookup_table(); bmesh.ops.delete(b, geom=[b.faces[i] for i in np.nonzero(k)[0]], context="FACES"); b.to_mesh(me); b.free()
+    v, t = [], []
+
+    def bar(p, q, wide, high):                               # box from p to q
+        d = (q - p).normalized(); a = d.cross(Vector((0, 0, 1))).normalized(); u = a.cross(d); i = len(v)
+        v.extend([e + a * (m * wide / 2) + u * (n * high / 2) for e in (p, q) for m, n in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+        t.extend([tuple(i + j for j in w) for w in ((3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7))])
+    ends = []
+    for x, y, a, b, reach, z in L["brackets"]:
+        p, d = Vector((x - ox, y - oy, z - oz - .15)), Vector((a, b, 0))
+        if math.hypot(p.x - V["cam"][0], p.y - V["cam"][1]) > 260:
+            continue
+        drop = min(3.0, .62 * reach + .4)
+        bar(p - d * .1, p + d * reach, .18, .30); bar(p - d * .1 - Vector((0, 0, drop)), p + d * reach * .68 - Vector((0, 0, .1)), .16, .22)
+        bar(p + d * .03 + Vector((0, 0, .12)), p + d * .03 - Vector((0, 0, drop + .35)), .34, .06)      # plate on the wall
+        ends.append((p + d * (reach - .1), z))
+    for (p, _a), (q, _b) in zip(ends, ends[1:]):             # edge beam from bracket to bracket
+        if (p - q).length < 6:
+            bar(p, q, .14, .26)
+    if t:
+        me = bpy.data.meshes.new("SITE_canopy_steel_brackets"); me.from_pydata(v, [], t); me.update()
+        o = bpy.data.objects.new(me.name, me); bpy.context.scene.collection.objects.link(o); dress(o, "canopy_steel")
+    log("river decks: %d brackets on the wall, %d faces of posts taken out%s" % (len(ends), gone, " FLAG no posts found" if ends and not gone else ""))
+
+
 def park(eye):
     """library benches, bicycles and people on the lawns and the promenade (Aras 2 Jan 2027: "Fill those greenary areas with few things right now they are too empty"); places = our choice, not in the Archicad model"""
     n, used, seat = {}, {k for _o, _f, k in WALK}, .45
@@ -743,7 +782,7 @@ def riverside(eye):
     for _ in range(160000):                                  # they also cover the straight edge of the deep line
         px, py, d = spot(2, 48)
         q = floor(px, py)
-        if q and (q[1] is None or rnd.random() < .35):
+        if q and (q[1] is None and d < 30 or q[1] is not None and q[1] - q[0] > .17 and rnd.random() < .30):      # open river: only where at least 17 cm of water cover them (Aras's picture bazaar_walk of 2 Jan: brown groups seemed to float)
             lay(small if q[1] is None else wet_small, px, py, q[0], rnd.uniform(.05, .13) * (1 + d / 40) if rnd.random() < .88 else rnd.uniform(.14, .34), "pebbles")      # one in eight clearly larger: even stones read as gravel
     cell = {}
     for _ in range(200000):
@@ -751,16 +790,16 @@ def riverside(eye):
         q = floor(px, py)
         if not q or _ >= 70000 and not q[2]:
             continue
-        up = rnd.random() < .015                              # Aras 31 Dec: "too much rocks are standing out from the river": his 20 cm stones, 2 to 6 cm under water, about one in seventy larger ones looks out
+        up = rnd.random() < .002                              # Aras 31 Dec: "too much rocks are standing out from the river": his 20 cm stones, 2 to 6 cm under water, about one in seventy larger ones looks out
         L_ = (rnd.uniform(.30, .45) if up else rnd.triangular(.15, .27, .20)) if q[2] else rnd.triangular(.15, .50, .24)
         if q[2]:                                             # ramps: packed, side by side
             k = int(px // .6), int(py // .6)
             if any(math.hypot(px - a, py - b) < .43 * (L_ + c) for i in (-1, 0, 1) for j in (-1, 0, 1) for a, b, c in cell.get((k[0] + i, k[1] + j), ())):
                 continue
             cell.setdefault(k, []).append((px, py, L_))
-        elif rnd.random() > .08 + .08 * (math.sin(.7 * px + 1.3) * math.sin(.6 * py) > .35) or q[1] is not None and .65 * (.05 + .33 * L_) > q[1] - q[0] - .05 and rnd.random() > .01:      # on the bed in groups, nearly all at least 5 cm under water: pale groups just below the surface seemed to float
+        elif rnd.random() > .08 + .08 * (math.sin(.7 * px + 1.3) * math.sin(.6 * py) > .35) or q[1] is not None and .65 * (.05 + .33 * L_) > q[1] - q[0] - .10:      # on the bed in groups, nearly all at least 5 cm under water: pale groups just below the surface seemed to float
             continue
-        lay(big, px, py, q[0], L_, "stones on ramps" if q[2] else "stones", .35, None if not q[2] or q[1] is None else q[1] + (rnd.uniform(.02, .06) if up else -rnd.uniform(.02, .06)))
+        lay(big, px, py, q[0], L_, "stones on ramps" if q[2] else "stones", .35, None if not q[2] or q[1] is None else q[1] + (rnd.uniform(.02, .06) if up else -rnd.uniform(.09, .15)))
     had = []
     for _ in range(4000):                                    # new stones: they stand in shallow water, tops 5 to 25 cm above it
         if len(had) == 8:
@@ -919,6 +958,7 @@ def main():
     crowd_auto() if V["people"] == "auto" else crowd()
     if "full" in WORD and V["people"] == "auto":
         crowd_full()
+    brackets()
     park(eye)
     riverside(eye)
     green(eye)
