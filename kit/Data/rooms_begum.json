@@ -1,5 +1,5 @@
 {
-"what": "Rooms (zones cut into rectangles) and floor slabs of Community Production Center, m in the building's own axes, from Community_canopies_context_v16.pln (31 Dec 2026). access + users = Claude's reading, unchecked. people = zone area / m2 per person, rates in capacities_v1.json (estimate).",
+"what": "Rooms (zones cut into rectangles) and floor slabs of Community Production Center, m in the building's own axes, from Community_canopies_context_v16.pln (31 Dec 2026); west block from version 20 (2 Jan 2027). access + users = Claude's reading, unchecked. people = zone area / m2 per person, rates in capacities_v1.json (estimate).",
 "building": "begum",
 "groups": [
 "Craftspeople",
@@ -20,68 +20,34 @@
 "name": "restaurant",
 "floor": 0,
 "rect": [
-7.06,
-4.15,
-27.29,
-4.17
-],
-"space": "z0",
-"access": "open",
-"users": [
-"Residents"
-],
-"people": 129
-},
-{
-"key": "03_0",
-"name": "restaurant",
-"floor": 0,
-"rect": [
 3.01,
-4.17,
-27.28,
-12.17
+4.15,
+27.27,
+10.48
 ],
 "space": "z0",
 "access": "open",
 "users": [
 "Residents"
 ],
-"people": null
+"people": 103
 },
 {
-"key": "03_0",
-"name": "restaurant",
-"floor": 0,
-"rect": [
-9.48,
-12.17,
-27.26,
-12.18
-],
-"space": "z0",
-"access": "open",
-"users": [
-"Residents"
-],
-"people": null
-},
-{
-"key": "26_1",
+"key": "26_0",
 "name": "cafe",
 "floor": 1,
 "rect": [
 -2.49,
 4.16,
 2.82,
-12.22
+10.64
 ],
 "space": "z1",
 "access": "open",
 "users": [
 "Visitors"
 ],
-"people": 110
+"people": 118
 },
 {
 "key": "26_1",
@@ -89,7 +55,7 @@
 "floor": 1,
 "rect": [
 -2.49,
-12.22,
+10.64,
 10.02,
 22.04
 ],
@@ -305,31 +271,14 @@
 "people": 37
 },
 {
-"key": "02_10",
-"name": "restaurant kitchen",
-"floor": 0,
-"rect": [
--2.46,
-4.17,
-2.87,
-4.18
-],
-"space": "z10",
-"access": "service",
-"users": [
-"Residents"
-],
-"people": null
-},
-{
-"key": "02_10",
+"key": "02_0",
 "name": "restaurant kitchen",
 "floor": 0,
 "rect": [
 -2.49,
-4.18,
+4.17,
 2.87,
-14.74
+15.48
 ],
 "space": "z10",
 "access": "service",
@@ -339,13 +288,13 @@
 "people": null
 },
 {
-"key": "31_11",
+"key": "31_0",
 "name": "lounge",
 "floor": 1,
 "rect": [
 10.17,
-12.18,
-20.27,
+10.59,
+20.02,
 13.6
 ],
 "space": "z11",
@@ -356,7 +305,7 @@
 "people": null
 },
 {
-"key": "31_11",
+"key": "31_1",
 "name": "lounge",
 "floor": 1,
 "rect": [
@@ -373,14 +322,14 @@
 "people": null
 },
 {
-"key": "31_11",
+"key": "31_2",
 "name": "lounge",
 "floor": 1,
 "rect": [
 10.17,
 15.1,
 20.02,
-17.59
+15.48
 ],
 "space": "z11",
 "access": "open",
@@ -390,29 +339,12 @@
 "people": null
 },
 {
-"key": "31_11",
-"name": "lounge",
-"floor": 1,
-"rect": [
-10.17,
-17.59,
-20.02,
-17.61
-],
-"space": "z11",
-"access": "open",
-"users": [
-"Visitors"
-],
-"people": null
-},
-{
-"key": "04_12",
+"key": "04_0",
 "name": "educational kitchen",
 "floor": 0,
 "rect": [
 3.02,
-14.89,
+13.19,
 10.02,
 22.04
 ],
@@ -421,7 +353,7 @@
 "users": [
 "Craftspeople"
 ],
-"people": 10
+"people": 12
 },
 {
 "key": "15_13",
@@ -458,12 +390,12 @@
 "people": null
 },
 {
-"key": "01_15",
+"key": "01_0",
 "name": "storage",
 "floor": 0,
 "rect": [
 -2.49,
-14.89,
+15.63,
 2.87,
 22.04
 ],
@@ -1202,11 +1134,11 @@
 ],
 [
 20.37,
-12.17
+10.51
 ],
 [
 3.03,
-12.16
+10.51
 ],
 [
 3.03,
