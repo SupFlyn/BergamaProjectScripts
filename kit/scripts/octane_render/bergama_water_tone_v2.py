@@ -63,7 +63,9 @@ wet = np.clip(m[..., 0] / max(np.percentile(m, 99.5), 1e-9), 0, 1)
 wet = np.where(wet > .6, wet, 0)
 if FOLDS < 1:
     e_, _ = even_of(mi, wet, a.shape[1] / 1280 * 30)
-    mi = mi * (1 - wet[..., None]) + (e_ + FOLDS * (mi - e_)) * wet[..., None]
+    sky_ = np.array(json.loads(os.environ.get("BGA_MIRROR", "null")) or e_, float)      # BGA_MIRROR: one colour of mirrored sky for all blocks (Aras 2 Jan: "make all water in samecolour", "The bluish colour is beter"); walls and bridges mirrored it brown or green
+    print("mirror, even part: middle %s, share of ripples kept %.2f" % (np.median(e_[wet > .9], 0).round(4).tolist() if (wet > .9).any() else None, FOLDS))
+    mi = mi * (1 - wet[..., None]) + (sky_ + FOLDS * (mi - e_)) * wet[..., None]
 MURK = float(os.environ.get("BGA_MURK", "0"))                # trial without the card: share of the bed hidden by cloudy water away from the bank; the real cloud comes from the render
 if MURK:
     l_ = a[..., :3] + f("sky")[..., :3]
