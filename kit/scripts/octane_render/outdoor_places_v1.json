@@ -1354,7 +1354,7 @@
  },
  "hub_v51_south": {
   "place": "hub",
-  "model": "hub_v13",
+  "model": "hub_v15",
   "cam": [
    22,
    -36,
@@ -1580,7 +1580,7 @@
  },
  "hub_v53_west": {
   "place": "hub",
-  "model": "hub_v13",
+  "model": "hub_v15",
   "cam": [
    -18,
    -24,
@@ -1806,7 +1806,7 @@
  },
  "hub_v55_path": {
   "place": "hub",
-  "model": "hub_v13",
+  "model": "hub_v15",
   "cam": [
    22,
    -28,
@@ -2032,7 +2032,7 @@
  },
  "hub_v56_north": {
   "place": "hub",
-  "model": "hub_v13",
+  "model": "hub_v15",
   "cam": [
    30,
    74,
