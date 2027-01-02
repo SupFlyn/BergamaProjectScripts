@@ -594,8 +594,11 @@ def tone(parts, B, paper, cut, top, walls, river):
     wet = river > .9
     if wet.any():                                           # the one water colour of the edge blocks (BGA_LEVEL there): middle of the river brought to it, its light and dark stay
         g = np.clip(np.array([.100, .133, .156]) / np.maximum(np.median(raw[wet], 0), 1e-6), .4, 2.5)
-        raw = raw * (1 + (g - 1) * np.clip(river, 0, 1)[..., None])
-        log("river colour x %s" % g.round(2).tolist())
+        l = raw @ np.array([.2126, .7152, .0722]); l = around(l[..., None].repeat(3, 2), river < .5)[..., :1] / max(np.median(l[wet]), 1e-6)
+        k = np.clip((l - .25) / .75, 0, 1)                  # the shadow of the canopy keeps its own blue (it turned purple) and is a little softer
+        g = (g.mean() + (g - g.mean()) * k) * np.clip(l, .3, 1) ** -.35
+        raw = raw * (1 + (g - 1) * np.clip(river, 0, 1)[..., None]); g = np.array([.100, .133, .156]) / np.maximum(np.median(raw[wet], 0), 1e-6)
+        log("river colour, goal / reached %s" % g.round(2).tolist())
     al = np.clip(al - paper[..., None], 0, 1)               # both are shares of the pixel
     al[al < .06] = 0
     raw = np.where(al > .002, raw, np.median(raw[al[..., 0] > .5], axis=0))
