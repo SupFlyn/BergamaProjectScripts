@@ -92,6 +92,7 @@ ROOMS.update({      # rooms of version 13 that had no picture yet (Aras 2 Jan: "
     "hub13_reading_evening": dict(H13, hall="W01", cam=(18.00, 20.00, 1.65, 7.5, 24.3), lens=24.0, shift=-.04, study=True, sit=[(14.25, 22.25, "hg_w20"), (13.35, 20.95, "hg_m19"), (10.55, 20.95, "hg_m18")], lamps=ROOMS["hub_read_evening"]["lamps"], **DUSK)})
 # In the manner of the photo Aras sent on 2 Jan ("We need interior closeups like this showing the whole area shows gow the space is experienced and etc."): square, eye 1.25 m, a group of seats close, tall windows behind, low sun, few people
 # sun (calculated, turned into the frame of each building): 25 October about 17:00; the reading room looks west: 21 June about 19:15
+FILL = {}                                                   # lawn additions of the outdoor script, set there above the part that the rooms take over
 NEAR = dict(lens=25.0, shift=.05, px=(2160, 2160))
 ROOMS.update({
     "hub13_reading": dict(H13, **{**NEAR, "shift": .12}, hall="W01", sun=(239.0, 13.0), cam=(12.30, 23.90, 1.25, 5.0, 20.9), study=True, sit=[(8.65, 20.95, "hg_m19"), (8.65, 22.25, "hg_w20")]),
