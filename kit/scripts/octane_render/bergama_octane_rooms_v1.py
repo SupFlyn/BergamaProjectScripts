@@ -98,13 +98,13 @@ ROOMS.update({
     "hub13_reading": dict(H13, **{**NEAR, "shift": .12}, hall="W01", sun=(239.0, 13.0), cam=(12.00, 23.40, 1.25, 5.0, 20.7), study=True, sit=[(8.65, 20.95, "hg_m19"), (8.65, 22.25, "hg_w20")]),
     "hub13_youth": dict(H13, **{**NEAR, "lens": 27.0}, hall="E31", sun=(191.6, 12.7), cam=(70.90, 13.20, 4.75, 70.5, 4.8), walk=[(69.1, 7.5, 20.0, "job_talk_1"), (70.2, 7.9, 200.0, "job_talk_2")]),
     "hub13_yoga_close": dict(ROOMS["hub13_yoga"], **NEAR, sun=(191.6, 12.7), cam=(61.60, 11.20, 4.75, 55.5, 5.6)),
-    "hub13_cafe_close": dict(H13, **{**NEAR, "shift": 0.0}, hall="E03", sun=(191.6, 12.7), cam=(54.00, 11.00, 1.25, 56.8, 5.6), sit=[(55.20, 8.48, "job_caf_mid_w"), (56.90, 8.48, "job_caf_mid_m")]),
-    "hub13_tables_close": dict(H13, **{**NEAR, "shift": .10}, hall="W01", sun=(191.6, 12.7), cam=(8.30, 24.30, 1.25, 12.6, 19.0), study=True, sit=[(11.45, 22.25, "hg_m19"), (10.55, 20.95, "hg_w20")]),
+    "hub13_cafe_close": dict(H13, **{**NEAR, "shift": 0.0}, hall="E03", sun=(220.0, 12.7), cam=(54.00, 11.00, 1.25, 56.8, 5.6), sit=[(55.20, 8.48, "job_caf_mid_w"), (56.90, 8.48, "job_caf_mid_m")], table_turn=[(56.05, 8.48, 180)]),
+    "hub13_tables_close": dict(H13, **{**NEAR, "shift": .10}, hall="W01", sun=(191.6, 12.7), cam=(8.30, 24.30, 1.25, 12.6, 19.0), study=True, sit=[(10.55, 22.25, "hg_m19"), (10.55, 20.95, "hg_w20")]),
     "hub13_computers_close": dict(H13, **{**NEAR, "shift": .10}, hall="W01", sun=(191.6, 12.7), cam=(19.90, 25.60, 1.25, 14.6, 19.8), study=True, sit=[(16.12, 22.02, "hg_m18"), (17.30, 23.98, "hg_w19")]),
     "hub13_hall": dict(H13, **{**NEAR, "shift": -.06}, hall="E09", sun=(205.0, 12.7), cam=(75.20, 14.90, 1.25, 72.0, 4.8), sit=[(72.66, 12.13, "job_caf_mid_w"), (74.20, 12.13, "job_caf_mid_m")]),
-    "begum_cafe_close": dict(BEG, **NEAR, hall="26", sun=(178.0, 30.0), cam=(1.70, 9.30, 4.25, -.4, 4.2), sit=[(-.39, 6.79, "job_caf_mid_w"), (.81, 5.59, "job_caf_mid_m")]),
+    "begum_cafe_close": dict(BEG, **NEAR, hall="26", sun=(178.0, 30.0), cam=(1.70, 9.30, 4.25, -.4, 4.2), sit=[(-.39, 6.79, "job_caf_mid_w"), (.81, 5.59, "job_caf_mid_m")], table_turn=[(.21, 6.19, 135)]),
     "begum_dining_close": dict(BEG, **{**NEAR, "shift": .12}, hall="03", sun=(203.0, 13.0), cam=(19.70, 7.50, 1.25, 8.0, 6.5), plates=("job_caf_mid_w", "job_caf_mid_m"), bread=True,      # the hall in its full height, folding doors on the left, the cafe above the far end
-        sit=[(14.78, 6.56, "job_caf_mid_w"), (15.98, 5.36, "job_caf_mid_m"), (12.16, 8.18, "hg_w20"), (13.36, 9.38, "hg_m19"), (6.92, 6.56, "job_caf_out_w"), (8.12, 5.36, "job_caf_out_m")], walk=[(11.30, 7.40, 340.0, "job_caf_tray")])})
+        table_turn=[(15.38, 5.96, 135), (7.52, 5.96, 135), (12.76, 8.78, 225)], sit=[(14.78, 6.56, "job_caf_mid_w"), (15.98, 5.36, "job_caf_mid_m"), (12.16, 8.18, "hg_w20"), (13.36, 9.38, "hg_m19"), (6.92, 6.56, "job_caf_out_w"), (8.12, 5.36, "job_caf_out_m")], walk=[(11.30, 7.40, 340.0, "job_caf_tray")])})
 MORE = {"begum_cafe": 2, "begum_rest": 2, "cafe_evening_n6": 0, "n6_cafe_lib": 0, "n6_library_lib": 0, "n6_lab_lib": 0, "begum_lounge": 0, "begum_carpet": 0, "hub13_cafe": 0, "hub13_tables": 0, "hub13_computers": 0, "hub_hall_lib": 0, "hub_read": 0, "hub_cafe": 0, "hub_lounge": 0, "hub_read_evening": 0, "hub13_hall": 0, "hub13_exhibition": 0, "hub13_reading_evening": 0, "hub13_reading": 0, "hub13_youth": 0, "hub13_yoga_close": 0, "hub13_cafe_close": 0, "hub13_tables_close": 0, "hub13_computers_close": 0, "begum_cafe_close": 0, "begum_dining_close": 0}      # few groups with free space between them (Aras 1 Jan: "dont cramp the spaces with people")
 VIEW, MODE = _B
 V = ROOMS[VIEW]
@@ -446,6 +446,12 @@ def furniture(J, eye):
     """also the upper floor that is seen from the hall; plants, wall pieces and people there"""
     global Z0
     out = _furniture(J, eye)
+    for x, y, a in V.get("table_turn", []):                # a round table has three legs: turned so that none stands in the legs of its guests
+        q = [o for o in bpy.context.scene.objects if o.name.startswith("cgx_68_24") and math.hypot(o.matrix_world.translation.x - x, o.matrix_world.translation.y - y) < .05 and abs(o.matrix_world.translation.z - Z0) < .3]
+        for o in q:
+            p = o.matrix_world.translation.copy(); d = math.radians(a) - o.matrix_world.to_euler().z
+            o.matrix_world = Matrix.Translation(p) @ Matrix.Rotation(d, 4, "Z") @ Matrix.Translation(-p) @ o.matrix_world
+        log("%stable at %.2f, %.2f turned to %d degrees" % ("" if len(q) == 1 else "FLAG %d tables, " % len(q), x, y, a))
     if V.get("up") is not None:
         z, keep = Z0, {k: V[k] for k in ("lighter", "pots") if k in V}
         Z0 = V["up"]; V.update(lighter=None, pots=[])
