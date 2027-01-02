@@ -64,11 +64,27 @@ ROOMS.update({
     "hub13_tables": dict(H13, hall="W01", cam=(6.2, 25.6, 1.6, 20.0, 18.0), lens=15.10, shift=-.06, study=True, sit=[(8.65, 20.95, "hg_w19"), (7.75, 20.95, "hg_m18"), (10.55, 22.25, "hg_m19"), (11.45, 20.95, "hg_w20"), (16.12, 22.02, "job_researcher_sit")], walk=[(12.4, 24.2, 90.0, "hg_w01")]),
     "hub13_computers": dict(H13, hall="W01", cam=(20.0, 25.7, 1.6, 7.0, 19.5), lens=15.65, shift=-.06, study=True, sit=[(18.52, 22.02, "hg_m18"), (16.12, 22.02, "hg_w19"), (16.08, 23.98, "hg_w20"), (11.45, 22.25, "hg_m19")], walk=[(12.4, 24.2, 90.0, "hg_w01")])})
 DUSK = {k: ROOMS["begum_rest"][k] for k in ("sun", "sky", "seen", "lamps_on")}      # the evening of begum_rest in two rooms that are also shown by day
-for _k in ("n6_cafe_lib", "n6_library_lib"):                # the two day views of house_v2, here for the strips
-    ROOMS[_k] = dict(NEW[_k])
-ROOMS["cafe_evening_n6"] = dict(NEW["n6_cafe_lib"], **DUSK)
+# N6, version 30 (furniture approved by Aras on 1 Jan; metres of the .glb = own metres of N6 minus 7, plus 30).  Cameras in the manner of Begum's dining hall (Aras 1 Jan: "look at begums camera angles and try to understand how you should position that camera"):
+# 1.83 m over the floor, level, 34.58 mm, format of her picture, standing in a corner of the room and looking along its long side
+N30 = dict(NEW["n6_cafe_lib"], model="N6_v30", offset=(0, 0), lens=34.58, shift=0.0, px=(3840, 2430), pack="n6_v30", sit=[], walk=[], lamps=[], pots=[], study=False, desk=4.25)
+ROOMS["n6_cafe_lib"] = dict(N30, hall="1.4", cam=(17.90, 30.45, 5.33, 12.56, 41.90),
+    sit=[(15.70, 34.60, "job_caf_front_w"), (15.70, 33.70, "job_caf_front_m"), (14.33, 40.50, "job_caf_mid_m"), (14.33, 41.40, "job_caf_mid_w"), (2.198, 45.40, "job_caf_out_w"), (0.402, 45.40, "job_caf_out_m"), (9.77, 43.35, "hg_w20"), (9.77, 44.15, "hg_m19")],
+    walk=[(15.85, 39.40, 148.0, "job_caf_tray"), (16.85, 43.20, 0.0, "job_talk_6")],      # the waitress brings the tray to the long table; a guest orders at the counter
+    things=[("job_cafe_counter", 18.62, 43.36, 3.5, 90), ("cgx_61_01", 17.80, 45.80, 4.45, 90), ("cgx_70_21", 17.80, 44.30, 4.45, 90), ("cgx_71_12", 17.72, 42.35, 4.70, 20), ("cgx_58_20", 17.72, 41.95, 4.70, 70), ("cgx_56_39", 17.72, 41.55, 4.70, 100)],
+    lamps=[(16.00, 34.15), (11.0, 34.15), (12.2, 34.15), (13.4, 34.15), (14.03, 40.95), (15.23, 40.95), (15.23, 43.85), (12.25, 43.85), (9.77, 41.50), (9.77, 43.75), (9.77, 46.00)],
+    pots=[("cgx_60_12", 11.60, 47.15, 20), ("cgx_60_14", 16.10, 47.15, 200), ("cgx_60_12", 9.75, 36.60, 110)])
+ROOMS["cafe_evening_n6"] = dict(ROOMS["n6_cafe_lib"], **DUSK)
+ROOMS["n6_library_lib"] = dict(N30, hall="4.5", cam=(21.20, 39.35, 5.33, 30.00, 44.23), chair="cgx_99_04", study=True, dress=NEW["n6_library_lib"]["dress"], books=NEW["n6_library_lib"]["books"], no_books=(0, 99, 39.0, 40.5),
+    sit=[(26.84, 41.95, "job_caf_front_w"), (27.94, 41.95, "job_caf_front_m"), (26.84, 44.65, "hg_w20"), (34.95, 44.69, "hg_m19"), (27.89, 47.06, "hg_w19")],
+    walk=[(29.70, 42.50, 0.0, "hg_w06")],
+    things=[("cgx_59_04", 23.72, 41.05, 4.25, 270), ("cgx_65_14", 24.02, 41.42, 4.25, 20), ("cgx_65_14", 24.30, 41.90, 4.25, 100), ("cgx_59_04", 27.68, 41.00, 4.25, 90), ("cgx_65_14", 27.10, 41.20, 4.25, 5), ("cgx_23_16", 27.45, 44.70, 4.25, 290), ("cgx_23_14", 24.10, 44.50, 4.25, 250),
+            ("cgx_59_04", 25.49, 47.42, 4.25, 0), ("cgx_65_14", 26.60, 47.40, 4.25, 8), ("cgx_23_16", 29.25, 47.45, 4.25, 10)],      # laptops, notebooks and books where people work
+    lamps=[(x, y + q) for x, y in ((23.99, 41.5), (23.99, 44.2), (27.39, 41.5), (27.39, 44.2)) for q in (-.45, .45)], pots=[("cgx_60_12", 30.95, 47.15, 40)])
+ROOMS["n6_lab_lib"] = dict(N30, hall="5.1", cam=(101.50, 36.20, 1.83, 106.96, 42.05), study=True, lab=True, sun=(96.4, 24.8),      # 25 October, 10 in the morning (calculated): the sun comes through the east windows
+    walk=[(105.10, 38.86, 270.0, "job_lab_pipette"), (104.20, 38.95, 340.0, "job_lab_clipboard"), (108.95, 42.20, 265.0, "job_lab_walk")], sit=[(105.59, 46.80, "job_lab_sit")],
+    things=[("cgx_59_04", 104.45, 38.02, .90, 180), ("cgx_65_14", 104.75, 37.90, .90, 10)])
 ROOMS["hub_read_evening"] = dict(ROOMS["hub_read"], lamps=[(7.6, 21.6), (8.8, 21.6), (10.4, 21.6), (11.6, 21.6), (13.2, 21.6), (14.4, 21.6), (16.3, 23.0), (17.4, 23.0), (18.5, 23.0)], **DUSK)
-MORE = {"begum_cafe": 2, "begum_rest": 2, "cafe_evening_n6": 2, "n6_cafe_lib": 2, "n6_library_lib": 0, "begum_lounge": 0, "begum_carpet": 0, "hub13_cafe": 0, "hub13_tables": 0, "hub13_computers": 0, "hub_hall_lib": 0, "hub_read": 0, "hub_cafe": 0, "hub_lounge": 0, "hub_read_evening": 0}      # few groups with free space between them (Aras 1 Jan: "dont cramp the spaces with people")
+MORE = {"begum_cafe": 2, "begum_rest": 2, "cafe_evening_n6": 0, "n6_cafe_lib": 0, "n6_library_lib": 0, "n6_lab_lib": 0, "begum_lounge": 0, "begum_carpet": 0, "hub13_cafe": 0, "hub13_tables": 0, "hub13_computers": 0, "hub_hall_lib": 0, "hub_read": 0, "hub_cafe": 0, "hub_lounge": 0, "hub_read_evening": 0}      # few groups with free space between them (Aras 1 Jan: "dont cramp the spaces with people")
 VIEW, MODE = _B
 V = ROOMS[VIEW]
 V.setdefault("no_tree", [])
@@ -76,7 +92,7 @@ if "plain" not in WORD and VIEW in MORE:
     V.update(more=MORE[VIEW], corner_plants=3, more_walk=0, fit=True, sit=V["sit"] if V["sit"] == "auto" else list(V["sit"]), walk=list(V["walk"]))
     if not V.get("study"):
         V.update(glasses=True, bread=True, food=("cgx_58_20", "cgx_29_26", "cgx_56_39", "cgx_29_27"), plate=.22)
-N6 = V["model"].startswith("Guideline_N6")                  # N6 keeps the surface and furniture tables of house_v2
+N6 = V["model"].startswith(("Guideline_N6", "N6_"))                  # N6 keeps the surface and furniture tables of house_v2
 W, HT = (1600, round(1600 * V["px"][1] / V["px"][0])) if MODE != "final" else V["px"]
 if MODE in ("480", "720"):
     W, HT, SPP = 2 * round(int(MODE) * V["px"][0] / V["px"][1] / 2), int(MODE), 256
@@ -94,13 +110,54 @@ for f in _J["furniture"]:                                    # Begum's file has 
     k = KIND.get(f.get("lib_en") or f["lib"])
     if k and not N6:
         SWAP[f["lib"]] = k
+if N6:                                                      # the empty wheelchair only marks a free place in the model
+    SWAP.update({"Sofa 02": "cgx_68_07", "Wheelchair": ""})
 BOARDS = []
+
+
+def clear_seats(J):
+    """no chair or stool stands in a table or bench (Aras 1 Jan: "stools shouldnt be going into the furnishings aswell"): each goes back along its own direction; who sits has 20 cm from the middle of the seat to the edge, as at the tables of version 18"""
+    n, top = 0, [f for f in J.get("furniture_all", []) if re.search("TABLE|DESK|BENCH_ISLAND|BENCH_WALL_2", f["code"])]
+    for f in J["furniture"]:
+        kind = SWAP.get(f["lib"])
+        if kind not in ("chair", "cgx_80_05", "cgx_99_11"):
+            continue
+        (x, y), a = f["at"], math.radians(f["turn"] - 90)
+        c, s_ = round(math.cos(a), 3), round(math.sin(a), 3)
+        who = next((i for i, q in enumerate(_sit) if abs(q[0] - x) < .02 and abs(q[1] - y) < .02), None) if abs(f["z"] - ROOM["z0"]) < .3 else None
+        want = .24 if kind == "cgx_99_11" else .22 if kind == "cgx_80_05" else .20 if who is not None else .14
+        for t in top:
+            x0, y0, x1, y1 = t["box"]
+            if abs(t["z"] - f["z"]) > .3 or min(abs(c), abs(s_)) > .05:
+                continue
+            side, gap = (y0 - .05 < y < y1 + .05, x0 - x if c > 0 else x - x1) if abs(c) > .5 else (x0 - .05 < x < x1 + .05, y0 - y if s_ > 0 else y - y1)
+            if side and -.45 < gap < want - .005:
+                f["at"] = [x - c * (want - gap), y - s_ * (want - gap)]; n += 1
+                if who is not None and J is _J:
+                    V["sit"][who] = (*f["at"], *V["sit"][who][2:])
+                break
+    log("seats moved clear of tables and benches: %d" % n)
+
+
+if V["model"] == "N6_v30":
+    V["sit"], _sit = list(V["sit"]), list(V["sit"])          # _sit: the places in the file
+    clear_seats(_J)
 _load0 = C1["load"]                                        # not _load: the outdoor script uses that name
 
 
 def load(path):
     """building without the flower shapes of its file (the surroundings bring real plants); notes the shelf boards of the room"""
     L = _load0(path)
+    if N6 and V["study"] and path.endswith("N6_v30.glb"):      # shelf boards of the library; its top board and the coat rack stay free
+        a0, a1, b0, b1 = V.get("no_books", (0, 0, 0, 0))
+        for o in L:
+            if o.name.startswith("OBJECT") and re.search("Glossy White|Pine Grained Horizontal", o.name):
+                M = o.matrix_world
+                for p in o.data.polygons:
+                    q = [M @ o.data.vertices[i].co for i in p.vertices]
+                    a, b, c, d, z = min(v.x for v in q), max(v.x for v in q), min(v.y for v in q), max(v.y for v in q), sum(v.z for v in q) / len(q)
+                    if p.normal.z > .9 and inside(((a + b) / 2, (c + d) / 2), ROOM["poly"]) and .1 < z - ROOM["z0"] < 1.5 and .2 < min(b - a, d - c) < .42 and .8 < max(b - a, d - c) < 1.3 and not (a0 < a < a1 and b0 < c < b1):
+                        BOARDS.append((a, b, c, d, z))
     if N6 or not path.endswith(V["model"] + ".glb"):
         return L
     for o in list(L):
@@ -123,6 +180,8 @@ _study = study
 
 
 def study(J, chairs, sat):
+    if V.get("lab"):
+        return lab(J)
     if V.get("shelf"):
         return _study(J, chairs, sat)
     return study_here(J, chairs, sat)
@@ -133,7 +192,7 @@ def study_here(J, chairs, sat):
     rnd, n = random.Random(7), [0, 0]
     mx, my = (sum(p[i] for p in ROOM["poly"]) / len(ROOM["poly"]) for i in (0, 1))
     for a, b, c, d, z in sorted(set(tuple(round(q, 3) for q in t) for t in BOARDS)):
-        me = LIB.load(rnd.choice(("cgx_43_01", "cgx_43_16")))
+        me = LIB.load(rnd.choice(("cgx_23_01", "cgx_23_04", "cgx_23_05", "cgx_23_06", "cgx_43_01") if N6 else ("cgx_43_01", "cgx_43_16")))
         if not me:
             continue
         lo, hi = box_of(me)
@@ -152,6 +211,87 @@ def study_here(J, chairs, sat):
             if at_:
                 put(book, at_[0], at_[1], at_[2] - lo[2] * .62, at_[3] - 90, (.62,) * 3, "open_book"); n[1] += 1
     log("%sreading room: %d book rows, %d open books" % (("" if all(n) else "FLAG "), *n))
+
+
+def lab(J):
+    """soil and water lab: samples on the tables and shelves, a screen on every desk.  Glass vessels are turned shapes of this script; samples, soil columns and shelf posts are additions, not in Archicad (the model's reagent shelves float)"""
+    rnd, col = random.Random(5), bpy.context.scene.collection
+    soils = [BL["plain"]("soil_%d" % i, srgb_lin(h), .95, 0) for i, h in enumerate(("6B4A32", "8A6A48", "A58A63", "4F3B2C", "9C5F3C"))]
+    sand, cap, lid = BL["plain"]("soil_sand", srgb_lin("C6B48E"), .95, 0), BL["plain"]("cap_blue", srgb_lin("2F5F8A"), .45, 0), BL["plain"]("lid_white", srgb_lin("E9E8E4"), .4, 0)
+    river = BL["plain"]("sample_water", srgb_lin("B9B394"), .05, 0)
+    made = {}
+
+    def turned(name, prof, mat):
+        """a profile of (radius, height) turned round its axis"""
+        if name not in made:
+            k, V_, F_ = 28, [], []
+            for r, z in prof:
+                V_ += [(r * math.cos(2 * math.pi * i / k), r * math.sin(2 * math.pi * i / k), z) for i in range(k)]
+            for j in range(len(prof) - 1):
+                F_ += [(j * k + i, j * k + (i + 1) % k, (j + 1) * k + (i + 1) % k, (j + 1) * k + i) for i in range(k)]
+            me = bpy.data.meshes.new(name); me.from_pydata(V_, [], F_); me.update()
+            me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); me.set_sharp_from_angle(angle=math.radians(40))
+            me.materials.append(mat); made[name] = me
+        return made[name]
+
+    def at(name, prof, mat, x, y, z):
+        o = bpy.data.objects.new("set_" + name, turned(name, prof, mat)); o.location = (x, y, z); col.objects.link(o)
+    solid = lambda r, h, z=0.0: [(0, z), (r, z), (r, z + h), (0, z + h)]
+    shell = lambda P, w=.0022: P + [(max(r - w, 0), max(z, P[0][1] + w)) for r, z in reversed(P)]      # glass with an inner side
+
+    def jar(x, y, z):
+        i = rnd.randrange(5)
+        at("jar", shell([(0, 0), (.036, 0), (.036, .082)]), surf("glass"), x, y, z); at("jar_soil_%d" % i, solid(.0332, .030 + .008 * i, .003), soils[i], x, y, z); at("jar_lid", solid(.038, .012, .082), lid, x, y, z)
+
+    def bottle(x, y, z, full=True):
+        at("bottle", shell([(0, 0), (.043, 0), (.043, .100), (.036, .116), (.017, .130), (.017, .150)]), surf("glass"), x, y, z); at("bottle_cap", solid(.022, .022, .150), cap, x, y, z)
+        if full:
+            at("bottle_water", solid(.0402, .066, .003), river, x, y, z)
+
+    def beaker(x, y, z):
+        at("beaker", shell([(0, 0), (.035, 0), (.035, .095)]), surf("glass"), x, y, z); at("beaker_water", solid(.0322, .045, .003), river, x, y, z)
+
+    def column(x, y, z, i):
+        """soil column: river water seeps through layers of soil and sand into the vessel below"""
+        at("col_foot", solid(.085, .014), surf("steel"), x, y, z)
+        for a in (0, 120, 240):
+            at("col_rod", solid(.004, .640), surf("steel"), x + .070 * math.cos(math.radians(a)), y + .070 * math.sin(math.radians(a)), z + .014)
+        at("col_plate", solid(.078, .008), surf("steel"), x, y, z + .150); at("col_ring", [(.0505, 0), (.078, 0), (.078, .008), (.0505, .008), (.0505, 0)], surf("steel"), x, y, z + .640)
+        at("col_tube", [(.050, 0), (.050, .500), (.0468, .500), (.0468, 0)], surf("glass"), x, y, z + .158)
+        h = z + .158
+        for j, (m, d) in enumerate(((sand, .05), (soils[i % 5], .13), (soils[(i + 2) % 5], .11), (soils[(i + 3) % 5], .06), (river, .07))):
+            at("col_%d_%d" % (i, j), solid(.0464, d - .0005), m, x, y, h); h += d
+        beaker(x, y, z + .014)
+    for q in range(6):                                      # the table before the camera
+        jar(104.50 + .095 * q, 38.34 + .012 * (q % 2), .90)
+    for q in range(3):
+        beaker(105.28 + .09 * q, 38.33, .90); column(105.78 + .23 * q, 38.25, .90, q)
+    for q in range(4):
+        bottle(105.72 + .11 * q, 37.90, .90)
+    for y, side in ((40.75, 1), (44.0, 0)):                 # both islands: posts under the floating shelf, vessels on and in it
+        for x in (103.78, 105.2, 106.7, 108.12):
+            for b in (-.11, .11):
+                at("post", solid(.011, .35), surf("steel"), x, y + b, .90)
+        x = 103.85
+        while x < 108.05:
+            if rnd.random() < .84:
+                bottle(x, y + rnd.uniform(-.05, .05), 1.60, rnd.random() < .7)
+            if rnd.random() < .84 and min(abs(x - q) for q in (104.85, 105.95, 107.05)) > .07:
+                jar(x, y - .06, 1.28)
+            x += .115
+        for x0 in (104.3, 106.1, 107.5):
+            for q in range(4):
+                (beaker if q % 2 else jar)(x0 + .10 * q, y - .22 + .02 * (q % 2), .90)
+    scr, n = LIB.load("cgx_59_12"), 0
+    if scr:
+        for i, m in enumerate(scr.materials):
+            if m and "59_12_05" in m.name:
+                scr.materials[i] = surf("glass")
+        for f in J["furniture"]:
+            (x, y), t = f["at"], math.radians(f["turn"] - 90)
+            if SWAP.get(f["lib"]) == "cgx_80_05" and abs(f["z"] - Z0) < .3 and inside((x, y), ROOM["poly"]):
+                put(scr, x + .72 * math.cos(t), y + .72 * math.sin(t), Z0 + .75 - box_of(scr)[0][2], f["turn"] - 180, name="screen"); n += 1
+    log("%slab: %d kinds of vessels and samples, %d screens" % ("" if n else "FLAG ", len(made), n))
 
 
 if V["sit"] == "auto":                                      # both chairs that face each other across a table, for the tables nearest to the camera
@@ -226,6 +366,8 @@ def fuller():
 
 if V.get("more") is not None:
     fuller()
+if V["pack"] == "n6_v30" and not all(os.path.isfile(os.path.join(ROOT, "cached", "render_outdoor", "outdoor_n6_v30" + q)) for q in (".npz", "_water.npz", ".json")):
+    log("FLAG older surroundings: pack n6_v30 is missing"); V["pack"] = "n6_cafe"
 if V["pack"] == "hub_hall_river" and not all(os.path.isfile(os.path.join(ROOT, "cached", "render_outdoor", "outdoor_hub_hall_river" + q)) for q in (".npz", "_water.npz", ".json")):      # surroundings of hub_hall, the river as the one water of all renders
     log("FLAG older flat river: pack hub_hall_river is missing"); V["pack"] = "hub_hall"
 if VIEW == "begum_dining" and "plain" not in WORD:          # a sideboard with bread and vases
@@ -307,6 +449,8 @@ def building(J):
                 if KIND.get(q.get("lib_en") or q["lib"]):
                     SWAP[q["lib"]] = KIND[q.get("lib_en") or q["lib"]]
         log("%sfurniture list %s: %d pieces" % ("" if os.path.isfile(f) else "FLAG missing ", V["furn"], len(J["furniture"])))
+    if V["model"] == "N6_v30":
+        clear_seats(J)
     old = set(bpy.context.scene.objects)
     _building(J)
     if not V.get("through"):
@@ -345,6 +489,8 @@ def furniture(J, eye):
         Z0 = V["up"]; V.update(lighter=None, pots=[])
         _furniture(J, eye)
         Z0 = z; V.update(keep)
+    if VIEW in ("n6_cafe_lib", "cafe_evening_n6", "n6_library_lib", "n6_lab_lib"):
+        log("seats of the sitters moved back: " + ", ".join("%.2f" % math.hypot(a[0] - b[0], a[1] - b[1]) for a, b in zip(_sit, V["sit"])))
     for k, x, y, z, t in V.get("plants", []) + V.get("things", []):
         k, me = next(((q, m) for q in k.split("|") for m in [LIB.load(q)] if m), (k, None))      # the first one that is in the kit
         if me:
