@@ -238,7 +238,7 @@ def farm():
 
 
 def brackets():
-    """river decks fixed to the wall (Aras 2 Jan 2027: "Make these decks connected to the walls"): the posts of the site file go, steel beams and slanting struts stand out from the wall; list deck_brackets_v1.json, sizes = our choice, not calculated"""
+    """river decks fixed to the wall (Aras 2 Jan 2027: "Make these decks connected to the walls"): the old posts go, steel beams and slanting struts stand out from the wall; list deck_brackets_v1.json, sizes = our choice, not calculated"""
     f, sv = os.path.join(_D, "deck_brackets_v1.json"), json.load(open(_P))[VIEW].get("survey") if os.path.isfile(_P) else None
     if not os.path.isfile(f) or not sv or sv[2]:
         return
@@ -252,28 +252,22 @@ def brackets():
         if gone:
             import bmesh
             b = bmesh.new(); b.from_mesh(me); b.faces.ensure_lookup_table(); bmesh.ops.delete(b, geom=[b.faces[i] for i in np.nonzero(k)[0]], context="FACES"); b.to_mesh(me); b.free()
-    v, t = [], []
-
-    def bar(p, q, wide, high):                               # box from p to q
-        d = (q - p).normalized(); a = d.cross(Vector((0, 0, 1))).normalized(); u = a.cross(d); i = len(v)
-        v.extend([e + a * (m * wide / 2) + u * (n * high / 2) for e in (p, q) for m, n in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
-        t.extend([tuple(i + j for j in w) for w in ((3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7))])
-    ends = []
-    for x, y, a, b, reach, z in L["brackets"]:
-        p, d = Vector((x - ox, y - oy, z - oz - .15)), Vector((a, b, 0))
-        if math.hypot(p.x - V["cam"][0], p.y - V["cam"][1]) > 260:
-            continue
-        drop = min(3.0, .62 * reach + .4)
-        bar(p - d * .1, p + d * reach, .18, .30); bar(p - d * .1 - Vector((0, 0, drop)), p + d * reach * .68 - Vector((0, 0, .1)), .16, .22)
-        bar(p + d * .03 + Vector((0, 0, .12)), p + d * .03 - Vector((0, 0, drop + .35)), .34, .06)      # plate on the wall
-        ends.append((p + d * (reach - .1), z))
-    for (p, _a), (q, _b) in zip(ends, ends[1:]):             # edge beam from bracket to bracket
-        if (p - q).length < 6:
-            bar(p, q, .14, .26)
-    if t:
-        me = bpy.data.meshes.new("SITE_canopy_steel_brackets"); me.from_pydata(v, [], t); me.update()
-        o = bpy.data.objects.new(me.name, me); bpy.context.scene.collection.objects.link(o); dress(o, "canopy_steel")
-    log("river decks: %d brackets on the wall, %d faces of posts taken out%s" % (len(ends), gone, " FLAG no posts found" if ends and not gone else ""))
+    far_ = lambda x, y: math.hypot(x - ox - V["cam"][0], y - oy - V["cam"][1]) > 260
+    made = []
+    for role, what in (("canopy_steel", [q for q in L["parts"] if not far_(*q[0][0][:2])]), ("step", [q for q in L["new_posts"] if not far_(*q[:2])])):
+        v, t = [], []
+        for q in what:
+            i = len(v)
+            if role == "step":                               # the second deck keeps posts, now up to the deck
+                v += [(q[0] + a * .125, q[1] + b * .125, z) for z in q[2:4] for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; F_ = ((3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7))
+            else:
+                v += q[0]; F_ = q[1]
+            t += [tuple(i + k for k in w) for w in F_]
+        made.append(len(what))
+        if t:
+            me = bpy.data.meshes.new("SITE_%s_decks" % role); me.from_pydata([(x - ox, y - oy, z - oz) for x, y, z in v], [], t); me.update()
+            o = bpy.data.objects.new(me.name, me); bpy.context.scene.collection.objects.link(o); dress(o, role)
+    log("river decks: %d bracket parts on the wall, %d posts up to the second deck, %d faces of old posts taken out%s" % (made[0], made[1], gone, " FLAG no posts found" if sum(made) and not gone else ""))
 
 
 def park(eye):
@@ -475,7 +469,7 @@ def green(eye):
                 place(CROP[int(kind)], (0, a, b, c), h); n["crops in rows"] = n.get("crops in rows", 0) + 1
     KF = {"olive": T["olive"], "shrub": S[:3], "mound": M, "white": D, "blue": fetch(LT.PLANTS["blue"]), "tall": fetch(LT.PLANTS["tall"]), "reed": fetch(LT.PLANTS["reed"][3:])} if FILL else {}
     for kind, a, b, h in FILL.get("plants", []):
-        if math.hypot(a - eye[0], b - eye[1]) > (6 if kind == "olive" else 2.2) and (a - eye[0]) * ux + (b - eye[1]) * uy > -6:
+        if math.hypot(a - eye[0], b - eye[1]) > (6 if kind == "olive" else 2.2) and (a - eye[0]) * ux + (b - eye[1]) * uy > -6 and not any(math.hypot(a - t[0], b - t[1]) < .3 for t in V["no_tree"]):
             c = ground_at(a, b)
             if c is not None:
                 place(KF[kind], (kind, a, b, c), h); n["park " + kind] = n.get("park " + kind, 0) + 1
