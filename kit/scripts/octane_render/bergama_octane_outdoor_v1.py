@@ -75,12 +75,19 @@ if __name__ == "__main__" and (V["model"] or "").startswith(("community_v1", "co
             L.remove(o); bpy.data.objects.remove(o)
         return L
     C1["load"] = _clean
-SAME = {"ground": "lawn"}                                   # roles of the pack that share an element
+SAME = {"ground": "lawn", "glass": "glass_rail"}                                   # roles of the pack that share an element
 
 _surf = surf
 
 
 def surf(role):
+    if role == "glass_rail" and role not in MATS:             # railings on the site: coated glass that mirrors little; with 1.5 the people in front stood in it like a second crowd
+        m = MATS[role] = pane("glass_rail", (0.95, 0.955, 0.95)); k = 0
+        for q in m.node_tree.nodes:
+            if "Index of refraction" in q.inputs:
+                q.inputs["Index of refraction"].default_value = 1.2; k += 1
+        if not k:
+            log("FLAG railing glass: no index of refraction found")
     if role in NEW_ORBX and role not in MATS:
         d = os.path.join(KIT_DIR, "gsg", LT.ORBX[role][0])
         p = d if os.path.isdir(d) else os.path.join(LIBRARY, *NEW_ORBX[role].split("/"))
@@ -613,6 +620,16 @@ def meadow(P, eye, a0, place, fetch):
     return n
 
 
+def whole(px, py, z):
+    """raised cameras only: the feet stand inside the picture, so nobody is cut off at its edge (hub view 51, 2 Jan)"""
+    from bpy_extras.object_utils import world_to_camera_view as see
+    sc = bpy.context.scene
+    if sc.camera.location.z - z < 4:
+        return True
+    q = see(sc, sc.camera, Vector((px, py, z)))
+    return .05 < q.y < .97 and .04 < q.x < .96
+
+
 def crowd_full():
     """people sitting on the big steps, on the lawn, riding on the cycle path and more walkers and talkers; every place is checked against the ground, same places every time"""
     rnd, sc = random.Random(VIEW + "full"), bpy.context.scene
@@ -632,7 +649,7 @@ def crowd_full():
             z = p.z - .003
 
     def seen(px, py, z):
-        return not sc.ray_cast(dg, e, (Vector((px, py, z)) - e).normalized(), distance=max(.1, math.dist((px, py, z), e) - .8))[0]
+        return whole(px, py, z - 1.4) and not sc.ray_cast(dg, e, (Vector((px, py, z)) - e).normalized(), distance=max(.1, math.dist((px, py, z), e) - .8))[0]
 
     def tries(lo, hi, wide=.95):
         for _ in range(4000):
@@ -891,7 +908,7 @@ def crowd_auto():
                 z = p.z - .003
             if not hit or not re.search("SITE_(stones_|pavers|quay|timber|cycle)", o.name) or nz.z < .97 or abs(p.z - e.z + V["eye"]) > 3 or not free(px, py, p.z, r) or any(math.hypot(px - u, py - w) < 1.6 + r for u, w in had):
                 continue
-            if sc.ray_cast(dg, e, (Vector((px, py, p.z + 1.4)) - e).normalized(), distance=max(.1, d - 1.0))[0]:      # hidden from the camera
+            if not whole(px, py, p.z) or sc.ray_cast(dg, e, (Vector((px, py, p.z + 1.4)) - e).normalized(), distance=max(.1, d - 1.0))[0]:      # hidden from the camera
                 continue
             had.append((px, py)); return px, py, p.z
     groups = [((9, 16), 1.6, (("job_talk_1", 0, 0, 20), ("job_talk_2", 1.1, .4, 200), ("job_talk_3", .4, 1.0, 290))), ((6, 11), .9, (("hg_w02", 0, 0, 180), ("hg_m03", .1, .75, 180))), ((7, 14), .6, (("hg_w13", 0, 0, 15),)),

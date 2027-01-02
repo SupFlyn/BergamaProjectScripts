@@ -202,7 +202,7 @@ strip_, deck_, near_ = [], [], []                            # top of the river 
 own = []                                                     # railings of the building model: the site file's railing on the same edge is left out
 if WHOLE and VIEWS[KEY]["model"]:
     from scipy.spatial import cKDTree
-    f_ = {"hub_v08": "hub_v08_export_3d/hub_v08.glb", "hub_v13": "building_context_2026-12-27/hub_v13/export_3d/hub_v13.glb", "community_v15": "archicad_rebuild_2026-12-25/community/export_3d/community_v15.glb",
+    f_ = {"hub_v08": "hub_v08_export_3d/hub_v08.glb", "hub_v13": "building_context_2026-12-27/hub_v13/export_3d/hub_v13.glb", "hub_v15": "building_context_2026-12-27/hub_v15/export_3d/hub_v15.glb", "community_v15": "archicad_rebuild_2026-12-25/community/export_3d/community_v15.glb",
           "N6_v30": "building_context_2026-12-27/n6_v30/export_3d/N6_v30.glb", "N6_v33": next((q for q in ("building_context_2026-12-27/n6_v%d/export_3d/N6_v%d.glb" % (n, n) for n in (33, 32)) if os.path.isfile(P + q)), ""), "community_v20_outside": "building_context_2026-12-27/begum_v20/export_3d_v20c/community_v20_building.glb", "community_v14_outside": "building_context_2026-12-27/begum_v14_wide/export_3d/community_v14_outside.glb"}[VIEWS[KEY]["model"]]
     own = [v for name, v, w in glb(P + f_) if name.startswith("RAILING")]
     own = cKDTree(np.concatenate(own)) if own else []
@@ -214,6 +214,7 @@ if WHOLE and "34" in SITE:                                   # the beds beside N
         v = world(np.vstack([np.c_[c, np.full(m, i["z1"])], np.c_[c, np.full(m, i["z0"])]]))
         if np.hypot(*(v[:, :2] - MID).T).min() < NEAR:
             add(i["material"], v, [(list(range(m)), []), (list(range(m, 2 * m))[::-1], [])] + [([(k + 1) % m, k, k + m, (k + 1) % m + m], []) for k in range(m)], "seat_"); n["beds"] += 1
+RAILS = []
 for e in pickle.load(lzma.open(F + (SITE if WHOLE else "site_ground_up27/geo_site_ground_up27.pkl.xz")))["el"]:
     if WHOLE and e["type"] == "Railing" and "hidden" not in e["layer"]:      # glass railings on the river walls, left out until 31 Dec; the export names no material, only a surface number
         for b in e["bodies"]:
@@ -226,6 +227,7 @@ for e in pickle.load(lzma.open(F + (SITE if WHOLE else "site_ground_up27/geo_sit
                 r_ = "glass" if b["polygons"][0]["surfaceId"]["guid"].startswith("4069EE0F") else "canopy_steel"
                 t = [q for p in b["polygons"] for q in tri(v, p["vertexIds"], [h.get("vertexIds") if isinstance(h, dict) else h for h in p.get("holes", [])])]
                 V[r_].append(v); T[r_].append(np.array(t) + NV[r_]); NV[r_] += len(v); n["railing pieces"] += 1
+                RAILS.append((v, r_ == "glass"))             # the same array: moved below
         continue
     if re.search("Water - [123]|hidden|filled outside" if ROOM else "Water|River|hidden|filled outside", e["layer"]) or e["type"] == "Railing" or not e["mat"] or e["mat"] == "Glass" or re.search("GENERIC|marking|play|sport", e["mat"]):
         continue
@@ -519,6 +521,49 @@ for q, (v, u, w, _c) in BL.items():
     r = "stones_" + ("pavers", "quay")[q // 3] + ("", "_2", "_3")[q % 3]
     A[r + "__v"], A[r + "__t"], A[r + "__u"] = np.concatenate(v).astype(np.float32), np.concatenate(w).astype(np.int32), np.concatenate(u).astype(np.float32)
     print("%-18s %8d triangles" % (r, len(A[r + "__t"])))
+def rails_down():
+    """railings near the camera stand on the paving: in the site file they float 5 to 13 cm over the quay in places, and the top rail copies every small change of slope (heritage_quay, 2 Jan 2027)"""
+    from scipy.spatial import cKDTree
+    g = [A[k][A[k[:-3] + "__t"]] for k in A if k.endswith("__v") and re.match("(stones_)?(pavers|quay|cycle)", k)]
+    near = [(v, gl) for v, gl in RAILS if np.hypot(*(v[:, :2].mean(0) - (cx, cy))) < 45]
+    if not g or not near:
+        return
+    g = np.concatenate(g); w = np.cross(g[:, 1] - g[:, 0], g[:, 2] - g[:, 0]); g = g[(w[:, 2] > .5 * np.linalg.norm(w, axis=1)) & (np.hypot(*(g[:, :, :2].mean(1) - (cx, cy)).T) < 60)]
+    tree = shapely.STRtree([shapely.Polygon(q[:, :2]) for q in g])
+
+    def ground(x, y, z):
+        best = None
+        for a_, b_ in ((0, 0), (.15, 0), (-.15, 0), (0, .15), (0, -.15), (.3, 0), (-.3, 0), (0, .3), (0, -.3)):
+            for k in tree.query(shapely.Point(x + a_, y + b_), predicate="intersects"):
+                P0, P1, P2 = g[k]; w = np.cross(P1 - P0, P2 - P0); h = P0[2] - (w[0] * (x + a_ - P0[0]) + w[1] * (y + b_ - P0[1])) / w[2]
+                if -.3 < h - z < .12:
+                    best = h if best is None else max(best, h)
+        return best
+    Q = []                                                   # both ends of every pane: x, y, foot in the file, paving there
+    for v, gl in near:
+        if gl:
+            k = np.argmax(np.ptp(v[:, :2], axis=0)); o = np.argsort(v[:, k]); m = len(v) // 2
+            for h in (v[o[:m]], v[o[m:]]):
+                x, y = h[:, :2].mean(0); z = h[:, 2].min(); q = ground(x, y, z); Q.append((x, y, z, z if q is None else q))
+    Q = np.array(Q)
+    if not len(Q):
+        return
+    KT = cKDTree(Q[:, :2]); soft = np.zeros(len(Q))
+    for k, q in enumerate(Q):
+        i = KT.query_ball_point(q[:2], 4.0); w = np.exp(-.5 * (np.hypot(*(Q[i, :2] - q[:2]).T) / 1.3) ** 2); soft[k] = max(np.sum(w * Q[i, 3]) / w.sum(), q[3] - .04)
+    for v, gl in near:
+        d, i = KT.query(v[:, :2], k=2); w = 1 / (d + .01); w /= w.sum(1, keepdims=True); w[d[:, 0] > 1.5] = 0
+        z0, z1, z2 = (w * Q[i, 2]).sum(1), (w * Q[i, 3]).sum(1), (w * soft[i]).sum(1)
+        v[:, 2] += np.where(v[:, 2] - z0 < .03, np.minimum(z1, z2) - .01 - z0, z2 - z0) * (w.sum(1) > 0) * np.clip((45 - np.hypot(v[:, 0] - cx, v[:, 1] - cy)) / 5, 0, 1)
+    print("railings set on the paving: %d panes, moved down by at most %.3f m" % (len(Q) // 2, (Q[:, 2] - Q[:, 3]).max()))
+
+
+if WHOLE and RAILS:
+    _k = {r: len(V[r]) for r in ("glass", "canopy_steel")}
+    rails_down()
+    for r in _k:
+        if _k[r]:
+            A[r + "__v"] = np.concatenate(V[r]).astype(A[r + "__v"].dtype)
 np.savez_compressed(os.path.join(OUT, "outdoor_%s.npz" % KEY), **A)
 
 # 4 places, trees with their planned species (list TREES_BY_SPECIES_v38, by place)
