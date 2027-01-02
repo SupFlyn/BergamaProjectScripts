@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """bergama_sheet_drawings_v1.py (2 Jan 2027): turns the plans and elevations that Archicad published (vector PDF, 1:200, one PDF per drawing, positions.json
 beside them) into drawings for the A0 sheets: pens and fills of kit/Data/element_pens_v7.json, cropped round the building, with room names,
-entrances, section marks, viewpoints, dimensions, material names, levels, title, scale bar and north arrow. Nothing is moved or scaled.
+entrances, section marks, viewpoints, dimensions, material names, levels, title and north arrow (no scale bar on drawings with a scale, Aras 2 Jan 2027). Nothing is moved or scaled.
 "as_is": true in a drawing = the Archicad plan stays as it is (its own colours, texts, axes, dimensions, levels); only the crop and the notes are added.
   python bergama_sheet_drawings_v1.py kit/Data/sheet_drawings_n6.json --in DIR --out DIR [--only plan_0,east]
 Works when the last line says RESULT ok. Needs PyMuPDF, numpy, scipy."""
@@ -263,10 +263,6 @@ def north(p, x, y, deg, r=4.2):
 def foot(p, K, W, H):
     y = H - 5; x = 4; x += p.text(x, y, K["title"] + "  1:200", "drawing_title") + 5
     if K.get("level"): p.text(x, y, K["level"], "drawing_label")
-    x1 = W - (20 if "north" in K else 4); s = x1 - 100
-    for a, b, t in ((0, 25, "0"), (25, 50, "5"), (50, 100, "10")):
-        p.poly([(s + a, y - 1), (s + b, y - 1), (s + b, y), (s + a, y)], INK if a != 25 else (1, 1, 1), INK, .13); p.text(s + a, y - 2.4, t, "drawing_label", al="c")
-    p.text(s + 100, y - 2.4, "20 m", "drawing_label", al="c" if "north" in K else "r")
     if "north" in K: north(p, W - 7, y - 3, K["north"])
 
 
