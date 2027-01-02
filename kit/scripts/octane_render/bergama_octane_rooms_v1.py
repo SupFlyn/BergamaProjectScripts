@@ -87,11 +87,18 @@ ROOMS["n6_lab_lib"] = dict(N30, hall="5.1", cam=(101.50, 36.20, 1.83, 106.96, 42
     walk=[(105.10, 38.86, 270.0, "job_lab_pipette"), (104.20, 38.95, 340.0, "job_lab_clipboard"), (108.95, 42.20, 265.0, "job_lab_walk")], faces=[(104.85, 37.60, 2.70, .35, 1.0)])      # soft light over the front table: the two faces stood dark before the windows
 ROOMS["hub_read_evening"] = dict(ROOMS["hub_read"], lamps=[(7.6, 21.6), (8.8, 21.6), (10.4, 21.6), (11.6, 21.6), (13.2, 21.6), (14.4, 21.6), (16.3, 23.0), (17.4, 23.0), (18.5, 23.0)], **DUSK)
 ROOMS.update({      # rooms of version 13 that had no picture yet (Aras 2 Jan: "Continue doiong other renders and things excpet n6"); cameras as in Begum's views: a corner of the room, about 1.65 m, two sides visible
-    "hub13_hall": dict(H13, hall="E09", cam=(79.30, 13.20, 1.65, 67.5, 7.0), lens=24.0, shift=-.04, sit=[(76.61, 12.90, "job_caf_mid_w"), (76.61, 11.36, "job_caf_mid_m"), (70.24, 9.72, "hg_w09"), (70.24, 8.17, "hg_m18")], walk=[(73.5, 7.5, 333.0, "job_talk_1"), (74.5, 7.0, 153.0, "job_talk_2"), (63.0, 15.0, 90.0, "hg_w01")]),
     "hub13_exhibition": dict(H13, hall="E01", cam=(57.30, 23.90, 1.65, 45.0, 24.4), lens=24.0, shift=-.04, walk=[(51.0, 23.15, 20.0, "job_talk_1"), (52.1, 23.55, 200.0, "job_talk_2"), (49.2, 24.60, 90.0, "job_talk_3")],
         pictures=[(54.24, 22.6, 1, 1.15, 1), (49.64, 22.6, 1, 1.5, 2), (46.94, 22.6, 1, 1.15, 3), (43.49, 22.6, 1, 2.1, 4), (55.58, 25.3, -1, 2.1, 5), (49.44, 25.3, -1, 2.1, 6), (46.54, 25.3, -1, 1.15, 7)]),
     "hub13_reading_evening": dict(H13, hall="W01", cam=(18.00, 20.00, 1.65, 7.5, 24.3), lens=24.0, shift=-.04, study=True, sit=[(14.25, 22.25, "hg_w20"), (13.35, 20.95, "hg_m19"), (10.55, 20.95, "hg_m18")], lamps=ROOMS["hub_read_evening"]["lamps"], **DUSK)})
-MORE = {"begum_cafe": 2, "begum_rest": 2, "cafe_evening_n6": 0, "n6_cafe_lib": 0, "n6_library_lib": 0, "n6_lab_lib": 0, "begum_lounge": 0, "begum_carpet": 0, "hub13_cafe": 0, "hub13_tables": 0, "hub13_computers": 0, "hub_hall_lib": 0, "hub_read": 0, "hub_cafe": 0, "hub_lounge": 0, "hub_read_evening": 0, "hub13_hall": 0, "hub13_exhibition": 0, "hub13_reading_evening": 0}      # few groups with free space between them (Aras 1 Jan: "dont cramp the spaces with people")
+# In the manner of the photo Aras sent on 2 Jan ("We need interior closeups like this showing the whole area shows gow the space is experienced and etc."): square, eye 1.25 m, a group of seats close, tall windows behind, low sun, few people
+# sun (calculated, turned into the frame of each building): 25 October about 17:00; the reading room looks west: 21 June about 19:15
+NEAR = dict(lens=25.0, shift=.05, px=(2160, 2160))
+ROOMS.update({
+    "hub13_reading": dict(H13, **{**NEAR, "shift": .12}, hall="W01", sun=(239.0, 13.0), cam=(12.30, 23.90, 1.25, 5.0, 20.9), study=True, sit=[(8.65, 20.95, "hg_m19"), (8.65, 22.25, "hg_w20")]),
+    "hub13_youth": dict(H13, **{**NEAR, "lens": 27.0}, hall="E31", sun=(191.6, 12.7), cam=(70.90, 13.20, 4.75, 70.5, 4.8), walk=[(69.1, 7.5, 20.0, "job_talk_1"), (70.2, 7.9, 200.0, "job_talk_2")]),
+    "hub13_hall": dict(H13, **NEAR, hall="E09", sun=(191.6, 12.7), cam=(75.20, 14.90, 1.25, 72.0, 4.8), sit=[(72.66, 12.13, "job_caf_mid_w"), (74.20, 12.13, "job_caf_mid_m")]),
+    "begum_cafe_close": dict(BEG, **NEAR, hall="26", sun=(203.0, 13.0), cam=(1.80, 13.20, 4.25, -1.0, 4.2), sit=[(.82, 6.81, "job_caf_mid_w"), (-.40, 5.59, "job_caf_mid_m")])})
+MORE = {"begum_cafe": 2, "begum_rest": 2, "cafe_evening_n6": 0, "n6_cafe_lib": 0, "n6_library_lib": 0, "n6_lab_lib": 0, "begum_lounge": 0, "begum_carpet": 0, "hub13_cafe": 0, "hub13_tables": 0, "hub13_computers": 0, "hub_hall_lib": 0, "hub_read": 0, "hub_cafe": 0, "hub_lounge": 0, "hub_read_evening": 0, "hub13_hall": 0, "hub13_exhibition": 0, "hub13_reading_evening": 0, "hub13_reading": 0, "hub13_youth": 0, "begum_cafe_close": 0}      # few groups with free space between them (Aras 1 Jan: "dont cramp the spaces with people")
 VIEW, MODE = _B
 V = ROOMS[VIEW]
 V.setdefault("no_tree", [])
