@@ -1,0 +1,24 @@
+{
+ "picture": "water_fallback",
+ "title": "Open river water, fallback with checks (calculation)",
+ "kind": "calculation",
+ "rendered_before": false,
+ "needs": [
+  "D:/Bergama/cached/water_pair/ground.npz",
+  "D:/Bergama/cached/water_pair/flow.npz"
+ ],
+ "ways": [
+  [
+   {
+    "run": [
+     "C:\\Users\\Administrator\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+     "C:\\Users\\Administrator\\Downloads\\Bergama\\Blender_Octane\\blender\\scripts\\bergama_water_fallback_v1.py"
+    ],
+    "minutes": 20
+   }
+  ]
+ ],
+ "results": [
+  "D:/Bergama/cached/water_pair/result_fallback/fallback.json"
+ ]
+}
