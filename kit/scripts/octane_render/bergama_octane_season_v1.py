@@ -702,10 +702,43 @@ def people(sc, lib):
         log("FLAG no model for: " + ", ".join(no))
 
 
+def canopy_new(sc):
+    """the canopy of the scene (roofs of 27 Dec) gets the roofs and supports of version 12 (Aras 2 Jan); same place, same materials"""
+    Z = np.load(os.path.join(HERE, "canopy_water_v12.npz"))
+    k, names = ("long_", ("o.264", "o.265", "o.266", "o.215")) if LONG else ("season_", ("o.050", "o.051", "o.052", "o.053"))
+    for n, r in zip(names, ("glass", "panels", "steel", "timber")):
+        o = sc.objects.get(n)
+        if o is None:
+            raise RuntimeError("canopy part %s (%s) is not in the scene" % (n, r))
+        V, F = Z[k + r].astype(float), Z[r + "_faces"]
+        W = np.array([o.matrix_world @ v.co for v in o.data.vertices])
+        inv = np.array(o.matrix_world.inverted())
+        P = V @ inv[:3, :3].T + inv[:3, 3]
+        me = bpy.data.meshes.new("canopy_v12_" + r)
+        me.from_pydata(P.tolist(), [], F.tolist())
+        if n == "o.215":                                    # here the timber is part of a larger object: only the old canopy's faces go
+            import bmesh
+            old = [f.index for f in o.data.polygons if all(86.6 < W[i][0] < 95.9 and 3.6 < W[i][1] < 24.8 and W[i][2] > -.7 for i in f.vertices)]
+            log("canopy timber in the long section: %d old faces out%s" % (len(old), "" if len(old) in (1002, 2004) else "  CHECK, 1002 expected"))
+            gone = set(old)
+            b = bmesh.new(); b.from_mesh(o.data); b.faces.ensure_lookup_table()
+            bmesh.ops.delete(b, geom=[b.faces[i] for i in gone], context="FACES")
+            b.from_mesh(me); b.to_mesh(o.data); b.free()
+        else:
+            a, e = np.vstack([W.min(0), W.max(0)]), np.vstack([V.min(0), V.max(0)])
+            if np.abs(a[:, :2] - e[:, :2]).max() > .3:
+                raise RuntimeError("canopy part %s stands elsewhere: %s, new %s" % (n, a.round(2).tolist(), e.round(2).tolist()))
+            for m in o.data.materials:
+                me.materials.append(m)
+            o.data = me
+    log("canopy: roofs and supports of version 12")
+
+
 def main():
     import addon_utils
     log("Blender %s, season %s, size x %.2f, %d samples" % (bpy.app.version_string, SEASON, SHARE, SPP))
     bpy.ops.wm.open_mainfile(filepath=os.path.join(DIR, "scene.blend"))
+    canopy_new(bpy.context.scene)
     if not addon_utils.check("octane")[1]:
         addon_utils.enable("octane")
     if LONG:                                                # loose strokes under the section
