@@ -67,23 +67,31 @@ DUSK = {k: ROOMS["begum_rest"][k] for k in ("sun", "sky", "seen", "lamps_on")}  
 # N6, version 30 (furniture approved by Aras on 1 Jan; metres of the .glb = own metres of N6 minus 7, plus 30).  Cameras in the manner of Begum's dining hall (Aras 1 Jan: "look at begums camera angles and try to understand how you should position that camera"):
 # 1.83 m over the floor, level, 34.58 mm, format of her picture, standing in a corner of the room and looking along its long side
 N30 = dict(NEW["n6_cafe_lib"], model="N6_v32", offset=(0, 0), lens=34.58, shift=0.0, px=(3840, 2430), pack="n6_v30", sit=[], walk=[], lamps=[], pots=[], study=False, desk=4.25)
-ROOMS["n6_cafe_lib"] = dict(N30, hall="1.4", shelf_books=.65, cam=(17.15, 30.60, 5.33, 11.60, 41.40),
-    sit=[(15.70, 34.60, "job_caf_front_w"), (15.70, 33.70, "job_caf_front_m"), (14.33, 40.50, "job_caf_mid_m"), (14.33, 41.40, "job_caf_mid_w"), (2.198, 45.40, "job_caf_out_w"), (0.402, 45.40, "job_caf_out_m"), (9.77, 43.35, "hg_w20"), (9.77, 44.15, "hg_m19")],
+ROOMS["n6_cafe_lib"] = dict(N30, hall="1.4", plates=("job_caf_mid_w", "job_caf_mid_m"),
+    dress={"job_caf_out_w|dress_shirt_female": "gsg_LinenFabric_White_Washed_Linen_Fabric", "job_caf_out_w|dress_pants_female": "gsg_LinenFabric_Oat_Washed_Linen_Fabric", "job_caf_out_m|chinos_male": "gsg_LinenFabric_Oat_Washed_Linen_Fabric"},      # light clothes on the shaded terrace, else the two are black shapes
+   
+    shelf_books=.65, cam=(17.15, 30.60, 5.33, 11.60, 41.40),
+    sit=[(15.70, 34.60, "job_caf_mid_w"), (15.70, 33.70, "job_caf_mid_m"), (14.33, 40.50, "hg_m18"), (14.33, 41.40, "hg_w09"), (2.198, 45.40, "job_caf_out_w"), (0.402, 45.40, "job_caf_out_m"), (9.77, 43.35, "hg_w20"), (9.77, 44.15, "hg_m19")],
     walk=[(15.46, 39.25, 136.0, "job_caf_tray"), (16.85, 43.20, 0.0, "job_talk_6")],      # the waitress brings the tray to the long table; a guest orders at the counter
     things=[("job_cafe_counter", 18.62, 43.36, 3.5, 90), ("cgx_61_01", 17.80, 45.80, 4.45, 90), ("cgx_70_21", 17.80, 44.30, 4.45, 90), ("cgx_71_12", 17.72, 42.35, 4.70, 20), ("cgx_58_20", 17.72, 41.95, 4.70, 70), ("cgx_56_39", 17.72, 41.55, 4.70, 100)],
     lamps=[(16.00, 34.15), (11.0, 34.15), (12.2, 34.15), (13.4, 34.15), (14.03, 40.95), (15.23, 40.95), (15.23, 43.85), (12.25, 43.85), (9.77, 41.50), (9.77, 43.75), (9.77, 46.00)],
     pots=[("cgx_60_12", 11.60, 47.15, 20), ("cgx_60_14", 16.10, 47.15, 200), ("cgx_60_12", 9.75, 36.60, 110)])
 ROOMS["cafe_evening_n6"] = dict(ROOMS["n6_cafe_lib"], **DUSK)
-ROOMS["n6_library_lib"] = dict(N30, hall="4.5", cam=(23.00, 39.25, 5.33, 30.50, 45.00), chair="cgx_99_04", study=True, dress=NEW["n6_library_lib"]["dress"], books=NEW["n6_library_lib"]["books"], no_books=(0, 99, 39.0, 40.5),
-    sit=[(26.84, 41.95, "job_caf_front_w"), (27.94, 41.95, "job_caf_front_m"), (26.84, 44.65, "hg_w20"), (34.95, 44.69, "hg_m19"), (27.89, 47.06, "hg_w19")],
-    walk=[(29.70, 42.50, 0.0, "hg_w06")],
-    things=[("cgx_59_04", 23.72, 41.05, 4.25, 270), ("cgx_65_14", 24.02, 41.42, 4.25, 20), ("cgx_65_14", 24.30, 41.90, 4.25, 100), ("cgx_59_04", 27.68, 41.00, 4.25, 90), ("cgx_65_14", 27.10, 41.20, 4.25, 5), ("cgx_23_16", 27.45, 44.70, 4.25, 290), ("cgx_23_14", 24.10, 44.50, 4.25, 250),
-            ("cgx_59_04", 25.49, 47.42, 4.25, 0), ("cgx_65_14", 26.60, 47.40, 4.25, 8), ("cgx_23_16", 29.25, 47.45, 4.25, 10)],      # laptops, notebooks and books where people work
-    lamps=[(x, y + q) for x, y in ((23.99, 41.5), (23.99, 44.2), (27.39, 41.5), (27.39, 44.2)) for q in (-.45, .45) if y + q > 41.1 or x > 25], pots=[("cgx_60_12", 30.95, 47.15, 40)])
+ROOMS["n6_library_lib"] = dict(N30, hall="4.5", cam=(21.00, 44.30, 5.33, 30.50, 46.70), chair="cgx_99_04", study=True, dress=NEW["n6_library_lib"]["dress"], books=NEW["n6_library_lib"]["books"], no_books=(0, 99, 39.0, 40.5),      # along the windows: the columns stand beside the view
+    sit=[(26.84, 43.75, "job_caf_front_w"), (27.94, 44.65, "job_caf_front_m"), (27.89, 47.06, "hg_w20"), (34.95, 44.69, "hg_m19")],
+    walk=[(29.75, 42.70, 0.0, "hg_w06"), (27.50, 45.65, 270.0, "job_talk_1")],
+    things=[("cgx_59_04", 23.72, 43.75, 4.25, 270), ("cgx_65_14", 24.02, 44.12, 4.25, 20), ("cgx_23_14", 24.10, 44.70, 4.25, 250), ("cgx_59_04", 27.68, 43.65, 4.25, 90),
+            ("cgx_59_04", 25.49, 47.27, 4.25, 0), ("cgx_65_14", 26.60, 47.25, 4.25, 8), ("cgx_23_16", 29.25, 47.30, 4.25, 10)],      # laptops, notebooks and books where people work
+    lamps=[(27.39, y + q) for y in (41.5, 44.2) for q in (-.45, .45)], pots=[("cgx_60_12", 30.95, 47.15, 40)])
 ROOMS["n6_lab_lib"] = dict(N30, hall="5.1", cam=(101.50, 36.20, 1.83, 106.96, 42.05), study=True, lab=True, sun=(96.4, 24.8),      # 25 October, 10 in the morning (calculated): the sun comes through the east windows
-    walk=[(105.10, 38.86, 270.0, "job_lab_pipette"), (104.20, 38.95, 340.0, "job_lab_clipboard"), (108.95, 42.20, 265.0, "job_lab_walk")])
+    walk=[(105.10, 38.86, 270.0, "job_lab_pipette"), (104.20, 38.95, 340.0, "job_lab_clipboard"), (108.95, 42.20, 265.0, "job_lab_walk")], faces=[(104.85, 37.60, 2.70, .35, 1.0)])      # soft light over the front table: the two faces stood dark before the windows
 ROOMS["hub_read_evening"] = dict(ROOMS["hub_read"], lamps=[(7.6, 21.6), (8.8, 21.6), (10.4, 21.6), (11.6, 21.6), (13.2, 21.6), (14.4, 21.6), (16.3, 23.0), (17.4, 23.0), (18.5, 23.0)], **DUSK)
-MORE = {"begum_cafe": 2, "begum_rest": 2, "cafe_evening_n6": 0, "n6_cafe_lib": 0, "n6_library_lib": 0, "n6_lab_lib": 0, "begum_lounge": 0, "begum_carpet": 0, "hub13_cafe": 0, "hub13_tables": 0, "hub13_computers": 0, "hub_hall_lib": 0, "hub_read": 0, "hub_cafe": 0, "hub_lounge": 0, "hub_read_evening": 0}      # few groups with free space between them (Aras 1 Jan: "dont cramp the spaces with people")
+ROOMS.update({      # rooms of version 13 that had no picture yet (Aras 2 Jan: "Continue doiong other renders and things excpet n6"); cameras as in Begum's views: a corner of the room, about 1.65 m, two sides visible
+    "hub13_hall": dict(H13, hall="E09", cam=(79.30, 13.20, 1.65, 67.5, 7.0), lens=24.0, shift=-.04, sit=[(76.61, 12.90, "job_caf_mid_w"), (76.61, 11.36, "job_caf_mid_m"), (70.24, 9.72, "hg_w09"), (70.24, 8.17, "hg_m18")], walk=[(64.6, 11.2, 20.0, "job_talk_1"), (65.7, 11.6, 200.0, "job_talk_2"), (63.0, 15.0, 90.0, "hg_w01")]),
+    "hub13_exhibition": dict(H13, hall="E01", cam=(57.30, 23.90, 1.65, 45.0, 24.4), lens=24.0, shift=-.04, walk=[(51.0, 23.7, 20.0, "job_talk_1"), (52.1, 24.1, 200.0, "job_talk_2"), (47.0, 23.9, 270.0, "job_talk_3")],
+        pictures=[(54.24, 22.6, 1, 1.15, 1), (49.64, 22.6, 1, 1.5, 2), (46.94, 22.6, 1, 1.15, 3), (43.49, 22.6, 1, 2.1, 4), (55.58, 25.3, -1, 2.1, 5), (49.44, 25.3, -1, 2.1, 6), (46.54, 25.3, -1, 1.15, 7)]),
+    "hub13_reading_evening": dict(H13, hall="W01", cam=(18.00, 20.00, 1.65, 7.5, 24.3), lens=24.0, shift=-.04, study=True, sit=[(14.25, 22.25, "hg_w20"), (13.35, 20.95, "hg_m19"), (10.55, 20.95, "hg_m18")], lamps=ROOMS["hub_read_evening"]["lamps"], **DUSK)})
+MORE = {"begum_cafe": 2, "begum_rest": 2, "cafe_evening_n6": 0, "n6_cafe_lib": 0, "n6_library_lib": 0, "n6_lab_lib": 0, "begum_lounge": 0, "begum_carpet": 0, "hub13_cafe": 0, "hub13_tables": 0, "hub13_computers": 0, "hub_hall_lib": 0, "hub_read": 0, "hub_cafe": 0, "hub_lounge": 0, "hub_read_evening": 0, "hub13_hall": 0, "hub13_exhibition": 0, "hub13_reading_evening": 0}      # few groups with free space between them (Aras 1 Jan: "dont cramp the spaces with people")
 VIEW, MODE = _B
 V = ROOMS[VIEW]
 V.setdefault("no_tree", [])
@@ -112,7 +120,7 @@ for f in _J["furniture"]:                                    # Begum's file has 
     if k and not N6:
         SWAP[f["lib"]] = k
 if V["model"] == "N6_v32":                                  # colours of the equipment of version 32
-    RULES2[:0] = [(".*PROXY", q, k) for q, k, *_ in LAB] + [("OBJECT", "builtinmat", "steel"), ("OBJECT", "antracite|buttons|pcdesktop", "dark")]
+    RULES2[:0] = [(".*PROXY", q, k) for q, k, *_ in LAB] + [(".*", "n6 light grey screed", "in_floor"), ("OBJECT", "builtinmat", "steel"), ("OBJECT", "antracite|buttons|pcdesktop", "dark")]
     PLAIN.update({k: (h, g_, m_) for _, k, h, g_, m_ in LAB})
 if N6:                                                      # the empty wheelchair only marks a free place in the model
     SWAP.update({"Sofa 02": "cgx_68_07", "Wheelchair": ""})
@@ -317,6 +325,7 @@ if VIEW == "begum_dining":                                  # the three people m
     log("people at the front table: " + ", ".join(q[2] for q in V["sit"][:3]))
 
 
+LT.ORBX["concrete"] = ("gsg_Concrete_Grey_Smooth_Concrete_01",) + tuple(LT.ORBX["concrete"][1:])      # columns and beams near the camera: the worn concrete looked like rough plaster
 _camera, _building, _furniture, _lights, _effects = camera, building, furniture, lights, effects
 
 
@@ -439,6 +448,21 @@ def furniture(J, eye):
         me = LIB.load(k)
         if me:
             put(me, x, y, V["up"], a - 90, name="person_" + k)
+    for x, y, side, w, k in V.get("pictures", []):          # exhibition: our own pictures on the panels (3 : 2, middle 1.50 m over the floor), flat, 8 mm before the wood
+        f = os.path.join(ROOT, "cached", "render_exhibition", "picture_%d.jpg" % k)
+        if not os.path.isfile(f):
+            log("FLAG picture %s is missing" % f)
+            continue
+        y, a, z, h = y + side * .008, w / 2 * -side, ROOM["z0"] + 1.5, w / 3      # seen from its own side the left edge comes first
+        me = bpy.data.meshes.new("picture_%d" % k)
+        me.from_pydata([(x - a, y, z - h), (x + a, y, z - h), (x + a, y, z + h), (x - a, y, z + h)], [], [(0, 1, 2, 3)])
+        for l, uv in zip(me.uv_layers.new(name="UVMap").data, ((0, 0), (1, 0), (1, 1), (0, 1))):
+            l.uv = uv
+        m, nt, u = BL["tree"]("picture_%d" % k)
+        nt.links.new(BL["pic"](nt, f, False).outputs["Texture out"], u.inputs["Albedo"])
+        u.inputs["Roughness"].default_value = .7
+        me.materials.append(m)
+        bpy.context.scene.collection.objects.link(bpy.data.objects.new("picture", me))
     wall = max(p[1] for p in ROOM["poly"])
     for x, w, g in V.get("hangings", []):                   # 1.9 m high, lower edge .47 m over the floor, under the beams of version 19, 2 cm before the wall
         d = os.path.join(KIT_DIR, "gsg", g)
@@ -460,6 +484,8 @@ def furniture(J, eye):
 def lights(J, eye):
     """fill light of a high hall from four wide soft disks over its middle line: 25 small ones left bright spots high on the walls"""
     _lights(J, eye)
+    for x, y, z, r, k in V.get("faces", []):
+        pool((x, y, z), r, "fill", k)
     if V.get("soft_fill"):
         xs, ys = [p[0] for p in ROOM["poly"]], [p[1] for p in ROOM["poly"]]
         for i in range(4):
