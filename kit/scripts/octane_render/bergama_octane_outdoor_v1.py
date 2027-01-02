@@ -211,6 +211,25 @@ def around():
     log("surroundings: %d triangles in %d surfaces" % (n, len(Z.files) // 2))
 
 
+def drains():
+    """drain channels lie 3 mm over the paving beside them: up to 15 mm under or over it, they came out with a ragged edge"""
+    from mathutils.bvhtree import BVHTree
+    o = bpy.data.objects.get("SITE_drain")
+    if o is None:
+        return
+    T = [BVHTree.FromPolygons([v.co[:] for v in q.data.vertices], [p.vertices[:] for p in q.data.polygons]) for q in bpy.data.objects if q.type == "MESH" and re.match("SITE_(stones|pavers|quay|cycle|asphalt|timber)", q.name) and len(q.data.polygons)]
+    V_, n = o.data.vertices, 0
+    top = {}
+    for v in V_:
+        k = round(v.co.x, 2), round(v.co.y, 2); top[k] = max(top.get(k, -999), v.co.z)
+    for k, z in top.items():
+        h = [q.z for t in T for a, b in ((0, 0), (.08, 0), (-.08, 0), (0, .08), (0, -.08)) if (q := t.ray_cast(Vector((k[0] + a, k[1] + b, z + .06)), Vector((0, 0, -1)), .12)[0]) is not None]
+        top[k] = max(h) + .003 - z if h else 0
+    for v in V_:
+        v.co.z += top[round(v.co.x, 2), round(v.co.y, 2)]; n += 1
+    o.data.update(); log("drain channels laid on the paving: %d corners, moved by at most %.3f m" % (n, max(map(abs, top.values()), default=0)))
+
+
 def in_half(x, y, r):
     """does something r metres wide at x, y lie in the strip of the picture that is rendered now?"""
     cx, cy, _z, tx, ty = V["cam"]
@@ -815,6 +834,7 @@ def main():
         outer_walls(J)
         open_floors(J)
     around()
+    drains()
     bpy.context.view_layer.update()
     z = ground_at(*eye[:2])
     if z is None:
