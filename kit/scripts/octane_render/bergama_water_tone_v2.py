@@ -46,7 +46,8 @@ mi = f("mirror")[..., :3]
 if os.path.isfile(os.path.join(W, "%s_%s_open.npy" % (KEY, MODE))):      # high decks and walls mirror as one dark flat field: half of the open sky is mixed in, so the ripples stay visible
     mi += .5 * np.clip(f("open")[..., :3] - mi, 0, None)
 land = a.copy(); land[..., :3] += f("sky")[..., :3] + f("mirror")[..., :3]      # the land of this render, with its own rocks and soil
-a[..., :3] = GAIN * (a[..., :3] + f("sky")[..., :3]) + mi * MIR
+CLEAR = np.array(json.loads(os.environ.get("BGA_CLEAR", "[1, 1, 1]")))      # trial without the card: what clearer or shallower water would let through, red green blue
+a[..., :3] = GAIN * CLEAR * (a[..., :3] + f("sky")[..., :3]) + mi * MIR
 EVEN = np.median(mi[m[..., 0] > .5 * m.max()], 0)
 m = np.clip(m / (np.percentile(m, 99.5) if (m > .5 * m.max()).mean() > .01 else np.percentile(m[m > .5 * m.max()], 50)), 0, 1)      # small water: middle value of the lit pixels
 if not KEY.startswith("e2_"):                               # water in the shade of decks and walls keeps its colour instead of going black: a share of the sunlit water of e2 (the picture Aras picked)
@@ -87,7 +88,7 @@ bg = p[:12, :12].mean((0, 1)) if MODE.split("-")[1] in ("full", "small", "tiny",
 w = np.clip(((p - bg).min(2) * 255 + 14) / 12, 0, 1)
 w = (w * w * (3 - 2 * w))[..., None] * (1 - al if MODE.split("-")[1] not in ("full", "small", "tiny", "check") else 1)
 p = np.where(w > 0.999, 1.0, np.clip(p + (1 - bg) * w, 0, 1))
-o = os.path.join(W, "%s_%s.png" % (KEY, MODE))
+o = os.path.join(W, "%s_%s%s.png" % (KEY, MODE, os.environ.get("BGA_TRIAL", "")))      # BGA_TRIAL: a name of its own, the finished picture stays
 Image.fromarray((p * 255 + 0.5).astype(np.uint8)).save(o)
 k = m[..., 0] > .99
 q = p[k]
