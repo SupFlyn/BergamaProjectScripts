@@ -135,8 +135,8 @@ def brown(sc, which=("site__bank", "site__soil"), f=None):
                 continue
             if m.name not in new:
                 c = m.copy(); nt = c.node_tree
-                for u in [q for q in nt.nodes if q.inputs.get("Albedo")]:
-                    a, k = u.inputs["Albedo"], nt.nodes.new("OctaneMultiplyTexture")
+                for u in [q for q in nt.nodes if q.inputs.get("Albedo") or (f and q.inputs.get("Base color"))]:
+                    a, k = u.inputs.get("Albedo") or u.inputs["Base color"], nt.nodes.new("OctaneMultiplyTexture")
                     g = nt.nodes.new("OctaneRGBColor"); g.a_value = tuple(f or RECIPE["earth"])
                     if a.is_linked:
                         nt.links.new(a.links[0].from_socket, k.inputs["Texture 1"])
