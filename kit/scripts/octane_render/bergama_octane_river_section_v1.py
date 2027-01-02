@@ -188,6 +188,7 @@ def main():
     P = places()
     near = {"eye": (-9.0, .5)} if VIEW.endswith("near") else {"eye": (0.0, 0.0), "faces": (700, 700), "pebbles": 0}
     RP.deep_line(cut=True)                                   # Aras 28 Dec: 60 cm of water in the deep line, 20 cm stones
+    RP.LOOK["all"].update(swallow=(1.76, 1.04, .88), scatter=(.40, .68, .88))      # the bluish, less see-through water of the edge blocks (Aras 2 Jan), 0.8 of it for 60 cm
     RP.river(globals(), F_["pockets"], os.path.join(PACK, VIEW + "_flow.npz"), look=LOOK, **near)
     n = 0
     for key, x, y, z, t in P:

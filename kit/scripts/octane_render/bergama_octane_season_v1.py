@@ -53,6 +53,7 @@ EDIT = {"paving": "B1ADA8", "stones__paving": "B1ADA8", "stones__paving_2": "A39
 # river since 29 Dec: the water of the river pictures (Aras 29 Dec on river_winter_sun_v12: "this watere looks pretty decent, the visibality changes according to the depth ig which how it should be"; on river_evening_sun_v1: "this is good"; here: "update the water")
 sys.path.insert(0, HERE)
 from bergama_river_piece_v1 import WATER as RIVER             # colour of the one water of all renders (Aras 31 Dec)
+RIVER = dict(RIVER, swallow=(2.2, 1.3, 1.1), scatter=(.5, .85, 1.1))      # Aras 2 Jan on the edge blocks: "less transparancy", "The bluish colour is beter"; before it the spring river was almost black
 DEEP = (122.6, .45)                                         # long section: near the middle of the river, between the people in the water, deep line 4 m wide and .45 m lower, sides 1:2 (Aras 28 Dec: "Deep line in the middle"); the season blocks end before it
 MATS = {}
 
@@ -405,7 +406,7 @@ def water(sc):
             r = nt.nodes.new("OctaneRGBColor")
             r.a_value = tuple(x / 10.0 for x in c)
             nt.links.new(r.outputs[0], s.inputs[nm])
-        s.inputs["Density"].default_value, s.inputs["Invert absorption"].default_value = 10.0 * (float(np.clip(.25 / max(J["depth"] if LONG else depth, .05), .4, 4)) if fine else CLEAR), False      # look choice: the thin water of these scenes (15 cm) gets the colour of the water in the edge blocks since 2 Jan (38 cm at 0.65 of the density = 25 cm)
+        s.inputs["Density"].default_value, s.inputs["Invert absorption"].default_value = 10.0 * (float(np.clip(.48 / max(J["depth"] if LONG else depth, .05), .7, 5)) if fine else CLEAR), False      # look choice: the thin water of these scenes (15 cm) gets the colour of the water in the edge blocks since 2 Jan (38 cm at 0.65 of the density = 25 cm)
         nt.links.new(s.outputs[0], u.inputs["Medium"])
         out.append(m)
     cut = W_["mat"]("water_cut", "OctaneDiffuseMaterial")
