@@ -606,7 +606,7 @@ def page(cv, out):
             low.draw(s, ox, top, (), COL, floor=lambda xy: col(fl.at(r["map"], xy)), people=who(key))
             s.poly(posts, None, LINE, 0.13, close=False, dash="[1.2 1.2] 0")
             up.draw(s, ox, top, ALL, COL, ground=False, shadow=0.85)
-            s.text(ox, 54.0, "%.0f m\u00b3 a year, through the paving" % r["year"], "drawing_label")
+            s.text(ox, 54.0, "%.0f m\u00b3 a year, stored below paving" % r["year"], "drawing_label")
             s.text(ox + cw, 48.5, "%.0f %% stays dry" % (r["dry"] * 100), "caption", al="r")
             paving(cv, s, low, fl, ox, top)
             rain_lines(cv, s, r, up, low, ox, top)
