@@ -67,7 +67,7 @@ DUSK = {k: ROOMS["begum_rest"][k] for k in ("sun", "sky", "seen", "lamps_on")}  
 # N6, version 30 (furniture approved by Aras on 1 Jan; metres of the .glb = own metres of N6 minus 7, plus 30).  Cameras in the manner of Begum's dining hall (Aras 1 Jan: "look at begums camera angles and try to understand how you should position that camera"):
 # 1.83 m over the floor, level, 34.58 mm, format of her picture, standing in a corner of the room and looking along its long side
 N30 = dict(NEW["n6_cafe_lib"], model="N6_v30", offset=(0, 0), lens=34.58, shift=0.0, px=(3840, 2430), pack="n6_v30", sit=[], walk=[], lamps=[], pots=[], study=False, desk=4.25)
-ROOMS["n6_cafe_lib"] = dict(N30, hall="1.4", cam=(17.90, 30.45, 5.33, 12.56, 41.90),
+ROOMS["n6_cafe_lib"] = dict(N30, hall="1.4", shelf_books=.65, cam=(17.90, 30.45, 5.33, 12.56, 41.90),
     sit=[(15.70, 34.60, "job_caf_front_w"), (15.70, 33.70, "job_caf_front_m"), (14.33, 40.50, "job_caf_mid_m"), (14.33, 41.40, "job_caf_mid_w"), (2.198, 45.40, "job_caf_out_w"), (0.402, 45.40, "job_caf_out_m"), (9.77, 43.35, "hg_w20"), (9.77, 44.15, "hg_m19")],
     walk=[(15.85, 39.40, 148.0, "job_caf_tray"), (16.85, 43.20, 0.0, "job_talk_6")],      # the waitress brings the tray to the long table; a guest orders at the counter
     things=[("job_cafe_counter", 18.62, 43.36, 3.5, 90), ("cgx_61_01", 17.80, 45.80, 4.45, 90), ("cgx_70_21", 17.80, 44.30, 4.45, 90), ("cgx_71_12", 17.72, 42.35, 4.70, 20), ("cgx_58_20", 17.72, 41.95, 4.70, 70), ("cgx_56_39", 17.72, 41.55, 4.70, 100)],
@@ -81,7 +81,7 @@ ROOMS["n6_library_lib"] = dict(N30, hall="4.5", cam=(21.20, 39.35, 5.33, 30.00, 
             ("cgx_59_04", 25.49, 47.42, 4.25, 0), ("cgx_65_14", 26.60, 47.40, 4.25, 8), ("cgx_23_16", 29.25, 47.45, 4.25, 10)],      # laptops, notebooks and books where people work
     lamps=[(x, y + q) for x, y in ((23.99, 41.5), (23.99, 44.2), (27.39, 41.5), (27.39, 44.2)) for q in (-.45, .45)], pots=[("cgx_60_12", 30.95, 47.15, 40)])
 ROOMS["n6_lab_lib"] = dict(N30, hall="5.1", cam=(101.50, 36.20, 1.83, 106.96, 42.05), study=True, lab=True, sun=(96.4, 24.8),      # 25 October, 10 in the morning (calculated): the sun comes through the east windows
-    walk=[(105.10, 38.86, 270.0, "job_lab_pipette"), (104.20, 38.95, 340.0, "job_lab_clipboard"), (108.95, 42.20, 265.0, "job_lab_walk")], sit=[(105.59, 46.80, "job_lab_sit")],
+    walk=[(105.10, 38.86, 270.0, "job_lab_pipette"), (104.20, 38.95, 340.0, "job_lab_clipboard"), (108.95, 42.20, 265.0, "job_lab_walk")],
     things=[("cgx_59_04", 104.45, 38.02, .90, 180), ("cgx_65_14", 104.75, 37.90, .90, 10)])
 ROOMS["hub_read_evening"] = dict(ROOMS["hub_read"], lamps=[(7.6, 21.6), (8.8, 21.6), (10.4, 21.6), (11.6, 21.6), (13.2, 21.6), (14.4, 21.6), (16.3, 23.0), (17.4, 23.0), (18.5, 23.0)], **DUSK)
 MORE = {"begum_cafe": 2, "begum_rest": 2, "cafe_evening_n6": 0, "n6_cafe_lib": 0, "n6_library_lib": 0, "n6_lab_lib": 0, "begum_lounge": 0, "begum_carpet": 0, "hub13_cafe": 0, "hub13_tables": 0, "hub13_computers": 0, "hub_hall_lib": 0, "hub_read": 0, "hub_cafe": 0, "hub_lounge": 0, "hub_read_evening": 0}      # few groups with free space between them (Aras 1 Jan: "dont cramp the spaces with people")
@@ -148,7 +148,7 @@ _load0 = C1["load"]                                        # not _load: the outd
 def load(path):
     """building without the flower shapes of its file (the surroundings bring real plants); notes the shelf boards of the room"""
     L = _load0(path)
-    if N6 and V["study"] and path.endswith("N6_v30.glb"):      # shelf boards of the library; its top board and the coat rack stay free
+    if N6 and (V["study"] or V.get("shelf_books")) and path.endswith("N6_v30.glb"):      # shelf boards of the library; its top board and the coat rack stay free
         a0, a1, b0, b1 = V.get("no_books", (0, 0, 0, 0))
         for o in L:
             if o.name.startswith("OBJECT") and re.search("Glossy White|Pine Grained Horizontal", o.name):
@@ -187,18 +187,26 @@ def study(J, chairs, sat):
     return study_here(J, chairs, sat)
 
 
-def study_here(J, chairs, sat):
-    """reading room: books on the shelf boards of the file, an open book before every reader at a table; no food"""
-    rnd, n = random.Random(7), [0, 0]
+def shelf_rows(share=1.0):
+    """book rows on the shelf boards of the file; share = part of the boards that carries books"""
+    rnd, n = random.Random(7), 0
     mx, my = (sum(p[i] for p in ROOM["poly"]) / len(ROOM["poly"]) for i in (0, 1))
     for a, b, c, d, z in sorted(set(tuple(round(q, 3) for q in t) for t in BOARDS)):
+        if share < 1 and rnd.random() > share:
+            continue
         me = LIB.load(rnd.choice(("cgx_23_01", "cgx_23_04", "cgx_23_05", "cgx_23_06", "cgx_43_01") if N6 else ("cgx_43_01", "cgx_43_16")))
         if not me:
             continue
         lo, hi = box_of(me)
         x, y, along = (a + b) / 2, (c + d) / 2, b - a > d - c
         L = (max(b - a, d - c) - .03) * rnd.choice((.96, .96, .80, .62))
-        put(me, x, y, z + .004 - lo[2], (0 if y > my else 180) if along else (90 if x < mx else 270), (L / (hi[0] - lo[0]), 1, 1), "books"); n[0] += 1      # spines look into the room
+        put(me, x, y, z + .004 - lo[2], (0 if y > my else 180) if along else (90 if x < mx else 270), (L / (hi[0] - lo[0]), 1, 1), "books"); n += 1      # spines look into the room
+    return n
+
+
+def study_here(J, chairs, sat):
+    """reading room: books on the shelf boards of the file, an open book before every reader at a table; no food"""
+    n = [shelf_rows(), 0]
     book = LIB.load("cgx_43_25")
     for x, y in sat:
         k = min(chairs, key=lambda q: math.hypot(q[0] - x, q[1] - y))
@@ -491,6 +499,9 @@ def furniture(J, eye):
         Z0 = z; V.update(keep)
     if VIEW in ("n6_cafe_lib", "cafe_evening_n6", "n6_library_lib", "n6_lab_lib"):
         log("seats of the sitters moved back: " + ", ".join("%.2f" % math.hypot(a[0] - b[0], a[1] - b[1]) for a, b in zip(_sit, V["sit"])))
+    if V.get("shelf_books"):
+        k = shelf_rows(V["shelf_books"])
+        log("%sbook rows on the shelves: %d of %d boards" % ("" if k else "FLAG ", k, len(BOARDS)))
     for k, x, y, z, t in V.get("plants", []) + V.get("things", []):
         k, me = next(((q, m) for q in k.split("|") for m in [LIB.load(q)] if m), (k, None))      # the first one that is in the kit
         if me:
