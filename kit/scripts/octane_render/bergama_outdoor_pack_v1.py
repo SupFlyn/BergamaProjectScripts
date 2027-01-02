@@ -518,6 +518,11 @@ for e in pickle.load(lzma.open(F + "full_export/geo_context_ka_full_2026-12-26_r
         for v, t in bodies(e):
             if np.hypot(*(v[:, :2] - MID).T).min() < FAR and v[:, 1].max() > SOUTH:
                 add(e["mat"], v, t, "far_"); n["old town"] += 1
+W_ = P + "octane_renders_2026-12-25/outdoor_tools_2027-01-02/town_windows/town_windows_%s.glb" % KEY.split("_")[0]
+if WHOLE and os.path.isfile(W_):                             # real windows and doors on the town houses (Aras, 2 Jan 2027: "put real windows and real door everywhere"), for the picture only, not surveyed; metres minus 30300 / 31800
+    for name, v, t in glb(W_):
+        r_ = "far_" + name
+        V[r_].append(world(v)); T[r_].append(t + NV[r_]); NV[r_] += len(v); n["window and door triangles on town houses"] += len(t)
 os.makedirs(OUT, exist_ok=True)
 A = {}
 for r in V:

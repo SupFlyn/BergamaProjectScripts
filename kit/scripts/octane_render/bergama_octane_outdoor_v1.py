@@ -195,6 +195,8 @@ def around():
             me.uv_layers.new(name="lay").data.foreach_set("uv", Z[k + "__u"][t.ravel()].astype(np.float32).ravel())
         else:
             role = SAME.get(role, role)
+            if role.startswith("win_") and role not in PLAIN:      # windows and doors of the town houses: the colour stands in the name; the panes are dark and mirror, not see-through
+                PLAIN[role] = (*{"glass": ("14181B", .04), "curtain": ("E4E0D6", .9), "handle": (role[-6:], .35)}.get(role.split("_")[1], (role[-6:], .55)), 0)
             dress(o, role)
             if role in ("canopy_wood", "timber"):            # grain along every beam and board
                 lay(me, LT.ORBX[role][1], "piece")
