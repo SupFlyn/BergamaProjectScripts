@@ -526,7 +526,7 @@ def green(eye):
         d, a = 110 * rnd.random() ** .5 if high else 1.2 + 45 * rnd.random() ** 1.6, a0 + rnd.uniform(-.85, .85)
         px, py = eye[0] + d * math.cos(a), eye[1] + d * math.sin(a)
         hit, p, _nz, _i, o, _m = sc.ray_cast(dg, Vector((px, py, eye[2] + 1.2)), Vector((0, 0, -1)), distance=60 if high else 30)
-        if hit and o.name.startswith("SITE_lawn"):
+        if hit and o.name.startswith(("SITE_lawn", "SITE_ground")):      # bare ground that shows has the look of lawn: without tufts it was a flat dark strip (hub from the north, 2 Jan)
             place(G_, (0, px, py, p.z + .02), rnd.uniform(.07, .12)); m += 1
     n["tufts"] = m
     if "full" in WORD:
