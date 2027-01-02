@@ -84,6 +84,14 @@ if not KEY.startswith("e2_"):                               # water in the shade
     a[..., :3] += SHADE * (lit * q[..., None])
     print("shade: %.1f %% of the water has less than half of the sun" % (100 * (q[k] > 0).mean()))
 a[..., :3] = np.maximum(a[..., :3] - VEIL * MIR * np.minimum(EVEN, mi), 0)
+k = wet > .9
+mid = np.median(a[..., :3][k], 0) if k.any() else np.ones(3)
+LEVEL = json.loads(os.environ.get("BGA_LEVEL", "null"))      # the one water colour of all blocks (middle value of the light, red green blue): every block is brought to it, its ripples and stones stay
+if LEVEL:
+    g = np.clip(np.array(LEVEL) / np.maximum(mid, 1e-6), .4, 2.5)
+    a[..., :3] *= 1 + (g - 1) * wet[..., None]
+    print("one water colour: this block x %s" % g.round(2).tolist())
+print("water, middle of the light:", mid.round(5).tolist())
 c = m[..., 0]
 for g in (np.maximum, np.minimum):                          # 5 x 5 pixels, plain numpy: the small PIL inside Blender has no filters
     for x in (0, 1):
