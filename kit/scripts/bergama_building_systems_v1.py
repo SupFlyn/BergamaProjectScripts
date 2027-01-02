@@ -153,7 +153,7 @@ def roof(key, todo, out, px):
     put(p, I, 0, 97, W, 82, out, "_roof")
     rows = roof_planes(todo)
     top = max(r["high"] for r in rows)
-    text(p, 0, 5, "Timber columns carry the roof", "drawing_label", 1)
+    text(p, 0, 5, "Columns and beams carry the roof", "drawing_label", 1)
     text(p, 0, 93, "One folded roof, up to %.1f m high" % top, "drawing_label", 1)
     y0 = 184.0
     text(p, 0, y0, "The folds gather the rain", "drawing_label", 1)

@@ -50,6 +50,7 @@ def plan(lay, line, c, w):
         if h in J["hatch"]: return None
         if h in ("A80F02", "FD4435"): return (rgb("8A6646"), .18)
         return (INK, .13) if h == "000000" else (SOFT, .09)
+    if "Column" in lay: return (INK, .13) if line else (INK, 0)                         # cut columns, black as the cut walls
     if "Stair" in lay: return (MID, .13) if line else ((1, 1, 1), 0)
     if "People" in lay: return (MID, .09) if line else ((1, 1, 1), 0)
     if line: return (rgb("8E8F8C"), .1)                                              # furniture, equipment
