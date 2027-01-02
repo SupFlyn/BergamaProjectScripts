@@ -2,7 +2,7 @@
 """Enlarges the texts of an Archicad floor plan PDF (1:200) so that they can be read on the A0 print. Nothing else changes.
 Room names, areas, dimensions, levels, axis letters and stair texts are taken out and set again larger, in the nearest free place in the same room.
 Use: python3 bergama_plan_texts_v1.py <plan.pdf> <out.pdf> [moves.json]
-moves.json (optional): {"Text@x,y": {"at": [x, y], "rot": 0, "rows": 0, "lead": [x, y]}} in mm from the top left of the page; x, y after the @ = where the text stands now (5 mm tolerance), "rows" = which line break, "lead" = a thin line to that point.
+moves.json (optional): {"Text@x,y": {"at": [x, y], "rot": 0, "rows": 0, "lead": [x, y]}} in mm from the top left of the page; x, y after the @ = where the text stands now (5 mm tolerance), "rows" = which line break ("lines": "Youth +|gaming|lounge" = own line breaks), "lead" = a thin line to that point.
 Prints every text that found no free place."""
 import sys, json, re
 import numpy as np, pymupdf
@@ -157,6 +157,7 @@ def main(src, out, moves=None):
         m = g["k"] not in ("axis", "drop") and move(g, mid(g))
         if not m: todo.append(g); continue
         L = layouts(g) if g["k"] == "name" else [[(g["name"], FR, SIZE[g["k"]])]]
+        if m.get("lines"): L[0] = [(t, FB, SIZE["name"]) for t in m["lines"].split("|")] + [r for r in L[0] if r[1] is FR]
         b = fixed(m, L[m.get("rows", 0)]); put(sh, L[b[1]], *b[3:], b[2], sup=g.get("sup", "")); F.used.append(b[3:])
     for g in sorted((g for g in todo if g["k"] == "name"), key=lambda g: -len(g["name"])):
         L = layouts(g); b = best(F, mid(g), [extent(x) for x in L], 16)
