@@ -830,8 +830,11 @@ def riverside(eye):
     for _ in range(160000):                                  # they also cover the straight edge of the deep line
         px, py, d = spot(2, 48)
         q = floor(px, py)
-        if q and (q[1] is None and d < 30 or q[1] is not None and q[1] - q[0] > .17 and rnd.random() < .30):      # open river: only where at least 17 cm of water cover them (Aras's picture bazaar_walk of 2 Jan: brown groups seemed to float)
-            lay(small if q[1] is None else wet_small, px, py, q[0], rnd.uniform(.05, .13) * (1 + d / 40) if rnd.random() < .88 else rnd.uniform(.14, .34), "pebbles")      # one in eight clearly larger: even stones read as gravel
+        if not q or q[1] is None and d >= 30 or q[1] is not None and rnd.random() > .35:
+            continue
+        L_ = rnd.uniform(.05, .13) * (1 + d / 40) if rnd.random() < .88 else rnd.uniform(.14, .34)      # one in eight clearly larger: even stones read as gravel
+        if q[1] is None or q[1] - q[0] > .05 + .45 * L_:     # each at least about 5 cm under water: brown groups at the surface seemed to float (bazaar_walk, 2 Jan); none at all on the 15 cm shelf left a bare murky bed (heritage_steps, 2 Jan)
+            lay(small if q[1] is None else wet_small, px, py, q[0], L_, "pebbles")
     cell = {}
     for _ in range(200000):
         px, py, d = spot(3, 90, .7)
@@ -845,7 +848,7 @@ def riverside(eye):
             if any(math.hypot(px - a, py - b) < .43 * (L_ + c) for i in (-1, 0, 1) for j in (-1, 0, 1) for a, b, c in cell.get((k[0] + i, k[1] + j), ())):
                 continue
             cell.setdefault(k, []).append((px, py, L_))
-        elif rnd.random() > .08 + .08 * (math.sin(.7 * px + 1.3) * math.sin(.6 * py) > .35) or q[1] is not None and .65 * (.05 + .33 * L_) > q[1] - q[0] - .10:      # on the bed in groups, nearly all at least 5 cm under water: pale groups just below the surface seemed to float
+        elif rnd.random() > .08 + .08 * (math.sin(.7 * px + 1.3) * math.sin(.6 * py) > .35) or q[1] is not None and .65 * (.05 + .33 * L_) > q[1] - q[0] - .06:      # on the bed in groups, nearly all at least 5 cm under water: pale groups just below the surface seemed to float
             continue
         lay(big, px, py, q[0], L_, "stones on ramps" if q[2] else "stones", .35, None if not q[2] or q[1] is None else q[1] + (rnd.uniform(.02, .06) if up else -rnd.uniform(.09, .15)))
     had = []
