@@ -81,13 +81,13 @@ _surf = surf
 
 
 def surf(role):
-    if role == "glass_rail" and role not in MATS:             # railings on the site: coated glass that mirrors little; with 1.5 the people in front stood in it like a second crowd
-        m = MATS[role] = pane("glass_rail", (0.95, 0.955, 0.95)); k = 0
+    if role in ("glass_rail", "glass") and role not in MATS:  # railings on the site: coated glass that mirrors little; with 1.5 the people in front stood in it like a second crowd; windows: 1.5 showed ragged pale pieces of sky (hub view 51, 2 Jan)
+        m = MATS[role] = pane(role, (0.95, 0.955, 0.95)); k = 0
         for q in m.node_tree.nodes:
             if "Index of refraction" in q.inputs:
-                q.inputs["Index of refraction"].default_value = 1.2; k += 1
+                q.inputs["Index of refraction"].default_value = 1.2 if role == "glass_rail" else 1.3; k += 1
         if not k:
-            log("FLAG railing glass: no index of refraction found")
+            log("FLAG %s: no index of refraction found" % role)
     if role in NEW_ORBX and role not in MATS:
         d = os.path.join(KIT_DIR, "gsg", LT.ORBX[role][0])
         p = d if os.path.isdir(d) else os.path.join(LIBRARY, *NEW_ORBX[role].split("/"))
