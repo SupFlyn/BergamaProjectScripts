@@ -69,7 +69,7 @@ DUSK = {k: ROOMS["begum_rest"][k] for k in ("sun", "sky", "seen", "lamps_on")}  
 N30 = dict(NEW["n6_cafe_lib"], model="N6_v32", offset=(0, 0), lens=34.58, shift=0.0, px=(3840, 2430), pack="n6_v30", sit=[], walk=[], lamps=[], pots=[], study=False, desk=4.25)
 ROOMS["n6_cafe_lib"] = dict(N30, hall="1.4", shelf_books=.65, cam=(17.15, 30.60, 5.33, 11.60, 41.40),
     sit=[(15.70, 34.60, "job_caf_front_w"), (15.70, 33.70, "job_caf_front_m"), (14.33, 40.50, "job_caf_mid_m"), (14.33, 41.40, "job_caf_mid_w"), (2.198, 45.40, "job_caf_out_w"), (0.402, 45.40, "job_caf_out_m"), (9.77, 43.35, "hg_w20"), (9.77, 44.15, "hg_m19")],
-    walk=[(15.10, 39.25, 125.0, "job_caf_tray"), (16.85, 43.20, 0.0, "job_talk_6")],      # the waitress brings the tray to the long table; a guest orders at the counter
+    walk=[(15.46, 39.25, 136.0, "job_caf_tray"), (16.85, 43.20, 0.0, "job_talk_6")],      # the waitress brings the tray to the long table; a guest orders at the counter
     things=[("job_cafe_counter", 18.62, 43.36, 3.5, 90), ("cgx_61_01", 17.80, 45.80, 4.45, 90), ("cgx_70_21", 17.80, 44.30, 4.45, 90), ("cgx_71_12", 17.72, 42.35, 4.70, 20), ("cgx_58_20", 17.72, 41.95, 4.70, 70), ("cgx_56_39", 17.72, 41.55, 4.70, 100)],
     lamps=[(16.00, 34.15), (11.0, 34.15), (12.2, 34.15), (13.4, 34.15), (14.03, 40.95), (15.23, 40.95), (15.23, 43.85), (12.25, 43.85), (9.77, 41.50), (9.77, 43.75), (9.77, 46.00)],
     pots=[("cgx_60_12", 11.60, 47.15, 20), ("cgx_60_14", 16.10, 47.15, 200), ("cgx_60_12", 9.75, 36.60, 110)])
@@ -79,7 +79,7 @@ ROOMS["n6_library_lib"] = dict(N30, hall="4.5", cam=(23.00, 39.25, 5.33, 30.50, 
     walk=[(29.70, 42.50, 0.0, "hg_w06")],
     things=[("cgx_59_04", 23.72, 41.05, 4.25, 270), ("cgx_65_14", 24.02, 41.42, 4.25, 20), ("cgx_65_14", 24.30, 41.90, 4.25, 100), ("cgx_59_04", 27.68, 41.00, 4.25, 90), ("cgx_65_14", 27.10, 41.20, 4.25, 5), ("cgx_23_16", 27.45, 44.70, 4.25, 290), ("cgx_23_14", 24.10, 44.50, 4.25, 250),
             ("cgx_59_04", 25.49, 47.42, 4.25, 0), ("cgx_65_14", 26.60, 47.40, 4.25, 8), ("cgx_23_16", 29.25, 47.45, 4.25, 10)],      # laptops, notebooks and books where people work
-    lamps=[(x, y + q) for x, y in ((23.99, 41.5), (23.99, 44.2), (27.39, 41.5), (27.39, 44.2)) for q in (-.45, .45)], pots=[("cgx_60_12", 30.95, 47.15, 40)])
+    lamps=[(x, y + q) for x, y in ((23.99, 41.5), (23.99, 44.2), (27.39, 41.5), (27.39, 44.2)) for q in (-.45, .45) if y + q > 41.1 or x > 25], pots=[("cgx_60_12", 30.95, 47.15, 40)])
 ROOMS["n6_lab_lib"] = dict(N30, hall="5.1", cam=(101.50, 36.20, 1.83, 106.96, 42.05), study=True, lab=True, sun=(96.4, 24.8),      # 25 October, 10 in the morning (calculated): the sun comes through the east windows
     walk=[(105.10, 38.86, 270.0, "job_lab_pipette"), (104.20, 38.95, 340.0, "job_lab_clipboard"), (108.95, 42.20, 265.0, "job_lab_walk")])
 ROOMS["hub_read_evening"] = dict(ROOMS["hub_read"], lamps=[(7.6, 21.6), (8.8, 21.6), (10.4, 21.6), (11.6, 21.6), (13.2, 21.6), (14.4, 21.6), (16.3, 23.0), (17.4, 23.0), (18.5, 23.0)], **DUSK)
