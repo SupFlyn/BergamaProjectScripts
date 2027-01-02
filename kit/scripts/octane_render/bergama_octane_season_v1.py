@@ -269,7 +269,7 @@ def river_waves(across, length, deep):
     import bergama_river_piece_v1 as RP
     e = RP.open_water((round(across / RP.DX), round(length / RP.DX)), RP.DX)
     log("river waves: %.0f x %.0f m, highest %.1f cm" % (across, length, 100 * np.abs(e).max()))
-    return e.T[::-1].astype(np.float64)
+    return .5 * e.T[::-1].astype(np.float64)                # half of the relief, as calm as in the edge blocks (Aras 1 Jan: "too dense for this big pictures", "even calmer")
 
 
 def materials(sc, lib, roles):
@@ -405,7 +405,7 @@ def water(sc):
             r = nt.nodes.new("OctaneRGBColor")
             r.a_value = tuple(x / 10.0 for x in c)
             nt.links.new(r.outputs[0], s.inputs[nm])
-        s.inputs["Density"].default_value, s.inputs["Invert absorption"].default_value = 10.0 * (float(np.clip(.60 / max(J["depth"] if LONG else depth, .05), 1, 4)) if fine else CLEAR), False      # look choice: the thin water of these scenes (15 cm) gets the colour of the 30 cm in the edge blocks
+        s.inputs["Density"].default_value, s.inputs["Invert absorption"].default_value = 10.0 * (float(np.clip(.25 / max(J["depth"] if LONG else depth, .05), .4, 4)) if fine else CLEAR), False      # look choice: the thin water of these scenes (15 cm) gets the colour of the water in the edge blocks since 2 Jan (38 cm at 0.65 of the density = 25 cm)
         nt.links.new(s.outputs[0], u.inputs["Medium"])
         out.append(m)
     cut = W_["mat"]("water_cut", "OctaneDiffuseMaterial")
@@ -581,7 +581,7 @@ def clean(p):
 def tone(parts, B, paper, cut, top, walls, river):
     import bergama_unreal_tone_v1 as U
     a = parts["sun"].astype(np.float64)
-    a[..., :3] += parts["sky"][..., :3] + parts["mirror"][..., :3] * (.6 + .8 * river[..., None])      # the river mirrors as in the edge blocks (1.4)
+    a[..., :3] += parts["sky"][..., :3] + parts["mirror"][..., :3] * (.6 + .4 * river[..., None])      # the river mirrors as in the edge blocks (1.0 since 2 Jan)
     al = np.clip(a[..., 3:], 0, 1)
     raw = a[..., :3] / np.maximum(al, .02)                  # colour without the empty background: clean edges in the drawing
     raw = around(raw, (al[..., 0] < .98) | (paper > .02))
