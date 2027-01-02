@@ -692,6 +692,22 @@ def corner_out(sc, x0=11.2, y0=9.45):
             n_ += len(F_)
             bmesh.ops.delete(b, geom=F_, context="FACES"); b.to_mesh(o.data); o.data.update()
         b.free()
+    soil = next((m for o in sc.objects if o.type == "MESH" and o.name.startswith("site__soil") for m in o.data.materials if m), None)
+    k_ = 0
+    for o in [o for o in sc.objects if o.type == "MESH" and o.name.startswith("site__ground")]:      # the ground that stood under the paving goes down to the bank beside it (68.6 to 68.9 m)
+        v = points(o.data).copy()
+        q = (v[:, 0] > x0) & (v[:, 1] > y0) & (v[:, 2] > 68.85)
+        if not q.any():
+            continue
+        v[q, 2] = 68.85 - .10 * np.clip((v[q, 1] - y0) / 2.55, 0, 1); k_ += int(q.sum())
+        o.data.vertices.foreach_set("co", v.astype(np.float32).ravel())
+        if soil:
+            o.data.materials.append(soil)
+            for f in o.data.polygons:
+                if f.center.x > x0 and f.center.y > y0:
+                    f.material_index = len(o.data.materials) - 1
+        o.data.update()
+    log("corner: %d points of the raised ground lowered" % k_)
     T = [BVHTree.FromPolygons([v.co for v in o.data.vertices], [q.vertices[:] for q in o.data.polygons]) for o in sc.objects if o.type == "MESH" and len(o.data.polygons) and re.match("site__(bank|riverbed|soil|ground|lawn|meadow)", o.name)]
 
     def top(x, y):
