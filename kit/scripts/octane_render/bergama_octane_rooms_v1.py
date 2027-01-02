@@ -193,6 +193,27 @@ def load(path):
                         BOARDS.append((a, b, c, d, z))
     if N6 or not path.endswith(V["model"] + ".glb"):
         return L
+    import bmesh
+    n = 0                                                    # a beam or column of the floor below ends level with the floor: its top gets the floor finish (Aras 2 Jan: "dont show the beams on the top of the slab finish")
+    for o in [o for o in L if re.match("BEAM|COLUMN", o.name)]:
+        b = bmesh.new(); b.from_mesh(o.data); b.transform(o.matrix_world); b.normal_update()
+        top = [f.index for f in b.faces if abs(f.normal.z) > .99 and abs(f.calc_center_median().z - ROOM["z0"]) < .006 and max(v.co.z for v in f.verts) - min(v.co.z for v in f.verts) < .003]
+        if top:
+            c, top = b.copy(), set(top)
+            bmesh.ops.delete(c, geom=[f for f in c.faces if f.index not in top], context="FACES")
+            for f in c.faces:
+                f.normal_update()
+                if f.normal.z < 0:
+                    f.normal_flip()
+            me = bpy.data.meshes.new("SLAB")
+            c.to_mesh(me); c.free()
+            bmesh.ops.delete(b, geom=[f for f in b.faces if f.index in top], context="FACES")
+            b.to_mesh(o.data); o.matrix_world = Matrix()
+            q = bpy.data.objects.new("SLAB@floor over structure__Concrete %d" % n, me)
+            bpy.context.scene.collection.objects.link(q); L.append(q)
+            n += 1
+        b.free()
+    log("floor finish over the structure: %d pieces" % n)
     for o in list(L):
         if "BGA flower" in o.name:
             L.remove(o); bpy.data.objects.remove(o)
