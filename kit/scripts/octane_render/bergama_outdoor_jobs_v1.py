@@ -29,10 +29,10 @@ J += [{"picture": p, "title": t, "rendered_before": True, "feedback": SAID, "onl
                  {"run": ["{python}", "{scripts}/bergama_house_tone_v1.py", v, "plantsnofoam_test"], "minutes": 5, "card": False, "proof": H + v + "_plantsnofoam_test.png"}]]} for v, p, t in RIVER]
 if "n6" in sys.argv[2:]:                                     # four outside views of N6, never rendered before, whole building first
     C_ = "C:/Users/Administrator/Downloads/Bergama/Assets/cached/"
-    J = [{"picture": v, "title": t, "only_if": WATER, "needs": [C_ + "render_outdoor/outdoor_%s%s" % (v, e) for e in (".npz", "_water.npz", "_deck.npz", ".json")] + [C_ + "bergama_ue5/ifc/N6_v30" + e for e in (".glb", ".rooms.json")], "ways": ways(v), "results": [H + v + "_*_ooc*_pro.png"]}
+    J = [{"picture": v, "title": t, "rendered_before": False, "only_if": WATER, "needs": [C_ + "render_outdoor/outdoor_%s%s" % (v, e) for e in (".npz", "_water.npz", "_deck.npz", ".json")] + [C_ + "bergama_ue5/ifc/N6_v30" + e for e in (".glb", ".rooms.json")], "ways": ways(v), "results": [H + v + "_*_ooc*_pro.png"]}
          for v, t in (("n6_whole", "N6, whole building"), ("n6_entrance", "N6, yard and public entrance"), ("n6_terrace", "N6, roof terrace"), ("n6_fields", "N6, fields and greenhouses"))]
-if "steps" in sys.argv[2:]:                                  # heritage_steps ran with the older water on 2 Jan, a technical fault: once more
-    J = [dict(q, feedback={"id": "cmsg_01UhoHVw9RenM2RBg8pCTn4q6hoe1m5RoKGFmdVsbtGTot", "text": "make the greenary more fuller in the related images they are too empty to feel alive in anyway"}) for q in J if q["picture"] == "heritage_steps"]
+if "steps" in sys.argv[2:]:                                  # heritage_steps ran with the older water on 2 Jan, a technical fault: once more, only with Aras's own yes: ... steps <message id> "<exact words>"
+    J = [dict(q, feedback={"id": sys.argv[-2], "text": sys.argv[-1]}) for q in J if q["picture"] == "heritage_steps"]
 os.makedirs(OUT, exist_ok=True)
 for i, j in enumerate(J):
     json.dump(j, open(os.path.join(OUT, "%02d_%s.json" % (i + 1, j["picture"])), "w"), indent=1)
