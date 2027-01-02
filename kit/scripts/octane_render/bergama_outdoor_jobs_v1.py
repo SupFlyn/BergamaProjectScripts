@@ -35,7 +35,7 @@ if "steps" in sys.argv[2:]:                                  # heritage_steps ra
     J = [dict(q, feedback={"id": sys.argv[-2], "text": sys.argv[-1]}) for q in J if q["picture"] == "heritage_steps"]
 if "again" in sys.argv[2:]:                                  # ... again <message id> "<Aras's exact words>" <view> <view> ...: a second round, only with Aras's own words
     _i = sys.argv.index("again"); _id, _text, _views = sys.argv[_i + 1], sys.argv[_i + 2], sys.argv[_i + 3:]
-    _t = dict(PLACES, hub_v51_south="Hub from the south", hub_v53_west="Hub from the west", hub_v55_path="Hub from the path", hub_v56_north="Hub from the north")
+    _t = dict(PLACES, hub_v51_south="Hub from the south", hub_v53_west="Hub from the west", hub_v55_path="Hub from the path", hub_v56_north="Hub from the north", n6_whole="N6, whole building", n6_entrance="N6, yard and public entrance", n6_terrace="N6, roof terrace", n6_fields="N6, fields and greenhouses")
     C_ = "C:/Users/Administrator/Downloads/Bergama/Assets/cached/render_outdoor/outdoor_"
     J = [{"picture": v, "title": _t[v], "rendered_before": True, "feedback": {"id": _id, "text": _text}, "only_if": WATER, "needs": [C_ + v + e for e in (".npz", ".json")], "ways": ways(v), "results": [H + v + "_*_ooc*_pro.png"]} for v in _views]
 os.makedirs(OUT, exist_ok=True)
